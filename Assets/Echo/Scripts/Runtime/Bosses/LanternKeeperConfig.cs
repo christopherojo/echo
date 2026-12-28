@@ -129,6 +129,13 @@ namespace Echo.Bosses
         [Range(0f, 1f)] public float TurnsOnOther = 0.65f;
         [Min(0f)] public float TurnsAfter = 0.25f;
 
+        [Header("Attacks in a row (how many: Boss Chain Config)")]
+        [Tooltip("The next one comes as soon after a blow as when he turns on the other one (Turns After). The great echo needs so long until it has caught itself (s).")]
+        [Min(0f)] public float EchoRowAfter = 0.5f;
+
+        [Tooltip("After the beat he gives himself so long to get near enough for the next one (s). Then the row is over, and he rests.")]
+        [Min(0f)] public float RowWaits = 1f;
+
         [Tooltip("Nearer than this the lantern swings past over them. The pole doesn't.")]
         [Min(0f)] public float Inside = 1.15f;
 

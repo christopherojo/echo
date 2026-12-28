@@ -26,7 +26,7 @@ namespace Echo.Echoes
         [Min(0)] public int StopAttackParts = 1;
 
         [Header("Recording")]
-        [Tooltip("How long your moves are recorded, from your first move after pressing the button (s).")]
+        [Tooltip("How long your moves are recorded, from the press of the button on (s).")]
         [Min(0.2f)] public float RecordTime = 2f;
 
         [Tooltip("An attack still going when time runs out may finish, for at most this much longer (s).")]
@@ -34,9 +34,6 @@ namespace Echo.Echoes
 
         [Tooltip("In a fight nobody waits for the rest of the time: once a blow has struck a foe and you have only walked or stood for this long, the recording is over (s).")]
         [Min(0.1f)] public float QuietTime = 0.6f;
-
-        [Tooltip("Moving faster than this counts as your first move (m/s).")]
-        [Min(0f)] public float MoveStartSpeed = 0.5f;
 
         [Header("Replay")]
         [Tooltip("Pause between the end of the recording and the echo starting to move (s).")]

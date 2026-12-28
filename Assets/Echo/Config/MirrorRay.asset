@@ -87,6 +87,12 @@ MonoBehaviour:
   LashHeight: 0.6
   LashDamage: 18
   LashKnockback: 11
+  RowRoom: 6.5
+  RowMost: 1
+  RowRake: 0.4
+  RowSkip: 0.2
+  RowBreach: 0.2
+  RowTail: 0.4
   WaveSpeed: 7.5
   WaveHalfWidth: 0.3
   WaveHeight: 0.45

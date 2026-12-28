@@ -92,11 +92,10 @@ namespace Echo.Echoes
             bool interrupted = _player.IsDead || _player.IsStunned || _player.TeleportCount != _teleports;
             _teleports = _player.TeleportCount;
             bool quiet = _combat.BlowsLanded > _blowsBefore && !IsBusy();
-            _recorder.Tick(deltaTime, pressed, IsActing(), _player.IsAttacking, interrupted, quiet);
+            _recorder.Tick(deltaTime, pressed, _player.IsAttacking, interrupted, quiet);
 
             if (_recorder.BeganThisTick)
             {
-                // Paid for on the first move, so changing your mind before that is free.
                 Charges.TrySpend();
                 _recording.Clear();
                 _blowsBefore = _combat.BlowsLanded;
@@ -116,12 +115,8 @@ namespace Echo.Echoes
             }
             else if (_recorder.Phase == EchoPhase.Recording)
             {
-                _ghost.ShowMarker(_player.Color, _recorder.Progress);
-            }
-            else if (pressed && _recorder.Phase == EchoPhase.Armed)
-            {
                 // A new echo replaces the old one at once.
-                _ghost.Dismiss();
+                _ghost.ShowMarker(_player.Color, _recorder.Progress);
             }
         }
 
@@ -137,13 +132,6 @@ namespace Echo.Echoes
             {
                 FloatingText.Spawn(transform.position + Vector3.up * 2.8f, "+1", _player.Color);
             }
-        }
-
-        bool IsActing()
-        {
-            Vector3 velocity = _player.Velocity;
-            velocity.y = 0f;
-            return IsBusy() || velocity.magnitude > _config.MoveStartSpeed;
         }
 
         bool IsBusy() => _player.IsAttacking || _player.IsRolling || !_player.IsGrounded || _player.Parry.IsBusy;

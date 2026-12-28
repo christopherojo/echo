@@ -94,6 +94,7 @@ namespace Echo.Tests.PlayMode
             }
 
             _stoodOpen = open;
+            CountRows();
             if (Begun && !Won)
             {
                 (_share, _lasted) = (Left, _lasted + Time.deltaTime);
@@ -103,9 +104,29 @@ namespace Echo.Tests.PlayMode
         /// <summary>Their time is over: from here on it is only made to end.</summary>
         public void Limit() => _atTheLimit ??= Left;
 
+        /// <summary>How it strings its attacks together; null if it doesn't.</summary>
+        protected virtual BossChain Chain => null;
+
+        /// <summary>How often so many of its attacks came in one row.</summary>
+        readonly SortedDictionary<string, int> _rows = new SortedDictionary<string, int>();
+        int _inRow;
+
+        /// <summary>Once a frame: a row is over when the next one begins, or when nothing more follows.</summary>
+        void CountRows()
+        {
+            int begun = Chain?.Begun ?? 0;
+            if (begun < _inRow)
+            {
+                string of = _inRow.ToString();
+                _rows[of] = (_rows.TryGetValue(of, out int so) ? so : 0) + 1;
+            }
+
+            _inRow = begun;
+        }
+
         public IDictionary<string, object> Told()
         {
-            var told = new Dictionary<string, object> { ["openings"] = _openings, ["lostTries"] = _tries, ["leftAtTheLimit"] = _atTheLimit };
+            var told = new Dictionary<string, object> { ["openings"] = _openings, ["lostTries"] = _tries, ["leftAtTheLimit"] = _atTheLimit, ["rows"] = _rows };
             foreach (KeyValuePair<string, object> more in More ?? new Dictionary<string, object>())
             {
                 told[more.Key] = more.Value;
@@ -294,7 +315,7 @@ namespace Echo.Tests.PlayMode
             h.Stick = phase == EchoPhase.Recording ? way.normalized * 0.3f : Vector2.zero;
             if (was == Act.None)
             {
-                h.Held = phase == EchoPhase.Idle || ends ? Act.Echo : phase == EchoPhase.Armed || !p.IsAttacking ? Act.Light : Act.None;
+                h.Held = phase == EchoPhase.Idle || ends ? Act.Echo : !p.IsAttacking ? Act.Light : Act.None;
             }
 
             return true;

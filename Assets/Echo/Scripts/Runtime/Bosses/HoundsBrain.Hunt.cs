@@ -49,6 +49,7 @@ namespace Echo.Bosses
         readonly bool[] _chains = new bool[2];
         readonly bool[] _returns = new bool[2];
         int _blows;
+        int _most;
         int _turnOf;
         float _since;
 
@@ -93,7 +94,7 @@ namespace Echo.Bosses
 
             Hound a = _dogs[Dawn], b = _dogs[Dusk];
             bool both = Hunts(a) && Hunts(b), together = both && _quarry[Dawn] == _quarry[Dusk];
-            int most = both && !together || Together ? _config.HuntBlows : _config.HuntBlowsAlone;
+            int most = _most = both && !together || Together ? _config.HuntBlows : _config.HuntBlowsAlone;
             bool danger = a.IsDangerous || b.IsDangerous || _returns[Dawn] || _returns[Dusk];
             _since = danger && (together || !both) ? 0f : _since + dt;
             if (_blows >= most && !danger)

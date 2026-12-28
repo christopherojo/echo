@@ -183,9 +183,11 @@ namespace Echo.Bosses
         /// <summary>It was broken off: it drives whoever is near away before it bends down again.</summary>
         bool _drives;
 
-        public HoundsBrain(HoundsConfig config, Vector2 middle, float radius)
+        /// <param name="seed">How long their rows are.</param>
+        public HoundsBrain(HoundsConfig config, Vector2 middle, float radius, int seed = 1)
         {
             _config = config;
+            _dice = new System.Random(seed);
             _middle = middle;
             _radius = radius;
             _dogs = new[] { new Hound(config, Dawn), new Hound(config, Dusk) };
@@ -302,6 +304,7 @@ namespace Echo.Bosses
             _bumped.Clear();
             System.Array.Clear(_done, 0, _done.Length);
             _howls = _turn = _next = _wakes = _breaks = 0;
+            StartRows();
             _drives = false;
             _charges = _springs = 0;
             _spent[0] = _spent[1] = false;
@@ -377,6 +380,12 @@ namespace Echo.Bosses
             if (Figure == HoundsFigure.Away || dt <= 0f)
             {
                 return _hits;
+            }
+
+            if (HowlIsDue)
+            {
+                // Something new begins: nothing more follows the figure under way.
+                Chain.End();
             }
 
             _steps = true;
@@ -544,7 +553,7 @@ namespace Echo.Bosses
             else if (open)
             {
                 dog.OpenTaken += damage;
-                if (dog.OpenTaken >= _config.Limit(Pair))
+                if (dog.OpenTaken >= _config.Limit(Pair) * Longer)
                 {
                     // Enough: it springs up and is off.
                     dog.Do(HoundAct.Go);
@@ -597,6 +606,7 @@ namespace Echo.Bosses
 
         void Reel(Hound dog, float open)
         {
+            Chain.End();
             _chains[dog.Index] = _returns[dog.Index] = false;
             dog.Do(HoundAct.Reel, open);
             dog.Speed = Mathf.Min(dog.Speed, 4f);

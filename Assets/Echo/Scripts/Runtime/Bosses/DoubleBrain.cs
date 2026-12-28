@@ -17,6 +17,9 @@ namespace Echo.Bosses
         readonly DoubleConfig _config;
         readonly DoubleGround _ground;
         readonly System.Random _random;
+
+        /// <summary>For everything but the choice of its attacks.</summary>
+        readonly System.Random _dice;
         readonly DoubleHand[] _hands;
         readonly List<DoubleHit> _hits = new List<DoubleHit>();
         readonly List<DoubleEvent> _events = new List<DoubleEvent>();
@@ -33,12 +36,13 @@ namespace Echo.Bosses
         float _rolls;
         float _baits;
         float _guards;
+        float _counters;
+        bool _counter;
         float _strain;
         float _rested;
         float _twinStrain;
         Vector2 _recoil;
         int _lessons;
-        bool _chained;
         int _worn;
         int _attacks;
         int _over = -1;
@@ -55,12 +59,25 @@ namespace Echo.Bosses
             _config = config;
             _ground = ground;
             _random = new System.Random(seed);
+            _dice = new System.Random(seed * 7 + 3);
             _hands = Array.ConvertAll(shares, one => new DoubleHand(config, one, _random));
             Memory = new DoubleMemory(config, shares);
             Reset();
         }
 
         public DoubleMemory Memory { get; }
+
+        /// <summary>How many attacks it strings together (N351). Without <see cref="BossChain.Set()"/> each one stands alone.</summary>
+        public BossChain Chain { get; } = new BossChain();
+
+        /// <summary>
+        /// How often it does what isn't simply an attack, against its config's chances: it parries a heavy blow, waits in its stance for
+        /// anybody, holds a blow back after a roll, leaves several echoes, sends one after somebody. 0: never.
+        /// </summary>
+        public float Tricks { get; set; }
+
+        /// <summary>Alone it doesn't hold back either while an echo of it strikes.</summary>
+        public bool Relentless { get; set; }
         public DoubleFighter Body { get; } = new DoubleFighter(isBody: true);
 
         /// <summary>Its echo in the last part; <see cref="DoubleAct.Away"/> while there is none.</summary>
@@ -111,8 +128,8 @@ namespace Echo.Bosses
                         }
 
                         return Body.Stroke.Time > blows[next].At ? 0f : blows[next].At - (next > 0 ? blows[next - 1].At : 0f);
-                    case DoubleAct.Riposte when Body.Time < _config.RiposteTime:
-                        return _config.RiposteTime;
+                    case DoubleAct.Riposte when Body.Time < Body.Lasts:
+                        return Body.Lasts;
                     case DoubleAct.Snap when Body.Time < _config.SnapTime:
                         return _config.SnapTime;
                     default:
@@ -156,10 +173,14 @@ namespace Echo.Bosses
             Health = MaxHealth;
             Part = 1;
             PiecesLost = 0;
-            _frozen = _rolls = _baits = _guards = 0f;
+            _frozen = _rolls = _baits = _guards = _counters = 0f;
             _strain = _rested = _twinStrain = 0f;
             _recoil = Vector2.zero;
-            _chained = false;
+            _counter = false;
+            Chain.End();
+            Hunter.Enter(DoubleAct.Away);
+            Hunter.Velocity = Vector2.zero;
+            _hunts = 0f;
             _lessons = Lessons;
             _attacks = _worn = 0;
             _over = -1;
@@ -221,10 +242,11 @@ namespace Echo.Bosses
             _rolls = Mathf.Max(0f, _rolls - deltaTime);
             _baits = Mathf.Max(0f, _baits - deltaTime);
             _guards = Mathf.Max(0f, _guards - deltaTime);
+            _counters = Mathf.Max(0f, _counters - deltaTime);
             if (Living == 0)
             {
                 // Nobody left to strike at: it stands where it is until somebody resets the fight.
-                Body.Velocity = Twin.Velocity = Vector2.zero;
+                Body.Velocity = Twin.Velocity = Hunter.Velocity = Vector2.zero;
                 return;
             }
 
@@ -244,6 +266,7 @@ namespace Echo.Bosses
             }
 
             TickEchoes(deltaTime);
+            Hunt(deltaTime);
         }
 
         /// <summary>A blow on its sword drives it back a little, unless it is in the middle of something.</summary>
@@ -310,6 +333,8 @@ namespace Echo.Bosses
 
         float Chance() => (float)_random.NextDouble();
 
+        float Roll() => (float)_dice.NextDouble();
+
         void Tell(DoubleEventKind kind, DoubleFighter who) => _events.Add(new DoubleEvent(kind, who, who.At));
 
         // ---- Blows it takes -------------------------------------------------------------------------------------------------
@@ -350,6 +375,20 @@ namespace Echo.Bosses
                 return new DoubleWound(DoubleTaken.Answered, read, chip);
             }
 
+            if (front && heavy && !echo && Counters(move))
+            {
+                // Its sword was there after all, and its own blow follows at once: a split second to parry that one (N352).
+                float chip = whole * _config.GuardShare;
+                Hurt(chip);
+                if (Body.Act == DoubleAct.Stalk || Body.Act == DoubleAct.TurnOver)
+                {
+                    _counters = _config.CounterEvery;
+                    Answer(player, off, counter: true);
+                }
+
+                return new DoubleWound(DoubleTaken.Answered, read, chip);
+            }
+
             bool breaks = heavy && Body.Act == DoubleAct.Attack && Body.Stroke.CanBeBroken;
             if (front && !IsOpen && !breaks)
             {
@@ -381,6 +420,10 @@ namespace Echo.Bosses
             return new DoubleWound(breaks ? DoubleTaken.BrokeCharge : DoubleTaken.Cut, read, dealt);
         }
 
+        /// <summary>Whether it parries this one. Only blows after which one can parry again in time.</summary>
+        bool Counters(GuardMove move) => _counters <= 0f && (Body.Act == DoubleAct.Stalk || Body.Act == DoubleAct.TurnOver)
+            && (move == GuardMove.Heavy || move == GuardMove.ChargedHeavy) && Roll() < _config.CounterChance * Tricks;
+
         /// <summary>Its sword is in the way: a little goes through, it is driven back, and at last the sword is knocked aside.</summary>
         DoubleWound OnTheSword(float whole, Vector2 off, bool heavy, BlowRead read)
         {
@@ -407,6 +450,11 @@ namespace Echo.Bosses
         /// </summary>
         public DoubleWound StrikeEcho(DoubleFighter who, int player, GuardMove move, int step, float damage, float now, bool echo = false)
         {
+            if (who == Hunter)
+            {
+                return PushHunter(player, move != GuardMove.LightCombo);
+            }
+
             if (who != Twin && _playing.Remove(who))
             {
                 Tell(DoubleEventKind.EchoBurst, who);
@@ -464,6 +512,8 @@ namespace Echo.Bosses
                 Part = part;
                 _planted.Clear();
                 Join();
+                Recall();
+                Chain.End();
                 _strain = 0f;
                 _second = _split = false;
                 Body.Enter(DoubleAct.Break, _config.BreakTime);
@@ -479,6 +529,8 @@ namespace Echo.Bosses
             _planted.Clear();
             _playing.Clear();
             Join();
+            Recall();
+            Chain.End();
             Body.Enter(DoubleAct.Down);
             Body.Velocity = Vector2.zero;
             Tell(DoubleEventKind.Fell, Body);
@@ -486,10 +538,29 @@ namespace Echo.Bosses
 
         // ---- Its blows ------------------------------------------------------------------------------------------------------
 
-        /// <summary>A player caught one of its blows on the blade. Only the third cut, the heavy and the lunge open it.</summary>
+        /// <summary>
+        /// A player caught one of its blows on the blade. Only the third cut, the heavy, the lunge and the blow after a parry of its own open
+        /// it. The echo that hunts goes home with any.
+        /// </summary>
         public void Parried(in DoubleHit hit)
         {
             Tell(DoubleEventKind.Parried, hit.By);
+            if (hit.By == Hunter)
+            {
+                if (Hunter.Act == DoubleAct.Attack)
+                {
+                    SendHome(caught: true);
+                }
+
+                return;
+            }
+
+            if (hit.Act == DoubleAct.Riposte && _counter && Body.Act == DoubleAct.Riposte)
+            {
+                Open(Body, _config.CounterOpen, knocked: true);
+                return;
+            }
+
             bool opens = hit.Stroke != null && hit.Stroke.AllBlows[hit.Blow].Opens;
             if (!opens)
             {
@@ -529,7 +600,7 @@ namespace Echo.Bosses
                     float reach = blow.Reach + (who.Stroke.Move == GuardMove.LightCombo ? 1.2f : 0.6f);
                     return blow.Parryable && off.magnitude < reach ? Mathf.Max(0f, blow.At - who.Stroke.Time) : 0f;
                 case DoubleAct.Riposte:
-                    return off.magnitude < _config.RiposteReach + 0.3f ? Mathf.Max(0f, _config.RiposteTime - who.Time) : 0f;
+                    return off.magnitude < _config.RiposteReach + 0.3f ? Mathf.Max(0f, who.Lasts - who.Time) : 0f;
                 case DoubleAct.Snap:
                     return off.magnitude < _config.SnapReach + 0.3f ? Mathf.Max(0f, _config.SnapTime - who.Time) : 0f;
                 default:

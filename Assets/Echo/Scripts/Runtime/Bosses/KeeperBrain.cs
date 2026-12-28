@@ -220,6 +220,8 @@ namespace Echo.Bosses
             Array.Clear(_done, 0, _done.Length);
             Array.Clear(_opened, 0, _opened.Length);
             _random = new System.Random(_seed);
+            _rowDice = new System.Random(_seed ^ 0x2F5B);
+            Chain.End();
             Stage = KeeperStage.Away;
             Part = part;
             Pieces = AllPieces - 2 * (int)part;
@@ -528,7 +530,9 @@ namespace Echo.Bosses
             _opened[(int)opening]++;
             _pieceFell = false;
             _borne = 0f;
-            _openEnds = OpensAfter + OpenFor(opening);
+            // After a long row he pays longer for a leap into the empty floor. What they have done to him themselves always lasts the same.
+            _openEnds = OpensAfter + OpenFor(opening) * (opening == KeeperOpening.Missed ? Chain.OpenShare : 1f);
+            Chain.End();
             _mirrors.Clear();
             BreakPasts();
             Disturbed();
@@ -568,6 +572,7 @@ namespace Echo.Bosses
 
         void NextPart()
         {
+            Chain.End();
             ClearPole();
             ClearHooks();
             ClearCrown();
@@ -772,8 +777,13 @@ namespace Echo.Bosses
                 }
             }
 
+            if (RowIsLost())
+            {
+                return;
+            }
+
             bool usesHisLight = Part == KeeperPart.Crown && _pause <= 0f && (_next == KeeperAct.BeamStart || _next == KeeperAct.LightLamp || _next == KeeperAct.Grasp);
-            if (_borne >= _config.PatienceOf(Together) && Wanted == null && !usesHisLight)
+            if (_borne >= _config.PatienceOf(Together) && Wanted == null && !usesHisLight && !TakesHisTime)
             {
                 HasEnough();
                 return;
@@ -835,10 +845,16 @@ namespace Echo.Bosses
 
         void Attack(KeeperAct act)
         {
-            _turnsOn = Pair && !_follows && Wanted == null && Roll() < _config.TurnsOnOther;
+            _turnsOn = !HasRows && Pair && !_follows && Wanted == null && Roll() < _config.TurnsOnOther;
             _follows = false;
-            _inARow = act == _last ? _inARow + 1 : 1;
-            _last = act;
+            if (act != KeeperAct.SwingBack || !HasRows)
+            {
+                // In a row a swing that comes back is still the same one.
+                _inARow = act == _last ? _inARow + 1 : 1;
+                _last = act;
+            }
+
+            Counts(act);
             Do(act);
             Say(KeeperEventKind.Winds, (int)act);
         }

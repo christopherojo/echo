@@ -71,34 +71,33 @@ namespace Echo.Menus
 
         static void DrawLine(RectTransform line)
         {
-            const string enter = "<Keyboard>/enter", south = "<Gamepad>/buttonSouth";
-            const float gap = 20f, picture = 74f, close = 12f;
+            const float gap = 20f, picture = 78f;
             EchoGlyphs glyphs = EchoGlyphs.Load();
             float x = 0f;
-            Word(PressWord, InkUi.Cream);
-            Button(enter, "Enter");
-            Word(OrWord, InkUi.Cream);
-            Button(south, ButtonNames.Of(south));
-            Word(BeginWords, InkUi.Cream);
+            Word(PressWord);
+            Button("Enter", glyphs.PictureOf("<Keyboard>/enter"));
+            Word(OrWord);
+            Button("A", glyphs.PadSouth);
+            Word(BeginWords);
             // Written from the left, and then the whole of it in the middle.
             foreach (RectTransform part in line)
             {
                 part.anchoredPosition -= new Vector2((x - gap) * 0.5f, 0f);
             }
 
-            void Word(string words, Color color)
+            void Word(string words)
             {
-                PenText text = PenText.Create(words, line, words, 40, TextAnchor.MiddleCenter, color);
+                PenText text = PenText.Create(words, line, words, 40, TextAnchor.MiddleCenter, InkUi.Cream);
                 float wide = text.preferredWidth;
                 InkUi.Place(text, x + wide * 0.5f, 0f, wide, 50f);
                 x += wide + gap;
             }
 
-            void Button(string path, string name)
+            // Its drawing alone says which it is.
+            void Button(string name, Sprite drawing)
             {
-                InkUi.Picture(name, line, glyphs.PictureOf(path), InkUi.Gold, x + picture * 0.5f, 0f, picture, picture).preserveAspect = true;
-                x += picture + close;
-                Word(name, InkUi.Gold);
+                InkUi.Picture(name, line, drawing, InkUi.Gold, x + picture * 0.5f, 0f, picture, picture).preserveAspect = true;
+                x += picture + gap;
             }
         }
 

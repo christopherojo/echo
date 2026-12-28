@@ -19,6 +19,12 @@ namespace Echo.Bosses
         /// <summary>Between two runs in a row.</summary>
         Turn,
 
+        /// <summary>Between two different attacks in a row: it slides to a stop if it was running and comes round to whoever is next.</summary>
+        Shift,
+
+        /// <summary>Several attacks in a row are over, and the last left no opening of its own: it has to get its breath back. Open.</summary>
+        Pant,
+
         /// <summary>It missed; it stands and blows. Open.</summary>
         Brake,
 
@@ -136,6 +142,8 @@ namespace Echo.Bosses
     /// last run or leap. Whoever plunges at it from the air meets its rising rack. Twice in the fight it rings its bells: the wood
     /// comes down in strips, the posts stand again, and from then on an echo runs each of its runs once more, and one move goes
     /// straight into the next. Only the swing of its rack can be parried, and only the last one in a row opens it (N305, N311).
+    /// Up to five attacks follow one another without a rest (N351): each run and each leap is one of them. A parry that opens it, a
+    /// post, an echo's sword and its peals end such a row.
     /// </summary>
     public sealed class StagBrain
     {
@@ -178,6 +186,7 @@ namespace Echo.Bosses
         int _rain;
         int _circling = 1;
         int _snaggedOn = -1;
+        int _same;
         float _speed;
         float _runLeft;
         float _wary;
@@ -199,6 +208,7 @@ namespace Echo.Bosses
         Vector2 _rangAt;
         float _rang;
         bool _through;
+        bool _slides;
         Vector2 _from;
         Vector2 _to;
 
@@ -227,6 +237,12 @@ namespace Echo.Bosses
         public float Speed => _speed;
         public StagAttack Attack { get; private set; }
 
+        /// <summary>How many attacks it does before it rests.</summary>
+        public BossChain Chain { get; } = new BossChain();
+
+        /// <summary>Its last run of a row still carries it on, while it comes round to whoever is next.</summary>
+        public bool IsSliding => Phase == StagPhase.Shift && _slides;
+
         /// <summary>Whom it is after; -1 for nobody.</summary>
         public int TargetId => _targetId;
 
@@ -249,19 +265,22 @@ namespace Echo.Bosses
         public bool IsLured { get; private set; }
         public int Lures => _bait.Taken;
 
-        /// <summary>How long it stands open after this run, braking or with its rack in a post.</summary>
+        /// <summary>How long it stands open after this run, braking or with its rack in a post, or after a row of attacks.</summary>
         public float OpenFor { get; private set; }
 
         /// <summary>How long it scrapes, swings round between two runs, and needs to get up after its last leap: quicker from peal to peal.</summary>
         public float ScrapeFor => Mathf.Lerp(_config.ScrapeTime, _config.ScrapeTimeLate, Form);
         public float TurnFor => _back ? _config.BackTime : Mathf.Lerp(_config.TurnTime, _config.TurnTimeLate, Form);
-        public float LandFor => Mathf.Lerp(_config.LandOpen, _config.LandOpenLate, Form);
+        public float LandFor => Mathf.Lerp(_config.LandOpen, _config.LandOpenLate, Form) * Chain.OpenShare;
+
+        /// <summary>How long it stands and blows, the longer the more attacks there were in its row.</summary>
+        float BlowFor => Mathf.Lerp(_config.BrakeOpen, _config.BrakeOpenLate, Form) * Chain.OpenShare;
 
         /// <summary>0 before its first peal, 1 after the last.</summary>
         float Form => _config.Stages.Length > 0 ? Mathf.Clamp01((float)_done / _config.Stages.Length) : 0f;
 
-        /// <summary>It goes from one thing straight into the next by now.</summary>
-        bool Chains => _done >= Stage && _done >= (Together ? _config.ChainsFrom : _config.ChainsFromAlone);
+        /// <summary>It goes from one thing straight into the next by now. In a row of attacks the row says what follows.</summary>
+        bool Chains => Chain.Length < 2 && _done >= Stage && _done >= (Together ? _config.ChainsFrom : _config.ChainsFromAlone);
 
         /// <summary>First swings that were parried, for tests and tuning, and runs it added to a row.</summary>
         public int Stops { get; private set; }
@@ -277,7 +296,7 @@ namespace Echo.Bosses
         public bool IsLeaping => Phase == StagPhase.Leap && PhaseTime > LeapUp;
 
         /// <summary>Every blow counts, wherever it lands.</summary>
-        public bool IsOpen => Phase == StagPhase.Brake && PhaseTime > BrakeLeast || Phase == StagPhase.Snag || Phase == StagPhase.Reel || Phase == StagPhase.Land && _last && PhaseTime > BrakeLeast;
+        public bool IsOpen => Phase == StagPhase.Brake && PhaseTime > BrakeLeast || Phase == StagPhase.Snag || Phase == StagPhase.Reel || Phase == StagPhase.Pant && PhaseTime > BrakeLeast || Phase == StagPhase.Land && _last && PhaseTime > BrakeLeast;
 
         /// <summary>It is where a sword reaches it.</summary>
         public bool IsThere => Phase != StagPhase.Asleep && Phase != StagPhase.Rise && Phase != StagPhase.Kneel && Height < 1.2f;
@@ -338,12 +357,13 @@ namespace Echo.Bosses
             _back = _turnsBack = false;
             _turnedBack = _ranOn = true;
             _targetId = _snaggedOn = -1;
-            _cursor = _step = _left = _done = _waves = _rain = 0;
+            _cursor = _step = _left = _done = _waves = _rain = _same = 0;
             _speed = _wary = _near = _behind = _temper = _tossRest = _kickRest = 0f;
             _ambientBranchTimer = 2.6f;
             _bait.Reset();
             _rang = 0f;
             IsLured = false;
+            Chain.End();
             OpenFor = _config.BrakeOpen;
             Enter(StagPhase.Asleep);
         }
@@ -370,6 +390,7 @@ namespace Echo.Bosses
             _rain = 0;
             _speed = 0f;
             Height = 0f;
+            Chain.End();
             Enter(StagPhase.Kneel);
         }
 
@@ -418,6 +439,7 @@ namespace Echo.Bosses
             }
 
             _speed = 0f;
+            Chain.End();
             Enter(StagPhase.Reel);
         }
 
@@ -566,6 +588,12 @@ namespace Echo.Bosses
                     }
 
                     break;
+                case StagPhase.Shift:
+                    TickShift(dt, players);
+                    break;
+                case StagPhase.Pant:
+                    After(OpenFor, players);
+                    break;
                 case StagPhase.Run:
                     TickRun(dt, players);
                     break;
@@ -607,7 +635,7 @@ namespace Echo.Bosses
                         Crush(players, Position, _config.TossReach, StagBlow.Toss, _config.KickAngle);
                     }
 
-                    After(TossTime, players);
+                    Over(TossTime, players);
                     break;
                 case StagPhase.Kick:
                     if (Passed(KickAt, dt))
@@ -621,7 +649,7 @@ namespace Echo.Bosses
                         }
                     }
 
-                    After(KickTime, players);
+                    Over(KickTime, players);
                     break;
                 case StagPhase.Reel:
                     After(_config.ReelOpen, players);
@@ -645,6 +673,29 @@ namespace Echo.Bosses
         void After(float time, IReadOnlyList<BossTarget> players)
         {
             if (PhaseTime >= time)
+            {
+                Stalk(players);
+            }
+        }
+
+        /// <summary>The end of an attack that leaves no opening of its own: the next one of its row follows, or it rests.</summary>
+        void Over(float time, IReadOnlyList<BossTarget> players)
+        {
+            if (PhaseTime < time)
+            {
+                return;
+            }
+
+            bool several = Chain.Begun > 1;
+            if (RowGoesOn())
+            {
+                Shift(players);
+            }
+            else if (several)
+            {
+                Pant();
+            }
+            else
             {
                 Stalk(players);
             }
@@ -683,6 +734,20 @@ namespace Echo.Bosses
         {
             Vector2 off = at - Position;
             return off.magnitude < reach && Vector2.Angle(-Forward, off) < angle;
+        }
+
+        /// <summary>Its hind hooves would reach somebody.</summary>
+        bool SomebodyIsBehind(IReadOnlyList<BossTarget> players)
+        {
+            foreach (BossTarget player in players)
+            {
+                if (player.Alive && IsBehind(Flat(player.Position), _config.KickReach, _config.KickAngle))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         bool Find(IReadOnlyList<BossTarget> players, out BossTarget target)
@@ -744,6 +809,7 @@ namespace Echo.Bosses
             _temper = 0f;
             Height = 0f;
             IsLured = false;
+            Chain.End();
             if (_done < Stage)
             {
                 _struck.Clear();
@@ -762,7 +828,7 @@ namespace Echo.Bosses
             if (!Find(players, out BossTarget target))
             {
                 Next(players);
-                Pace(Position + Forward * 3f, _config.WalkSpeed, dt);
+                Pace(Position + Forward * 3f, _config.WalkSpeed, _config.TurnSpeed, dt);
                 return;
             }
 
@@ -785,11 +851,11 @@ namespace Echo.Bosses
             {
                 // Round its target, at the distance it likes to run from.
                 Vector2 round = Way(Toward(-off) + 48f * _circling) * _config.RunFrom;
-                Pace(_court.Inside(at + round, _config.EdgeKeep), _config.TrotSpeed, dt);
+                Pace(_court.Inside(at + round, _config.EdgeKeep), _config.TrotSpeed, _config.TurnSpeed, dt);
             }
             else
             {
-                Pace(at, far > 3.4f ? _config.TrotSpeed : _config.WalkSpeed, dt);
+                Pace(at, far > 3.4f ? _config.TrotSpeed : _config.WalkSpeed, _config.TurnSpeed, dt);
             }
         }
 
@@ -813,7 +879,7 @@ namespace Echo.Bosses
                     Rake();
                     return true;
                 case StagAttack.Stomp when faces:
-                    Begin(StagAttack.Stomp, StagPhase.Stomp);
+                    Stomp();
                     return true;
                 case StagAttack.Slam when faces || late:
                 case StagAttack.Stomp when late:
@@ -822,8 +888,7 @@ namespace Echo.Bosses
                 case StagAttack.Leap when far > 4f || late:
                 case StagAttack.Rake when late:
                 case StagAttack.Run when late:
-                    _left = _done > 0 ? 2 : 1;
-                    Begin(StagAttack.Leap, StagPhase.Leap);
+                    Leap();
                     return true;
                 default:
                     return false;
@@ -831,7 +896,7 @@ namespace Echo.Bosses
         }
 
         /// <summary>Trots there, the way its nose points, round whatever stands in between.</summary>
-        void Pace(Vector2 to, float speed, float dt)
+        void Pace(Vector2 to, float speed, float turn, float dt)
         {
             Vector2 way = to - Position;
             float far = way.magnitude;
@@ -845,7 +910,7 @@ namespace Echo.Bosses
                     way = Way(straightThere + 14f * side * (side % 2 == 0 ? -1f : 1f));
                 }
 
-                Turn(way, _config.TurnSpeed, dt);
+                Turn(way, turn, dt);
             }
 
             float straight = Mathf.Clamp01(Vector2.Dot(way, Forward));
@@ -869,16 +934,10 @@ namespace Echo.Bosses
             }
 
             bool sore = _temper >= _config.Temper;
-            if (sore || _behind >= _config.BehindTime && _kickRest <= 0f)
+            if ((sore || _behind >= _config.BehindTime && _kickRest <= 0f) && SomebodyIsBehind(players))
             {
-                foreach (BossTarget player in players)
-                {
-                    if (player.Alive && IsBehind(Flat(player.Position), _config.KickReach, _config.KickAngle))
-                    {
-                        Kick();
-                        return true;
-                    }
-                }
+                Kick();
+                return true;
             }
 
             if (Phase != StagPhase.Stalk || !sore && _near < _config.CloseTime)
@@ -909,6 +968,8 @@ namespace Echo.Bosses
             Kicks++;
             _kickRest = _config.KickRest;
             _behind = _temper = _speed = 0f;
+            _same = 0;
+            Count();
             Enter(StagPhase.Kick);
         }
 
@@ -922,23 +983,181 @@ namespace Echo.Bosses
         void Begin(StagAttack attack, StagPhase phase)
         {
             _back = _turnsBack = false;
+            _same = Phase == StagPhase.Shift && attack == Attack ? _same + 1 : 1;
             Attack = attack;
             _attacks[(int)attack]++;
             _near = _temper = _speed = 0f;
             _struck.Clear();
+            Count();
             Enter(phase);
+        }
+
+        // ---- Several attacks in a row (N351) --------------------------------------------------------------------------------
+
+        /// <summary>
+        /// An attack begins: the next of its row, or the first of a new one. What takes the place of a run it was only scraping for,
+        /// and what follows straight out of a swing, belongs to that one.
+        /// </summary>
+        void Count()
+        {
+            if (Phase == StagPhase.Stalk || Phase == StagPhase.Shift)
+            {
+                Chain.Attack((float)_rng.NextDouble());
+            }
+        }
+
+        /// <summary>One more run or leap of those it does one after another by itself: in a row it is one more attack.</summary>
+        void CountOn()
+        {
+            _same++;
+            if (Chain.GoesOn)
+            {
+                Chain.Attack(0f);
+            }
+        }
+
+        /// <summary>How many runs or leaps it does one after another; within a row no more than are left of it.</summary>
+        int OneAfterAnother(int usual) => Chain.Begun < 2 ? usual : Mathf.Min(usual, 1 + Chain.Length - Chain.Begun);
+
+        /// <summary>Another attack follows the one that is over. A new part of the fight ends every row.</summary>
+        bool RowGoesOn()
+        {
+            if (Chain.GoesOn && _done < Stage)
+            {
+                Chain.End();
+            }
+
+            return Chain.GoesOn;
+        }
+
+        void Shift(IReadOnlyList<BossTarget> players)
+        {
+            Next(players);
+            _slides = _speed > 0f;
+            Enter(StagPhase.Shift);
+            if (!_slides && _kickRest <= 0f && SomebodyIsBehind(players))
+            {
+                Kick();
+            }
+        }
+
+        void Pant()
+        {
+            Chain.End();
+            _speed = 0f;
+            OpenFor = BlowFor;
+            Enter(StagPhase.Pant);
+        }
+
+        /// <summary>It comes round to its target and closes in, only until something fits.</summary>
+        void TickShift(float dt, IReadOnlyList<BossTarget> players)
+        {
+            if (_slides)
+            {
+                Brake(dt, players);
+                if (Phase != StagPhase.Shift)
+                {
+                    return; // a post has caught it
+                }
+
+                _slides = _speed > 0f;
+            }
+
+            if (!_slides)
+            {
+                if (GoesForAnEcho())
+                {
+                    return;
+                }
+
+                if (PhaseTime > _config.RowWait || !RowGoesOn())
+                {
+                    Pant();
+                    return;
+                }
+            }
+
+            if (!Find(players, out BossTarget target))
+            {
+                Next(players);
+                return;
+            }
+
+            Vector2 at = Flat(target.Position), off = at - Position;
+            if (_slides)
+            {
+                Turn(off, _config.RowTurn, dt);
+            }
+            else if (PhaseTime < Chain.Beat || !Follows(at))
+            {
+                Pace(at, off.magnitude > 3.4f ? _config.TrotSpeed : _config.WalkSpeed, _config.RowTurn, dt);
+            }
+        }
+
+        /// <summary>Goes on with what comes next in its order and fits; with the same as before only if nothing else does, and never a third time.</summary>
+        bool Follows(Vector2 at)
+        {
+            for (int i = 0; i < Order.Length * 2; i++)
+            {
+                StagAttack next = Order[(_step + i) % Order.Length];
+                bool again = i >= Order.Length, same = _same > 0 && next == Attack;
+                if (same != again || again && _same >= 2 || !Fits(next, at))
+                {
+                    continue;
+                }
+
+                _step += i % Order.Length + 1;
+                switch (next)
+                {
+                    case StagAttack.Run:
+                        Scrape();
+                        break;
+                    case StagAttack.Rake:
+                        Rake();
+                        break;
+                    case StagAttack.Slam:
+                        Slam();
+                        break;
+                    case StagAttack.Stomp:
+                        Stomp();
+                        break;
+                    default:
+                        Leap();
+                        break;
+                }
+
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>It can do that from where it stands, without going anywhere first.</summary>
+        bool Fits(StagAttack attack, Vector2 at)
+        {
+            Vector2 off = at - Position;
+            float far = off.magnitude;
+            bool faces = Vector2.Angle(Forward, off) < 50f;
+            return attack switch
+            {
+                StagAttack.Run => far >= _config.RunLeast && !(_wary > 0f && _court.Between(Position, at, _config.RunHalfWidth)),
+                StagAttack.Rake => faces && far < _config.RakeReach - 0.4f,
+                StagAttack.Slam => faces && far < _config.SlamAhead + _config.SlamRadius,
+                StagAttack.Stomp => faces,
+                _ => far > 4f,
+            };
         }
 
         // ---- Running ----------------------------------------------------------------------------------------------------------
 
         void Scrape()
         {
-            _left = Of(Together ? _config.Runs : _config.RunsAlone, _done);
             Begin(StagAttack.Run, StagPhase.Scrape);
+            _left = OneAfterAnother(Of(Together ? _config.Runs : _config.RunsAlone, _done));
             _turnsBack = Chains && Surprises(ref _turnedBack);
         }
 
-        /// <summary>One it has just heard, whatever it was about to do. Its eyes would mind a post in between; its ears don't.</summary>
+        /// <summary>One it has just heard, whatever it was about to do, also within a row: that is over then. Its eyes would mind a post in between; its ears don't.</summary>
         bool GoesForAnEcho()
         {
             if (IsLured || _rang <= 0f || (_rangAt - Position).magnitude < _config.BaitLeast)
@@ -950,6 +1169,7 @@ namespace Echo.Bosses
             _rang = 0f;
             _left = 1;
             Begin(StagAttack.Run, StagPhase.Scrape);
+            Chain.End();
             IsLured = true;
             _through = false;
             _events.Add(new StagEvent(StagEventKind.Lured, _rangAt));
@@ -1034,12 +1254,17 @@ namespace Echo.Bosses
 
             if (_left > 0)
             {
+                CountOn();
                 Next(players);
                 Enter(StagPhase.Turn);
             }
+            else if (RowGoesOn())
+            {
+                Shift(players);
+            }
             else
             {
-                OpenFor = IsLured ? _config.BaitOpen : Mathf.Lerp(_config.BrakeOpen, _config.BrakeOpenLate, Form);
+                OpenFor = IsLured ? _config.BaitOpen : BlowFor;
                 Enter(StagPhase.Brake);
             }
         }
@@ -1092,6 +1317,7 @@ namespace Echo.Bosses
             _wary = _config.WaryTime + OpenFor;
             _speed = 0f;
             _left = 0;
+            Chain.End();
             _events.Add(new StagEvent(StagEventKind.Snagged, _court.Post(post), post));
             Enter(StagPhase.Snag);
             return true;
@@ -1156,9 +1382,10 @@ namespace Echo.Bosses
                 }
             }
 
-            if (PhaseTime >= (_twice ? RakeTwiceTime : RakeTime) && !GoesOn(players))
+            float time = _twice ? RakeTwiceTime : RakeTime;
+            if (PhaseTime >= time && !GoesOn(players))
             {
-                Stalk(players);
+                Over(time, players);
             }
         }
 
@@ -1170,13 +1397,10 @@ namespace Echo.Bosses
                 return false;
             }
 
-            foreach (BossTarget player in players)
+            if (SomebodyIsBehind(players))
             {
-                if (player.Alive && IsBehind(Flat(player.Position), _config.KickReach, _config.KickAngle))
-                {
-                    Kick();
-                    return true;
-                }
+                Kick();
+                return true;
             }
 
             if (_done < _config.Stages.Length || !Surprises(ref _ranOn))
@@ -1197,11 +1421,14 @@ namespace Echo.Bosses
             _targetId = player.Id;
             _tossRest = _config.TossRest + TossTime;
             _speed = 0f;
+            _same = 0;
             _struck.Clear();
+            Count();
             Enter(StagPhase.Toss);
         }
 
         void Slam() => Begin(StagAttack.Slam, StagPhase.Slam);
+        void Stomp() => Begin(StagAttack.Stomp, StagPhase.Stomp);
 
         void TickSlam(float dt, IReadOnlyList<BossTarget> players)
         {
@@ -1219,7 +1446,7 @@ namespace Echo.Bosses
                 _rainNext = 0.1f;
             }
 
-            After(SlamTime, players);
+            Over(SlamTime, players);
         }
 
         /// <summary>A bough for everybody with slight organic scatter, escalating at lower HP.</summary>
@@ -1280,10 +1507,16 @@ namespace Echo.Bosses
                 Next(players);
             }
 
-            After(StompTime, players);
+            Over(StompTime, players);
         }
 
         // ---- Leaping ------------------------------------------------------------------------------------------------------------
+
+        void Leap()
+        {
+            Begin(StagAttack.Leap, StagPhase.Leap);
+            _left = OneAfterAnother(_done > 0 ? 2 : 1);
+        }
 
         void TickLeap(float dt, IReadOnlyList<BossTarget> players)
         {
@@ -1312,7 +1545,7 @@ namespace Echo.Bosses
             Height = 0f;
             _left--;
             _struck.Clear();
-            _last = _left <= 0;
+            _last = _left <= 0 && !RowGoesOn();
             _events.Add(new StagEvent(StagEventKind.Landed, Position));
             Crush(players, Position + Forward * LandsAhead, _config.LandRadius, StagBlow.Landing);
             Enter(StagPhase.Land);
@@ -1320,14 +1553,27 @@ namespace Echo.Bosses
 
         void TickLand(IReadOnlyList<BossTarget> players)
         {
-            if (!_last && PhaseTime >= LandLeast)
-            {
-                Next(players);
-                Enter(StagPhase.Leap);
-            }
-            else if (_last)
+            if (_last)
             {
                 After(LandFor, players);
+            }
+            else if (PhaseTime >= LandLeast)
+            {
+                if (_left > 0)
+                {
+                    CountOn();
+                    Next(players);
+                    Enter(StagPhase.Leap);
+                }
+                else if (RowGoesOn())
+                {
+                    Shift(players);
+                }
+                else
+                {
+                    // A new part has begun meanwhile: this was the last after all.
+                    _last = true;
+                }
             }
         }
 

@@ -279,6 +279,7 @@ namespace Echo.Bosses
 
             PartyFight.BringEveryoneIn(_joinManager.Players, IsInside, Middle);
             FindWaysOut();
+            _brain.Chain.Set();
             _brain.Begin(_again, _reached);
             _again = true;
             _down = 0f;
@@ -298,6 +299,7 @@ namespace Echo.Bosses
             Vector3 here = transform.InverseTransformPoint(at);
             _reached = KeeperPart.Pole;
             FindWaysOut();
+            _brain.Chain.Set();
             _brain.Unveil(new Vector2(here.x, here.z), heading);
             _keeper.Present(0.001f, _joinManager.Players); // seen in this very frame: he already stands there
             _again = true;
@@ -352,6 +354,7 @@ namespace Echo.Bosses
             _reached = part;
             FindWaysOut();
             ResetFight();
+            _brain.Chain.Set();
             _brain.SkipTo(part, fewer);
             _again = true;
             Watch(true);

@@ -107,10 +107,8 @@ namespace Echo.Tests.PlayMode
                 return;
             }
 
-            EchoCaster echo = me.GetComponent<EchoCaster>();
-            if (!strikes && echo != null && echo.Phase == EchoPhase.Armed || (hands.Held & (Act.Roll | Act.Jump | Act.Echo)) != 0)
+            if ((hands.Held & (Act.Roll | Act.Jump | Act.Echo)) != 0)
             {
-                // The first step would already be recorded.
                 return;
             }
 

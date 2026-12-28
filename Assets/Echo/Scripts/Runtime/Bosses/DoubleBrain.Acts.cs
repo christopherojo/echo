@@ -51,6 +51,12 @@ namespace Echo.Bosses
                 case DoubleAct.Break when who.Time >= who.Lasts:
                     NextRound();
                     break;
+                case DoubleAct.Send when who.Time >= who.Lasts:
+                    Sent();
+                    break;
+                case DoubleAct.Send:
+                    Face(who, _foes[Living == 2 ? Other(who.Target) : who.Target].At, dt);
+                    break;
             }
 
             who.At = _ground.Inside(who.At);
@@ -205,7 +211,7 @@ namespace Echo.Bosses
 
         void Open(DoubleFighter who, float time, bool knocked = false)
         {
-            _chained = false;
+            Chain.End();
 
             // Until somebody has struck it while it was open, it stays so for longer: that is how one learns when it hurts.
             who.Enter(DoubleAct.Open, _lessons > 0 ? Mathf.Max(time, _config.FirstOpen) : time);
@@ -298,12 +304,19 @@ namespace Echo.Bosses
                 return;
             }
 
-            if (who.IsBody && !Pair && EchoIsNear(who))
+            if (who.IsBody && !Pair && !Relentless && (IsHunting || EchoIsNear(who)))
             {
                 return;
             }
 
-            if (who.IsBody && Twin.Act == DoubleAct.Away && _hands[who.Style].Habit == GuardMove.Parry && distance < 4f && _quiet[who.Target] < _config.LeftAlone * 0.6f && who.Waited <= 0f && !_stood && Chance() < _config.StanceChance)
+            bool free = who.IsBody && who.Waited <= 0f && !Chain.IsRunning;
+            if (free && MaySend && Roll() < _config.HunterChance * Tricks)
+            {
+                Send();
+                return;
+            }
+
+            if (free && Twin.Act == DoubleAct.Away && distance < 4f && _quiet[who.Target] < _config.LeftAlone * 0.6f && !_stood && Waits(who))
             {
                 // Never twice without an attack between them.
                 _stood = true;
@@ -315,6 +328,12 @@ namespace Echo.Bosses
             who.Waited = 0.001f;
             Begin(who, who.Plan, who.Rhythm);
         }
+
+        /// <summary>Whether it takes up its stance now: more often against somebody who parries a lot themselves.</summary>
+        bool Waits(DoubleFighter who) => _hands[who.Style].Habit == GuardMove.Parry ? Chance() < _config.StanceChance : Roll() < _config.StanceAnyway * Mathf.Min(1f, Tricks);
+
+        /// <summary>Whether it holds this blow back, if it comes out of a roll.</summary>
+        bool ComesLate(GuardMove move, bool rolled = false) => (rolled || move == GuardMove.DashSlash) && Roll() < _config.LateChance * Mathf.Min(1f, Tricks);
 
         /// <summary>Alone an echo never plays at the same time as an attack of its own.</summary>
         bool EchoIsNear(DoubleFighter who)
@@ -358,7 +377,7 @@ namespace Echo.Bosses
         {
             who.Enter(DoubleAct.Attack);
             who.BlowSeen = -1;
-            who.Stroke = new DoubleStroke(_config, move, rhythm, who.Style, who.Target, who.IsBody ? 1f : _config.EchoDamage, haste, rolled);
+            who.Stroke = new DoubleStroke(_config, move, rhythm, who.Style, who.Target, who.IsBody ? 1f : _config.EchoDamage, haste, rolled, ComesLate(move, rolled));
             _stood &= !who.IsBody;
             who.Stroke.Begin(who.At, who.Heading, who.Side);
             _quiet[who.Target] = 0f;
@@ -369,10 +388,12 @@ namespace Echo.Bosses
             }
 
             _attacks++;
+            Chain.Attack(Roll());
             bool habit = _hands[who.Style].Habit == GuardMove.Echo && !_echoedLast && Chance() < _config.EchoChance;
             if (Part >= 2 && !Twins && _attacks % _config.EchoEvery == 0)
             {
                 Plant(who.Stroke, Living == 2 || Pair ? Other(who.Style) : who.Style, _config.EchoDamage);
+                PlantMore();
             }
             else if (habit)
             {
@@ -384,9 +405,35 @@ namespace Echo.Bosses
 
         void Plant(DoubleStroke stroke, int style, float scale)
         {
-            float after = Together ? _config.EchoAfter : _config.EchoAfterAlone;
+            if (Room <= 0)
+            {
+                return;
+            }
+
+            float after = (Together ? _config.EchoAfter : _config.EchoAfterAlone) + (2f * Roll() - 1f) * _config.EchoSpread * Mathf.Min(1f, Tricks);
             _planted.Add(new DoublePlanted { Of = stroke, Style = style, Scale = scale, In = after, Whole = after, At = Body.At, Heading = Body.Heading });
             Tell(DoubleEventKind.EchoPlanted, Body);
+        }
+
+        /// <summary>Further echoes of it (N353): each from another side, with another of its moves, and nobody knows how long it waits.</summary>
+        void PlantMore()
+        {
+            for (int i = 1; i < _config.EchoesMost && Room > 0 && _planted.Count > 0 && Roll() < _config.EchoMore * Tricks; i++)
+            {
+                DoublePlanted last = _planted[_planted.Count - 1];
+                System.Collections.Generic.IReadOnlyList<GuardMove> attacks = _hands[Body.Style].Attacks;
+                GuardMove move = attacks[_dice.Next(attacks.Count)];
+                Vector2 target = _foes[Body.Target].At;
+                float round = DoubleStroke.Heading(Body.At - target) + (i % 2 == 1 ? 1f : -1f) * (105f + 40f * Roll());
+                Vector2 at = _ground.Inside(target + DoubleStroke.Forward(round) * (_config.For(move).From * 0.85f));
+                float after = last.In + _config.EchoApart + Roll() * _config.EchoSpread;
+                _planted.Add(new DoublePlanted
+                {
+                    Of = new DoubleStroke(_config, move, DoubleRhythm.Plain, last.Style, Body.Target, _config.EchoDamage), Style = last.Style, Scale = _config.EchoDamage,
+                    In = after, Whole = after, At = at, Heading = DoubleStroke.Heading(target - at), Aims = true,
+                });
+                _events.Add(new DoubleEvent(DoubleEventKind.EchoPlanted, Body, at));
+            }
         }
 
         void Attack(DoubleFighter who, float dt)
@@ -451,11 +498,17 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>How often it goes straight on after an attack. Not in the first part, where one learns it; not at somebody whose partner is down; alone half as often.</summary>
-        float Chains => Part == 1 || Pair && Living < 2 ? 0f : (Part == 2 ? _config.ChainSecond : _config.ChainThird) * (Together ? 1f : 0.5f);
+        /// <summary>Straight on into the next of its series (N351). Not at somebody whose partner is down; and with its other self beside it only as often as that strikes.</summary>
+        bool GoesOn => Chain.GoesOn && Alive(Body.Target) && (!Pair || Living == 2) && (!_split || Body.Left > 1);
 
         void Struck(DoubleFighter who, DoubleStroke stroke)
         {
+            if (who == Hunter)
+            {
+                Gather(_config.HunterBreath);
+                return;
+            }
+
             if (stroke.Rhythm == DoubleRhythm.Twice)
             {
                 // Round to their other side, and once more.
@@ -472,15 +525,15 @@ namespace Echo.Bosses
             if (who.IsBody)
             {
                 _second = false;
-                if (!_split && Alive(who.Target) && !_chained && Chance() < Chains)
+                if (GoesOn)
                 {
-                    // Straight on into the next one. That one it pays for.
-                    _chained = true;
-                    Go(who, 0f);
+                    // It pays for all of them at the end.
+                    who.Left = Mathf.Max(1, who.Left - 1);
+                    Go(who, Chain.Beat);
                     return;
                 }
 
-                Open(who, _config.For(stroke.Move).Open);
+                Open(who, _config.For(stroke.Move).Open * Chain.OpenShare);
                 return;
             }
 
@@ -544,24 +597,26 @@ namespace Echo.Bosses
             Open(Body, _config.StanceOpen);
         }
 
-        void Answer(int player, Vector2 off)
+        void Answer(int player, Vector2 off, bool counter = false)
         {
             _answers = player;
             _answered = 0;
-            Body.Enter(DoubleAct.Riposte);
+            _counter = counter;
+            Chain.End();
+            Body.Enter(DoubleAct.Riposte, counter ? _config.CounterTime : _config.RiposteTime);
             Body.Heading = off.sqrMagnitude > 0.01f ? DoubleStroke.Heading(off) : Body.Heading;
             Tell(DoubleEventKind.Answered, Body);
         }
 
         void Riposte(float dt)
         {
-            if (Body.Time < _config.RiposteTime - 0.1f)
+            if (Body.Time < Body.Lasts - 0.1f)
             {
                 Face(Body, _foes[_answers].At, dt);
                 return;
             }
 
-            Cut(new DoubleBlow(_config.RiposteTime, _config.RiposteDamage, _config.RiposteReach, 50f), 0.4f);
+            Cut(new DoubleBlow(Body.Lasts, _counter ? _config.CounterDamage : _config.RiposteDamage, _config.RiposteReach, 50f), 0.4f);
         }
 
         void Snap(float dt) => Cut(new DoubleBlow(_config.SnapTime, _config.SnapDamage, _config.SnapReach, 60f), _config.BaitOpen);
@@ -631,7 +686,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            // It comes back with its next blow at once, but no sooner than one can see it and turn round (N316).
+            // It comes back with its next blow, but no sooner than one can see it and turn round (N316).
             who.Heading = DoubleStroke.Heading(_foes[who.Target].At - who.At);
             if (round)
             {
@@ -651,15 +706,23 @@ namespace Echo.Bosses
             {
                 DoublePlanted one = _planted[i];
                 one.In -= dt;
+                if (one.Aims)
+                {
+                    // It keeps its eye on them.
+                    Vector2 off = _foes[one.Of.Target].At - one.At;
+                    one.Heading = off.sqrMagnitude > 0.01f ? Mathf.MoveTowardsAngle(one.Heading, DoubleStroke.Heading(off), 240f * dt) : one.Heading;
+                }
+
                 if (one.In > 0f)
                 {
                     continue;
                 }
 
                 _planted.RemoveAt(i);
-                var echo = new DoubleFighter(isBody: false) { At = one.Of.From, Heading = one.Heading, Style = one.Style, Target = one.Of.Target };
+                var echo = new DoubleFighter(isBody: false) { At = one.Aims ? one.At : one.Of.From, Heading = one.Heading, Style = one.Style, Target = one.Of.Target };
                 echo.Enter(DoubleAct.Attack);
-                echo.Stroke = new DoubleStroke(one.Of, one.Style, one.Scale);
+                echo.Stroke = one.Aims ? one.Of : new DoubleStroke(one.Of, one.Style, one.Scale);
+                echo.Stroke.Begin(echo.At, echo.Heading, 1f);
                 _playing.Add(echo);
                 Tell(DoubleEventKind.EchoPlays, echo);
             }
@@ -683,7 +746,7 @@ namespace Echo.Bosses
         {
             DoubleStroke stroke = echo.Stroke;
             float before = stroke.Time;
-            stroke.Tick(dt, Vector2.zero, ref echo.At, ref echo.Heading, _ground);
+            stroke.Tick(dt, _foes[stroke.Target].At, ref echo.At, ref echo.Heading, _ground);
             echo.Height = stroke.Height(stroke.Time);
             for (int i = 0; i < stroke.AllBlows.Length; i++)
             {

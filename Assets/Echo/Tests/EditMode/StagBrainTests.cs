@@ -687,5 +687,221 @@ namespace Echo.Tests.EditMode
             Tick(players);
             Assert.AreEqual(0, _brain.Lures);
         }
+
+        // ---- Several attacks in a row (N351) ----------------------------------------------------------------------------------
+
+        /// <summary>Always so many, whatever the dice say.</summary>
+        void InRows(int of)
+        {
+            var chances = new float[of];
+            chances[of - 1] = 1f;
+            _brain.Chain.Set(chances, 0.2f, 0.2f);
+        }
+
+        /// <summary>What it did between one opening and the next, each run and each leap by itself. None of it may come sooner than it always does.</summary>
+        List<List<string>> Rows(float seconds, System.Func<List<BossTarget>> players)
+        {
+            var rows = new List<List<string>>();
+            var row = new List<string>();
+            StagPhase was = _brain.Phase;
+            float since = 0f;
+            bool open = _brain.IsOpen;
+            for (float t = 0f; t < seconds; t += Step)
+            {
+                int before = _hits.Count;
+                Tick(players());
+                since += Step;
+                foreach (StagEvent one in _brain.Events)
+                {
+                    switch (one.Kind)
+                    {
+                        case StagEventKind.Launch:
+                            Assert.That(since, Is.GreaterThan((was == StagPhase.Scrape ? _brain.ScrapeFor : _config.TurnTimeLate) - 0.02f), $"{was}");
+                            row.Add("Run");
+                            break;
+                        case StagEventKind.Leapt:
+                            Assert.That(since, Is.GreaterThan(StagBrain.LeapUp - 0.02f));
+                            row.Add("Leap");
+                            break;
+                        case StagEventKind.Hoof when one.Index == 2:
+                            Assert.That(since, Is.GreaterThan(StagBrain.SlamAt - 0.02f));
+                            break;
+                        case StagEventKind.Hoof when one.Index == 1:
+                            Assert.That(since, Is.GreaterThan(20 / 30f - 0.02f));
+                            break;
+                    }
+                }
+
+                foreach (StagHit hit in _hits.Skip(before).Where(hit => hit.Blow == StagBlow.Rake || hit.Blow == StagBlow.Kick))
+                {
+                    Assert.That(since, Is.GreaterThan((hit.Blow == StagBlow.Rake ? 18 / 30f : 16 / 30f) - 0.02f), $"{hit.Blow}");
+                }
+
+                if (_brain.Phase != was)
+                {
+                    was = _brain.Phase;
+                    since = 0f;
+                    if (was == StagPhase.Rake || was == StagPhase.Slam || was == StagPhase.Stomp || was == StagPhase.Kick || was == StagPhase.Toss)
+                    {
+                        row.Add(was.ToString());
+                    }
+                }
+
+                if (_brain.IsOpen && !open)
+                {
+                    rows.Add(row);
+                    row = new List<string>();
+                }
+
+                open = _brain.IsOpen;
+            }
+
+            return rows;
+        }
+
+        static string Told(IEnumerable<List<string>> rows) => string.Join(" | ", rows.Select(row => string.Join(" ", row)));
+
+        /// <summary>Somebody who goes about the whole court.</summary>
+        System.Func<List<BossTarget>> Wanderer()
+        {
+            int i = 0;
+            return () =>
+            {
+                i++;
+                return Players(_court.Inside(new Vector2(9f * Mathf.Sin(i * 0.01f), 9f * Mathf.Cos(i * 0.013f)), 1f));
+            };
+        }
+
+        [Test]
+        public void InRowsOfThree_ItAttacksThreeTimes_BeforeItStandsOpen()
+        {
+            Build(posts: false);
+            InRows(of: 3);
+            _brain.Begin();
+            List<List<string>> rows = Rows(90f, () => Before());
+            Assert.Greater(rows.Count, 5);
+            Assert.IsTrue(rows.All(row => row.Count == 3), Told(rows));
+            Assert.IsTrue(rows.All(row => row[0] != row[1] && row[1] != row[2]), "Something else fits every time. " + Told(rows));
+        }
+
+        [Test]
+        public void AfterARow_ItIsOpenForLonger_AndNotBefore()
+        {
+            Build(posts: false);
+            InRows(of: 3);
+            _brain.Begin();
+            Until(() => _brain.IsOpen, () => Before());
+            Assert.AreEqual(StagPhase.Pant, _brain.Phase, "Neither its rack nor its hooves leave an opening of their own.");
+            Assert.That(_brain.OpenFor, Is.EqualTo(_config.BrakeOpen * 1.4f).Within(0.001f));
+            float held = _brain.PhaseTime;
+            Until(() => _brain.Phase != StagPhase.Pant, () => { held += Step; return Before(); });
+            Assert.That(held, Is.EqualTo(_brain.OpenFor).Within(0.05f));
+            Assert.AreEqual(StagPhase.Stalk, _brain.Phase);
+            Assert.IsFalse(_brain.Chain.GoesOn);
+        }
+
+        [Test]
+        public void InARow_NothingComesAThirdTime()
+        {
+            Build(posts: false);
+            InRows(of: 5);
+            _brain.Begin();
+            List<List<string>> rows = Rows(150f, Wanderer());
+            Assert.AreEqual(5, rows.Max(row => row.Count), Told(rows));
+            foreach (List<string> row in rows)
+            {
+                Assert.IsFalse(Enumerable.Range(2, Mathf.Max(0, row.Count - 2)).Any(i => row[i] == row[i - 1] && row[i] == row[i - 2]), Told(rows));
+            }
+        }
+
+        [Test]
+        public void NearTheEnd_ItsOwnRunsAndLeapsCountInTheRow_AndItNeverGetsLongerThanFive()
+        {
+            Build(posts: false);
+            _config.ChainChance = 1f;
+            List<BossTarget> players = Players(new Vector2(-9f, -7f), new Vector2(9f, -7f));
+            After(2, () => players);
+            InRows(of: 5);
+            List<List<string>> rows = Rows(150f, () => players);
+            Assert.AreEqual(5, rows.Max(row => row.Count), Told(rows));
+            Assert.IsTrue(rows.Any(row => row.Count(what => what == "Run") >= _config.Runs[2]), Told(rows));
+        }
+
+        [Test]
+        public void AParryThatOpensIt_EndsTheRow_AndItReelsAsLongAsEver()
+        {
+            InRows(of: 5);
+            _brain.Begin();
+            Until(() => _brain.Phase == StagPhase.Rake, () => Before());
+            Assert.IsTrue(_brain.Chain.GoesOn);
+            _brain.Parried();
+            Assert.IsTrue(_brain.IsOpen);
+            Assert.IsFalse(_brain.Chain.GoesOn);
+            float held = 0f;
+            Until(() => _brain.Phase != StagPhase.Reel, () => { held += Step; return Before(); });
+            Assert.That(held, Is.EqualTo(_config.ReelOpen).Within(0.05f));
+            Assert.AreEqual(StagPhase.Stalk, _brain.Phase);
+        }
+
+        [Test]
+        public void APostInItsWay_EndsTheRow_AndHoldsItAsLongAsEver()
+        {
+            InRows(of: 5);
+            _brain.Begin();
+            Vector2 post = Posts[2];
+            System.Func<List<BossTarget>> behind = () => Players(_court.Inside(post + (post - _brain.Position).normalized * 2.6f, 0.5f));
+            Until(() => _brain.Phase == StagPhase.Snag, behind);
+            Assert.IsFalse(_brain.Chain.GoesOn);
+            Assert.AreEqual(_config.SnagOpen, _brain.OpenFor);
+            Until(() => _brain.Phase != StagPhase.Snag, behind);
+            Assert.AreEqual(StagPhase.Stalk, _brain.Phase);
+        }
+
+        [Test]
+        public void ANewPart_EndsTheRow_AndItStillStandsOpenFirst()
+        {
+            Build(posts: false);
+            InRows(of: 5);
+            _brain.Begin();
+            Until(() => _brain.Phase == StagPhase.Shift, () => Before());
+            Assert.IsFalse(_brain.IsOpen);
+            _brain.HealthLeft = _config.Stages[0] - 0.01f;
+            Until(() => _brain.IsOpen, () => Before(), 1f);
+            Assert.IsFalse(_brain.Chain.GoesOn);
+            Until(() => _brain.Phase != StagPhase.Pant, () => Before());
+            Assert.AreEqual(StagPhase.Gather, _brain.Phase, "Its bells are next.");
+        }
+
+        [Test]
+        public void AnEchosSword_EndsTheRow()
+        {
+            Build(posts: false);
+            InRows(of: 5);
+            List<BossTarget> players = Players(new Vector2(-9f, -9f));
+            Wake(players);
+            Until(() => _brain.Phase == StagPhase.Shift, players);
+            Vector2 stands = _brain.Position.normalized;
+            players = Players(Vector2.Perpendicular(stands) * 10f);
+            _brain.Heard(stands * -8f);
+            Until(() => _brain.IsLured, players, 1f);
+            Assert.IsFalse(_brain.Chain.GoesOn);
+            Until(() => _brain.Phase == StagPhase.Brake, players, 5f);
+            Assert.AreEqual(_config.BaitOpen, _brain.OpenFor);
+        }
+
+        [Test]
+        public void WithoutRows_EveryAttackStandsAlone()
+        {
+            Build(posts: false);
+            _brain.Begin();
+            System.Func<List<BossTarget>> players = Wanderer();
+            for (float t = 0f; t < 90f; t += Step)
+            {
+                Tick(players());
+                Assert.IsFalse(_brain.Phase == StagPhase.Shift || _brain.Phase == StagPhase.Pant || _brain.Chain.GoesOn, $"{_brain.Phase}");
+            }
+
+            Assert.AreEqual(_config.BrakeOpen, _brain.OpenFor);
+        }
     }
 }

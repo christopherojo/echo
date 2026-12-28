@@ -190,10 +190,28 @@ namespace Echo.Tests.EditMode
             yield return LostWords.Restart;
             yield return LostWords.Journey(save) + TitleMenu.DeleteLabel + "Delete this journey?";
             yield return JourneysPanel.Name + JourneysPanel.EmptyLabel + JourneysPanel.FinishedLabel + JourneysPanel.DeleteLabel + StoriesPanel.Name + "Stars";
-            yield return TitlePair.JoinWords + TitlePair.LeaveWords + TitlePair.PadWords + "Player 1 2";
-            yield return TitlePair.JoinByKeysWords + TitlePair.JoinEitherWords + TitlePair.LeaveByKeysWords;
-            yield return StartPage.PressWord + StartPage.OrWord + StartPage.BeginWords + "Enter A";
+            yield return TitlePair.HoldWord + TitlePair.JoinWords + TitlePair.LeaveWords + TitlePair.PadWords + "Player 1 2";
+            yield return StartPage.PressWord + StartPage.OrWord + StartPage.BeginWords;
             yield return "Begin anew? Begin again? Leave?" + TitleMenu.KeepLabel + TitleMenu.BeginLabel + PauseMenu.StayLabel + PauseMenu.LeaveLabel + PadLostPage.GoOnLabel;
+        }
+
+        [Test]
+        public void TwoButtonsThatWouldBothDo_TakeTurns_Slowly()
+        {
+            const float step = 0.02f;
+            float before = TitlePair.ShareOfFirst(0f), first = 0f, second = 0f;
+            Assert.That(before, Is.EqualTo(1f));
+            for (float t = step; t < 9.6f; t += step)
+            {
+                float now = TitlePair.ShareOfFirst(t);
+                Assert.That(Mathf.Abs(now - before), Is.LessThan(0.06f), $"No jump, at {t} s.");
+                first += now > 0.99f ? step : 0f;
+                second += now < 0.01f ? step : 0f;
+                before = now;
+            }
+
+            Assert.That(first, Is.GreaterThan(3f), "Long enough to be read.");
+            Assert.That(second, Is.EqualTo(first).Within(0.2f));
         }
 
         [Test]

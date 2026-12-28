@@ -316,13 +316,13 @@ namespace Echo.Bosses
                     Pose("LeapOff", t, 0.06f, dt);
                     break;
                 case HoundAct.Pounce:
-                    Pose("Pounce", _dog.Caught || _dog.GoesOn ? t : Stretched(t, Hound.PounceAt, Hound.PounceAt + _config.PounceOpen, Hound.PounceTime), 0.08f, dt);
+                    Pose("Pounce", _dog.Caught || _dog.GoesOn ? t : Stretched(t, Hound.PounceAt, Hound.PounceAt + _config.PounceOpen * _brain.Longer, Hound.PounceTime), 0.08f, dt);
                     break;
                 case HoundAct.Creep:
                     Gait("Creep", CreepClip, _dog.Speed, 0.2f, dt);
                     break;
                 case HoundAct.Grab:
-                    Pose("Grab", Stretched(t, Hound.GrabAt, Hound.GrabAt + _config.GrabOpen, Hound.GrabTime), 0.08f, dt);
+                    Pose("Grab", Stretched(t, Hound.GrabAt, Hound.GrabAt + _config.GrabOpen * _brain.Longer, Hound.GrabTime), 0.08f, dt);
                     break;
                 case HoundAct.Tug:
                     Gait("Tug", TugClip, _config.TugSpeed, 0.1f, dt);

@@ -235,9 +235,10 @@ namespace Echo.Tutorial
                 if (player != null && !_gate.State.HasDone(player.PlayerIndex) && player.TryGetComponent(out EchoCaster caster))
                 {
                     rings |= _gate.State.Ringing(EchoGateState.Echoed, player.PlayerIndex) > 0f;
-                    // Until the recording runs, the first blow is still to come, and it belongs to the violet disc.
-                    planted |= caster.Phase == EchoPhase.Recording || IsOut(caster);
-                    charged |= caster.Phase == EchoPhase.Armed || caster.Charges.Ready > 0;
+                    // Until a blow is in the recording, the first one is still to come, and it belongs to the violet disc.
+                    bool struck = caster.Recording.HitCount > 0;
+                    planted |= caster.Phase == EchoPhase.Recording ? struck : IsOut(caster);
+                    charged |= caster.Phase == EchoPhase.Recording && !struck || caster.Charges.Ready > 0;
                 }
             }
 

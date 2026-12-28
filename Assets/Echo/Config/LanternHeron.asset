@@ -71,6 +71,9 @@ MonoBehaviour:
   PassesTogether: 2
   ReelTime: 1.6
   ReelSlide: 7
+  RowSpear: 0.5
+  RowSkim: 0.3
+  RowBuffet: 0.6
   Seen:
   - 0
   - 0.2

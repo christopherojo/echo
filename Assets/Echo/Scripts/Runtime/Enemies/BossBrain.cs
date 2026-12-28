@@ -22,11 +22,15 @@ namespace Echo.Enemies
     /// <summary>
     /// Engine-independent Bulwark behaviour. Picks a sweep when close, otherwise alternates a leaping slam and a charge.
     /// Absorbs hits with poise; when poise breaks, or a charge hits a wall, it is stunned.
+    /// <see cref="Chain"/> says how many attacks come in a row before it rests (N351).
     /// </summary>
     public sealed class BossBrain
     {
         public const float WindupTurnMultiplier = 0.35f;
         public const float SlamLockTime = 0.18f;
+
+        /// <summary>In a row it turns until its target is this near to straight ahead (degrees), though never for longer than this (s).</summary>
+        const float RowAim = 25f, LongestTurn = 0.6f;
 
         readonly BossConfig _config;
         float _timer;
@@ -35,6 +39,10 @@ namespace Echo.Enemies
         float _chargeTravelled;
         bool _slamNext = true;
         bool _summoned;
+        System.Random _dice = new System.Random(1);
+        BossState _lastAttack;
+        int _times;
+        float _rest;
 
         public BossBrain(BossConfig config, Vector2 facing)
         {
@@ -42,6 +50,9 @@ namespace Echo.Enemies
             Facing = facing.sqrMagnitude > 1e-6f ? facing.normalized : Vector2.up;
             Poise = config.Poise;
         }
+
+        /// <summary>How many attacks come in a row.</summary>
+        public BossChain Chain { get; } = new BossChain();
 
         public BossState State { get; private set; } = BossState.Idle;
         public bool IsDead => State == BossState.Dead;
@@ -97,6 +108,14 @@ namespace Echo.Enemies
             }
         }
 
+        /// <summary>The fight begins, or begins again: from now on its attacks come in rows, as the difficulty wants it.</summary>
+        /// <param name="seed">Of the dice that say how long its rows are.</param>
+        public void Begin(int seed)
+        {
+            _dice = new System.Random(seed);
+            Chain.Set();
+        }
+
         public void Tick(float deltaTime, in EnemySenses senses, float healthFraction)
         {
             SweepLiveThisTick = false;
@@ -113,6 +132,7 @@ namespace Echo.Enemies
             if (!IsPhaseTwo && healthFraction <= _config.PhaseTwoHealthFraction)
             {
                 IsPhaseTwo = true;
+                EndRow();
                 if (!_summoned && _config.PhaseTwoSummons > 0)
                 {
                     _summoned = true;
@@ -122,7 +142,7 @@ namespace Echo.Enemies
 
             _timer += deltaTime;
             RegeneratePoise(deltaTime);
-            float turn = _config.TurnSpeed * deltaTime;
+            float turn = (Between ? _config.RowTurnSpeed : _config.TurnSpeed) * deltaTime;
 
             switch (State)
             {
@@ -140,14 +160,17 @@ namespace Echo.Enemies
                     if (!senses.HasTarget)
                     {
                         State = BossState.Idle;
+                        Chain.End();
                         break;
                     }
 
                     State = BossState.Chase;
                     Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
-                    if (_timer < BossNumbers.Rest(_config.AttackPause) && senses.ToTarget.magnitude > _config.SweepRange)
+                    bool near = senses.ToTarget.magnitude <= _config.SweepRange;
+                    bool turns = _timer < LongestTurn && Vector2.Angle(Facing, senses.ToTarget) > RowAim;
+                    if (Between ? turns : _timer < BossNumbers.Rest(_config.AttackPause) && !near)
                     {
-                        Velocity = senses.ToTarget.normalized * _config.MoveSpeed;
+                        Velocity = near ? Vector2.zero : senses.ToTarget.normalized * _config.MoveSpeed;
                     }
                     else
                     {
@@ -171,7 +194,7 @@ namespace Echo.Enemies
                     SweepLiveThisTick = true;
                     if (_timer >= _config.SweepActive)
                     {
-                        StartRecover(_config.SweepRecover);
+                        EndAttack(_config.SweepRecover);
                     }
 
                     break;
@@ -194,7 +217,7 @@ namespace Echo.Enemies
                     if (_timer >= _config.SlamLeapTime)
                     {
                         SlamLandedThisTick = true;
-                        StartRecover(_config.SlamRecover);
+                        EndAttack(_config.SlamRecover);
                     }
 
                     break;
@@ -216,12 +239,17 @@ namespace Echo.Enemies
                     _chargeTravelled += _config.ChargeSpeed * deltaTime;
                     if (_chargeTravelled >= _config.ChargeDistance)
                     {
-                        StartRecover(_config.ChargeRecover);
+                        EndAttack(_config.ChargeRecover);
                     }
 
                     break;
 
                 case BossState.Recover:
+                    if (Between && senses.HasTarget)
+                    {
+                        Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
+                    }
+
                     if (_timer >= _recoverTime)
                     {
                         Enter(BossState.Chase);
@@ -261,34 +289,60 @@ namespace Echo.Enemies
 
         public void Kill()
         {
+            Chain.End();
             Enter(BossState.Dead);
         }
 
         void ChooseAttack(in EnemySenses senses)
         {
             float distance = senses.ToTarget.magnitude;
-            if (distance <= _config.SweepRange)
+            if (distance <= _config.SweepRange && !DidTwice(BossState.SweepWindup))
             {
-                Enter(BossState.SweepWindup);
+                Attack(BossState.SweepWindup);
                 return;
             }
 
-            bool slam = _slamNext || distance < _config.ChargeMinDistance;
-            if (slam && distance > _config.SlamMaxDistance + _config.SweepRange)
+            // Too far to land near the target: close in first (or charge if allowed).
+            bool reaches = distance <= _config.SlamMaxDistance + _config.SweepRange;
+            bool slam = reaches && (_slamNext || distance < _config.ChargeMinDistance);
+            if (reaches && DidTwice(slam ? BossState.SlamWindup : BossState.ChargeWindup))
             {
-                // Too far to land near the target: close in first (or charge if allowed).
-                slam = false;
+                slam = !slam;
             }
 
-            if (slam)
+            _slamNext = !slam;
+            Attack(slam ? BossState.SlamWindup : BossState.ChargeWindup);
+        }
+
+        /// <summary>In this row it has just done the same attack twice running: now something else.</summary>
+        bool DidTwice(BossState windup) => Chain.IsRunning && _lastAttack == windup && _times >= 2;
+
+        void Attack(BossState windup)
+        {
+            _times = windup == _lastAttack ? _times + 1 : 1;
+            _lastAttack = windup;
+            Chain.Attack((float)_dice.NextDouble());
+            Enter(windup);
+        }
+
+        /// <summary>One attack of its row is over and the next hasn't begun.</summary>
+        bool Between => Chain.IsRunning && (State == BossState.Recover || State == BossState.Chase);
+
+        /// <summary>In a row it only gets its feet under it again, within a beat. After the last it rests, for longer after a long row.</summary>
+        void EndAttack(float recover)
+        {
+            _rest = recover;
+            StartRecover(Chain.GoesOn ? Chain.Beat : recover * Chain.OpenShare);
+        }
+
+        /// <summary>Nothing follows any more. Caught between two attacks, it rests after all.</summary>
+        void EndRow()
+        {
+            bool between = Between;
+            Chain.End();
+            if (between)
             {
-                _slamNext = false;
-                Enter(BossState.SlamWindup);
-            }
-            else
-            {
-                _slamNext = true;
-                Enter(BossState.ChargeWindup);
+                StartRecover(_rest);
             }
         }
 
@@ -318,6 +372,7 @@ namespace Echo.Enemies
 
         void Stun(float duration)
         {
+            Chain.End();
             _recoverTime = duration;
             Enter(BossState.Stunned);
         }

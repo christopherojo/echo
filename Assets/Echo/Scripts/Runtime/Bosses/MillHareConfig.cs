@@ -62,6 +62,9 @@ namespace Echo.Bosses
         [Tooltip("How much faster it winds up its kicks and punches without its armour.")]
         [Min(0.1f)] public float BarePace = 1.25f;
 
+        [Tooltip("In its armour, on the two easier difficulties, it does at most so many attacks one after another: here people learn how it fights. Otherwise BossChains.asset alone decides.")]
+        [Range(1, 5)] public int RowInArmour = 2;
+
         [Header("Leaps")]
         [Tooltip("How much of a running player's way it reckons with when it aims (0: where they stand, 1: where they will be).")]
         [Range(0f, 1.2f)] public float Lead = 0.95f;

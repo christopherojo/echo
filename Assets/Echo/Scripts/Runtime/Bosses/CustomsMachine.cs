@@ -49,6 +49,9 @@ namespace Echo.Bosses
 
         const float StrideStepDistance = 1.65f;
 
+        /// <summary>From one attack of a row straight on to the next it blends into its guard for this long (s): within the beat between them.</summary>
+        const float RowFade = 0.14f;
+
         /// <summary>How fast the jolt of a stopped blow goes out of it again (shares a second).</summary>
         const float JoltFades = 4.5f;
 
@@ -113,7 +116,7 @@ namespace Echo.Bosses
                 _bodyRadius = Mathf.Max(0.4f, _bodyCollider.radius);
             }
 
-            _brain = new CustomsMachineBrain(_config, _shield.TurnSpeed, transform.position, transform.forward);
+            _brain = new CustomsMachineBrain(_config, _shield.TurnSpeed, transform.position, transform.forward, Random.Range(1, int.MaxValue));
             _guard = new ShieldGuard(_shield);
             _health = new Health(_config.MaxHealth);
             _progress = new BossProgress();
@@ -149,6 +152,7 @@ namespace Echo.Bosses
             _health.Set(_health.Max * _progress.Start);
             _brain.Together = Difficulty.Together(players);
             _brain.HealthLeft = _health.Fraction;
+            _brain.Chain.Set();
             _wayLeft.Reset();
             _brain.Wake();
             _bar.Show(_health.Fraction);
@@ -169,6 +173,7 @@ namespace Echo.Bosses
             _smoothedMoveBlend = 0f;
             _wild = false;
             _jolt = 0f;
+            _ease = 0f;
             _wayLeft.Reset();
             _bar.Hide();
             transform.position = new Vector3(_brain.HomePosition.x, _homeY, _brain.HomePosition.y);
@@ -707,7 +712,7 @@ namespace Echo.Bosses
             float strideLift = Mathf.Abs(Mathf.Sin(_stridePhase)) * _smoothedMoveBlend;
             Vector3 localOffset = Vector3.up * (0.085f * strideLift);
             Vector3 localEuler = new Vector3(5.5f * _smoothedMoveBlend, 0f, 4.2f * strideSway);
-            LeanForAnswers(ref localOffset, ref localEuler);
+            Lean(ref localOffset, ref localEuler);
             float jolt = _jolt * _jolt;
             localOffset += new Vector3(0f, 0f, -0.22f) * jolt;
             localEuler += new Vector3(-13f, 0f, 5f * ShieldSide) * jolt;
@@ -825,6 +830,9 @@ namespace Echo.Bosses
         /// <summary>One part of an attack's take, over whatever time the config gives that part.</summary>
         void PoseMove(AnimationClip take, float from, float to, float progress) => _poser.Pose(take, Mathf.Lerp(from, to, progress), 0.08f, Time.deltaTime);
 
+        /// <summary>The end of a take, after its blow, over however long it recovers this time.</summary>
+        static float Recovery(float from, float to, float since, float length) => Mathf.Lerp(from, to, since / Mathf.Max(0.05f, length));
+
         void Pose()
         {
             float t = _brain.PhaseTime;
@@ -837,10 +845,11 @@ namespace Echo.Bosses
                     _poser.Pose(_wake, t);
                     break;
                 case MachinePhase.Guarding:
-                    _poser.Pose(_brace, t % _brace.length);
+                    // In the middle of a row it comes out of the last attack before that has run out.
+                    _poser.Pose(_brace, t % _brace.length, _brain.Chain.IsRunning ? RowFade : 0f, Time.deltaTime);
                     break;
                 case MachinePhase.Bashing:
-                    _poser.Pose(_bash, t);
+                    _poser.Pose(_bash, t < _config.BashHitTime ? t : Recovery(_config.BashHitTime, _bash.length, t - _config.BashHitTime, _brain.AttackLength - _config.BashHitTime));
                     break;
                 case MachinePhase.ChargeWindup:
                     PoseMove(_charge, 0f, ChargeOff, _brain.ChargeWindupProgress);
@@ -858,7 +867,7 @@ namespace Echo.Bosses
                     }
                     else
                     {
-                        PoseMove(_slam, SlamLands, _slam.length, (t - _config.SlamWindupTime) / (_config.SlamTime - _config.SlamWindupTime));
+                        PoseMove(_slam, SlamLands, _slam.length, (t - _config.SlamWindupTime) / (_brain.AttackLength - _config.SlamWindupTime));
                     }
 
                     break;

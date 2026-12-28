@@ -11,7 +11,8 @@ namespace Echo.Menus
     /// </summary>
     public static class CloakRow
     {
-        const float Step = 35f;
+        /// <summary>From the first crystal to the last, and from one to the next at most.</summary>
+        const float Wide = 220f, Apart = 35f;
 
         public static CycleRow Add(MenuPanel panel, int player)
         {
@@ -35,9 +36,10 @@ namespace Echo.Menus
             value.GetComponent<Text>().enabled = false;
             Image light = InkUi.Picture("Light", value, glyphs.Glow, Color.white, 0f, 0f, 92f, 92f);
             var crystals = new Image[CloakColours.Count];
+            float step = Mathf.Min(Apart, Wide / (crystals.Length - 1)), size = Mathf.Min(28f, step);
             for (int i = 0; i < crystals.Length; i++)
             {
-                crystals[i] = InkUi.Picture(CloakColours.NameOf(i), value, glyphs.Diamond, CloakColours.At(i), (i - (crystals.Length - 1) * 0.5f) * Step, 0f, 28f, 28f);
+                crystals[i] = InkUi.Picture(CloakColours.NameOf(i), value, glyphs.Diamond, CloakColours.At(i), (i - (crystals.Length - 1) * 0.5f) * step, 0f, size, size);
             }
 
             row.Refreshed += Show;
@@ -55,7 +57,7 @@ namespace Echo.Menus
                 light.rectTransform.anchoredPosition = crystals[own].rectTransform.anchoredPosition;
                 for (int i = 0; i < crystals.Length; i++)
                 {
-                    crystals[i].rectTransform.sizeDelta = Vector2.one * (i == own ? 50f : 28f);
+                    crystals[i].rectTransform.sizeDelta = Vector2.one * (i == own ? 50f : size);
                     InkUi.Fade(crystals[i], i == own ? 1f : i == taken ? 0.16f : 0.85f);
                 }
             }

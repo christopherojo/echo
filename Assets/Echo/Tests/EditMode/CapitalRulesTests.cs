@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Bosses;
 using Echo.Capital;
 using Echo.Combat;
 using NUnit.Framework;
@@ -407,6 +408,33 @@ namespace Echo.Tests.EditMode
             Assert.That(Row(Struck()), Is.EqualTo(2));
             Assert.That(Row(Struck(coils: 1)), Is.EqualTo(4));
             Assert.That(Row(Struck(coils: 2)), Is.EqualTo(5));
+        }
+
+        /// <summary>How long the difficulty's rows are: up to two they are as listed, but never a single blow, and longer ones make them longer (N351).</summary>
+        [TestCase(2, 0, 1, 2)]
+        [TestCase(2, 0, 3, 3)]
+        [TestCase(2, 0, 5, 5)]
+        [TestCase(2, 1, 1, 4)]
+        [TestCase(2, 1, 4, 5)]
+        [TestCase(2, 2, 5, 5)]
+        [TestCase(1, 0, 1, 2)]
+        [TestCase(1, 0, 4, 3)]
+        public void TheDifficulty_MakesItsRowsLonger_AndItStandsOpenLongerAfterThem(int fighters, int coils, int length, int blows)
+        {
+            var chances = new float[BossChain.Longest];
+            chances[length - 1] = 1f;
+            var chase = new Chase(_config, -60f) { Alone = fighters < 2 };
+            chase.Runner.Fighters = fighters;
+            chase.Runner.Chain.Set(chances, 0.2f, 0.2f);
+            for (int i = 0; i < coils; i++)
+            {
+                Unwind(chase);
+            }
+
+            Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Lunges, 20f), Is.True);
+            Assert.That(chase.Runner.Row.Count, Is.EqualTo(blows));
+            Assert.That(Row(chase), Is.EqualTo(blows));
+            Assert.That(chase.Runner.Whole, Is.EqualTo(_config.MissedTime * (1f + 0.2f * (length - 1))).Within(0.001f));
         }
 
         /// <summary>Whoever only stands there, runs from it round the ring, or runs after it: nobody waits long for its next blow.</summary>

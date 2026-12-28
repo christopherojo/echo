@@ -47,6 +47,8 @@ MonoBehaviour:
   WheelLock: 0.24
   BrakeTime: 0.38
   SkidOpen: 2.1
+  RowSpeed: 10
+  RowWait: 1.3
   JamOpen: 3.3
   WaryTime: 9
   BurstRadius: 2.1

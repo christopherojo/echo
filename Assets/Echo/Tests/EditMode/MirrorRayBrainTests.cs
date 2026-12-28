@@ -689,5 +689,153 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Pose.Height, Is.GreaterThan(2f));
             Assert.That(_hits, Is.Empty);
         }
+
+        // ---- Several attacks in a row (N351) ----------------------------------------------------------------------------
+
+        static readonly float[] Three = { 0f, 0f, 1f }, Five = { 0f, 0f, 0f, 0f, 1f };
+
+        [Test]
+        public void ThreeInARow_EachWithItsWholeWarning_AndThenItLiesThereLonger([Values(1, 2, 3, 4, 5, 6, 7, 8)] int seed)
+        {
+            _config.RakeOpen = _config.BreachOpen = _config.SkipOpen = 2f;
+            _brain = new MirrorRayBrain(_config, Pool, 0f, seed);
+            _brain.Chain.Set(Three, 0.2f, 0.2f);
+            List<BossTarget> players = Players(new Vector3(2f, 0f, -3f));
+            _brain.Begin();
+            int attacks = 0;
+            RayPhase phase = _brain.Phase;
+            RayAttack attack = _brain.Attack;
+            float lasted = 0f;
+            Until(() => _brain.Phase == RayPhase.Drift, () =>
+            {
+                if (_brain.Phase != phase)
+                {
+                    float least = phase == RayPhase.Aim ? attack == RayAttack.Skip ? _config.SkipTell : _config.RakeTell
+                        : phase == RayPhase.Swell ? _config.SwellTime : phase == RayPhase.Lash ? _config.LashTell + _config.LashTime : phase == RayPhase.Turn ? 0.2f : 0f;
+                    Assert.That(lasted, Is.GreaterThan(least - 0.03f), $"{phase}, {attack}");
+                    Assert.That(phase != RayPhase.Turn || lasted < _config.RowMost + 0.03f, Is.True, "Straight on to the next.");
+                    phase = _brain.Phase;
+                    attacks += phase == RayPhase.Aim || phase == RayPhase.Dive || phase == RayPhase.Lash ? 1 : 0;
+                }
+
+                attack = _brain.Attack;
+                lasted = _brain.PhaseTime;
+                Assert.That(_brain.IsOpen(0) || _brain.IsOpen(1), Is.False);
+            }, players);
+
+            Assert.That(attacks, Is.EqualTo(3));
+            Assert.That(_brain.IsOpen(0) && _brain.IsOpen(1), Is.True);
+            float open = 0f;
+            Until(() => _brain.Phase != RayPhase.Drift, () => open += Step, players);
+            Assert.That(open, Is.EqualTo(2f * 1.4f).Within(0.05f));
+            Assert.That(_brain.Phase, Is.Not.EqualTo(RayPhase.Turn));
+        }
+
+        [Test]
+        public void AParryThatBringsItDown_EndsItsRow_OneThatOnlyStopsTheBlowDoesNot([Values(true, false)] bool down)
+        {
+            _config.ParriesToCrash = down ? 1 : 2;
+            _brain.Chain.Set(Five, 0.2f, 0.2f);
+            List<BossTarget> players = Players(new Vector3(2f, 0f, -3f));
+            _brain.Begin();
+            UntilStrike(RayAttack.Rake, players);
+            _brain.Parried();
+            Until(() => _brain.Phase != RayPhase.Strike, players, 2f);
+            Assert.That(_brain.Phase, Is.EqualTo(down ? RayPhase.Drift : RayPhase.Turn));
+            Assert.That(_brain.Chain.IsRunning, Is.EqualTo(!down));
+            if (!down)
+            {
+                return;
+            }
+
+            Assert.That(_brain.IsOpen(0) && _brain.IsOpen(1), Is.True);
+            float open = 0f;
+            Until(() => _brain.Phase != RayPhase.Drift, () => open += Step, players);
+            Assert.That(open, Is.EqualTo(_config.CrashOpen).Within(0.05f), "Never cut short.");
+            Assert.That(_brain.Phase, Is.Not.EqualTo(RayPhase.Turn));
+        }
+
+        [Test]
+        public void ANewPart_EndsItsRow([Values(RayPhase.Strike, RayPhase.Turn)] RayPhase during)
+        {
+            _brain.Chain.Set(Five, 0.2f, 0.2f);
+            List<BossTarget> players = Players(new Vector3(2f, 0f, -3f));
+            _brain.Begin();
+            Until(() => _brain.Phase == during, players);
+            _brain.ChargeLeft = 0.5f;
+            Until(() => _brain.Phase != during, players, 2f);
+            Assert.That(_brain.Phase, Is.EqualTo(RayPhase.Drift));
+            Assert.That(_brain.Chain.IsRunning, Is.False);
+        }
+
+        [Test]
+        public void LuringItWithAnEcho_EndsItsRow()
+        {
+            _brain.Chain.Set(Five, 0.2f, 0.2f);
+            List<BossTarget> players = Players(new Vector3(7f, 0f, -4f));
+            _brain.Begin();
+            Tick(players);
+            _brain.Stirred(new Vector2(-6f, 3f), 1f);
+            Until(() => _brain.Phase == RayPhase.Strike, players);
+            Until(() => _brain.Phase != RayPhase.Strike, players, 2f);
+            Assert.That(_brain.Phase, Is.EqualTo(RayPhase.Drift));
+        }
+
+        [Test]
+        public void LaterOn_FiveAtMost_NeverThreeAlike_AndTheDeepOnlyAtTheEnd([Values(1, 2, 3)] int seed, [Values(true, false)] bool together)
+        {
+            _brain = new MirrorRayBrain(_config, Pool, 0f, seed) { Together = together };
+            _brain.Chain.Set(Five, 0.2f, 0.2f);
+            List<BossTarget> players = together ? Players(new Vector3(4f, 0f, -3f), new Vector3(-4f, 0f, 2f)) : Players(new Vector3(4f, 0f, -3f));
+            _brain.Begin();
+            _brain.ChargeLeft = 0.2f;
+            var row = new List<string>();
+            int longest = 0, deep = 0;
+            RayPhase before = _brain.Phase;
+            for (float t = 0f; t < 150f; t += Step)
+            {
+                Tick(players);
+                RayPhase now = _brain.Phase;
+                if (now == before)
+                {
+                    continue;
+                }
+
+                if (now == RayPhase.Drift)
+                {
+                    row.Clear();
+                }
+                else if (now == RayPhase.Aim || now == RayPhase.Dive || now == RayPhase.Lash && before == RayPhase.Turn)
+                {
+                    row.Add(now == RayPhase.Lash ? "Tail" : _brain.Attack.ToString());
+                    string so = string.Join(", ", row);
+                    int last = row.Count - 1, plunges = row.IndexOf(nameof(RayAttack.Plunge));
+                    Assert.That(row.Count, Is.LessThanOrEqualTo(BossChain.Longest), so);
+                    Assert.That(last < 2 || row[last] != row[last - 1] || row[last] != row[last - 2], Is.True, so);
+                    Assert.That(plunges < 0 || plunges == last, Is.True, so);
+                    longest = Mathf.Max(longest, row.Count);
+                    deep += plunges < 0 ? 0 : 1;
+                }
+
+                before = now;
+            }
+
+            Assert.That(longest, Is.EqualTo(BossChain.Longest));
+            Assert.That(deep, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void WithoutRows_ItLiesThereAfterEveryAttack()
+        {
+            List<BossTarget> players = Players(new Vector3(2f, 0f, -3f));
+            _brain.Begin();
+            for (float t = 0f; t < 60f; t += Step)
+            {
+                Tick(players);
+                Assert.That(_brain.Phase, Is.Not.EqualTo(RayPhase.Turn));
+            }
+
+            Assert.That(_brain.Openings, Is.GreaterThan(4));
+        }
     }
 }

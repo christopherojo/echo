@@ -1140,7 +1140,7 @@ namespace Echo.Tests.PlayMode
             yield return Until(() => One.IsGrounded && !One.IsStunned, 2f, "Grounded beside west bell");
             int before = _bells[West].Strikes;
             GiveEcho(One);
-            yield return Do(Keys, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "Ready to record");
+            yield return Do(Keys, Act.Echo, () => Echoes(One).Phase == EchoPhase.Recording, "Ready to record");
             yield return Strike(Keys, One, West);
             yield return Until(() => !One.IsAttacking, 1f, "The cut ends");
             Put(One, BesideBell[East]);

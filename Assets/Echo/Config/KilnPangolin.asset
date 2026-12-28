@@ -39,6 +39,9 @@ MonoBehaviour:
   StalkTimeLate: 0.3
   StalkMost: 2.4
   Round: 6.5
+  RowChase: 1
+  UnrollTime: 0.7
+  WindedOpen: 1.2
   RakeReach: 4.7
   RakeAngle: 68
   RakeStep: 3.6

@@ -81,6 +81,13 @@ namespace Echo.Bosses
         [Tooltip("After its last run it stands and sways this long.")]
         [Min(0f)] public float SkidOpen = 2.1f;
 
+        [Header("Several attacks in a row; how many, the difficulty says (BossChains)")]
+        [Tooltip("Between two of them it comes at its target this fast.")]
+        [Min(0f)] public float RowSpeed = 10f;
+
+        [Tooltip("If nothing fits so long after an attack, the row is over (s). It rests as after a run then, and longer the more attacks there were.")]
+        [Min(0f)] public float RowWait = 1.3f;
+
         [Header("A wall in its way: its horns stick")]
         [Min(0f)] public float JamOpen = 3.3f;
 

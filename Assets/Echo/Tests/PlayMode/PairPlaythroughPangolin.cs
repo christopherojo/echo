@@ -16,6 +16,7 @@ namespace Echo.Tests.PlayMode
         int _legs;
 
         PangolinBrain B => _boss.Brain;
+        protected override BossChain Chain => B?.Chain;
 
         public PairPlaythroughPangolin(PairSkill skill, int seed) : base(skill, seed)
         {

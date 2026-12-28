@@ -179,6 +179,7 @@ namespace Echo.Bosses
             int players = _joinManager.Players.Count;
             _health = new Health(BossNumbers.Health(_config.MaxHealth, _config.PartnerHealth, players));
             _brain.Together = Difficulty.Together(players);
+            _brain.Chain.Set();
             float left = _progress.Start;
             _health.Set(_health.Max * left);
             _brain.GoOnFrom(left);
@@ -552,6 +553,7 @@ namespace Echo.Bosses
                     break;
                 case StagPhase.Brake when _brain.Speed > 2f:
                 case StagPhase.Turn when _brain.Speed > 2f:
+                case StagPhase.Shift when _brain.IsSliding:
                     for (int i = 0; i < 3; i++)
                     {
                         Vector3 from = at + ahead * 1.6f + right * Random.Range(-0.9f, 0.9f);
@@ -623,7 +625,11 @@ namespace Echo.Bosses
                 case StagPhase.Rise:
                     Pose("Wake", t, 0f, dt);
                     break;
+                case StagPhase.Shift when _brain.IsSliding:
+                    Pose("Brake", t, 0.06f, dt);
+                    break;
                 case StagPhase.Stalk:
+                case StagPhase.Shift:
                     if (_brain.Speed < 0.5f)
                     {
                         Pose("Idle", t % 2f, 0.16f, dt);
@@ -678,6 +684,10 @@ namespace Echo.Bosses
                 case StagPhase.Land:
                     // It stands and blows, as after a run.
                     Pose("Brake", Mathf.Lerp(18 / 30f, 52 / 30f, (t - SettleTime) / Mathf.Max(0.1f, _brain.LandFor - SettleTime)), 0.16f, dt);
+                    break;
+                case StagPhase.Pant:
+                    // The same, out of any other attack.
+                    Pose("Brake", Mathf.Lerp(18 / 30f, 52 / 30f, t / Mathf.Max(0.1f, _brain.OpenFor)), 0.2f, dt);
                     break;
                 case StagPhase.Toss:
                     Pose("Toss", t, 0.08f, dt);

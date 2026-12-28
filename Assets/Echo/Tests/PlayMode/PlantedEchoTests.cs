@@ -68,9 +68,8 @@ namespace Echo.Tests.PlayMode
             yield return LoadFacingDummy();
             Vector3 start = _player.transform.position;
             yield return Tap(_keyboard.eKey);
-            Assert.That(_caster.Phase, Is.EqualTo(EchoPhase.Armed));
+            Assert.That(_caster.Phase, Is.EqualTo(EchoPhase.Recording), "From the press on (N354).");
             yield return Tap(_keyboard.jKey);
-            Assert.That(_caster.Phase, Is.EqualTo(EchoPhase.Recording));
             Assert.That(_caster.Ghost.IsVisible, Is.True, "A faint marker shows where the echo will start.");
             yield return new WaitForSeconds(0.8f);
             Assert.That(_dummy.HitCount, Is.EqualTo(1), "The player's own hit.");
@@ -105,17 +104,13 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AnEchoCostsACharge_OnTheFirstMove_AndNoneMeansNoEcho()
+        public IEnumerator AnEchoCostsACharge_WithThePress_AndNoneMeansNoEcho()
         {
             yield return LoadFacingDummy();
             Assert.That(_caster.Charges.Ready, Is.EqualTo(1));
             yield return Tap(_keyboard.eKey);
-            yield return Tap(_keyboard.eKey);
-            Assert.That(_caster.Charges.Ready, Is.EqualTo(1), "Cancelling before moving is free.");
-
-            yield return Tap(_keyboard.eKey);
-            yield return Tap(_keyboard.jKey);
             Assert.That(_caster.Charges.Ready, Is.Zero);
+            yield return Tap(_keyboard.jKey);
             yield return WaitFor(() => _caster.Ghost.IsReplaying, 4f, "replays");
             yield return Tap(_keyboard.eKey);
             Assert.That(_caster.Phase, Is.EqualTo(EchoPhase.Idle), "No charge left.");
@@ -159,7 +154,7 @@ namespace Echo.Tests.PlayMode
 
             yield return Tap(_keyboard.eKey);
             Assert.That(_caster.Ghost.IsReplaying, Is.False);
-            Assert.That(_caster.Phase, Is.EqualTo(EchoPhase.Armed));
+            Assert.That(_caster.Phase, Is.EqualTo(EchoPhase.Recording));
             yield return new WaitForSeconds(1f);
             Assert.That(_dummy.HitCount, Is.EqualTo(1), "The replaced echo never strikes.");
         }

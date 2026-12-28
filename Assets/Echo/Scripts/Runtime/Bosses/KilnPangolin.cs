@@ -159,6 +159,7 @@ namespace Echo.Bosses
             float left = _progress.Start;
             _health.Set(_health.Max * left);
             _brain.HealthLeft = left;
+            _brain.Chain.Set();
             _brain.Begin();
             _bar.Show(_health.Fraction);
         }
@@ -891,14 +892,17 @@ namespace Echo.Bosses
                 case PangolinPhase.Curl:
                     Pose("Curl", t, 0.08f, dt);
                     break;
+                case PangolinPhase.Uncurl when _brain.Unrolls:
+                    Pose("Uncurl", t / _config.UnrollTime * 40 / 30f, 0f, dt);
+                    break;
                 case PangolinPhase.Uncurl:
-                    Pose("Uncurl", Span(t, 0.55f, _config.UncurlOpen - 0.4f, _config.UncurlOpen, 40 / 30f, 1f), 0f, dt);
+                    Pose("Uncurl", Span(t, 0.55f, _brain.SitsFor - 0.4f, _brain.SitsFor, 40 / 30f, 1f), 0f, dt);
                     break;
                 case PangolinPhase.Back:
                     Pose("Back", Span(t, 0.55f, _config.BackOpen - 0.75f, _config.BackOpen, 102 / 30f, 78 / 30f), 0f, dt);
                     break;
                 case PangolinPhase.Reel:
-                    Pose("Reel", Span(t, 0.5f, _config.ReelOpen - 0.4f, _config.ReelOpen, 56 / 30f, 44 / 30f), 0.05f, dt);
+                    Pose("Reel", Span(t, 0.5f, _brain.SitsFor - 0.4f, _brain.SitsFor, 56 / 30f, 44 / 30f), 0.05f, dt);
                     break;
                 case PangolinPhase.Regrow:
                     // Its back arched as before a throw, and shaking with the strain.

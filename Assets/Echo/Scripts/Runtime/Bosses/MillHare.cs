@@ -190,6 +190,7 @@ namespace Echo.Bosses
             _health = new Health(BossNumbers.Health(_config.MaxHealth, 0f, Players.Count));
             _health.Set(_health.Max * left);
             _brain.HealthLeft = left;
+            _brain.Chain.Set();
             _brain.Begin();
             ShowBar(true);
             SoundPlayer.PlayCue(lib => lib.HareDig, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);

@@ -41,7 +41,7 @@ namespace Echo.Bosses
         Vector2 _mark;
         Hound _first, _second;
 
-        /// <summary>Only this, one time after the other, for tests and pictures.</summary>
+        /// <summary>Only this, one time after the other and never in a row, for tests and pictures.</summary>
         public HoundsFigure? Wanted { get; set; }
 
         void Enter(HoundsFigure figure)
@@ -59,6 +59,7 @@ namespace Echo.Bosses
                 dog.Vaults = false;
             }
 
+            MindTheRow(figure);
             if (figure == HoundsFigure.Prowl)
             {
                 _spin = -_spin;
@@ -241,7 +242,7 @@ namespace Echo.Bosses
                 }
             }
 
-            float time = Mathf.Lerp(_config.ProwlTimeLate, _config.ProwlTime, Share) * (Together ? _config.ProwlTogether : 1f) * Rest;
+            float time = (Mathf.Lerp(_config.ProwlTimeLate, _config.ProwlTime, Share) * (Together ? _config.ProwlTogether : 1f) + _config.RowRest * Mathf.Max(0, _row - 1)) * Rest;
             if (FigureTime >= time && BothFree)
             {
                 Next();
@@ -249,7 +250,7 @@ namespace Echo.Bosses
         }
 
         /// <summary>Round the party, opposite the other one. Whoever comes too near gets it at them.</summary>
-        void Circle(Hound dog, float dt)
+        void Circle(Hound dog, float dt, bool nips = true)
         {
             if (dog.Act != HoundAct.Go)
             {
@@ -274,7 +275,7 @@ namespace Echo.Bosses
 
             float far = (Flat(near) - dog.Position).magnitude;
             _near[dog.Index] = far < _config.NipReach ? _near[dog.Index] + dt : 0f;
-            if (_near[dog.Index] > NipDelay && _nipRest <= 0f)
+            if (nips && _near[dog.Index] > NipDelay && _nipRest <= 0f)
             {
                 _nipRest = NipRest;
                 Pounce(dog, near.Id);
@@ -302,18 +303,21 @@ namespace Echo.Bosses
             TargetId = Nearest(_middle, out BossTarget next, but: TargetId) || Nearest(_middle, out next) ? next.Id : -1;
             if (TargetId < 0)
             {
+                Chain.End();
                 Enter(HoundsFigure.Prowl);
                 return;
             }
 
-            if (_howls < _config.Howls.Length && Share <= _config.Howls[_howls] && Light == HoundLight.Both)
+            if (HowlIsDue)
             {
                 Enter(HoundsFigure.Howl);
                 return;
             }
 
+            CountTheRow();
+
             // A memory takes part in nothing: then the other hunts alone.
-            HoundsFigure figure = Wanted ?? (Light != HoundLight.Both ? HoundsFigure.Hunt : Order[_next++ % Order.Length]);
+            HoundsFigure figure = Wanted ?? (Light != HoundLight.Both ? HoundsFigure.Hunt : NextInOrder());
             if (figure == HoundsFigure.Herd && Room(Flat(next)) < _config.HerdFar - 2.2f)
             {
                 // There is no room for a ring round somebody at the wall.
@@ -322,6 +326,8 @@ namespace Echo.Bosses
 
             Enter(figure);
         }
+
+        bool HowlIsDue => _howls < _config.Howls.Length && Share <= _config.Howls[_howls] && Light == HoundLight.Both;
 
         // ---- From both sides ------------------------------------------------------------------------------------------------
 
@@ -686,7 +692,7 @@ namespace Echo.Bosses
             if (flat.Act == HoundAct.Flat)
             {
                 flat.Exposed = true;
-                flat.OpenTime = flat.Time + _config.FlatOpen;
+                flat.OpenTime = flat.Time + _config.FlatOpen * Longer;
             }
         }
 
@@ -851,6 +857,12 @@ namespace Echo.Bosses
 
         void After(float dt)
         {
+            if (Chain.GoesOn)
+            {
+                GoOn(dt);
+                return;
+            }
+
             Hound open = _dogs[Dawn].IsOpen ? _dogs[Dawn] : _dogs[Dusk].IsOpen ? _dogs[Dusk] : null;
             _open = open != null ? _open + dt : 0f;
             if (BothFree || FigureTime > 7f)
@@ -861,7 +873,12 @@ namespace Echo.Bosses
 
             foreach (Hound dog in _dogs)
             {
-                if (dog.IsFree)
+                if (dog.Act == HoundAct.Flat && !dog.Exposed)
+                {
+                    // Nobody comes to leap from its back any more.
+                    dog.Do(HoundAct.GetUp);
+                }
+                else if (dog.IsFree)
                 {
                     if (!Hunts(dog))
                     {

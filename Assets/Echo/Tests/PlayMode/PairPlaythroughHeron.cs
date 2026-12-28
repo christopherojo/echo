@@ -19,6 +19,7 @@ namespace Echo.Tests.PlayMode
         int _legs;
 
         HeronBrain B => _boss.Brain;
+        protected override BossChain Chain => B?.Chain;
 
         public PairPlaythroughHeron(PairSkill skill, int seed) : base(skill, seed)
         {

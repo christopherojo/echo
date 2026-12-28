@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Echo.Runtime::Echo.Echoes.EchoConfig
   RecordTime: 2
   FinishAttackTime: 0.8
-  MoveStartSpeed: 0.5
   ReplayDelay: 0.2
   DamageScale: 1.25
   AimHelp: 1

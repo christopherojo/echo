@@ -21,6 +21,12 @@ namespace Echo.Enemies
 
         void TickBoss(float dt, in EnemySenses senses)
         {
+            if (senses.HasTarget && _boss.State == BossState.Idle)
+            {
+                // It has seen somebody: the fight begins, or begins again.
+                _boss.Begin(System.Environment.TickCount);
+            }
+
             dt = BossNumbers.Clock(dt, _boss.CurrentWindup);
             _boss.Tick(dt, senses, Health.Fraction);
             var config = (BossConfig)_config;

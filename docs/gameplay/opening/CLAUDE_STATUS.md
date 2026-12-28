@@ -9,7 +9,7 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-Nothing in `Assets/` of `echo-merge` at the moment. On side branches, each in its own worktree (please leave those alone): the guard boss Cablewright at the Last Span, finished (`claude/new-guard-boss-0f32ed`); since 2026-12-27 drafts of two more, the Drum Captain (`claude/guard-boss-drum-23fdda`) and the Ferry Warden (`claude/guard-boss-ferry-b11b2c`), and an experiment with three and four players (`claude/four-players-bacf5f`). All of them are finished and committed there, none is merged.
+In `echo-merge`: bringing the version for three and four players (`claude/four-players-bacf5f`) into the game (N358), the difficulty steps (N359: `Session/Difficulty.cs`, `Menus/GameSettings.cs`, `Bosses/BossChainConfig.cs`) and the double against four (`Bosses/Double*`, `Combat/MoveLedger.cs`). On side branches, each in its own worktree (please leave those alone): the guard boss Cablewright at the Last Span, finished (`claude/new-guard-boss-0f32ed`); since 2026-12-27 drafts of two more, the Drum Captain (`claude/guard-boss-drum-23fdda`) and the Ferry Warden (`claude/guard-boss-ferry-b11b2c`), and an experiment with three and four players (`claude/four-players-bacf5f`). All of them are finished and committed there, none is merged.
 <!-- /working-now -->
 
 ---
@@ -1135,3 +1135,40 @@ The simulated pair's playthrough and the comparison with Dark Souls, Hades and H
 | `25-start-page.jpg` | The start page, the title after A, the title with the keyboard as second player, the journeys with their stars. |
 
 **ChatGPT:** please verify the art style of the start page.
+
+## 2026-12-28 · The owner's notes N345 and N346: buttons drawn in the sentences · Ready for art review, awaiting the next Windows build
+
+**Done** (`docs/DECISIONS.md` D81):
+- **Start page:** "Press … or … to begin" with the Enter key and the A button drawn in the sentence, without their names.
+- **Title:** "Hold … to join" and "Hold … to leave" with the button drawn in it. Where another controller and the keyboard could both join, the drawing slowly fades from Start to Enter and back, about two and a half seconds each. Otherwise it shows the one that works.
+
+**Checks:** all 2151 EditMode tests pass, and 59 PlayMode tests of the start page, the menus, the journeys and two players at the menus. The first pictures showed a gap in place of the Enter key, which no test had noticed; it is repaired and a test looks for it now.
+
+**Windows build:** in the one of 2026-12-28 15:07.
+
+**Picture:** [25-start-page.jpg](claude-status/2026-12-28-start-page/25-start-page.jpg), made anew.
+
+## 2026-12-28 · The owner's notes N347–N357: bosses attack in rows, the double glitches, one icon per controller · Ready for art review, awaiting the owner's playtest
+
+**Done** (`docs/DECISIONS.md` D81, D82; groups R, O2, E3 and Y on [the board](../../issues/PLAYTEST-4.md)):
+- **Every boss strings one to five attacks together,** more often and longer the harder the game is set, and stands open longer after a longer row. The Woodcutter stays as he was.
+- **Difficulty counts for bosses:** on Evil they hit 1.2 times as hard, on Impossible 1.5 times, and rest less. Until now no boss hit harder on any difficulty.
+- **The double:** instead of purple light its picture tears and jumps while it is open. It parries heavy blows now and then and strikes back at once; whoever parries that opens it. It leaves up to three echoes with waits of their own. One echo hunts a player and goes home when it is parried or dodged for long enough. Out of a roll it cuts sooner. While it waits to parry, seven pale blades stand in a half circle in front of it.
+- **The players' echo** repeats the two seconds from the press of the button, not from the first step.
+- **Title:** only player 1's icon at first; one more, faint and in its colour, for each other controller; lit when somebody holds Start on it.
+- **Five more cloak colours:** Garnet, Mint, Sand, Copper, Pine.
+
+**Checks:** all 2336 EditMode tests pass, and 588 PlayMode tests: every boss, the double, the echo, the title and menus, the arena, difficulty, continuing and the way between stages. The rest of the PlayMode suite was not run in this round.
+
+**Not checked:** how fair the rows and the harder blows feel. No people have played them, and the simulated pair plays them only after the version for four has come in, because Evil and Impossible change with it. Real controllers have not been tried either.
+
+**Windows build:** 2026-12-28 15:07, `Builds/Windows/Echo.exe`, with everything above. It ran for 30 s without errors, hidden and without graphics.
+
+**Pictures,** in [claude-status/2026-12-28-bosses-in-rows/](claude-status/2026-12-28-bosses-in-rows/):
+
+| Picture | What to check |
+|---|---|
+| `01-double.jpg` | Top: its picture tears while it is open. Middle: the stance with its blades, close and from the game camera, and the sign when it sends its echo. Bottom: the echo that hunts, and several echoes at once. Taken in the bare test hall. |
+| `02-title-icons.jpg` | One icon; a controller is connected; both play; two of the new colours. |
+
+**ChatGPT:** please verify the art style of the tearing picture and of the blades.

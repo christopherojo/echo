@@ -41,6 +41,8 @@ Shader "Echo/Toon"
         _RimStrength ("Rim Strength", Range(0, 1)) = 0.08
         // Smooth camera-occlusion dither transparency set via MaterialPropertyBlock (1 = opaque, ~0.28 = semi-transparent).
         _EchoFade ("Camera Occlusion Alpha", Range(0, 1)) = 1
+        // Slices of it are missing (EchoTorn.hlsl), set by property block. All 0: it is whole.
+        [HideInInspector] _Torn ("Torn", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -70,7 +72,9 @@ Shader "Echo/Toon"
             half _Faded;
             float4 _Living;
             half _EchoFade;
+            float4 _Torn;
         CBUFFER_END
+        #include "EchoTorn.hlsl"
         #include "EchoTangle.hlsl"
         #include "EchoOpenings.hlsl"
 
@@ -193,6 +197,7 @@ Shader "Echo/Toon"
             half4 Frag(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 ClipEchoFade(input.positionCS.xy, _EchoFade);
+                ClipTorn(input.positionWS, _Torn);
                 float3 normal = normalize(input.normalWS);
                 if (_Cull < 0.5)
                 {
@@ -251,6 +256,7 @@ Shader "Echo/Toon"
             half4 Frag(Varyings input) : SV_Target
             {
                 ClipEchoFade(input.positionCS.xy, _EchoFade * 0.8h);
+                ClipTorn(input.positionWS, _Torn);
                 return half4(Aired(_OutlineColor.rgb, input.fog, input.positionWS), 1);
             }
             ENDHLSL
@@ -310,14 +316,24 @@ Shader "Echo/Toon"
             #pragma vertex Vert
             #pragma fragment Frag
 
-            float4 Vert(Attributes input) : SV_POSITION
+            struct Varyings
             {
-                return TransformObjectToHClip(input.positionOS.xyz);
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+            };
+
+            Varyings Vert(Attributes input)
+            {
+                Varyings output;
+                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
+                return output;
             }
 
-            half Frag(float4 positionCS : SV_POSITION) : SV_Target
+            half Frag(Varyings input) : SV_Target
             {
-                ClipEchoFade(positionCS.xy, _EchoFade);
+                ClipEchoFade(input.positionCS.xy, _EchoFade);
+                ClipTorn(input.positionWS, _Torn);
                 return 0;
             }
             ENDHLSL

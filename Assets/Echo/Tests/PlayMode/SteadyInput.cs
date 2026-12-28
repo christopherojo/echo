@@ -27,11 +27,14 @@ namespace Echo.Tests.PlayMode
             // The title stands there at once, and nobody has begun with a device of their own, unless a test is about that.
             Echo.Menus.StartPage.IsOver = true;
             Echo.Session.PartyHandoff.Began = null;
+            // Most tests are about one attack and its answer; what comes in rows is for the simulated fights.
+            Echo.Bosses.BossChain.Singly = true;
         }
 
         public override void TearDown()
         {
             InputSystem.onBeforeUpdate -= MoveTheClockOn;
+            Echo.Bosses.BossChain.Singly = false;
             base.TearDown();
         }
 

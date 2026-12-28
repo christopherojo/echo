@@ -61,13 +61,14 @@ namespace Echo.Bosses
             }
 
             // He comes when he wants to strike or they are far off; otherwise he keeps his distance and goes round them.
-            float wish = _config.PoleDistance + (_pause > 0f ? 0.5f : -0.4f);
+            bool rests = _pause > 0f && !Chain.IsRunning;
+            float wish = _config.PoleDistance + (rests ? 0.5f : -0.4f);
             Vector2 toward = far > 0.01f ? off / far : Forward;
             if (far > wish + 0.3f)
             {
-                Walk(toward * (far > 5f || _pause <= 0f ? _config.StrideSpeed : _config.WalkSpeed), dt);
+                Walk(toward * (far > 5f || !rests ? _config.StrideSpeed : _config.WalkSpeed), dt);
             }
-            else if (far < wish - 0.7f && _pause > 0f)
+            else if (far < wish - 0.7f && rests)
             {
                 Walk(-toward * 1.4f, dt);
             }
@@ -159,12 +160,19 @@ namespace Echo.Bosses
         /// <summary>When it comes. The great echo takes longer to draw itself up.</summary>
         public float WardAt => Part == KeeperPart.Echo ? KeeperMoves.ShoveAt : KeeperMoves.WardAt;
 
-        /// <summary>He can act again so long after a blow. Against two he often turns on the other one almost at once.</summary>
-        void EndsAfter(float blow, float after)
+        /// <summary>He can act again so long after a blow, and almost at once if it isn't the last of a row.</summary>
+        /// <param name="least">What he has thrown needs so long in any case until he has it back (s).</param>
+        void EndsAfter(float blow, float after, float least = 0f)
         {
-            if (Time >= blow + (_turnsOn ? Mathf.Min(after, _config.TurnsAfter) : after))
+            float soon = Mathf.Min(after, _config.TurnsAfter);
+            if (Chain.GoesOn)
             {
-                Stalk(0f, _turnsOn);
+                soon = Mathf.Max(least, Part == KeeperPart.Echo ? Mathf.Min(after, _config.EchoRowAfter) : soon);
+            }
+
+            if (Time >= blow + (Chain.GoesOn || _turnsOn ? soon : after))
+            {
+                Rests(0f, after, _turnsOn);
             }
         }
 
@@ -364,7 +372,7 @@ namespace Echo.Bosses
             {
                 _toCut.Clear();
                 Cracks = 0;
-                Stalk(0f);
+                Rests(0f, _config.Arc.After);
             }
         }
 

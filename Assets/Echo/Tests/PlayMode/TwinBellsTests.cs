@@ -63,7 +63,7 @@ namespace Echo.Tests.PlayMode
             Put(One, Beside[West]);
             GiveEcho(One);
             yield return For(0.2f);
-            yield return Do(hands, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "Ready to record");
+            yield return Do(hands, Act.Echo, () => Echoes(One).Phase == EchoPhase.Recording, "Ready to record");
             yield return Strike(hands, One, West);
             float first = _struckAt[West];
             Assert.That(Echoes(One).Phase, Is.EqualTo(EchoPhase.Recording));
@@ -135,7 +135,7 @@ namespace Echo.Tests.PlayMode
 
             // Both record a blow at the same moment, and strike again as the echoes do.
             Keys.Held = Pad.Held = Act.Echo;
-            yield return Until(() => Echoes(One).Phase == EchoPhase.Armed && Echoes(Two).Phase == EchoPhase.Armed, 1f, "Both ready to record");
+            yield return Until(() => Echoes(One).Phase == EchoPhase.Recording && Echoes(Two).Phase == EchoPhase.Recording, 1f, "Both ready to record");
             Keys.Held = Pad.Held = Act.None;
             yield return Frame();
             yield return StrikeBoth();
@@ -252,7 +252,7 @@ namespace Echo.Tests.PlayMode
             Put(One, Beside[West]);
             GiveEcho(One);
             yield return For(0.2f);
-            yield return Do(Keys, Act.Echo, () => echoes.Phase == EchoPhase.Armed, "Ready to record");
+            yield return Do(Keys, Act.Echo, () => echoes.Phase == EchoPhase.Recording, "Ready to record");
             yield return Strike(Keys, One, West);
             yield return Until(() => _bells[West].Strikes == 2, 4f, "The echo rings it again");
             yield return Until(() => _lock.Bells.Misses == 2, 2f, "Nobody at the other bell: a miss");
@@ -273,8 +273,8 @@ namespace Echo.Tests.PlayMode
             Assert.That(echoes.Charges.Parts, Is.EqualTo(3), "Not a second.");
 
             yield return WalkTo(Keys, One, Beside[West]);
-            yield return For(0.2f); // standing still, or the walk itself would start the recording
-            yield return Do(Keys, Act.Echo, () => echoes.Phase == EchoPhase.Armed, "Ready again");
+            yield return For(0.2f);
+            yield return Do(Keys, Act.Echo, () => echoes.Phase == EchoPhase.Recording, "Ready again");
             yield return Strike(Keys, One, West);
             yield return Until(() => !One.IsAttacking, 1f, "The cut ends");
             yield return WalkTo(Keys, One, Beside[East]);
@@ -291,7 +291,7 @@ namespace Echo.Tests.PlayMode
             Put(One, Beside[West]);
             GiveEcho(One);
             yield return For(0.2f);
-            yield return Do(Keys, Act.Echo, () => echoes.Phase == EchoPhase.Armed, "Ready to record");
+            yield return Do(Keys, Act.Echo, () => echoes.Phase == EchoPhase.Recording, "Ready to record");
             Keys.Stick = Vector2.left;
             var combat = One.GetComponent<PlayerCombat>();
             for (int step = 0; step < 3; step++)

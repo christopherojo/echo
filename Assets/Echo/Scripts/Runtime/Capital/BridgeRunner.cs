@@ -149,6 +149,7 @@ namespace Echo.Capital
 
         void Start()
         {
+            Chase.Chain.Set();
             Present(0f);
         }
 

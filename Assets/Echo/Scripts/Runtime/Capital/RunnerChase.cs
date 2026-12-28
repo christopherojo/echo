@@ -82,6 +82,7 @@ namespace Echo.Capital
         readonly CapitalConfig _config;
         readonly float _radius;
         readonly System.Random _random;
+        readonly System.Random _rowDice;
         RunnerWay[] _ways = { RunnerWay.Straight };
         string _lastRow = "";
         int _rolls;
@@ -102,6 +103,7 @@ namespace Echo.Capital
             _config = config;
             _radius = radius;
             _random = new System.Random(seed);
+            _rowDice = new System.Random(seed ^ 0x2F5B);
             Angle = angle;
             Coils = config.Coils;
             _breath = config.BreathEvery;
@@ -122,6 +124,9 @@ namespace Echo.Capital
 
         /// <summary>Which blow in a row this is, from 0.</summary>
         public int Blow { get; private set; }
+
+        /// <summary>How much longer its rows are than listed, and how much longer it stands open after them (N351). If nobody has set it, they are as listed.</summary>
+        public BossChain Chain { get; } = new BossChain();
 
         /// <summary>The row it is in or was in last: how it comes to each blow.</summary>
         public IReadOnlyList<RunnerWay> Row => _ways;
@@ -531,6 +536,17 @@ namespace Echo.Capital
         {
             int[] rows = Fighters < 2 ? _config.BlowsAlone : _config.Blows;
             int blows = rows.Length == 0 ? 1 : Mathf.Max(1, rows[Mathf.Clamp(_config.Coils - Coils, 0, rows.Length - 1)]);
+            if (Chain.Beat > 0f)
+            {
+                // Two blows are the least; from three on the difficulty's rows make its own longer, never shorter: whoever parries a whole one is to have a coil for it.
+                Chain.Attack((float)_rowDice.NextDouble());
+                blows = Mathf.Clamp(blows + Chain.Length - 2, Mathf.Max(2, blows), Mathf.Max(BossChain.Longest, blows));
+                while (Chain.GoesOn)
+                {
+                    Chain.Attack(0f);
+                }
+            }
+
             Blow = 0;
             string row;
             int tries = 0;
@@ -626,7 +642,7 @@ namespace Echo.Capital
             }
             else
             {
-                Enter(RunnerState.Open, _config.MissedTime);
+                Enter(RunnerState.Open, _config.MissedTime * Chain.OpenShare);
             }
         }
 

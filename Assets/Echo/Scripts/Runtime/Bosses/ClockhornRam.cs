@@ -48,6 +48,9 @@ namespace Echo.Bosses
         // The ground speeds its clips were drawn for (m/s).
         const float WalkClip = 2.6f, TrotClip = 6.5f, RunClip = 17f;
         const float RoarFrom = 58 / 30f, RoarLength = 1.15f;
+
+        /// <summary>In its skid, from where it has come to a stop and only sways (s).</summary>
+        const float SwayFrom = 0.6f;
         const float CrestOver = 1.2f;
 
         /// <summary>From its last blow until it lies there, and bursts (s).</summary>
@@ -149,6 +152,7 @@ namespace Echo.Bosses
             int players = _joinManager.Players.Count;
             _health = new Health(BossNumbers.Health(_config.MaxHealth, _config.PartnerHealth, players));
             _brain.Together = Difficulty.Together(players);
+            _brain.Chain.Set();
             float left = _progress.Start;
             _health.Set(_health.Max * left);
             _brain.GoOnFrom(left);
@@ -541,6 +545,7 @@ namespace Echo.Bosses
                     break;
                 case RamPhase.Wheel when _brain.Speed > 2f:
                 case RamPhase.Skid when _brain.Speed > 2f:
+                case RamPhase.Shift when _brain.IsSliding:
                     for (int i = 0; i < 3; i++)
                     {
                         Vector3 from = at + ahead * 1.6f + right * Random.Range(-1.2f, 1.2f);
@@ -602,7 +607,12 @@ namespace Echo.Bosses
                 case RamPhase.Rise:
                     Pose("Wake", t, 0f, dt);
                     break;
+                case RamPhase.Shift when _brain.IsSliding:
+                    // Down on its haunches, as between two runs.
+                    Pose("Wheel", t * 0.4f / _config.BrakeTime, 0.08f, dt);
+                    break;
                 case RamPhase.Stalk:
+                case RamPhase.Shift:
                     if (_brain.Speed < 0.5f)
                     {
                         Pose("Idle", t % 2f, 0.16f, dt);
@@ -624,7 +634,11 @@ namespace Echo.Bosses
                     Pose("Wheel", t * 0.6f / _config.WheelTime, 0.08f, dt);
                     break;
                 case RamPhase.Skid:
-                    Pose("Skid", t * 2f / _config.SkidOpen, 0.06f, dt);
+                    Pose("Skid", t < SwayFrom ? t : Mathf.Lerp(SwayFrom, 2f, (t - SwayFrom) / Mathf.Max(0.1f, _brain.SkidFor - SwayFrom)), 0.06f, dt);
+                    break;
+                case RamPhase.Pant:
+                    // As after a run, once it has come to a stop.
+                    Pose("Skid", Mathf.Lerp(SwayFrom, 2f, t / Mathf.Max(0.1f, _brain.SkidFor)), 0.2f, dt);
                     break;
                 case RamPhase.Jam:
                     // It strains against the stone until it is about to come free.

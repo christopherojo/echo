@@ -82,8 +82,11 @@ namespace Echo.Bosses
         [Tooltip("Her pauses, times this.")]
         [Range(0f, 1f)] public float TogetherPause = 0.62f;
 
-        [Tooltip("After every other attack she leaves the recovery out: this long after the blow she goes for the partner (s).")]
+        [Tooltip("In the middle of a row of attacks (how many: BossChains.asset), alone or against two, she leaves the recovery out: this long after the blow she goes for the next one (s).")]
         [Min(0f)] public float ChainAfter = 0.34f;
+
+        [Tooltip("And turns to them this fast (degrees per second).")]
+        [Min(0f)] public float RowTurn = 420f;
 
         [Tooltip("After a dash past one she turns on her heel, this long after the blow, and dashes back past the partner (s).")]
         [Min(0f)] public float DashBackAfter = 0.15f;

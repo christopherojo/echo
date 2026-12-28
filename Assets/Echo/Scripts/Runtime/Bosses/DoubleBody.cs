@@ -12,8 +12,8 @@ namespace Echo.Bosses
 {
     /// <summary>
     /// The double that can be struck: poses the guard's model as the <see cref="DoubleBrain"/> says and takes the blades. Eyes, cracks and
-    /// the broken ring round its feet shine in the colour of whoever's moves it has. While it is open the light gets out of its breast, as
-    /// with every boss; its back glows a little all the time. A blow on its sword sends a ring along it, drives it back and loosens the
+    /// the broken ring round its feet shine in the colour of whoever's moves it has. While it is open the world loses hold of it: its picture
+    /// tears (<see cref="DoubleGlitch"/>, N347); its back glows a little all the time. While it waits to parry its blade burns white and a fence of blades stands in front of it (<see cref="BladeFence"/>). A blow on its sword sends a ring along it, drives it back and loosens the
     /// light in the blade, until the sword is knocked aside. What it loses breaks out of it and stays gone.
     /// </summary>
     public sealed class DoubleBody : MonoBehaviour, IHittable
@@ -61,11 +61,14 @@ namespace Echo.Bosses
         [SerializeField] Material _debrisMaterial;
         [SerializeField] Material _glintMaterial;
 
-        /// <summary>How strongly its breast shines behind its sword, where only its back is free, and open.</summary>
-        const float Covered = 0.3f, Bare = 3.6f;
+        /// <summary>How strongly its breast shines.</summary>
+        const float Covered = 0.3f;
+
+        /// <summary>Slices of its picture for each metre, when it tears.</summary>
+        const float Slices = 9f;
         const float StyleStrength = 2.6f, Gravity = 14f;
 
-        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), StrengthId = Shader.PropertyToID("_Strength");
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), StrengthId = Shader.PropertyToID("_Strength"), TornId = Shader.PropertyToID("_Torn");
         static readonly Color Violet = new Color(0.62f, 0.4f, 1f), Pale = new Color(0.93f, 0.9f, 1f), Inside = new Color(0.8f, 0.62f, 1f);
 
         /// <summary>The number over a blow that its sword has taken most of.</summary>
@@ -80,19 +83,36 @@ namespace Echo.Bosses
         BossHitZones _zones;
         BossHitZones.Zone _open, _back;
         HitReel _reel;
-        StarFlash _glint, _ember, _light;
+        StarFlash _glint, _ember;
+        BladeFence _fence;
+        DoubleAct _did;
+        readonly DoubleGlitch _glitch = new DoubleGlitch(DoublePoses.Before.Length);
+        Renderer[] _all;
+        Vector3 _rest;
+        bool _torn;
+        DoublePose? _posed;
         MaterialPropertyBlock _block;
         Color _old = Violet, _new = Violet;
         float _floor;
         float _turned = 1f;
-        float _shines;
         float _beat;
+        float _waits;
         float _burst;
         int _lost;
         int _part = 1;
 
         public DoubleFigure Figure => _figure;
+
+        /// <summary>How its picture tears, and the pose it has now; null while it walks.</summary>
+        public DoubleGlitch Glitch => _glitch;
+        public DoublePose? Posed => _posed;
+
+        /// <summary>For whoever shows the slices that are missing from it.</summary>
+        public Vector4 Missing => new Vector4(_glitch.Torn, _glitch.Seed, Slices, 1f);
         public Vector3 Heart => _breast.position;
+
+        /// <summary>The blades that stand in front of it while it waits to parry.</summary>
+        public BladeFence Fence => _fence;
 
         /// <summary>The colour it shines in; while it turns its sword over, the one that is coming.</summary>
         public Color Color => _new;
@@ -118,10 +138,14 @@ namespace Echo.Bosses
                 _reel = new HitReel(_figure.Model, white: 0.55f);
                 _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
                 _ember = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Ember);
-                _light = StarFlash.Create(transform.parent, _glintMaterial);
+                _fence = BladeFence.Create(transform.parent, _glintMaterial);
                 _block = new MaterialPropertyBlock();
                 _zones = BossHitZones.Create(transform, _figure.Model, _debrisMaterial, Inside);
-                _open = _zones.Weak("breast", "spine_03", new Vector3(0f, 1.34f, 0.12f), 0.65f);
+                _all = _figure.Model.GetComponentsInChildren<Renderer>(true);
+                _rest = _figure.Model.transform.localPosition;
+
+                // No light gets out of its breast: a star there would look like a blow to come (N347). That it is open shows in its picture.
+                _open = _zones.Plate("breast", "spine_03", new Vector3(0f, 1.34f, 0.12f));
                 _back = _zones.Weak("back", "spine_03", new Vector3(0f, 1.3f, -0.16f), 0.5f);
             }
 
@@ -138,7 +162,7 @@ namespace Echo.Bosses
                 _collider.enabled = false;
                 _glint.Hide();
                 _ember.Hide();
-                _light.Hide();
+                _fence.Hide();
             }
         }
 
@@ -229,8 +253,9 @@ namespace Echo.Bosses
             _reel.Clear();
             _lost = PiecesOut = 0;
             _part = 1;
-            _shines = 0f;
+            _waits = 0f;
             _turned = 1f;
+            Tear(0f, false);
         }
 
         /// <summary>Breaks out what is missing by now.</summary>
@@ -340,9 +365,17 @@ namespace Echo.Bosses
             Break();
             Fall(dt);
             _figure.Stand(new Vector3(who.At.x, _floor + who.Height, who.At.y), who.Heading);
-            if (DoublePoses.Of(who, _config) is DoublePose pose)
+            bool wasTorn = _glitch.Pose >= 0;
+            Tear(dt, _brain.IsOpen);
+            _posed = DoublePoses.Of(who, _config);
+            if (_glitch.Pose >= 0)
             {
-                _figure.Pose(pose, dt);
+                _posed = DoublePoses.Before[_glitch.Pose];
+                _figure.Pose(_posed.Value, dt, fades: false);
+            }
+            else if (_posed is DoublePose pose)
+            {
+                _figure.Pose(pose, dt, fades: !wasTorn);
             }
             else
             {
@@ -372,7 +405,34 @@ namespace Echo.Bosses
             }
 
             _turned = turns ? Mathf.Clamp01(who.Time / (_config.TurnOverTime * 0.85f)) : 1f;
+            _waits = Mathf.MoveTowards(_waits, who.Act == DoubleAct.Stance ? 1f : 0f, dt / 0.1f);
+            if (who.Act == DoubleAct.Riposte && _did != DoubleAct.Riposte)
+            {
+                _fence.Fly();
+            }
+
+            _did = who.Act;
+            _fence.Tick(who.Act == DoubleAct.Stance, new Vector3(who.At.x, _floor, who.At.y), who.Heading, _colorOf(who.Style), dt);
             Light(dt, _brain.IsOpen, who.Act == DoubleAct.Attack && who.Stroke.CanBeBroken ? who.Stroke.Time / who.Stroke.Windup : 0f);
+        }
+
+        /// <summary>Slices of it are missing, and it has jumped a little to one side.</summary>
+        void Tear(float dt, bool on)
+        {
+            _glitch.Tick(dt, on);
+            _figure.Model.transform.localPosition = _rest + Vector3.right * _glitch.Jump;
+            if (_glitch.Torn <= 0f && !_torn)
+            {
+                return;
+            }
+
+            _torn = _glitch.Torn > 0f;
+            foreach (Renderer one in _all)
+            {
+                one.GetPropertyBlock(_block);
+                _block.SetVector(TornId, new Vector4(_glitch.Torn, _glitch.Seed, Slices, 0f));
+                one.SetPropertyBlock(_block);
+            }
         }
 
         /// <summary>In a scene: its light alone, all in one colour.</summary>
@@ -409,27 +469,19 @@ namespace Echo.Bosses
                 // Where blows have loosened it, its light flickers; when that reaches the tip the sword is knocked aside.
                 float loose = at < strain && !charged ? 0.5f + 0.5f * Mathf.Sin(Time.time * 34f + i * 2.4f) : 0f;
                 Color color = charged ? Color.Lerp(_new, Color.white, 0.8f) : Color.Lerp(at < _turned ? _new : _old, Color.white, 0.6f * loose);
-                Dye(_blade[i], color, (StyleStrength + edge * 2.4f + (charged ? 1.4f : 0f) + 1.8f * loose) * awake);
+
+                // While it waits to parry, all of its blade burns white, and a gleam runs along it again and again.
+                float gleam = _waits * Mathf.Clamp01(1f - Mathf.Abs(at - Mathf.Repeat(Time.time * 2.2f, 1.3f)) * 4f);
+                color = Color.Lerp(color, Color.white, 0.85f * _waits);
+                Dye(_blade[i], color, (StyleStrength + edge * 2.4f + (charged ? 1.4f : 0f) + 1.8f * loose + 1.4f * _waits + 3f * gleam) * awake);
             }
 
             _ring.SetPositionAndRotation(new Vector3(transform.position.x, _floor + 0.045f, transform.position.z), Quaternion.Euler(0f, Time.time * -38f, 0f));
             _beat = (_beat + dt * (open ? 2.6f : 0.9f)) % 1f;
             float pulse = 0.5f + 0.5f * Mathf.Cos(_beat * Mathf.PI * 2f);
-            _shines = Mathf.MoveTowards(_shines, open ? Bare : Covered, dt * 14f);
             _block.Clear();
-            _block.SetFloat(StrengthId, _shines * (0.75f + 0.25f * pulse) * awake);
+            _block.SetFloat(StrengthId, Covered * (0.75f + 0.25f * pulse) * awake);
             _heart.SetPropertyBlock(_block, _heartSlot);
-            if (open)
-            {
-                Camera view = Camera.main;
-                Vector3 at = Heart;
-                _light.Show(view != null ? at + (view.transform.position - at).normalized * 0.35f : at, 0.34f + 0.12f * pulse, 0f, Mathf.Clamp01(_shines / Bare));
-            }
-            else
-            {
-                _light.Hide();
-            }
-
             _figure.Trail.Dye(_new, 1f);
             _figure.Trail.Follow(_figure.Grip, _figure.Tip, _brain != null && DoublePoses.Cuts(_brain.Body, _config));
         }
@@ -472,9 +524,9 @@ namespace Echo.Bosses
 
             _collider.enabled = false;
             _ring.gameObject.SetActive(false);
-            _light.Hide();
             _glint.Hide();
             _ember.Hide();
+            _fence.Hide();
             ShardBurst.Spawn(_debrisMaterial, Heart, Vector3.up, Violet, Pale, 46, 5.5f, 0.18f);
         }
 

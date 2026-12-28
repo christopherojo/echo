@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22e0c0eac5a34d35a04a8b47a0cc4d6f, type: 3}
+  m_Name: BossChains
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.BossChainConfig
+  AsMany:
+  - 0.4
+  - 0.35
+  - 0.18
+  - 0.07
+  - 0
+  ForTwo:
+  - 0.3
+  - 0.35
+  - 0.22
+  - 0.1
+  - 0.03
+  Evil:
+  - 0.18
+  - 0.28
+  - 0.28
+  - 0.17
+  - 0.09
+  Impossible:
+  - 0.08
+  - 0.2
+  - 0.29
+  - 0.25
+  - 0.18
+  Beat: 0.2
+  OpenMore: 0.2

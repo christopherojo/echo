@@ -399,14 +399,17 @@ namespace Echo.Bosses
 
         AnimationClip Clip(string name) => _byName.TryGetValue(name, out AnimationClip clip) ? clip : null;
         void Pose(string name, float time, float fade, float dt) => _poser.Pose(Clip(name), time, fade, dt);
-        void Loop(string name, float fade, float dt) => Pose(name, _clock % Clip(name).length, fade, dt);
+        void Loop(string name, float fade, float dt) => Pose(name, _clock % Clip(name).length, InTime(fade), dt);
+
+        /// <summary>Between two attacks of a row he has only the beat to come out of one clip before the next begins.</summary>
+        float InTime(float fade) => _brain.Chain.IsRunning ? Mathf.Min(fade, _brain.Chain.Beat) : fade;
 
         /// <summary>A gait that keeps pace with the ground.</summary>
         void Gait(string name, float drawnFor, float speed, float fade, float dt)
         {
             float length = Clip(name).length;
             _stride = Mathf.Repeat(_stride + dt * speed / drawnFor / length, 1f);
-            Pose(name, _stride * length, fade, dt);
+            Pose(name, _stride * length, InTime(fade), dt);
         }
 
         public void Present(float dt, IReadOnlyList<PlayerController> players)

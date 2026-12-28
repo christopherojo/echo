@@ -10,10 +10,10 @@ namespace Echo.Session
         /// <summary>At least as many as for two, also for one alone.</summary>
         ForTwo,
 
-        /// <summary>As many as for three.</summary>
+        /// <summary>As many as for three; bosses hit harder, rest less and string more attacks together.</summary>
         Evil,
 
-        /// <summary>As many as for four; bosses take less, rest less and are quicker.</summary>
+        /// <summary>As many as for four; bosses hit much harder, take less, rest less, are quicker and string the most attacks together.</summary>
         Impossible,
     }
 
@@ -63,7 +63,13 @@ namespace Echo.Session
         public static float BossTakes => Level == DifficultyLevel.Impossible ? 0.75f : 1f;
 
         /// <summary>How long a boss rests between two attacks, against usual.</summary>
-        public static float BossRest => Level == DifficultyLevel.Impossible ? 0.65f : 1f;
+        public static float BossRest => Level == DifficultyLevel.Impossible ? 0.5f : Level == DifficultyLevel.Evil ? 0.8f : 1f;
+
+        /// <summary>How hard a boss hits, against usual (N348).</summary>
+        public static float BossDamage => Level == DifficultyLevel.Impossible ? 1.5f : Level == DifficultyLevel.Evil ? 1.2f : 1f;
+
+        /// <summary>How often a boss uses what isn't simply an attack (it parries, sends echoes), against usual.</summary>
+        public static float BossTricks => Level == DifficultyLevel.Impossible ? 1.7f : Level == DifficultyLevel.Evil ? 1.35f : 1f;
 
         /// <summary>How quickly a boss moves and strikes, against usual.</summary>
         public static float BossSpeed => Level == DifficultyLevel.Impossible ? 1.15f : 1f;

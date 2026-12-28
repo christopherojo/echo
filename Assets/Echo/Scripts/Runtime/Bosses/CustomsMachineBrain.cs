@@ -80,7 +80,7 @@ namespace Echo.Bosses
     /// jumpable/parryable radial shield slams, and bull-rush charges targets at medium range before skidding to an
     /// overcommitted halt with its rear bell exposed. Ringing its rear bell, parrying a bash, or breaking the shield
     /// leaves it open (what a parry does to its other blows: <see cref="ParryOpens"/>, <see cref="IsTooHeavy"/>); live planted echoes can bait its front shield or flank its rear bell. How it deals with people who wait, with two
-    /// at once, with being hurt, and its flying shield are in the other parts of this class.
+    /// at once, with being hurt, its flying shield and how it strings attacks together are in the other parts of this class.
     /// </summary>
     public sealed partial class CustomsMachineBrain
     {
@@ -119,9 +119,11 @@ namespace Echo.Bosses
         bool _skidBlocked;
 
         /// <param name="turnSpeed">Base degrees per second behind the shield.</param>
-        public CustomsMachineBrain(CustomsMachineConfig config, float turnSpeed, Vector3 position, Vector3 facing)
+        /// <param name="seed">How many attacks come in a row depends on it; the scene gives another one for every fight.</param>
+        public CustomsMachineBrain(CustomsMachineConfig config, float turnSpeed, Vector3 position, Vector3 facing, int seed = 5)
         {
             _config = config;
+            _dice = new System.Random(seed);
             _turnSpeed = turnSpeed;
             _homePosition = Flat(position);
             _floorY = position.y;
@@ -278,6 +280,7 @@ namespace Echo.Bosses
             ResetShield();
             ResetAnswers();
             ResetWound();
+            ResetRow();
             Enter(MachinePhase.Asleep);
         }
 
@@ -294,6 +297,7 @@ namespace Echo.Bosses
         public void Defeat()
         {
             MoveVelocity = Vector2.zero;
+            Chain.End();
             Enter(MachinePhase.Down);
         }
 
@@ -321,6 +325,7 @@ namespace Echo.Bosses
             _spent = 0f;
             _roomShare = 1f;
             StopRushing();
+            Chain.End();
             Enter(MachinePhase.Open);
         }
 
@@ -366,6 +371,7 @@ namespace Echo.Bosses
             TickWatch(deltaTime, players);
             TickRests(deltaTime);
             TickShieldHome(deltaTime);
+            NoticeWild();
 
             switch (Phase)
             {
@@ -397,7 +403,7 @@ namespace Echo.Bosses
                         }
                     }
 
-                    if (PhaseTime >= _config.BashTime)
+                    if (IsOver)
                     {
                         EndAttack(players);
                     }
@@ -438,7 +444,7 @@ namespace Echo.Bosses
                         break;
                     }
 
-                    if (PhaseTime >= ChargeRecover)
+                    if (PhaseTime >= (Chain.GoesOn ? ChargeSkidDuration : ChargeRecover))
                     {
                         StopRushing();
                         EndAttack(players);
@@ -463,7 +469,7 @@ namespace Echo.Bosses
                         }
                     }
 
-                    if (PhaseTime >= _config.SlamTime)
+                    if (IsOver)
                     {
                         EndAttack(players);
                     }
@@ -529,7 +535,8 @@ namespace Echo.Bosses
                         ToppleStartedThisTick = true;
                         _spent = 0f;
                         _roomShare = 1f;
-                        OpenLength = Mathf.Max(ShortestTopple, _config.ToppleDuration * Remember(MachineOpening.Topple));
+                        OpenLength = Mathf.Max(ShortestTopple, _config.ToppleDuration * Remember(MachineOpening.Topple)) * Chain.OpenShare;
+                        Chain.End();
                         Enter(MachinePhase.Toppled);
                     }
 
@@ -611,6 +618,7 @@ namespace Echo.Bosses
             _spinCooldown = Mathf.Max(0f, _spinCooldown - deltaTime);
             if (!Target(players, out Vector2 toTarget))
             {
+                Chain.End();
                 _flankTimer = 0f;
                 IsRatchetPaused = false;
                 return;
@@ -620,11 +628,12 @@ namespace Echo.Bosses
             if (HasFlankerBehind(players))
             {
                 _flankTimer += deltaTime;
-                if (_spinCooldown <= 0f && !IsBare && _flankTimer >= _config.SpinFlankTriggerTime)
+                if (_spinCooldown <= 0f && !IsBare && MayStrike && _flankTimer >= _config.SpinFlankTriggerTime)
                 {
                     _flankTimer = 0f;
                     _spinCooldown = _config.SpinCooldown;
                     Spins++;
+                    Count(MachineAttackKind.Spin);
                     _struckThisAttack.Clear();
                     Enter(MachinePhase.SpinWindup);
                     return;
@@ -635,13 +644,19 @@ namespace Echo.Bosses
                 _flankTimer = Mathf.Max(0f, _flankTimer - deltaTime * 1.5f);
             }
 
-            if (!IsBare && TryLure(players))
+            if (!IsBare && (!Chain.IsRunning || MayStrike) && TryLure(players))
             {
                 return;
             }
 
+            if (Chain.IsRunning)
+            {
+                TickRow(toTarget, deltaTime, players);
+                return;
+            }
+
             TickRatchetTurn(toTarget, deltaTime);
-            if (!IsBare && TrySideBlow(players))
+            if (!IsBare && MayStrike && TrySideBlow(players))
             {
                 return;
             }
@@ -655,23 +670,8 @@ namespace Echo.Bosses
             float dist = toTarget.magnitude;
             float angle = dist > 1e-5f ? Vector2.Angle(Facing, toTarget) : 0f;
 
-            // Active brisk pursuit while guarding when the target is beyond close stop distance.
-            if (dist > _config.PursuitStopDistance && _config.MoveSpeed > 0f && angle <= PursuitMoveAngle && deltaTime > 1e-6f)
-            {
-                float alignScale = Mathf.Lerp(1f, 0.55f, angle / PursuitMoveAngle);
-                float maxStep = Mathf.Max(0f, dist - _config.PursuitStopDistance);
-                float stepDist = Mathf.Min(maxStep, _config.MoveSpeed * alignScale * deltaTime);
-                Vector2 moveDir = toTarget / dist;
-                Vector2 nextPos = ClampToYard(Position + moveDir * stepDist, out _);
-                Vector2 moved = nextPos - Position;
-                MoveVelocity = moved / deltaTime;
-                Position = nextPos;
-
-                // Recompute offset and distance to target after marching.
-                toTarget -= moved;
-                dist = toTarget.magnitude;
-            }
-
+            March(ref toTarget, deltaTime);
+            dist = toTarget.magnitude;
             if (PhaseTime < Pause || IsBare)
             {
                 return;
@@ -685,26 +685,7 @@ namespace Echo.Bosses
             // Close-range attacks: alternate quick Shield Bash with radial Shield Slam.
             if (dist <= _config.BashRange && angle <= _config.BashAim)
             {
-                bool nextIsSlam = _config.SlamEveryNthCloseAttack >= 2
-                    && ((_closeAttacks + 1) % _config.SlamEveryNthCloseAttack == 0);
-                _closeAttacks++;
-                if (nextIsSlam)
-                {
-                    BeginSlam();
-                }
-                else
-                {
-                    // The first one comes alone, so that it can be learnt.
-                    if (Bashes > 0)
-                    {
-                        BeginJab(leads: true);
-                    }
-                    else
-                    {
-                        BeginBash();
-                    }
-                }
-
+                StrikeClose();
                 return;
             }
 
@@ -736,6 +717,49 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>After its target, up to arm's length, as long as it more or less faces them.</summary>
+        void March(ref Vector2 toTarget, float deltaTime)
+        {
+            float dist = toTarget.magnitude;
+            float angle = dist > 1e-5f ? Vector2.Angle(Facing, toTarget) : 0f;
+            if (dist <= _config.PursuitStopDistance || _config.MoveSpeed <= 0f || angle > PursuitMoveAngle || deltaTime <= 1e-6f)
+            {
+                return;
+            }
+
+            float alignScale = Mathf.Lerp(1f, 0.55f, angle / PursuitMoveAngle);
+            float maxStep = Mathf.Max(0f, dist - _config.PursuitStopDistance);
+            float stepDist = Mathf.Min(maxStep, _config.MoveSpeed * alignScale * deltaTime);
+            Vector2 moveDir = toTarget / dist;
+            Vector2 nextPos = ClampToYard(Position + moveDir * stepDist, out _);
+            Vector2 moved = nextPos - Position;
+            MoveVelocity = moved / deltaTime;
+            Position = nextPos;
+            toTarget -= moved;
+        }
+
+        /// <summary>Within arm's reach: shoves and slams in turns.</summary>
+        void StrikeClose()
+        {
+            bool nextIsSlam = _config.SlamEveryNthCloseAttack >= 2
+                && ((_closeAttacks + 1) % _config.SlamEveryNthCloseAttack == 0);
+            _closeAttacks++;
+            if (nextIsSlam)
+            {
+                BeginSlam();
+            }
+            else if (Bashes > 0)
+            {
+                BeginJab(leads: true);
+            }
+            else
+            {
+                // The first one comes without the quick shove, so that it can be learnt.
+                Count(MachineAttackKind.Bash);
+                BeginBash();
+            }
+        }
+
         void BeginBash()
         {
             _landed = false;
@@ -747,6 +771,7 @@ namespace Echo.Bosses
         {
             _landed = false;
             Slams++;
+            Count(MachineAttackKind.Slam);
             Enter(MachinePhase.Slamming);
         }
 
@@ -1099,9 +1124,10 @@ namespace Echo.Bosses
         /// Smooth high-torque mechanical turning (PT-26): rotates continuously toward the target without vibrating
         /// micro-ratchet pauses, firing subtle turn-step cues every ~45° of accumulated rotation.
         /// </summary>
-        void TickRatchetTurn(Vector2 toPlayer, float deltaTime)
+        /// <param name="speed">Degrees per second; 0 for its usual speed behind the shield.</param>
+        void TickRatchetTurn(Vector2 toPlayer, float deltaTime, float speed = 0f)
         {
-            float effectiveTurn = EffectiveTurnSpeed();
+            float effectiveTurn = speed > 0f ? speed : EffectiveTurnSpeed();
             IsRatchetPaused = false;
             if (effectiveTurn <= 0f || toPlayer.sqrMagnitude < 1e-6f || deltaTime <= 0f)
             {

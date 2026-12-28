@@ -31,6 +31,12 @@ namespace Echo.Bosses
         /// <summary>It answers a blow that it expected, and strikes the air.</summary>
         Snap,
 
+        /// <summary>Its sword points at one of them, and an echo steps out of it that will hunt them.</summary>
+        Send,
+
+        /// <summary>Only the echo that hunted: it goes back into the double.</summary>
+        Home,
+
         /// <summary>A piece of its health is gone, and so is a piece of it.</summary>
         Break,
         Down,
@@ -132,6 +138,9 @@ namespace Echo.Bosses
         /// <summary>Until it plays (s), and how long that was from the start.</summary>
         public float In;
         public float Whole;
+
+        /// <summary>It repeats nothing: it strikes with another of its moves, from another side, at wherever they are by then.</summary>
+        public bool Aims;
         public Vector2 At;
         public float Heading;
     }
@@ -197,6 +206,12 @@ namespace Echo.Bosses
         EchoPlays,
         Split,
         Joined,
+
+        /// <summary>It begins to send an echo after somebody; that sets off; it goes back; and it was parried, so that this strikes the double.</summary>
+        Sends,
+        Hunts,
+        GoesHome,
+        StruckByItsEcho,
         Fell,
     }
 

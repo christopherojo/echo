@@ -10,10 +10,11 @@ using UnityEngine.UI;
 namespace Echo.Menus
 {
     /// <summary>
-    /// Who is going to play, on the title screen: two masks in the colours of their cloaks, the first lit, the second in the
-    /// shade with the button that wakes it. Holding Start on a pad steps in beside the other one, holding it again steps back.
+    /// Who is going to play, on the title screen: a mask for each in the colour of their cloak. At first there is only player 1's; for
+    /// every other controller that is connected one more comes in beside it (N357), in its colour but faint, until somebody steps in with
+    /// it and it is lit. Holding Start on a pad steps in, and whoever came last steps back by holding it again.
     /// Where player 1 began with a pad, the keyboard steps in as well: Enter held, and Backspace held to step back.
-    /// Whoever stands there starts the next stage with their own. Beside the button stands in a few words what it does.
+    /// Whoever stands there starts the next stage with their own. Beside them stands in a short sentence, with the button drawn in it, what it does; where a pad and the keyboard would do, the drawing goes slowly from one to the other.
     /// </summary>
     public sealed class TitlePair : MonoBehaviour
     {
@@ -21,28 +22,60 @@ namespace Echo.Menus
         public const float HoldTime = 0.8f;
         const float Apart = 118f;
         const float Size = 104f;
-        public const string JoinWords = "Hold Start to join";
-        public const string LeaveWords = "Hold Start to leave";
-        public const string JoinByKeysWords = "Hold Enter to join";
-        public const string JoinEitherWords = "Hold Start or Enter to join";
-        public const string LeaveByKeysWords = "Hold Backspace to leave";
+        const float ButtonSize = 60f;
+
+        /// <summary>Each of two buttons shows so long before the other comes, the fading included (s).</summary>
+        const float TurnTime = 2.4f, FadeTime = 0.8f;
+        public const string HoldWord = "Hold";
+        public const string JoinWords = "to join";
+        public const string LeaveWords = "to leave";
         public const string PadWords = "Connect a controller for player 2";
 
         readonly PlayerDeviceRoster _roster = new PlayerDeviceRoster();
         readonly Image[] _lights = new Image[PlayerDeviceRoster.MaxPlayers];
         readonly Image[] _masks = new Image[PlayerDeviceRoster.MaxPlayers];
+        readonly RectTransform[] _places = new RectTransform[PlayerDeviceRoster.MaxPlayers];
+        readonly CanvasGroup[] _groups = new CanvasGroup[PlayerDeviceRoster.MaxPlayers];
+
+        /// <summary>How far each mask has come onto the page, and how far it is lit (0 to 1).</summary>
+        readonly float[] _here = new float[PlayerDeviceRoster.MaxPlayers], _in = new float[PlayerDeviceRoster.MaxPlayers];
         HoldToSkip _hold = new HoldToSkip(HoldTime);
         ButtonControl _holding;
         RectTransform _row;
         Image _ring;
-        CanvasGroup _button;
-        GameObject _start;
+        CanvasGroup _sentence;
+        CanvasGroup _start;
         Image _key;
-        PenText _words;
-        float _in;
+        PenText _holdWord;
+        PenText _what;
+        PenText _connect;
+        RectTransform _beside;
         bool _enterCounts;
 
         public int Count => _roster.PlayerCount;
+
+        /// <summary>How many masks there are to be: everybody who plays, and one for each controller with which somebody still could.</summary>
+        public int Shown
+        {
+            get
+            {
+                int free = 0;
+                foreach (Gamepad pad in Gamepad.all)
+                {
+                    free += _roster.MayJoin(pad) ? 1 : 0;
+                }
+
+                // Player 1 always keeps something to play with.
+                if (free > 0 && free == _roster.DevicesFor(0).Count)
+                {
+                    free--;
+                }
+
+                // Whoever steps in with the keyboard comes in while they hold its key.
+                bool steps = _hold.Share > 0f && _holding != null && _roster.MayJoin(_holding.device);
+                return Mathf.Clamp(_roster.PlayerCount + Mathf.Max(free, steps ? 1 : 0), 1, _masks.Length);
+            }
+        }
 
         /// <summary>
         /// Whether Enter takes in this frame what player 1 is on: at once when it is pressed, but where holding it steps in only
@@ -99,9 +132,12 @@ namespace Echo.Menus
             else if (change == InputDeviceChange.Removed || change == InputDeviceChange.Disconnected)
             {
                 _roster.RemoveDevice(device);
-                if (_roster.PlayerCount > 1 && (_roster.DevicesFor(0).Count == 0 || _roster.DevicesFor(1).Count == 0))
+                for (int i = _roster.PlayerCount - 1; i > 0; i--)
                 {
-                    _roster.TryLeave(1);
+                    if (_roster.DevicesFor(i).Count == 0 || i == 1 && _roster.DevicesFor(0).Count == 0)
+                    {
+                        _roster.TryLeave(i);
+                    }
                 }
             }
         }
@@ -115,34 +151,48 @@ namespace Echo.Menus
             row.anchoredPosition = new Vector2(0f, 86f);
             for (int i = 0; i < _masks.Length; i++)
             {
-                float x = (i - (_masks.Length - 1) * 0.5f) * Apart;
-                _lights[i] = InkUi.Picture("Light", row, glyphs.Glow, Color.white, x, 0f, Size * 2.2f, Size * 2.2f);
-                InkUi.Fade(InkUi.Picture("Blot", row, glyphs.Blot, InkUi.Night, x, 0f, Size * 1.15f, Size * 1.15f), 0.7f);
-                _masks[i] = InkUi.Picture($"Player {i + 1}", row, glyphs.Guard, Color.white, x, 0f, Size * 0.86f, Size * 0.86f);
+                RectTransform place = _places[i] = InkUi.Place(InkUi.Child<RectTransform>($"Place {i + 1}", row), 0f, 0f, 0f, 0f);
+                _groups[i] = place.gameObject.AddComponent<CanvasGroup>();
+                _lights[i] = InkUi.Picture("Light", place, glyphs.Glow, Color.white, 0f, 0f, Size * 2.2f, Size * 2.2f);
+                InkUi.Fade(InkUi.Picture("Blot", place, glyphs.Blot, InkUi.Night, 0f, 0f, Size * 1.15f, Size * 1.15f), 0.7f);
+                _masks[i] = InkUi.Picture($"Player {i + 1}", place, glyphs.Guard, Color.white, 0f, 0f, Size * 0.86f, Size * 0.86f);
+                SymbolNames.Write(place, $"Player {i + 1}", InkUi.Cream, 0f, -Size * 0.62f, Apart, 22);
             }
 
-            float second = Apart * 0.5f;
-            _ring = InkUi.Picture("Hold", row, glyphs.Ring, InkUi.Cream, second, 0f, Size * 1.2f, Size * 1.2f);
+            // Whoever stands there already doesn't come in first.
+            for (int i = 0; i < _masks.Length; i++)
+            {
+                _here[i] = i < Shown ? 1f : 0f;
+                _in[i] = i < _roster.PlayerCount ? 1f : 0f;
+            }
+
+            _ring = InkUi.Picture("Hold", row, glyphs.Ring, InkUi.Cream, 0f, 0f, Size * 1.2f, Size * 1.2f);
             _ring.type = Image.Type.Filled;
             _ring.fillMethod = Image.FillMethod.Radial360;
             _ring.fillOrigin = (int)Image.Origin360.Top;
-            RectTransform button = InkUi.Child<RectTransform>("Start Button", row);
-            InkUi.Place(button, second + Size * 0.86f, -Size * 0.12f, 0f, 0f);
-            _button = button.gameObject.AddComponent<CanvasGroup>();
-            _start = InkUi.Place(InkUi.Child<RectTransform>("Start", button), 0f, 0f, 0f, 0f).gameObject;
-            DrawStart(_start.transform, glyphs, 54f);
-            _key = InkUi.Picture("Key", button, null, InkUi.Cream, 0f, 0f, 66f, 66f);
+            RectTransform beside = _beside = InkUi.Place(InkUi.Child<RectTransform>("What It Does", row), 0f, 0f, 0f, 0f);
+            _connect = Say("Connect", beside, PadWords, 0f);
+            RectTransform sentence = InkUi.Place(InkUi.Child<RectTransform>("Sentence", beside), 0f, 0f, 0f, 0f);
+            _sentence = sentence.gameObject.AddComponent<CanvasGroup>();
+            _holdWord = Say("Hold", sentence, HoldWord, 0f);
+            float at = _holdWord.preferredWidth + 10f + ButtonSize * 0.5f;
+            RectTransform start = InkUi.Place(InkUi.Child<RectTransform>("Start", sentence), at, 0f, 0f, 0f);
+            _start = start.gameObject.AddComponent<CanvasGroup>();
+            DrawStart(start, glyphs, ButtonSize * 0.9f);
+            _key = InkUi.Picture("Key", sentence, glyphs.PictureOf("<Keyboard>/enter"), InkUi.Cream, at, 0f, ButtonSize, ButtonSize);
             _key.preserveAspect = true;
-            for (int i = 0; i < _masks.Length; i++)
-            {
-                SymbolNames.Write(row, $"Player {i + 1}", InkUi.Cream, (i - (_masks.Length - 1) * 0.5f) * Apart, -Size * 0.62f, Apart, 22);
-            }
-
-            const float wide = 420f;
-            _words = PenText.Create("What It Does", row, JoinWords, 26, TextAnchor.MiddleLeft, InkUi.Cream);
-            _words.StaysOnOneLine = true;
-            InkUi.Place(_words, second + Size * 0.86f + 40f + wide * 0.5f, -Size * 0.12f, wide, 34f);
+            _what = Say("What", sentence, JoinWords, at + ButtonSize * 0.5f + 10f);
             Show();
+        }
+
+        /// <summary>Written from there to the right.</summary>
+        static PenText Say(string name, Transform parent, string words, float from)
+        {
+            const float wide = 420f;
+            PenText text = PenText.Create(name, parent, words, 26, TextAnchor.MiddleLeft, InkUi.Cream);
+            text.StaysOnOneLine = true;
+            InkUi.Place(text, from + wide * 0.5f, 0f, wide, 34f);
+            return text;
         }
 
         /// <summary>A pad's Start: a round button with its three strokes.</summary>
@@ -162,8 +212,8 @@ namespace Echo.Menus
         /// </summary>
         ButtonControl HoldOn(InputDevice device)
         {
-            bool alone = _roster.PlayerCount == 1;
-            if (alone ? !_roster.MayJoin(device) : _roster.PlayerIndexOf(device) != 1)
+            bool joins = _roster.MayJoin(device);
+            if (!joins && !IsLast(device))
             {
                 return null;
             }
@@ -172,7 +222,7 @@ namespace Echo.Menus
             {
                 case Gamepad pad:
                     return pad.startButton;
-                case Keyboard keys when !alone:
+                case Keyboard keys when !joins:
                     return keys.backspaceKey;
                 case Keyboard keys when _roster.First is Gamepad:
                     return keys.enterKey;
@@ -180,6 +230,9 @@ namespace Echo.Menus
                     return null;
             }
         }
+
+        /// <summary>It belongs to whoever stepped in last.</summary>
+        bool IsLast(InputDevice device) => _roster.PlayerCount > 1 && _roster.PlayerIndexOf(device) == _roster.PlayerCount - 1;
 
         void HearEnter(bool isFree)
         {
@@ -225,7 +278,7 @@ namespace Echo.Menus
             bool held = free && _holding != null && _holding.device.added && _holding.isPressed;
             if (_hold.Tick(held && _holding.wasPressedThisFrame, held, Time.unscaledDeltaTime))
             {
-                if (_roster.PlayerCount > 1 ? _roster.TryLeave(1) : _roster.TryJoin(_holding.device, out _))
+                if (_roster.MayJoin(_holding.device) ? _roster.TryJoin(_holding.device, out _) : IsLast(_holding.device) && _roster.TryLeave(_roster.PlayerCount - 1))
                 {
                     MenuUi.PlayConfirmSfx();
                 }
@@ -235,49 +288,87 @@ namespace Echo.Menus
                 _holding = null;
             }
 
-            _in = Mathf.MoveTowards(_in, _roster.PlayerCount > 1 ? 1f : 0f, Time.unscaledDeltaTime * 5f);
+            int shown = Shown;
+            for (int i = 0; i < _masks.Length; i++)
+            {
+                _here[i] = Mathf.MoveTowards(_here[i], i < shown ? 1f : 0f, Time.unscaledDeltaTime * 3.5f);
+                _in[i] = Mathf.MoveTowards(_in[i], i < _roster.PlayerCount ? 1f : 0f, Time.unscaledDeltaTime * 5f);
+            }
+
             Show();
         }
 
         void Show()
         {
             float breath = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f);
+            float wide = 0f;
+            foreach (float here in _here)
+            {
+                wide += InkUi.InOut(here);
+            }
+
+            // They stay in the middle: as one more comes in, the others move over for it.
+            float half = (wide - 1f) * 0.5f * Apart;
             for (int i = 0; i < _masks.Length; i++)
             {
-                float here = i == 0 ? 1f : _in;
+                float here = InkUi.InOut(_here[i]), lit = _in[i];
+                _places[i].gameObject.SetActive(here > 0f);
+                _places[i].anchoredPosition = new Vector2(i * Apart - half, 0f);
+                _groups[i].alpha = here;
                 Color cloak = CloakColours.For(i);
-                Color mask = Color.Lerp(InkUi.Cream, cloak, Mathf.Lerp(0.3f, 0.85f, here));
-                mask.a = Mathf.Lerp(0.36f, 1f, here);
+                Color mask = Color.Lerp(InkUi.Cream, cloak, Mathf.Lerp(0.7f, 0.85f, lit));
+                mask.a = Mathf.Lerp(0.5f + 0.14f * breath, 1f, lit);
                 _masks[i].color = mask;
-                _masks[i].transform.localScale = Vector3.one * Mathf.LerpUnclamped(0.86f, 1f, InkUi.OutBack(here));
-                cloak.a = 0.5f * here;
+                _masks[i].transform.localScale = Vector3.one * (Mathf.LerpUnclamped(0.86f, 1f, InkUi.OutBack(lit)) * Mathf.LerpUnclamped(0.5f, 1f, InkUi.OutBack(_here[i])));
+                cloak.a = Mathf.Lerp(0.14f, 0.5f, lit);
                 _lights[i].color = cloak;
             }
 
+            _beside.anchoredPosition = new Vector2(half + Size * 0.5f + 20f, -Size * 0.12f);
             _ring.fillAmount = _hold.Share;
+            if (_holding != null)
+            {
+                int whose = _roster.MayJoin(_holding.device) ? _roster.PlayerCount : _roster.PlayerCount - 1;
+                _ring.rectTransform.anchoredPosition = _places[Mathf.Min(whose, _places.Length - 1)].anchoredPosition;
+            }
+
+            // Whoever could step in is told how; only when nobody can any more, how the last one steps back.
+            bool leaves = true;
+            foreach (InputDevice device in InputSystem.devices)
+            {
+                leaves &= !_roster.MayJoin(device) || HoldOn(device) == null;
+            }
+
             bool pads = false, keys = false;
             foreach (InputDevice device in InputSystem.devices)
             {
-                ButtonControl button = HoldOn(device);
-                pads |= button != null && device is Gamepad;
-                keys |= button != null && device is Keyboard;
+                bool counts = HoldOn(device) != null && _roster.MayJoin(device) != leaves;
+                pads |= counts && device is Gamepad;
+                keys |= counts && device is Keyboard;
             }
 
-            bool any = pads || keys, two = _roster.PlayerCount > 1;
-            _button.alpha = !any ? 0f : Mathf.Lerp(0.6f + 0.4f * breath, 0.3f, _in);
-            _start.SetActive(pads);
-            _key.enabled = keys && !pads;
-            _key.sprite = EchoGlyphs.Load().PictureOf(two ? "<Keyboard>/backspace" : "<Keyboard>/enter");
-            string words = !any ? PadWords : two ? pads ? LeaveWords : LeaveByKeysWords : !pads ? JoinByKeysWords : keys ? JoinEitherWords : JoinWords;
-            if (_words.text != words)
+            bool any = pads || keys;
+            InkUi.Fade(_connect, any ? 0f : 0.5f);
+            _sentence.alpha = !any ? 0f : leaves ? 0.5f : 0.95f;
+            float start = pads && keys ? ShareOfFirst(Time.unscaledTime) : pads ? 1f : 0f;
+            // One is nearly gone before the other comes: two drawings in one place can't be read. One alone breathes.
+            float one = pads && keys ? 1f : 0.7f + 0.3f * breath;
+            _start.alpha = one * Mathf.Clamp01(1.5f * start - 0.5f);
+            InkUi.Fade(_key, one * Mathf.Clamp01(1f - 1.5f * start));
+            _key.sprite = EchoGlyphs.Load().PictureOf(leaves ? "<Keyboard>/backspace" : "<Keyboard>/enter");
+            string what = leaves ? LeaveWords : JoinWords;
+            if (_what.text != what)
             {
-                _words.text = words;
+                _what.text = what;
             }
+        }
 
-            // Without a button before them they stand right beside the mask.
-            float beside = Apart * 0.5f + Size * (any ? 0.86f : 0.5f) + (any ? 40f : 20f);
-            _words.rectTransform.anchoredPosition = new Vector2(beside + _words.rectTransform.sizeDelta.x * 0.5f, -Size * 0.12f);
-            InkUi.Fade(_words, any && !two ? 0.95f : 0.5f);
+        /// <summary>Of two that take turns: 1 while the first shows, 0 while the second does, and slowly from one to the other.</summary>
+        public static float ShareOfFirst(float time)
+        {
+            float at = Mathf.Repeat(time, 2f * TurnTime);
+            float turned = InkUi.InOut(InkUi.Part(at % TurnTime, TurnTime - FadeTime, FadeTime));
+            return at < TurnTime ? 1f - turned : turned;
         }
     }
 }

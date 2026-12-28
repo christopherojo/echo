@@ -230,11 +230,11 @@ namespace Echo.Tests.PlayMode
 
         bool Answer(TestControls hands, Vector2 at, DoubleBrain brain)
         {
-            foreach (DoubleFighter who in new[] { brain.Body, brain.Twin }.Concat(brain.Playing))
+            foreach (DoubleFighter who in new[] { brain.Body, brain.Twin, brain.Hunter }.Concat(brain.Playing))
             {
                 if (who.Act == DoubleAct.Riposte || who.Act == DoubleAct.Snap)
                 {
-                    float left = (who.Act == DoubleAct.Riposte ? _fight.Config.RiposteTime : _fight.Config.SnapTime) - who.Time;
+                    float left = (who.Act == DoubleAct.Riposte ? who.Lasts : _fight.Config.SnapTime) - who.Time;
                     if (left > 0f && left < 0.1f && (who.At - at).magnitude < 3f && Will("quick" + who.Act + Mathf.RoundToInt((Time.time - who.Time) * 10f), Skill * 0.7f))
                     {
                         Parry(hands);

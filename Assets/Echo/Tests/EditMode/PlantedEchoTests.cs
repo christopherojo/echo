@@ -29,42 +29,34 @@ namespace Echo.Tests.EditMode
             Object.DestroyImmediate(_config);
         }
 
-        void Tick(bool pressed = false, bool acting = false, bool attacking = false, bool interrupted = false)
+        void Tick(bool pressed = false, bool attacking = false, bool interrupted = false)
         {
-            _recorder.Tick(Dt, pressed, acting, attacking, interrupted);
+            _recorder.Tick(Dt, pressed, attacking, interrupted);
         }
 
         void StartRecording()
         {
             Tick(pressed: true);
-            Tick(acting: true);
             Assert.That(_recorder.Phase, Is.EqualTo(EchoPhase.Recording));
         }
 
+        /// <summary>N354: its two seconds run from the press on, also for somebody who only stands there.</summary>
         [Test]
-        public void Recording_WaitsForTheFirstMove()
+        public void Recording_BeginsWithThePress()
         {
             Tick(pressed: true);
-            for (int i = 0; i < 50; i++)
-            {
-                Tick();
-            }
-
-            Assert.That(_recorder.Phase, Is.EqualTo(EchoPhase.Armed), "Standing still uses no time.");
-            Tick(acting: true);
             Assert.That(_recorder.BeganThisTick && _recorder.CaptureThisTick, Is.True);
             Assert.That(_recorder.Time, Is.Zero);
+            Tick();
+            Assert.That(_recorder.Phase, Is.EqualTo(EchoPhase.Recording));
+            Assert.That(_recorder.Time, Is.EqualTo(Dt).Within(0.001f));
         }
 
         [Test]
-        public void PressingWhileMoving_RecordsAtOnce_AndPressingAgainWhileArmed_Cancels()
+        public void WhoeverIsStaggered_BeginsNone()
         {
-            Tick(pressed: true);
-            Tick(pressed: true);
+            Tick(pressed: true, interrupted: true);
             Assert.That(_recorder.Phase, Is.EqualTo(EchoPhase.Idle));
-
-            Tick(pressed: true, acting: true);
-            Assert.That(_recorder.Phase, Is.EqualTo(EchoPhase.Recording));
         }
 
         [Test]
@@ -74,7 +66,7 @@ namespace Echo.Tests.EditMode
             int ticks = 0;
             while (!_recorder.FinishedThisTick && ticks < 100)
             {
-                Tick(acting: true);
+                Tick();
                 ticks++;
             }
 
@@ -88,17 +80,17 @@ namespace Echo.Tests.EditMode
             StartRecording();
             for (int i = 0; i < 23; i++)
             {
-                Tick(acting: true, attacking: true);
+                Tick(attacking: true);
             }
 
             Assert.That(_recorder.Phase, Is.EqualTo(EchoPhase.Recording), "2.3 s: still swinging.");
-            Tick(acting: true);
+            Tick();
             Assert.That(_recorder.FinishedThisTick, Is.True, "The swing ended.");
 
             StartRecording();
             for (int i = 0; i < 30; i++)
             {
-                Tick(acting: true, attacking: true);
+                Tick(attacking: true);
             }
 
             Assert.That(_recorder.Phase, Is.EqualTo(EchoPhase.Idle), "Endless attacks are cut at 2.8 s.");
@@ -111,20 +103,20 @@ namespace Echo.Tests.EditMode
             StartRecording();
             for (int i = 0; i < 3; i++)
             {
-                Tick(acting: true, attacking: true);
+                Tick(attacking: true);
             }
 
             // A pause between two blows doesn't end it: the time starts again.
             for (int i = 0; i < 4; i++)
             {
-                _recorder.Tick(Dt, false, true, false, false, quiet: true);
+                _recorder.Tick(Dt, false, false, false, quiet: true);
             }
 
-            Tick(acting: true, attacking: true);
+            Tick(attacking: true);
             int ticks = 0;
             while (!_recorder.FinishedThisTick && ticks < 100)
             {
-                _recorder.Tick(Dt, false, true, false, false, quiet: true);
+                _recorder.Tick(Dt, false, false, false, quiet: true);
                 ticks++;
             }
 
@@ -156,7 +148,7 @@ namespace Echo.Tests.EditMode
         public void BeingStaggered_EndsTheRecording_WithoutThatMoment()
         {
             StartRecording();
-            Tick(acting: true);
+            Tick();
             Tick(interrupted: true);
 
             Assert.That(_recorder.FinishedThisTick, Is.True);
@@ -167,7 +159,7 @@ namespace Echo.Tests.EditMode
         public void PressingWhileRecording_EndsItEarly()
         {
             StartRecording();
-            Tick(pressed: true, acting: true);
+            Tick(pressed: true);
             Assert.That(_recorder.FinishedThisTick, Is.True);
             Assert.That(_recorder.Phase, Is.EqualTo(EchoPhase.Idle));
         }

@@ -17,7 +17,7 @@
 | Hits by your echo | Nothing | Otherwise echoes would pay for themselves |
 
 - **Start with 1, hold up to 2.** Enough to plan with, not enough to hoard.
-- **Paid on your first move.** Pressing the button and cancelling is free.
+- **Paid when you press the button** (since D82; before that on the first move).
 - **One swing earns once,** however many enemies it hits.
 - **Nothing drains over time,** and charges survive death.
 - **Each player has their own** (co-op rule).
@@ -28,7 +28,7 @@ Not chosen: parry only (players who can't parry would never see the echo), or an
 ## 2. The planted echo (1 charge)
 **Agreed with the user 2026-12-21: record about 2 seconds, replay automatically, translucent, fades. A test version is built (D34).**
 
-1. Press the echo button (**E** / **RB**). The recording starts with your **first move**, so standing still wastes nothing.
+1. Press the echo button (**E** / **RB**). The recording starts **at once** (since D82; before that with your first move).
 2. For 2 seconds everything you do is recorded: moving, rolling, jumping, attacking. A faint marker stands where you began.
 3. The echo then replays it by itself from that spot, sword hits included, and fades.
 
@@ -39,7 +39,7 @@ Not chosen: parry only (players who can't parry would never see the echo), or an
 | Attack still going at 2 s | May finish (up to 0.8 s more), so a last swing isn't cut off |
 | You get staggered or die | The recording stops just before it; the echo plays what it has |
 | Being hit without a stagger | Recording carries on |
-| Pressing again | While waiting: cancels. While recording: replays now. During the replay: replaces the echo |
+| Pressing again | While recording: replays now. During the replay: replaces the echo |
 | Strength | Half damage; staggers and breaks guards like your own hits |
 | Can it be hit? | No. It is a memory |
 | Aim help | Slides up to 1.5 m toward an enemy as it swings, because your own hits push enemies away. Can be switched off to compare |

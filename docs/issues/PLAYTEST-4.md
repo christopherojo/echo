@@ -1,6 +1,6 @@
 # Board: the owner's third playtest (2026-12-26)
 
-The owner's words, numbered: [2026-12-26-owner-notes-3.md](../playtests/2026-12-26-owner-notes-3.md) (N220 to N344). Before it: [N155 to N219](PLAYTEST-3.md).
+The owner's words, numbered: [2026-12-26-owner-notes-3.md](../playtests/2026-12-26-owner-notes-3.md) (N220 to N359). Before it: [N155 to N219](PLAYTEST-3.md).
 
 | Group | What | Notes |
 |---|---|---|
@@ -29,7 +29,10 @@ The owner's words, numbered: [2026-12-26-owner-notes-3.md](../playtests/2026-12-
 | **T2 The opening again** | The king grows old and draws his ring in; all guards at his side; who the man after the hare is | N289, N290, N291, N320, N321 |
 | **V Levels** | The journey begins at level 0, the first upgrade is a lesson, a quiet glow while one waits, less experience from each foe where more come | N323, N324, N325, N326, N327, N328 |
 | **X While playing** | The stage stats have a button of their own to choose and don't open while running; the D-pad moves nobody; player 1 chooses which button hints they see | N336, N337, N338, N339, N340 |
-| **Y Start** | The game opens with its name alone; Enter or A begins and decides what player 1 plays with; the stars stand only beside each journey | N341, N342, N343, N344 |
+| **Y Start** | The game opens with its name alone; Enter or A begins and decides what player 1 plays with; the stars stand only beside each journey; buttons are drawn in the sentences, not named; one icon, and one more for each controller; five more colours | N341, N342, N343, N344, N345, N346, N356, N357 |
+| **R In a row** | Every boss strings one to five attacks together, by difficulty; Impossible and Evil hit harder | N348, N351 |
+| **O2 The double** | It glitches instead of shining, cuts sooner out of its roll, parries heavies and waits to parry where one can see it, leaves several echoes and sends one after you | N347, N349, N350, N352, N353, N355 |
+| **E3 Your echo** | Its two seconds begin with the press of the button | N354 |
 | **W Next** | More guard bosses and four players on side branches; proposals for difficulty, a new ability, the map after the stats and new ideas in [NEXT_IDEAS.md](../design/NEXT_IDEAS.md), waiting for the owner's pick | N329, N331, N332, N333, N334, N335 |
 
 **Questions, not work:** N227 (what a streak counts), N228 (what to compete for): answered to the owner, who chose: collectibles take the place of "hardest blow" (N267).

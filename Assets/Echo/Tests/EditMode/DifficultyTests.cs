@@ -80,14 +80,33 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void Impossible_TakesLess_RestsLess_AndIsQuicker()
+        public void Impossible_HitsHarder_TakesLess_RestsLess_AndIsQuicker()
         {
             Difficulty.Level = DifficultyLevel.Impossible;
 
             Assert.That(BossNumbers.Taken(40f), Is.EqualTo(30f).Within(0.001f));
-            Assert.That(BossNumbers.Dealt(40f), Is.EqualTo(40f));
-            Assert.That(BossNumbers.Rest(2f), Is.EqualTo(1.3f).Within(0.001f));
+            Assert.That(BossNumbers.Dealt(40f), Is.EqualTo(60f).Within(0.001f));
+            Assert.That(BossNumbers.Rest(2f), Is.EqualTo(1f).Within(0.001f));
             Assert.That(BossNumbers.Clock(1f), Is.EqualTo(1.15f).Within(0.001f));
+        }
+
+        [Test]
+        public void EachLevel_HitsAtLeastAsHard_AndStringsMoreAttacksTogether()
+        {
+            BossChainConfig chains = BossChainLink.Load();
+            float hits = 0f, row = 0f;
+            foreach (DifficultyLevel level in new[] { DifficultyLevel.AsMany, DifficultyLevel.ForTwo, DifficultyLevel.Evil, DifficultyLevel.Impossible })
+            {
+                Difficulty.Level = level;
+                float[] chances = chains.ChancesNow;
+                float mean = chances.Select((chance, i) => chance * (i + 1)).Sum() / chances.Sum();
+                Assert.That(chances.Length, Is.EqualTo(BossChain.Longest));
+                Assert.That(mean, Is.GreaterThan(row), $"{level}");
+                Assert.That(BossNumbers.Dealt(20f), Is.GreaterThanOrEqualTo(hits), $"{level}");
+                (hits, row) = (BossNumbers.Dealt(20f), mean);
+            }
+
+            Assert.That(hits, Is.EqualTo(30f).Within(0.001f), "Impossible is clearly harder.");
         }
 
         [Test]

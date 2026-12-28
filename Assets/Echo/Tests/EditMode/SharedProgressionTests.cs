@@ -275,8 +275,8 @@ namespace Echo.Tests.EditMode
 
                 var recorder = new EchoRecorder(echoConfig);
                 recorder.ExtraRecordTime = 0.5f;
-                recorder.Tick(0.016f, pressed: true, acting: true, attacking: false, interrupted: false);
-                recorder.Tick(echoConfig.RecordTime + 0.1f, pressed: false, acting: true, attacking: false, interrupted: false);
+                recorder.Tick(0.016f, pressed: true, attacking: false, interrupted: false);
+                recorder.Tick(echoConfig.RecordTime + 0.1f, pressed: false, attacking: false, interrupted: false);
                 Assert.That(recorder.Phase, Is.EqualTo(EchoPhase.Recording), "Extended echo length keeps recording past base time.");
             }
             finally

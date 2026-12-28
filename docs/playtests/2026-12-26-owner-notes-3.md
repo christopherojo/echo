@@ -178,3 +178,20 @@ Word for word, numbers added; they go on from the [second notes](2026-12-25-owne
 * **N342** and if they press enter, then keyboard will be the player 1, and if they press a then the controller will be player 1
 * **N343** also i don't like the stars at the bottom left of the game, maybe have teh stars besides the journey in the journeys selector
 * **N344** add these then commit all of that in echo merge and merge and push
+* **N345** for the beginning, you don't need to write enter or A, you can just show the symbols ENT or a button in the sentece
+* **N346** then fro the hold, maybe make it slowly fade between hold ENT or Start button symbol, to join
+
+## 2026-12-28, later: the double and every boss
+* **N347** I don't like the purple light shining when facing the echo shadow boss of you. that start is usually meant for crit or that someone is about to attack, so in this case it doesn't make much sense, and if anything the moments he stands still should be because the world remembers the echo impartially so maybe he starts glitching.
+* **N348** also it seems like the difficulty doesn't increase much when i go to impossible. does he do more damage? if he supposed to? *(until then no boss did: they had more health, rested less and were a little quicker)*
+* **N349** also maybe a cool attack would be he spawns an echo of himself that also chases you down and if you dodge long enough or you parry then it will go back to him.
+* **N350** also the roll around attack has a bit too long of a window to parry as i already know hes going to attack if he rolls.
+* **N351** also im noticing most if not all of these bosses don't chain attacks together. potentially to make the game more difficult, the bosses have the chacne to chain attacks together / do multiple attacks one after the other, maybe it varies but sometimes they could do 2 attacks together then rest, or 3 or 4 or 5 attacks, and this goes for all bosses. maybe it should vary based on difficulty, or that just chances the percentage likelihood of each of these occuring.
+* **N352** also the shadow clone echo boss should have a chance to parry your heavy attacks for the clone, then give you a split second to parry his back otherwise you get hit
+* **N353** also the shadow clone of yourself should be able to summon more than one echo that copies his abilities, and can potentially mess aroudn with the time an echo stays around for.
+* **N354** also i think the echo ability should give you 2 seconds from when you press the button, not from when you move.
+* **N355** oh thats a smart idea as you said, he has a stance that means hes prepared to parry you? i didn't see that in game, maybe just make that more clear
+* **N356** could we add a few more colours
+* **N357** and the starting page should have only one player icon at the bottom, and then each time a new controller connects then another icon appears in their assigned colour, up until you reach 4 players *(built for as many as can play: two, until the version for four on its side branch comes in)*
+* **N358** yes, merge the four player version after the build
+* **N359** now that we added 4 players as an options, in the difficulty settings, we don't need to write evil and impossible beside the player number, and maybe we will just have 2 game modes afterwards tht represent the difficulty if we had 5 or 6 players even thoug htats not the case, and we can name them appropriately.

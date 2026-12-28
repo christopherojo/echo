@@ -56,13 +56,18 @@ namespace Echo.Bosses
     /// or plunged at twice, she hops away and strikes back. At each stage she leaps to the middle and raises the ward; the
     /// two bells break it, and left alone it sinks. Against two she rests less, goes from one straight on to the other, dashes
     /// back past the partner, slips out from between them, turns on whoever cuts at her back, and is on her feet again once an opening has cost her enough.
-    /// Her water comes faster then, and later her leaps send out a ring too. How she guards herself is in the other part of this class.
+    /// Her water comes faster then, and later her leaps send out a ring too. How many attacks she makes before she is slow for a moment, one or
+    /// several, <see cref="BossChain"/> says. How she guards herself is in the other part of this class.
     /// </summary>
     public sealed partial class GuardLordBrain
     {
         const float Never = float.MaxValue;
 
+        /// <summary>If she can't get round to anybody for this long, a row of attacks is over early (s).</summary>
+        const float LongestBeat = 1f;
+
         readonly GuardLordConfig _config;
+        readonly System.Random _dice;
         readonly Rect _ground;
         readonly Vector2 _home;
         readonly Vector2 _homeFacing;
@@ -103,8 +108,10 @@ namespace Echo.Bosses
         /// <param name="home">The middle of her court: she raises her ward there.</param>
         /// <param name="rounds">Where she stops on her rounds before the duel (x, z); without any she stays at home.</param>
         /// <param name="door">Where she stands behind her door (x, z); without one she never goes in.</param>
-        public GuardLordBrain(GuardLordConfig config, Rect ground, Vector3 home, Vector3 facing, IReadOnlyList<Vector2> rounds = null, Vector2? door = null)
+        /// <param name="seed">How many attacks come in a row depends on it; the scene gives another one for every duel.</param>
+        public GuardLordBrain(GuardLordConfig config, Rect ground, Vector3 home, Vector3 facing, IReadOnlyList<Vector2> rounds = null, Vector2? door = null, int seed = 5)
         {
+            _dice = new System.Random(seed);
             _rounds = rounds ?? new Vector2[0];
             _hasDoor = door.HasValue;
             _door = door ?? Flat(home);
@@ -135,6 +142,15 @@ namespace Echo.Bosses
 
         /// <summary>Set by the owner: the duel is one for two. Whatever needs two people asks <see cref="Living"/>.</summary>
         public bool Together { get; set; }
+
+        /// <summary>
+        /// How many attacks she strings together before she rests (N351). A second swing or the way back of a dash belongs to the first, the
+        /// butt of the shaft goes on with a row but begins none, and the leap home to her ward ends it.
+        /// </summary>
+        public BossChain Chain { get; } = new BossChain();
+
+        /// <summary>The difficulty has set how long her rows are. Otherwise she leaves out every other rest against two.</summary>
+        bool HasRows => Chain.Beat > 0f;
 
         /// <summary>Where on her rounds she stands now; -1 while she walks.</summary>
         public int Station => Phase == LordPhase.Waiting && _rounds.Count > 0 && _stood > 0f ? _station : -1;
@@ -196,6 +212,12 @@ namespace Echo.Bosses
         /// <summary>An attack is on its way or landing: not the recovery after it.</summary>
         public bool Attacking => TryMove(out LordMove move) && PhaseTime <= move.HitTo;
 
+        /// <summary>
+        /// Where in its take her move is now (s): the same as <see cref="PhaseTime"/>, but after a row she is longer over the end of it.
+        /// </summary>
+        public float TakeTime => TryMove(out LordMove move) && EndsWithIt && PhaseTime > move.HitTo
+            ? move.HitTo + (PhaseTime - move.HitTo) / Chain.OpenShare : PhaseTime;
+
         /// <summary>The hook is moving fast enough to hurt.</summary>
         public bool Striking => TryMove(out LordMove move) && PhaseTime >= move.HitFrom && PhaseTime <= move.HitTo;
 
@@ -239,6 +261,7 @@ namespace Echo.Bosses
             _targetId = -1;
             _cursor = _sameInARow = 0;
             _lastAttack = LordPhase.Waiting;
+            Chain.End();
             _dashNext = _strikeBack = _goingHome = _wasPlungedAt = false;
             _struckThisAttack.Clear();
             ResetGuard();
@@ -274,7 +297,11 @@ namespace Echo.Bosses
             }
         }
 
-        public void Disarm() => Enter(LordPhase.Disarmed);
+        public void Disarm()
+        {
+            Chain.End();
+            Enter(LordPhase.Disarmed);
+        }
 
         /// <summary>A blow landed on her.</summary>
         /// <param name="by">Whose it was; -1 if nobody knows.</param>
@@ -328,6 +355,7 @@ namespace Echo.Bosses
             _answerTo = -1;
             _caught = 0;
             _grudge.Clear();
+            Chain.End();
             Enter(LordPhase.Open);
         }
 
@@ -340,6 +368,11 @@ namespace Echo.Bosses
             PhaseTime += deltaTime;
             _hurt = Mathf.Max(0f, _hurt - _config.PatienceBack * deltaTime);
             Watch(deltaTime, players);
+            if (_warded < Stage)
+            {
+                Chain.End(); // whatever she is in the middle of is the last before her ward
+            }
+
             if (WantsOut(deltaTime, players))
             {
                 Hop(players);
@@ -500,7 +533,7 @@ namespace Echo.Bosses
             _sincePlunge = starts ? 0f : _sincePlunge < Never ? _sincePlunge + deltaTime : Never;
             _wasPlungedAt = plunged;
             bool free = Phase == LordPhase.Stalk || !_goingHome && TryMove(out LordMove move) && PhaseTime > move.HitTo;
-            return free && (again || _hurt >= _config.Patience);
+            return free && (again || _hurt >= _config.Patience * (Winded ? Chain.OpenShare : 1f));
         }
 
         /// <summary>One hop to where there is most room: straight away from them if it can be.</summary>
@@ -555,8 +588,31 @@ namespace Echo.Bosses
             }
 
             float distance = toTarget.magnitude;
-            Facing = EnemySenses.TurnToward(Facing, toTarget, _config.TurnSpeed * deltaTime);
+            bool goesOn = Chain.IsRunning;
+            Facing = EnemySenses.TurnToward(Facing, toTarget, (goesOn ? _config.RowTurn : _config.TurnSpeed) * deltaTime);
             Walk(distance, deltaTime);
+            float pause = goesOn ? Chain.Beat : Pause(distance);
+            if (Together && !_hopped && _lastAttack == LordPhase.Reap && PhaseTime >= pause && Within(players, _config.ReapReach) > 1)
+            {
+                // Both at her at once: she doesn't stand between them and swing again, she slips out.
+                Hop(players);
+                return;
+            }
+
+            if (PhaseTime >= pause && Vector2.Angle(Facing, toTarget) <= _config.Aim)
+            {
+                Begin(Choose(distance, players));
+            }
+            else if (goesOn && PhaseTime >= LongestBeat)
+            {
+                Chain.End();
+                PhaseTime = 0f;
+            }
+        }
+
+        /// <summary>From the end of an attack, or of a row of them, to the next one (s).</summary>
+        float Pause(float distance)
+        {
             float pause = _strikeBack ? _config.HopPause : _config.Pauses[Mathf.Min(Stage, _config.Pauses.Length - 1)];
             if (distance > _config.LungeRange)
             {
@@ -573,18 +629,7 @@ namespace Echo.Bosses
                 pause *= _config.StillPause; // nor for whoever stands and waits
             }
 
-            pause = BossNumbers.Rest(pause);
-            if (Together && !_hopped && _lastAttack == LordPhase.Reap && PhaseTime >= pause && Within(players, _config.ReapReach) > 1)
-            {
-                // Both at her at once: she doesn't stand between them and swing again, she slips out.
-                Hop(players);
-                return;
-            }
-
-            if (PhaseTime >= pause && Vector2.Angle(Facing, toTarget) <= _config.Aim)
-            {
-                Begin(Choose(distance, players));
-            }
+            return BossNumbers.Rest(pause) * Chain.OpenShare;
         }
 
         void Walk(float distance, float deltaTime)
@@ -637,6 +682,11 @@ namespace Echo.Bosses
             _lastAttack = attack;
             _dashNext = attack == LordPhase.Leap || _dashNext && attack != LordPhase.Dash;
             _attacks[(int)attack]++;
+            if (!_goingHome)
+            {
+                Chain.Attack((float)_dice.NextDouble());
+            }
+
             _side = -_side;
             _chain = !_chain;
             _strikeBack = _splashed = _hopped = false;
@@ -704,19 +754,27 @@ namespace Echo.Bosses
                 _from = _to = Position;
                 Enter(LordPhase.DashBack);
             }
-            else if (Together && _chain && !_goingHome && Phase != LordPhase.Heel && Phase != LordPhase.Butt && (Phase != LordPhase.DashBack || Stage > 0) && PhaseTime >= move.HitTo + _config.ChainAfter)
+            else if (GoesStraightOn && PhaseTime >= move.HitTo + _config.ChainAfter)
             {
-                // No rest after every other attack: straight on to the partner.
-                _targetId = -1;
-                Enter(LordPhase.Stalk);
-                _strikeBack = true;
+                // No rest now: straight on to the partner, or at the same one again.
+                _strikeBack = !HasRows;
+                Next();
             }
-            else if (PhaseTime >= move.Length)
+            else if (PhaseTime >= move.Length + (EndsWithIt ? (move.Length - move.HitTo) * (Chain.OpenShare - 1f) : 0f))
             {
-                // The butt of the shaft was only in between: whoever was next still is.
-                _targetId = Phase == LordPhase.Heel || Phase == LordPhase.Butt ? _after : -1;
-                Enter(LordPhase.Stalk);
+                Next();
             }
+        }
+
+        /// <summary>Another attack follows this one at once: within a row, or, without rows, after every other one against two.</summary>
+        bool GoesStraightOn => !_goingHome && (HasRows ? Chain.GoesOn
+            : Together && _chain && Phase != LordPhase.Heel && Phase != LordPhase.Butt && (Phase != LordPhase.DashBack || Stage > 0));
+
+        /// <summary>On to whoever is next. The butt of the shaft was only in between: whoever was next before it still is.</summary>
+        void Next()
+        {
+            _targetId = Phase == LordPhase.Heel || Phase == LordPhase.Butt ? _after : -1;
+            Enter(LordPhase.Stalk);
         }
 
         /// <summary>Until she is committed she turns after her target, and sets how far she will go.</summary>

@@ -597,8 +597,10 @@ namespace Echo.Enemies
             }
             else if (_boss != null)
             {
-                isOpen = _boss.IsStunned || _boss.State == BossState.Recover;
-                isRetreatingOrRecovering = _boss.State == BossState.Recover;
+                // The beat between two attacks of a row is no opening.
+                bool rests = _boss.State == BossState.Recover && !_boss.Chain.IsRunning;
+                isOpen = _boss.IsStunned || rests;
+                isRetreatingOrRecovering = rests;
                 isWindupOrAiming = _boss.IsTelegraphing;
             }
 

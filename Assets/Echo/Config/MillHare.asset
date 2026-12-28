@@ -32,6 +32,7 @@ MonoBehaviour:
   HopLength: 4
   KeepDistance: 5
   BarePace: 1.25
+  RowInArmour: 2
   Lead: 0.95
   TellDuration: 0.9
   LockTime: 0.8

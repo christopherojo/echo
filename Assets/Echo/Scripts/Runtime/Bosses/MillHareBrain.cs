@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Session;
 using UnityEngine;
 
 namespace Echo.Bosses
@@ -116,6 +117,8 @@ namespace Echo.Bosses
     /// plain blow that asks to be parried and throws it down for long. Of a row of punches only the last one parried does the same: its other
     /// blows a parry stops and no more, and its whole weight (leaps, dives, both fists) no blade stops at all. With half its health gone it bursts out of its armour, is quicker,
     /// chains more leaps and kicks, and dives feet first off the wall round the court. It never does the same chain twice running.
+    /// <see cref="Chain"/> says how many attacks come in a row before it is open (N351): every link of a chain of its own that can hurt
+    /// counts as one, and while the row isn't over it goes straight into the next chain that fits.
     /// </summary>
     public sealed partial class MillHareBrain
     {
@@ -140,6 +143,7 @@ namespace Echo.Bosses
         static readonly Step[] OffTheWall = { Step.Rim };
 
         static readonly Step[] AllItsWeight = { Step.Near, Step.Haymaker };
+        static readonly Step[] Fists = { Step.Near, Step.Box };
 
         static readonly Step[][] Armoured =
         {
@@ -159,6 +163,29 @@ namespace Echo.Bosses
             new[] { Step.Vault, Step.Kick },
         };
 
+        /// <summary>What a row goes on with in its armour, and without: as much of it as the row still has room for.</summary>
+        static readonly Step[][] ArmouredRow =
+        {
+            Opener,
+            AllItsWeight,
+            Fists,
+            new[] { Step.Small, Step.Big },
+            new[] { Step.Small, Step.Box },
+            new[] { Step.Big, Step.Kick },
+        };
+
+        static readonly Step[][] BareRow =
+        {
+            Opener,
+            OffTheWall,
+            Fists,
+            new[] { Step.Small, Step.Big },
+            new[] { Step.Small, Step.Sweep },
+            new[] { Step.Vault, Step.Kick },
+            new[] { Step.Rim, Step.Rim },
+            new[] { Step.Small, Step.Big, Step.Kick },
+        };
+
         readonly MillHareConfig _config;
         readonly Vector3 _centre;
         readonly float _floor;
@@ -172,6 +199,12 @@ namespace Echo.Bosses
         readonly List<MillHareStone> _stones = new List<MillHareStone>();
 
         System.Random _random;
+
+        /// <summary>For its rows only: how it fights without them doesn't hang on it.</summary>
+        System.Random _rowDice;
+        bool _rowDone;
+        Step _lastStep;
+        int _times;
         string _lastChain;
         int _targetCursor;
         int _hopsLeft;
@@ -239,6 +272,9 @@ namespace Echo.Bosses
         /// <summary>What it knows about the players.</summary>
         public MillHareWatch Watch { get; } = new MillHareWatch();
 
+        /// <summary>How many attacks come in a row. The owner sets it when the fight begins.</summary>
+        public BossChain Chain { get; } = new BossChain();
+
         public IReadOnlyList<MillHareStone> Flying => _stones;
 
         public int Leaps { get; private set; }
@@ -252,11 +288,16 @@ namespace Echo.Bosses
         public int Hops { get; private set; }
         public int Reels { get; private set; }
 
-        /// <summary>A blow counts in full now.</summary>
+        /// <summary>A blow counts in full now. Never while its row goes on.</summary>
         public bool IsOpen
         {
             get
             {
+                if (Chain.GoesOn)
+                {
+                    return false;
+                }
+
                 switch (Phase)
                 {
                     case HarePhase.Recover: return Leaping == HareLeap.Big;
@@ -272,7 +313,7 @@ namespace Echo.Bosses
         }
 
         /// <summary>Its legs went all the way round and met nobody: it sways where it stands.</summary>
-        public bool IsDizzy => Phase == HarePhase.Sweep && PhaseTime >= SweepEnd && _struck.Count == 0;
+        public bool IsDizzy => Phase == HarePhase.Sweep && PhaseTime >= SweepEnd && _struck.Count == 0 && !Chain.GoesOn;
 
         /// <summary>The share of a blow's damage that counts.</summary>
         public float DamageShare => IsOpen ? 1f : _config.GuardedShare;
@@ -281,6 +322,9 @@ namespace Echo.Bosses
         public void Reset()
         {
             _random = new System.Random(_seed);
+            _rowDice = new System.Random(_seed ^ 0x351);
+            EndRow();
+            _times = 0;
             _chain.Clear();
             _stones.Clear();
             _events.Clear();
@@ -313,6 +357,7 @@ namespace Echo.Bosses
         /// <summary>Ends the fight for good: nothing on its way, no more hits.</summary>
         public void Defeat()
         {
+            EndRow();
             _chain.Clear();
             _stones.Clear();
             TargetLocked = false;
@@ -457,14 +502,14 @@ namespace Echo.Bosses
         bool Over => PhaseTime >= PhaseLength;
         bool Passes(float before, float moment) => before < moment && PhaseTime >= moment;
 
-        /// <summary>Its wind-ups run faster without the armour, up to the blow. What comes after keeps its time.</summary>
+        /// <summary>Its wind-ups run faster without the armour, up to the blow. What comes after keeps its time, but the longer the row was, the slower an opening goes by.</summary>
         float Pace
         {
             get
             {
                 bool winds = Phase == HarePhase.BackKick && PhaseTime < KickAt || Phase == HarePhase.Stones && PhaseTime < StonesAt
                     || Phase == HarePhase.Box && PhaseTime < SlamAt || Phase == HarePhase.Sweep && PhaseTime < SweepEnd;
-                return IsBare && winds ? _config.BarePace : 1f;
+                return IsBare && winds ? _config.BarePace : IsOpen && Phase != HarePhase.Reel ? 1f / Chain.OpenShare : 1f;
             }
         }
 
@@ -483,6 +528,7 @@ namespace Echo.Bosses
 
         void GoIdle()
         {
+            EndRow();
             _hopsLeft = IsBare ? 1 + _random.Next(2) : 1;
             _provoked = false;
             TargetLocked = false;
@@ -497,7 +543,10 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>The next link of the chain. After the last it looks for its next target, unless somebody stands right behind it.</summary>
+        /// <summary>
+        /// The next link of the chain. After the last it goes on with its row; when that is over it looks for its next target, unless
+        /// somebody stands right behind it.
+        /// </summary>
         void Next(IReadOnlyList<BossTarget> players)
         {
             Height = 0f;
@@ -509,8 +558,13 @@ namespace Echo.Bosses
             {
                 Start(_chain.Dequeue(), players);
             }
+            else if (Chain.GoesOn)
+            {
+                GoOn(players);
+            }
             else if (Phase == HarePhase.Recover && Leaping == HareLeap.Big && Behind(players).Count > 0)
             {
+                EndRow();
                 Start(Step.Kick, players);
             }
             else
@@ -522,20 +576,35 @@ namespace Echo.Bosses
         /// <summary>It wears its armour, and has done enough of its own chains since the last one; its answers don't count.</summary>
         bool HaymakerIsDue => !IsBare && _sinceHaymaker >= _config.HaymakerEvery;
 
+        /// <summary>Its slow blow is not for somebody who is running round it: they would never even see it.</summary>
+        bool SeesItComing => Mathf.Abs(Watch.CircleOf(TargetId)) < _config.CircleAngle * 0.4f;
+
         void TickIdle(IReadOnlyList<BossTarget> players)
         {
             if (!Find(players, TargetId, out _) && !PickTarget(players))
             {
+                EndRow();
                 return;
             }
 
             LookAtTarget(players);
             if (Leaps == 0)
             {
-                // Every fight opens with the great leap, so everyone sees it once before anything else.
+                // Every fight opens with the great leap, so everyone sees it once before anything else. It stands alone.
                 if (Over)
                 {
+                    _rowDone = true;
                     Follow(Opener, players);
+                }
+
+                return;
+            }
+
+            if (Chain.IsRunning)
+            {
+                if (Over)
+                {
+                    PressOn(players);
                 }
 
                 return;
@@ -555,8 +624,7 @@ namespace Echo.Bosses
 
             _answered = false;
             PickTarget(players);
-            // Not for somebody who is running round it: they would never even see it.
-            if (HaymakerIsDue && Mathf.Abs(Watch.CircleOf(TargetId)) < _config.CircleAngle * 0.4f)
+            if (HaymakerIsDue && SeesItComing)
             {
                 _sinceHaymaker = 0;
                 Follow(AllItsWeight, players);
@@ -623,7 +691,7 @@ namespace Echo.Bosses
 
         bool Try(int id, IReadOnlyList<BossTarget> players, params Step[] chain)
         {
-            if (_answered || Name(chain) == _lastChain)
+            if (_answered || Name(chain) == _lastChain || Chain.IsRunning && !Fits(chain))
             {
                 return false;
             }
@@ -659,7 +727,23 @@ namespace Echo.Bosses
                 return;
             }
 
+            if (step == Step.Kick && Behind(players, 1.2f).Count == 0)
+            {
+                // Nobody there any more.
+                if (Chain.GoesOn)
+                {
+                    GoOn(players);
+                }
+                else
+                {
+                    GoIdle();
+                }
+
+                return;
+            }
+
             TargetLocked = false;
+            Count(step);
             switch (step)
             {
                 case Step.Big:
@@ -675,20 +759,13 @@ namespace Echo.Bosses
                     Crouch(HareLeap.Rim, _config.SmallTell, players);
                     break;
                 case Step.Kick:
-                    if (Behind(players, 1.2f).Count == 0)
-                    {
-                        // Nobody there any more.
-                        GoIdle();
-                        return;
-                    }
-
                     Kicks++;
-                    Enter(HarePhase.BackKick, KickTime);
+                    Enter(HarePhase.BackKick, Chain.GoesOn ? KickOn : KickTime);
                     break;
                 case Step.Box:
                     Boxes++;
                     LookAtTarget(players);
-                    Enter(HarePhase.Box, IsBare ? BoxLongTime : BoxTime);
+                    Enter(HarePhase.Box, IsBare ? Chain.GoesOn ? BoxLongOn : BoxLongTime : Chain.GoesOn ? BoxOn : BoxTime);
                     break;
                 case Step.Near:
                     ComeNear(players);
@@ -696,17 +773,118 @@ namespace Echo.Bosses
                 case Step.Haymaker:
                     Haymakers++;
                     LookAtTarget(players);
-                    Enter(HarePhase.Haymaker, HaymakerTime);
+                    Enter(HarePhase.Haymaker, Chain.GoesOn ? HaymakerOn : HaymakerTime);
                     break;
                 case Step.Sweep:
                     Sweeps++;
-                    Enter(HarePhase.Sweep, SweepTime);
+                    Enter(HarePhase.Sweep, Chain.GoesOn ? SweepOn : SweepTime);
                     break;
                 case Step.Stones:
                     Volleys++;
-                    Enter(HarePhase.Stones, StonesTime);
+                    Enter(HarePhase.Stones, Chain.GoesOn ? StonesOn : StonesTime);
                     break;
             }
+        }
+
+        // ---- Attacks in a row ---------------------------------------------------------------------------------------------
+
+        /// <summary>In its armour people learn how it fights, unless they asked for more: rows stay short.</summary>
+        int LongestRow => !IsBare && (Difficulty.Level == DifficultyLevel.AsMany || Difficulty.Level == DifficultyLevel.ForTwo) ? _config.RowInArmour : BossChain.Longest;
+
+        /// <summary>Nothing follows any more; the next attack begins a new row.</summary>
+        void EndRow()
+        {
+            Chain.End();
+            _rowDone = false;
+        }
+
+        /// <summary>
+        /// An attack begins: the next of its row, or the first of a new one. The way up to its target is none, and what a chain of its
+        /// own still brings after the last attack of a row belongs to that one.
+        /// </summary>
+        void Count(Step step)
+        {
+            if (step == Step.Near)
+            {
+                return;
+            }
+
+            _times = step == _lastStep ? _times + 1 : 1;
+            _lastStep = step;
+            if (_rowDone)
+            {
+                return;
+            }
+
+            Chain.Attack((float)_rowDice.NextDouble());
+            if (Chain.Begun >= LongestRow)
+            {
+                Chain.End();
+            }
+
+            _rowDone = !Chain.GoesOn;
+        }
+
+        /// <summary>The row isn't over: no rest, only a beat in which it turns to the next of them. Coming down from a leap was that beat already.</summary>
+        void GoOn(IReadOnlyList<BossTarget> players)
+        {
+            bool landed = Phase == HarePhase.Recover;
+            PickTarget(players);
+            TargetLocked = false;
+            Enter(HarePhase.Idle, Chain.Beat);
+            if (landed)
+            {
+                PressOn(players);
+            }
+        }
+
+        /// <summary>The next attack of the row: an answer to what somebody does, or any chain of its own that fits.</summary>
+        void PressOn(IReadOnlyList<BossTarget> players)
+        {
+            if (Answer(players))
+            {
+                return;
+            }
+
+            _answered = false;
+            // A great leap reaches everybody from anywhere.
+            Step[] next = Opener;
+            int fitting = 0;
+            foreach (Step[] one in IsBare ? BareRow : ArmouredRow)
+            {
+                bool seen = one != AllItsWeight || SeesItComing;
+                if (seen && Name(one) != _lastChain && Fits(one) && _rowDice.Next(++fitting) == 0)
+                {
+                    next = one;
+                }
+            }
+
+            _sinceHaymaker = next == AllItsWeight ? 0 : _sinceHaymaker + 1;
+            Follow(next, players);
+        }
+
+        /// <summary>No more attacks than the row still has, none a third time running, and as the last of them one that leaves it open.</summary>
+        bool Fits(Step[] chain)
+        {
+            int left = Mathf.Min(Chain.Length, LongestRow) - Chain.Begun, times = _times;
+            Step last = _lastStep;
+            foreach (Step step in chain)
+            {
+                if (step == Step.Near)
+                {
+                    continue;
+                }
+
+                left--;
+                times = step == last ? times + 1 : 1;
+                last = step;
+                if (times > 2)
+                {
+                    return false;
+                }
+            }
+
+            return left > 0 || left == 0 && last != Step.Stones && (IsBare || last != Step.Box);
         }
 
         // ---- Players ------------------------------------------------------------------------------------------------------

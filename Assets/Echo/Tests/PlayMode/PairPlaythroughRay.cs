@@ -31,6 +31,7 @@ namespace Echo.Tests.PlayMode
         bool _wasLured;
 
         MirrorRayBrain B => _ray.Brain;
+        protected override BossChain Chain => B?.Chain;
 
         public PairPlaythroughRay(PairSkill skill, int seed) : base(skill, seed)
         {

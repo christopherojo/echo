@@ -158,7 +158,7 @@ namespace Echo.Bosses
                 rounds[i] = new Vector2(_rounds[i].x, _rounds[i].z);
             }
 
-            _brain = new GuardLordBrain(_config, _ground, transform.position, transform.forward, rounds, new Vector2(_door.x, _door.z));
+            _brain = new GuardLordBrain(_config, _ground, transform.position, transform.forward, rounds, new Vector2(_door.x, _door.z), Random.Range(1, int.MaxValue));
             _waves = new RingWaves(_config.WaveSpeed, _config.WaveHalfWidth, _config.WaveHeight, _config.WaveReach, _floor, _config.WaveSwell, 0f);
             _resolve = new Health(_config.MaxResolve);
             _progress = new BossProgress(_config.Stages);
@@ -210,6 +210,7 @@ namespace Echo.Bosses
             float left = _progress.Start;
             _resolve.Set(_resolve.Max * left);
             _brain.ResolveLeft = left;
+            _brain.Chain.Set();
             _brain.Begin();
             _bar.Show(_resolve.Fraction);
         }
@@ -738,7 +739,7 @@ namespace Echo.Bosses
 
         void Pose(float dt)
         {
-            float t = _brain.PhaseTime;
+            float t = _brain.TakeTime;
             if (_sinceBlock < _block.length && (_brain.OnGuard || _brain.Recovering))
             {
                 _poser.Pose(_block, _sinceBlock, 0.04f, dt);
@@ -816,18 +817,20 @@ namespace Echo.Bosses
         /// <summary>Forward, back or sideways, the feet keeping pace with the ground.</summary>
         void Walk(float dt)
         {
+            // Within a row there is only a beat before the next take begins.
+            float fade = _brain.Chain.IsRunning ? Fade : 0.2f;
             Vector2 walking = _brain.Walking;
             bool sideways = Mathf.Abs(walking.x) > Mathf.Abs(walking.y);
             if (walking.sqrMagnitude < 0.01f)
             {
-                _poser.Pose(_guard, _brain.PhaseTime % _guard.length, 0.2f, dt);
+                _poser.Pose(_guard, _brain.PhaseTime % _guard.length, fade, dt);
                 return;
             }
 
             // The side take steps to her left.
             _stride += (sideways ? -walking.x / SidePace : walking.y / WalkPace) * dt / _config.Size;
             AnimationClip clip = sideways ? _sideStep : _walk;
-            _poser.Pose(clip, Mathf.Repeat(_stride, clip.length), 0.2f, dt);
+            _poser.Pose(clip, Mathf.Repeat(_stride, clip.length), fade, dt);
         }
 
         // ---- Where a blow counts --------------------------------------------------------------------------------------------

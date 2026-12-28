@@ -27,6 +27,7 @@ namespace Echo.Bosses
         int _rushAt;
         bool _chained;
         bool _crashed;
+        bool _wasWild;
 
         /// <summary>The fight is one for two, also when only one is there: its rests are shorter and it takes more before it heaves itself up.</summary>
         public bool Together { get; set; }
@@ -49,7 +50,8 @@ namespace Echo.Bosses
 
         /// <summary>How long it crouches before this rush, and how long it stands still after it (s).</summary>
         public float ChargeWindup => _chained ? _config.ChainWindup : _config.ChargeWindupTime;
-        public float ChargeRecover => _chained ? _config.ChainRecover : _config.ChargeRecoverTime + (_crashed ? _config.CrashTime : 0f);
+        public float ChargeRecover => _chained ? Mathf.Max(_config.ChainRecover, _config.ChargeRecoverTime * Chain.OpenShare)
+            : (_config.ChargeRecoverTime + (_crashed ? _config.CrashTime : 0f)) * Chain.OpenShare;
 
         bool ForTwo => Together || HasPair;
         float Room => (ForTwo ? _config.OpenRoomForTwo : _config.OpenRoom) * _roomShare;
@@ -130,6 +132,7 @@ namespace Echo.Bosses
             HealthLeft = 1f;
             Heaves = Chains = 0;
             HeavedThisTick = false;
+            _wasWild = false;
             _spent = 0f;
             _roomShare = 1f;
             _chainRest = 0f;
@@ -142,6 +145,16 @@ namespace Echo.Bosses
             _rushAt = -1;
             _chained = false;
             _crashed = false;
+        }
+
+        /// <summary>As its spring breaks loose the attack that runs now is the last of its row.</summary>
+        void NoticeWild()
+        {
+            if (IsWild && !_wasWild)
+            {
+                _wasWild = true;
+                Chain.End();
+            }
         }
 
         /// <summary>What was hard to win, or won by an echo, gives more room for blows.</summary>
@@ -165,10 +178,15 @@ namespace Echo.Bosses
             return true;
         }
 
-        /// <summary>Several rushes on end, whoever is near: the first with its usual long crouch.</summary>
+        /// <summary>
+        /// Several rushes on end, whoever is near: the first with its usual long crouch. Each of them counts in a row of attacks, so within
+        /// one it only begins them while there is room for all.
+        /// </summary>
         bool TryChain(Vector2 toTarget)
         {
-            if (!IsWild || _chainRest > 0f || _targetId >= EchoIdOffset || _config.ChainRushes < 2)
+            int rushes = _config.ChainRushes - (ForTwo ? 0 : 1);
+            if (!IsWild || _chainRest > 0f || _targetId >= EchoIdOffset || _config.ChainRushes < 2
+                || Chain.IsRunning && (_lastKind == MachineAttackKind.Charge || Chain.Begun + rushes > BossChain.Longest))
             {
                 return false;
             }
@@ -182,7 +200,7 @@ namespace Echo.Bosses
 
             Chains++;
             _chainRest = BossNumbers.Rest(_config.ChainRest);
-            _rushesLeft = _config.ChainRushes - (ForTwo ? 0 : 1);
+            _rushesLeft = rushes;
             _chained = false;
             Rush(way, lane);
             return true;
@@ -195,6 +213,11 @@ namespace Echo.Bosses
             Facing = way;
             ChargeLaneLength = lane;
             Charges++;
+            if (!_chained || Chain.GoesOn)
+            {
+                Count(MachineAttackKind.Charge);
+            }
+
             _chargeCooldown = BossNumbers.Rest(_config.ChargeCooldown);
             _struckThisAttack.Clear();
             _skidBlocked = false;

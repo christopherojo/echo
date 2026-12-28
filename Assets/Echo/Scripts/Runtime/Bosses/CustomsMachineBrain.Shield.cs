@@ -172,6 +172,7 @@ namespace Echo.Bosses
             _shieldParries = 0;
             _sentBack = false;
             _answerRest = _config.AnswerRest;
+            Count(MachineAttackKind.Shield);
             if (target >= EchoIdOffset)
             {
                 Lures++;
@@ -224,6 +225,7 @@ namespace Echo.Bosses
             if (PhaseTime > ThrownLimit)
             {
                 SendHome(ShieldPlace.Homing);
+                Chain.End();
                 Enter(MachinePhase.Guarding);
                 return;
             }
@@ -294,6 +296,11 @@ namespace Echo.Bosses
                     }
                     else
                     {
+                        if (_relay)
+                        {
+                            Chain.End(); // from one to the other and home again is enough
+                        }
+
                         EndAttack(players);
                     }
 
@@ -334,6 +341,7 @@ namespace Echo.Bosses
             _wrench = 0f;
             _wrenchTime = _config.WrenchTime * Remember(MachineOpening.Lure);
             _struckThisAttack.Clear();
+            Chain.End();
             Enter(MachinePhase.Fetching);
         }
 

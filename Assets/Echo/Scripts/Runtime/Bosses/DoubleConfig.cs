@@ -119,10 +119,15 @@ namespace Echo.Bosses
 
         public Attack RollingLunge = new Attack { Windup = 0.55f, Damage = 20f, Reach = 4f, Half = 0.5f, Open = 1.05f, From = 7f, Travel = 4.5f };
 
-        [Tooltip("Of that wind-up the roll past them. The rest, with the blade drawn back behind them, is never shorter than the whole parry sign: they have to turn round (N316). Then it steps this far into the cut at most (m).")]
+        [Tooltip("Of the dash slash's wind-up the roll past them. Then it steps this far into the cut at most (m).")]
         [Min(0.1f)] public float DashRollTime = 0.4f;
         [Min(0f)] public float DashStep = 1.6f;
-        public Attack DashSlash = new Attack { Windup = 0.95f, Damage = 14f, Reach = 2.4f, Half = 100f, Open = 0.9f, From = 4.5f, Travel = 6f };
+
+        [Tooltip("From the end of any roll past somebody to its blow: at least this long, to turn round in (N316). So often it holds the blow back for longer, so that nobody parries by habit (N350).")]
+        [Min(0.2f)] public float AfterRoll = 0.36f;
+        [Min(0.2f)] public float AfterRollLate = 0.64f;
+        [Range(0f, 1f)] public float LateChance = 0.3f;
+        public Attack DashSlash = new Attack { Windup = 0.76f, Damage = 14f, Reach = 2.4f, Half = 100f, Open = 0.9f, From = 4.5f, Travel = 6f };
         public Attack Aerial = new Attack { Windup = 0.5f, Damage = 14f, Reach = 2f, Half = 65f, Open = 0.9f, From = 4.4f, Travel = 3.2f };
 
         [Tooltip("Added to how long it is open when its heavy or its lunge was parried; the third cut of its combo has its own time. All others are only stopped (N305).")]
@@ -137,16 +142,29 @@ namespace Echo.Bosses
         [Min(0f)] public float ParryCueTime = 0.3f;
 
         [Header("Its habits")]
-        [Min(0.1f)] public float StanceTime = 0.6f;
+        [Tooltip("Sword across its breast: whoever strikes it from the front now is answered. So long it waits for that, and then it is open.")]
+        [Min(0.1f)] public float StanceTime = 1.1f;
         [Min(0f)] public float StanceOpen = 1.2f;
         [Min(0.05f)] public float RiposteTime = 0.35f;
         [Min(0f)] public float RiposteDamage = 14f;
         [Min(0.1f)] public float RiposteReach = 2.8f;
 
-        [Tooltip("How often it takes up its stance before an attack, or leaves an echo of itself, if that is the habit.")]
+        [Tooltip("How often it takes up its stance before an attack: of somebody who parries a lot, and of anybody else.")]
         [Range(0f, 1f)] public float StanceChance = 0.4f;
+        [Range(0f, 1f)] public float StanceAnyway = 0.2f;
+
+        [Tooltip("How often it leaves an echo of itself, if that is the habit.")]
         [Range(0f, 1f)] public float EchoChance = 0.45f;
 
+        [Header("Its parry of a heavy blow (N352)")]
+        [Tooltip("On its feet and from the front it parries a heavy blow this often, but not again for so long (s). Then its own blow comes after this time; whoever parries that opens it.")]
+        [Range(0f, 1f)] public float CounterChance = 0.3f;
+        [Min(0f)] public float CounterEvery = 4f;
+        [Min(0.2f)] public float CounterTime = 0.48f;
+        [Min(0f)] public float CounterDamage = 16f;
+        [Min(0f)] public float CounterOpen = 1.5f;
+
+        [Header("Its roll out of the way")]
         [Tooltip("It leans this long the way it will roll, rolls this far, and does so at most this often.")]
         [Min(0f)] public float LeanTime = 0.16f;
         [Min(0.1f)] public float RollTime = 0.38f;
@@ -159,9 +177,39 @@ namespace Echo.Bosses
         [Min(0.5f)] public float EchoAfter = 2f;
         [Min(0.5f)] public float EchoAfterAlone = 3f;
 
+        [Tooltip("Each waits up to so much longer or shorter than that (s): nobody can count on it (N353).")]
+        [Min(0f)] public float EchoSpread = 0.9f;
+
+        [Tooltip("At most so many at once; after each one so often another comes from another side with another of its moves, at least this long after the last (s).")]
+        [Min(1)] public int EchoesMost = 3;
+        [Range(0f, 1f)] public float EchoMore = 0.5f;
+        [Min(0.3f)] public float EchoApart = 0.7f;
+
         [Tooltip("The share of the damage: of these, and of the ones it plants out of habit.")]
         [Range(0f, 1f)] public float EchoDamage = 0.75f;
         [Range(0f, 1f)] public float HabitEchoDamage = 0.5f;
+
+        [Header("The echo that hunts one of you (N349)")]
+        [Tooltip("Before an attack it sends one this often, but not again for so long after the last went home (s).")]
+        [Range(0f, 1f)] public float HunterChance = 0.35f;
+        [Min(0f)] public float HunterEvery = 15f;
+
+        [Tooltip("So long it points its sword at you before the echo steps out.")]
+        [Min(0.1f)] public float SendTime = 0.7f;
+
+        [Tooltip("It hunts for so long, up to so much more or less (s).")]
+        [Min(1f)] public float HunterTime = 7f;
+        [Min(0f)] public float HunterSpread = 2f;
+        [Min(1f)] public float HunterSpeed = 7.5f;
+
+        [Tooltip("Between two of its blows (s), and their damage against the double's own.")]
+        [Min(0f)] public float HunterBreath = 0.55f;
+        [Range(0f, 1f)] public float HunterDamage = 0.65f;
+
+        [Tooltip("A blade pushes it back this far (m). It goes home this fast (m/s), and a parried one leaves the double open for so long (s).")]
+        [Min(0f)] public float HunterPushed = 0.9f;
+        [Min(1f)] public float HunterHome = 19f;
+        [Min(0f)] public float HunterOpen = 1.7f;
 
         [Header("On its feet")]
         [Tooltip("As fast as you, and a little faster after somebody who only runs.")]
@@ -174,10 +222,6 @@ namespace Echo.Bosses
 
         [Tooltip("At least so long between two attacks.")]
         [Min(0f)] public float Breath = 0.3f;
-
-        [Tooltip("In the second and the third part it often goes straight on into another attack before it opens. The parry of a blow that opens it ends that.")]
-        [Range(0f, 1f)] public float ChainSecond = 0.5f;
-        [Range(0f, 1f)] public float ChainThird = 0.6f;
 
         [Tooltip("It turns its sword over before it changes to the other one's style.")]
         [Min(0.1f)] public float TurnOverTime = 0.5f;

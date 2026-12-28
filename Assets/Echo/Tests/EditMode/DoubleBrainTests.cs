@@ -628,11 +628,11 @@ namespace Echo.Tests.EditMode
 
         // ---- From behind ----------------------------------------------------------------------------------------------------
 
-        /// <summary>N316: from the end of a roll past somebody to its blow there is time for the whole parry sign.</summary>
+        /// <summary>N316, N350: from the end of a roll past somebody to its blow one can turn round, and not much longer. Sometimes it holds back.</summary>
         [Test]
-        public void ItsDashSlash_WaitsBehindThem_AsLongAsTheSignNeeds([Values(0.8f, 1f)] float haste, [Values] DoubleRhythm rhythm)
+        public void ItsDashSlash_GivesThemTimeToTurnRound_AndNoMore([Values(0.8f, 1f)] float haste, [Values] bool late)
         {
-            var stroke = new DoubleStroke(_config, GuardMove.DashSlash, rhythm, 0, 0, haste: haste);
+            var stroke = new DoubleStroke(_config, GuardMove.DashSlash, DoubleRhythm.Plain, 0, 0, haste: haste, late: late);
             Vector2 at = Vector2.zero, target = new Vector2(0f, 3f);
             float heading = 0f;
             stroke.Begin(at, heading, 1f);
@@ -648,11 +648,12 @@ namespace Echo.Tests.EditMode
             }
 
             Assert.That(past, Is.GreaterThan(0f), "It rolls past them");
-            Assert.That(stroke.Windup - _config.DashRollTime, Is.GreaterThanOrEqualTo(ParryCue.Lead - 0.001f));
+            Assert.That(stroke.Windup - _config.DashRollTime, Is.EqualTo(late ? _config.AfterRollLate : _config.AfterRoll).Within(0.001f));
+            Assert.That(_config.AfterRoll, Is.InRange(0.3f, 0.4f), "The star shows 0.18 s before the blow, and they have to turn first.");
         }
 
         [Test]
-        public void AfterEveryRollPastSomebody_TheWholeSignComes([Values(0, 1, 4, 5, 6)] int which)
+        public void AfterEveryRollPastSomebody_ThereIsTimeToTurnRound([Values(0, 1, 4, 5, 6)] int which)
         {
             Fight(Shares(((GuardMove)which, 0.8f), (GuardMove.Roll, 0.2f)), Shares(((GuardMove)which, 0.8f), (GuardMove.Roll, 0.2f)));
             int rolls = 0;
@@ -663,7 +664,7 @@ namespace Echo.Tests.EditMode
                 if (was == DoubleAct.Slip && _brain.Body.Act == DoubleAct.Attack)
                 {
                     rolls++;
-                    Assert.That(_brain.Body.Stroke.Windup, Is.GreaterThanOrEqualTo(ParryCue.Lead - 0.001f));
+                    Assert.That(_brain.Body.Stroke.Windup, Is.GreaterThanOrEqualTo(_config.AfterRoll - 0.001f));
                     Assert.That(_brain.WindUp, Is.LessThanOrEqualTo(BossNumbers.ShortestTell), "And no difficulty makes it quicker");
                 }
 
@@ -738,29 +739,274 @@ namespace Echo.Tests.EditMode
             Assert.That(echoes, Is.EqualTo(attacks / 3f).Within(1.5f));
         }
 
+        // ---- Several attacks in a row (N351) ----------------------------------------------------------------------------------
+
         [Test]
-        public void FromTheSecondPartOnItSometimesGoesStraightOn_AndNeverTwice()
+        public void ItStringsAttacksTogether_ThenOpens_ForLongerTheMoreTheyWere([Values(1, 3, 5)] int many)
         {
-            Fight(ComboLover, Parrier);
-            for (int part = 1; part < 3; part++)
+            Fight(ComboLover, Jumper);
+            var chances = new float[5];
+            chances[many - 1] = 1f;
+            _brain.Chain.Set(chances, 0.2f, 0.2f);
+            int row = 0, rows = 0;
+            GuardMove last = default;
+            for (float t = 0f; t < 90f; t += Tick)
             {
-                _told.Clear();
+                Step();
+                foreach (DoubleEvent one in _brain.Events)
+                {
+                    if (one.Kind == DoubleEventKind.Began)
+                    {
+                        row++;
+                        last = one.Who.Stroke.Move;
+                    }
+                    else if (one.Kind == DoubleEventKind.Opened)
+                    {
+                        Assert.That(row, Is.EqualTo(many), "So many attacks before it opens.");
+                        Assert.That(_brain.Body.Lasts, Is.EqualTo(_config.For(last).Open * (1f + 0.2f * (many - 1))).Within(0.001f));
+                        row = 0;
+                        rows++;
+                    }
+                }
+            }
+
+            Assert.That(rows, Is.GreaterThan(4));
+        }
+
+        [Test]
+        public void TheParryThatOpensIt_EndsTheRow()
+        {
+            Fight(Shares((GuardMove.Heavy, 1f)), Shares((GuardMove.Heavy, 1f)));
+            _brain.Chain.Set(new[] { 0f, 0f, 0f, 0f, 1f }, 0.2f, 0.2f);
+            Until(() => _hits.Any(hit => hit.Stroke.Move == GuardMove.Heavy && hit.Stroke.Rhythm == DoubleRhythm.Plain && hit.Stroke == _brain.Body.Stroke), 60f, "It lands");
+            _brain.Parried(_hits.Last());
+            Assert.That(_brain.IsOpen, Is.True);
+            Assert.That(_brain.Chain.IsRunning, Is.False);
+        }
+
+        // ---- Its parry (N352) and its stance --------------------------------------------------------------------------------
+
+        [Test]
+        public void ItParriesAHeavyBlow_AndOnlyWhoeverParriesItsAnswerOpensIt()
+        {
+            Fight(ComboLover, Jumper);
+            _brain.Tricks = 1f;
+            _config.CounterChance = 1f;
+            _config.StanceAnyway = 0f;
+            Until(() => _brain.Body.Act == DoubleAct.Stalk && _brain.Body.Time > 0.1f, 5f, "It is on its feet");
+            Vector2 front = _brain.Body.At + _brain.Body.Forward * 1.5f;
+            Move(0, front);
+            Assert.That(Hit(0, GuardMove.LightCombo, 10f, front).Taken, Is.EqualTo(DoubleTaken.Guarded), "A quick one it only guards against");
+            Assert.That(Hit(0, GuardMove.JumpingHeavy, 10f, front).Taken, Is.EqualTo(DoubleTaken.Guarded), "And one after which nobody could parry in time");
+            Assert.That(Hit(0, GuardMove.Heavy, 10f, _brain.Body.At - _brain.Body.Forward).Taken, Is.EqualTo(DoubleTaken.Cut), "Nothing helps it from behind");
+            Assert.That(Hit(0, GuardMove.Heavy, 10f, front).Taken, Is.EqualTo(DoubleTaken.Answered));
+            float asked = _now;
+            _hits.Clear();
+            Step();
+            Assert.That(_brain.TimeToBlow(_brain.Body, front), Is.GreaterThan(0.35f), "The gold sign shows");
+            Until(() => _hits.Any(hit => hit.Act == DoubleAct.Riposte), 1f, "Its own blow");
+            Assert.That(_now - asked, Is.EqualTo(_config.CounterTime).Within(0.04f));
+            Assert.That(_hits.Last().Damage, Is.EqualTo(_config.CounterDamage));
+            _brain.Parried(_hits.Last());
+            Assert.That(_brain.IsOpen, Is.True);
+            Assert.That(_brain.Body.Lasts, Is.EqualTo(_config.CounterOpen));
+        }
+
+        [Test]
+        public void ItDoesntParryTwoHeavyBlowsRunning()
+        {
+            Fight(ComboLover, Jumper);
+            _brain.Tricks = 1f;
+            _config.CounterChance = 1f;
+            _config.StanceAnyway = 0f;
+            var parried = new List<float>();
+            for (float t = 0f; t < 60f; t += Tick)
+            {
+                Step();
+                if (_brain.Body.Act == DoubleAct.Stalk && Hit(0, GuardMove.Heavy, 0.1f, _brain.Body.At + _brain.Body.Forward).Taken == DoubleTaken.Answered)
+                {
+                    parried.Add(_now);
+                }
+            }
+
+            Assert.That(parried.Count, Is.GreaterThan(3));
+            for (int i = 1; i < parried.Count; i++)
+            {
+                Assert.That(parried[i] - parried[i - 1], Is.GreaterThanOrEqualTo(_config.CounterEvery - 0.05f));
+            }
+        }
+
+        [Test]
+        public void AnybodyMeetsItsStance_NotOnlyWhoeverParriesALot()
+        {
+            Fight(ComboLover, Jumper);
+            _brain.Tricks = 1f;
+            _config.HunterChance = 0f;
+            for (float t = 0f; t < 90f; t += Tick)
+            {
+                Step();
+            }
+
+            Assert.That(_told.Count(one => one.Kind == DoubleEventKind.TookStance), Is.InRange(2, 14));
+        }
+
+        // ---- Its echoes (N349, N353) ----------------------------------------------------------------------------------------
+
+        [Test]
+        public void ItLeavesSeveralEchoes_AndNobodyKnowsHowLongEachStays()
+        {
+            Fight(ComboLover, Jumper);
+            _brain.Tricks = 1f;
+            _config.EchoMore = 1f;
+            _config.HunterChance = 0f;
+            HurtTo(0.6f);
+            var waits = new List<float>();
+            var from = new List<Vector2>();
+            int most = 0, struck = 0;
+            for (float t = 0f; t < 60f; t += Tick)
+            {
+                _hits.Clear();
+                Step();
+                if (_brain.Events.Any(one => one.Kind == DoubleEventKind.EchoPlanted))
+                {
+                    waits.AddRange(_brain.Planted.Select(one => one.Whole));
+                    from.AddRange(_brain.Planted.Select(one => one.At));
+                    for (int i = 1; i < _brain.Planted.Count; i++)
+                    {
+                        Assert.That(_brain.Planted[i].In - _brain.Planted[i - 1].In, Is.GreaterThanOrEqualTo(_config.EchoApart - 0.05f), "One after another.");
+                    }
+                }
+
+                most = Mathf.Max(most, _brain.Planted.Count + _brain.Playing.Count);
+                struck += _hits.Count(hit => !hit.By.IsBody);
+            }
+
+            Assert.That(most, Is.EqualTo(3), "That many there are figures for.");
+            Assert.That(waits.Max() - waits.Min(), Is.GreaterThan(1f));
+            Assert.That(from.Distinct().Count(), Is.GreaterThan(5), "From several sides.");
+            Assert.That(struck, Is.GreaterThan(8), "They aim at whoever stands there.");
+        }
+
+        void UntilItHunts()
+        {
+            _brain.Tricks = 1f;
+            _config.HunterChance = 1f;
+            _config.CounterChance = _config.StanceAnyway = 0f;
+            HurtTo(0.6f);
+            _told.Clear();
+            Until(() => _told.Any(one => one.Kind == DoubleEventKind.Hunts), 20f, "It sends one after somebody");
+            Assert.That(_brain.Hunter.Target, Is.Not.EqualTo(_brain.Body.Target), "At the one it isn't busy with itself.");
+        }
+
+        [Test]
+        public void TheEchoThatHunts_StrikesAgainAndAgain_AndGoesHomeWhenItsTimeIsOver()
+        {
+            Fight(ComboLover, Jumper);
+            UntilItHunts();
+            float since = _now;
+            int blows = 0;
+            while (_brain.Hunter.Act != DoubleAct.Home && _now - since < 20f)
+            {
+                _hits.Clear();
+                Step();
+                blows += _hits.Count(hit => hit.By == _brain.Hunter);
+                Assert.That(_hits.Where(hit => hit.By == _brain.Hunter).All(hit => hit.Parryable), Is.True, "One can always get rid of it.");
+            }
+
+            Assert.That(blows, Is.GreaterThan(2));
+            Assert.That(_now - since, Is.InRange(_config.HunterTime - _config.HunterSpread, _config.HunterTime + _config.HunterSpread + 2f));
+            Until(() => !_brain.IsHunting, 3f, "It is home");
+            Assert.That(_told.Any(one => one.Kind == DoubleEventKind.StruckByItsEcho), Is.False);
+            float home = _now;
+            Until(() => _brain.IsHunting, 60f, "And another one later");
+            Assert.That(_now - home, Is.GreaterThanOrEqualTo(_config.HunterEvery));
+        }
+
+        [Test]
+        public void WhoeverParriesIt_SendsItBack_AndThatOpensTheDouble()
+        {
+            Fight(ComboLover, Jumper);
+            UntilItHunts();
+            _hits.Clear();
+            Until(() => _hits.Any(hit => hit.By == _brain.Hunter), 6f, "It strikes");
+            _brain.Parried(_hits.Last(hit => hit.By == _brain.Hunter));
+            Assert.That(_brain.Hunter.Act, Is.EqualTo(DoubleAct.Home));
+            Until(() => _told.Any(one => one.Kind == DoubleEventKind.StruckByItsEcho), 3f, "Back into it");
+            Assert.That(_brain.IsHunting, Is.False);
+            Assert.That(_brain.IsOpen, Is.True);
+            Assert.That(_brain.Body.Lasts - _brain.Body.Time, Is.GreaterThanOrEqualTo(_config.HunterOpen - 0.05f));
+        }
+
+        [Test]
+        public void ABladeOnlyPushesItAway()
+        {
+            Fight(ComboLover, Jumper);
+            UntilItHunts();
+            Step();
+            float health = _brain.Health;
+            Vector2 before = _brain.Hunter.At;
+            Assert.That(_brain.StrikeEcho(_brain.Hunter, _brain.Hunter.Target, GuardMove.Heavy, 0, 30f, _now).Taken, Is.EqualTo(DoubleTaken.Guarded));
+            Assert.That((_brain.Hunter.At - before).magnitude, Is.EqualTo(_config.HunterPushed * 1.6f).Within(0.05f));
+            Assert.That(_brain.Health, Is.EqualTo(health));
+            Assert.That(_brain.IsHunting, Is.True);
+        }
+
+        [Test]
+        public void Alone_ItHoldsBackWhileItsEchoHunts_UnlessItIsRelentless([Values] bool relentless)
+        {
+            Fight(ComboLover);
+            _brain.Tricks = 1f;
+            _brain.Relentless = relentless;
+            _config.HunterChance = 1f;
+            HurtTo(0.6f);
+            int together = 0;
+            for (float t = 0f; t < 60f; t += Tick)
+            {
+                Step();
+                together += _brain.Hunter.Act == DoubleAct.Attack && _brain.Body.Act == DoubleAct.Attack ? 1 : 0;
+            }
+
+            Assert.That(_told.Count(one => one.Kind == DoubleEventKind.Hunts), Is.GreaterThan(1));
+            Assert.That(together > 0, Is.EqualTo(relentless));
+        }
+
+        /// <summary>With everything it can do there are never more echoes than one can see, and it is always busy.</summary>
+        [Test]
+        public void WithAllItsTricks_ItIsNeverIdle_AndNoEchoIsWithoutAFigure([Values(1f, 1.7f)] float tricks, [Values(1, 2, 3)] int seed)
+        {
+            Fight(ComboLover, Parrier, seed);
+            _brain.Tricks = tricks;
+            _brain.Chain.Set(new[] { 0.1f, 0.2f, 0.3f, 0.2f, 0.2f }, 0.2f, 0.2f);
+            float idle = 0f, most = 0f;
+            foreach (float share in new[] { 1f, 0.6f, 0.3f })
+            {
+                HurtTo(share);
                 for (float t = 0f; t < 60f; t += Tick)
                 {
                     Step();
+                    idle = _brain.Body.Act == DoubleAct.Stalk && _brain.Body.Velocity.magnitude < 1f ? idle + Tick : 0f;
+                    most = Mathf.Max(most, idle);
+                    Assert.That(_brain.Planted.Count + _brain.Playing.Count + (_brain.IsHunting ? 1 : 0), Is.LessThanOrEqualTo(3));
+                    Assert.That(_brain.IsHunting && _brain.Twin.Act != DoubleAct.Away, Is.False, "Two of it are enough.");
                 }
-
-                int row = 0, most = 0;
-                foreach (DoubleEvent one in _told)
-                {
-                    row = one.Kind == DoubleEventKind.Opened ? 0 : one.Kind == DoubleEventKind.Began ? row + 1 : row;
-                    most = Mathf.Max(most, row);
-                }
-
-                Assert.That(most, Is.EqualTo(part), "Every one of them ends with an opening.");
-                HurtTo(0.6f);
             }
+
+            Assert.That(most, Is.LessThan(0.6f));
         }
+
+        [Test]
+        public void WhatItIsDoing_EndsWithIt()
+        {
+            Fight(ComboLover, Jumper);
+            UntilItHunts();
+            HurtTo(0.3f);
+            Assert.That(_brain.IsHunting, Is.False, "The next part begins without it.");
+            HurtTo(0f);
+            Assert.That(_brain.IsHunting, Is.False);
+            Assert.That(_brain.Planted, Is.Empty);
+        }
+
+        // ---- The three parts, once more -------------------------------------------------------------------------------------
 
         [Test]
         public void InTheLastPartItIsTheTwoOfYou_EachWithTheirOwnMoves_ThenItStandsStill()

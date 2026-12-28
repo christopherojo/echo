@@ -32,6 +32,12 @@ namespace Echo.Bosses
         float _wary;
         float _stuckTime;
         bool _wasWary;
+        Vector3 _leanOffset;
+        Vector3 _leanTurn;
+        Vector3 _easeOffset;
+        Vector3 _easeTurn;
+        float _ease;
+        bool _between;
 
         /// <summary>Where the shield's bone is, also while it is away.</summary>
         public Vector3 ShieldPosition => _shieldBone.position;
@@ -302,7 +308,7 @@ namespace Echo.Bosses
                     float landed = _brain.JabHit;
                     _poser.Pose(_bash, t < landed ? t / landed * _config.BashHitTime
                         : _brain.IsLeadShove ? _config.BashHitTime * Mathf.SmoothStep(1f, 0f, (t - landed) / Mathf.Max(0.05f, _config.LeadGap))
-                        : Mathf.Lerp(_config.BashHitTime, _bash.length, (t - landed) / Mathf.Max(0.05f, _config.JabTime - landed)));
+                        : Recovery(_config.BashHitTime, _bash.length, t - landed, _brain.AttackLength - landed));
                     break;
                 case MachinePhase.ThrowWindup:
                     PoseMove(_throw, 0f, ThrowGoes, _brain.ThrowWindupProgress);
@@ -311,18 +317,40 @@ namespace Echo.Bosses
                     _poser.Pose(_throw, Mathf.Min(ThrowGoes + t, _throw.length));
                     break;
                 case MachinePhase.Furrow:
-                    float after = t - _config.FurrowWindup - 0.45f;
+                    float held = _config.FurrowWindup + CustomsMachineBrain.FurrowHeld;
                     _poser.Pose(_bash, _brain.TimeToFurrow > 0f
                         ? _brain.FurrowWindupProgress * drawn
-                        : Mathf.Lerp(_config.BashHitTime, _bash.length, after / Mathf.Max(0.05f, _config.FurrowTime - _config.FurrowWindup - 0.45f)));
+                        : Recovery(_config.BashHitTime, _bash.length, t - held, _brain.AttackLength - held));
                     break;
                 case MachinePhase.Fetching when _brain.IsWrenching:
                     _poser.Pose(_bash, drawn);
                     break;
                 default:
-                    _poser.Pose(_brace, t % _brace.length);
+                    _poser.Pose(_brace, t % _brace.length, 0f, Time.deltaTime);
                     break;
             }
+        }
+
+        /// <summary>How it leans now. What is left of it as an attack goes straight on to the next runs out over the beat instead of snapping back.</summary>
+        void Lean(ref Vector3 offset, ref Vector3 lean)
+        {
+            Vector3 toOffset = Vector3.zero, toTurn = Vector3.zero;
+            LeanForAnswers(ref toOffset, ref toTurn);
+            bool between = _brain.Phase == MachinePhase.Guarding && _brain.Chain.IsRunning;
+            if (between && !_between)
+            {
+                _easeOffset = _leanOffset - toOffset;
+                _easeTurn = _leanTurn - toTurn;
+                _ease = 1f;
+            }
+
+            _between = between;
+            _ease = Mathf.MoveTowards(_ease, 0f, Time.deltaTime / RowFade);
+            float left = Mathf.SmoothStep(0f, 1f, _ease);
+            _leanOffset = toOffset + _easeOffset * left;
+            _leanTurn = toTurn + _easeTurn * left;
+            offset += _leanOffset;
+            lean += _leanTurn;
         }
 
         void LeanForAnswers(ref Vector3 offset, ref Vector3 lean)
@@ -360,7 +388,7 @@ namespace Echo.Bosses
                     }
                     else
                     {
-                        float bent = Mathf.SmoothStep(1f, 0f, (t - _config.FurrowWindup - 0.45f) / 0.4f);
+                        float bent = Mathf.SmoothStep(1f, 0f, (t - _config.FurrowWindup - CustomsMachineBrain.FurrowHeld) / 0.4f);
                         offset += new Vector3(0f, -0.26f, 0.15f) * bent;
                         lean += new Vector3(24f, 0f, 0f) * bent;
                     }

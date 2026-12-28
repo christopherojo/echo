@@ -64,7 +64,7 @@ namespace Echo.Tests.PlayMode
             Put(One, Before(_west));
             GiveEcho(One);
             yield return For(0.2f);
-            yield return Do(hands, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "Ready to record");
+            yield return Do(hands, Act.Echo, () => Echoes(One).Phase == EchoPhase.Recording, "Ready to record");
             yield return Cut(hands, One, Vector2.down);
             float pressed = Time.time;
             yield return Until(() => _west.HitCount == 1, 0.6f, "Hits the first");
@@ -93,7 +93,7 @@ namespace Echo.Tests.PlayMode
             Put(One, Before(_west));
             GiveEcho(One);
             yield return For(0.2f);
-            yield return Do(hands, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "Ready to record");
+            yield return Do(hands, Act.Echo, () => Echoes(One).Phase == EchoPhase.Recording, "Ready to record");
             yield return Combo(hands, One, Vector2.down);
             Assert.That(_west.HitCount, Is.EqualTo(3));
             Assert.That(charges.Parts, Is.EqualTo(1), "Spent the one they had, and a third for the finisher.");
@@ -123,15 +123,15 @@ namespace Echo.Tests.PlayMode
             yield return For(0.3f);
             Keys.Held = Act.Echo;
             Pad.Held = Act.Echo;
-            yield return Until(() => Echoes(One).Phase == EchoPhase.Armed && Echoes(Two).Phase == EchoPhase.Armed, 1f, "Both ready");
+            yield return Until(() => Echoes(One).Phase == EchoPhase.Recording && Echoes(Two).Phase == EchoPhase.Recording, 1f, "Both record");
             Keys.Held = Pad.Held = Act.None;
             yield return Frame();
 
-            // Player 2 moves first; player 1's recording waits for player 1.
+            // Player 2 strikes first, player 1 half a second later.
             yield return Cut(Pad, Two, Vector2.down);
             Assert.That(Echoes(Two).Phase, Is.EqualTo(EchoPhase.Recording));
-            Assert.That(Echoes(One).Phase, Is.EqualTo(EchoPhase.Armed));
-            Assert.That(Echoes(One).Charges.Ready, Is.EqualTo(1));
+            Assert.That(Echoes(One).Phase, Is.EqualTo(EchoPhase.Recording));
+            Assert.That(Echoes(One).Charges.Ready, Is.Zero, "Paid for with the press.");
             yield return For(0.5f);
             yield return Cut(Keys, One, Vector2.down);
             yield return Until(() => _west.HitCount == 1 && _middle.HitCount == 1, 1f, "Each hits their own");
@@ -160,7 +160,7 @@ namespace Echo.Tests.PlayMode
             Put(One, dummy + Vector3.left * 1.7f);
             GiveEcho(One);
             yield return For(1.5f);
-            yield return Do(hands, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "Ready to record");
+            yield return Do(hands, Act.Echo, () => Echoes(One).Phase == EchoPhase.Recording, "Ready to record");
             yield return Cut(hands, One, Vector2.right);
             yield return Until(() => _shielded.Blocked == 1, 0.6f, "The shield stops a cut from the front");
             Assert.That(_shielded.Landed, Is.Zero);

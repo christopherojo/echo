@@ -91,7 +91,7 @@ namespace Echo.Bosses
         void Awake()
         {
             _floor = transform.position.y;
-            _brain = new HoundsBrain(_config, _middle, _radius)
+            _brain = new HoundsBrain(_config, _middle, _radius, UnityEngine.Random.Range(1, int.MaxValue))
             {
                 Perches = Array.ConvertAll(_perches, at => new Vector3(at.x, at.z, at.y - _floor)),
                 Home = new Vector2(_home.x, _home.z),
@@ -133,6 +133,7 @@ namespace Echo.Bosses
             _brain.Alone = players < 2;
             _brain.Rest = BossNumbers.Rest(1f);
             _brain.FullStrength = BossNumbers.Health(_config.MaxHealth, _config.PartnerHealth, players);
+            _brain.Chain.Set();
             _brain.Begin(again);
             _brain.GoOnFrom(_progress.Start);
             _shown = false;

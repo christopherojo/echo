@@ -30,7 +30,7 @@ namespace Echo.Bosses
         public static float Taken(float damage) => damage * Difficulty.BossTakes / Mathf.Max(0.1f, TestingCheats.BossResistance);
 
         /// <summary>What one of its blows really does to a player.</summary>
-        public static float Dealt(float damage) => damage * Mathf.Max(0f, TestingCheats.BossDamage);
+        public static float Dealt(float damage) => damage * Difficulty.BossDamage * Mathf.Max(0f, TestingCheats.BossDamage);
 
         /// <summary>How long it really rests between two attacks (s).</summary>
         public static float Rest(float seconds) => seconds * Difficulty.BossRest;

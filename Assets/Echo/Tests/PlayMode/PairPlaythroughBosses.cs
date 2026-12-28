@@ -16,6 +16,7 @@ namespace Echo.Tests.PlayMode
 
         MillHare Hare => _arena.Hare;
         MillHareBrain B => Hare.Brain;
+        protected override BossChain Chain => B?.Chain;
 
         public PairPlaythroughHare(PairSkill skill, int seed) : base(skill, seed)
         {
@@ -181,6 +182,7 @@ namespace Echo.Tests.PlayMode
 
         GuardLord Lord => _court.Lord;
         GuardLordBrain B => Lord.Brain;
+        protected override BossChain Chain => B?.Chain;
 
         public PairPlaythroughLord(PairSkill skill, int seed) : base(skill, seed)
         {
@@ -388,6 +390,7 @@ namespace Echo.Tests.PlayMode
 
         CustomsMachine Machine => _yard.Machine;
         CustomsMachineBrain B => Machine.Brain;
+        protected override BossChain Chain => B?.Chain;
 
         public PairPlaythroughMachine(PairSkill skill, int seed) : base(skill, seed)
         {
@@ -553,6 +556,7 @@ namespace Echo.Tests.PlayMode
 
         ValleyHounds Hounds => _court.Hounds;
         HoundsBrain B => Hounds.Brain;
+        protected override BossChain Chain => B?.Chain;
 
         public PairPlaythroughHounds(PairSkill skill, int seed) : base(skill, seed)
         {
@@ -752,6 +756,7 @@ namespace Echo.Tests.PlayMode
         public override int Wipes => _fight.Wipes;
         public override float Left => _fight.Brain.Health / Mathf.Max(1f, _fight.Brain.MaxHealth);
         public override bool IsOpen => _fight.Brain.IsOpen;
+        protected override BossChain Chain => _fight.Brain?.Chain;
         public override bool Threatens => _party.Any(player => !player.IsDead && _fight.Brain.Playing.Any(one => ComesSoon(one, player)));
         public override string Doing => _fight.Brain.Body.Act.ToString();
         public override Vector2 At => _fight.Brain.Body.At;
@@ -813,6 +818,7 @@ namespace Echo.Tests.PlayMode
         }
 
         KeeperBrain B => _fight.Brain;
+        protected override BossChain Chain => B?.Chain;
         public override string Name => "Lantern Keeper";
         public override bool Begun => B != null && B.Stage != KeeperStage.Away && B.Stage != KeeperStage.Arrive && B.Stage != KeeperStage.Over;
         public override bool Won => B != null && B.Stage == KeeperStage.Over;
@@ -984,6 +990,7 @@ namespace Echo.Tests.PlayMode
         }
 
         RunnerChase Chase => _runner.Chase;
+        protected override BossChain Chain => Chase.Chain;
         public override string Name => "Bridge Runner";
 
         /// <summary>It runs from the first moment on: the hunt is on while one of them is on its ring.</summary>

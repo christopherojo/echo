@@ -98,8 +98,11 @@ MonoBehaviour:
     Travel: 4.5
   DashRollTime: 0.4
   DashStep: 1.6
+  AfterRoll: 0.36
+  AfterRollLate: 0.64
+  LateChance: 0.3
   DashSlash:
-    Windup: 0.95
+    Windup: 0.76
     Damage: 14
     Reach: 2.4
     Half: 100
@@ -120,13 +123,19 @@ MonoBehaviour:
   AimTurn: 400
   Knockback: 7
   ParryCueTime: 0.3
-  StanceTime: 0.6
+  StanceTime: 1.1
   StanceOpen: 1.2
   RiposteTime: 0.35
   RiposteDamage: 14
   RiposteReach: 2.8
   StanceChance: 0.4
+  StanceAnyway: 0.2
   EchoChance: 0.45
+  CounterChance: 0.3
+  CounterEvery: 4
+  CounterTime: 0.48
+  CounterDamage: 16
+  CounterOpen: 1.5
   LeanTime: 0.16
   RollTime: 0.38
   RollLength: 3.4
@@ -134,15 +143,28 @@ MonoBehaviour:
   EchoEvery: 3
   EchoAfter: 2
   EchoAfterAlone: 3
+  EchoSpread: 0.9
+  EchoesMost: 3
+  EchoMore: 0.5
+  EchoApart: 0.7
   EchoDamage: 0.75
   HabitEchoDamage: 0.5
+  HunterChance: 0.35
+  HunterEvery: 15
+  SendTime: 0.7
+  HunterTime: 7
+  HunterSpread: 2
+  HunterSpeed: 7.5
+  HunterBreath: 0.55
+  HunterDamage: 0.65
+  HunterPushed: 0.9
+  HunterHome: 19
+  HunterOpen: 1.7
   RunSpeed: 7
   ChaseSpeed: 9.2
   ChaseAfter: 0.9
   ReachAfter: 1.8
   Breath: 0.3
-  ChainSecond: 0.5
-  ChainThird: 0.6
   TurnOverTime: 0.5
   RoundLeast: 2
   RoundMost: 3

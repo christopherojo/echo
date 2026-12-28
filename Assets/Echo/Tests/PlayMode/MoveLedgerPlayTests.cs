@@ -128,7 +128,7 @@ namespace Echo.Tests.PlayMode
 
             // An echo, when it plays.
             Echoes(One).Charges.Earn(100);
-            yield return Do(Keys, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "An echo is wanted");
+            yield return Do(Keys, Act.Echo, () => Echoes(One).Phase == EchoPhase.Recording, "An echo is wanted");
             yield return Do(Keys, Act.Light, () => One.IsAttacking, "Something to repeat");
             Assert.That(Times(0, GuardMove.Echo), Is.Zero);
             yield return Until(() => Times(0, GuardMove.Echo) == 1, 5f, "It plays");

@@ -4,8 +4,7 @@ namespace Echo.Echoes
     {
         Idle,
 
-        /// <summary>The button was pressed; recording starts with the player's first move.</summary>
-        Armed,
+        /// <summary>From the press of the button on, whether the player moves or not (N354).</summary>
         Recording,
     }
 }

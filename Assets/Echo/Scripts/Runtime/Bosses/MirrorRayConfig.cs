@@ -150,6 +150,19 @@ namespace Echo.Bosses
         [Min(0f)] public float SlapTell = 0.55f;
         [Min(0f)] public float SlapRest = 0.3f;
 
+        [Header("Several attacks in a row; how many is in BossChains (N351)")]
+        [Tooltip("For a rake or a skip it wants this much room between itself and whom that is for: nearer, it slides back first (m).")]
+        [Min(0f)] public float RowRoom = 6.5f;
+
+        [Tooltip("If it doesn't get to its next attack within so long, it dives instead, or lies down (s).")]
+        [Min(0f)] public float RowMost = 1f;
+
+        [Tooltip("How often a rake, a skip, a breach and its tail come next, as far as they fit (weights). What it did last counts half, and not at all after twice; its tail never comes twice running.")]
+        [Min(0f)] public float RowRake = 0.4f;
+        [Min(0f)] public float RowSkip = 0.2f;
+        [Min(0f)] public float RowBreach = 0.2f;
+        [Min(0f)] public float RowTail = 0.4f;
+
         [Header("Rings of water")]
         [Min(0.1f)] public float WaveSpeed = 7.5f;
         [Min(0f)] public float WaveHalfWidth = 0.3f;

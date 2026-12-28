@@ -66,6 +66,16 @@ namespace Echo.Bosses
         [Tooltip("How far from its target it likes to walk.")]
         [Min(0f)] public float Round = 6.5f;
 
+        [Header("Several attacks in a row (how many: BossChains). A go of rolls counts as one, and comes once in a row")]
+        [Tooltip("Whoever is out of reach of its claws it goes after for so long; then it takes an attack that needs no way (s).")]
+        [Min(0f)] public float RowChase = 1f;
+
+        [Tooltip("If more follows a go of rolls it only unrolls, this quickly, and isn't open (s).")]
+        [Min(0.1f)] public float UnrollTime = 0.7f;
+
+        [Tooltip("After a row that ends on its feet it sits back, out of breath and open: this long, and longer for each attack beyond the first (s).")]
+        [Min(1f)] public float WindedOpen = 1.2f;
+
         [Header("Claws: right, then left. A parry stops the first and fells it on the second")]
         [Min(0f)] public float RakeReach = 4.7f;
 

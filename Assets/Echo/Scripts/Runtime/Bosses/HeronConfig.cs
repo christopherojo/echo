@@ -131,6 +131,12 @@ namespace Echo.Bosses
         [Tooltip("It slides this fast at first (m/s).")]
         [Min(0f)] public float ReelSlide = 7f;
 
+        [Header("Several attacks in a row; how many is in BossChains (N351)")]
+        [Tooltip("How often a round of its bill, a flight and its wings come next (weights); the wings only for whoever is under them. What it did last counts half, and not at all after twice; it never flies twice running.")]
+        [Min(0f)] public float RowSpear = 0.5f;
+        [Min(0f)] public float RowSkim = 0.3f;
+        [Min(0f)] public float RowBuffet = 0.6f;
+
         [Header("How much of it can be seen")]
         [Tooltip("With none of the court's lanterns burning, with one, with two and so on (1: all of it).")]
         public float[] Seen = { 0f, 0.2f, 0.45f, 0.75f, 1f };

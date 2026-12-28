@@ -740,5 +740,164 @@ namespace Echo.Tests.EditMode
             });
             Assert.That(since, Is.GreaterThanOrEqualTo(_config.BaitRest - 0.1f));
         }
+
+        // ---- several attacks in a row (N351) --------------------------------------------------------------------------------
+
+        static readonly float[] Two = { 0f, 1f }, Three = { 0f, 0f, 1f }, Five = { 0f, 0f, 0f, 0f, 1f };
+
+        /// <summary>It is there with rows of this length, and nobody makes it beat its wings out of turn.</summary>
+        void StartedInRows(float[] chances, int seed = 1, bool together = false, float health = 1f)
+        {
+            _config.UnderRange = 0f;
+            _brain = new HeronBrain(_config, new RamCourt(Vector2.zero, Radius, new Vector2[0], new float[0], new float[0]), Lanterns, seed);
+            _brain.Chain.Set(chances, 0.2f, 0.2f);
+            Started(together, health);
+        }
+
+        /// <summary>Somebody lights every lantern again at once: the dark never comes.</summary>
+        List<BossTarget> InTheLight(params Vector2[] stand)
+        {
+            for (int i = 0; i < Lanterns.Length; i++)
+            {
+                _brain.Lit(i, true);
+            }
+
+            return Players(stand);
+        }
+
+        int AllAttacks => ((HeronAttack[])System.Enum.GetValues(typeof(HeronAttack))).Sum(kind => _brain.Attacks(kind));
+
+        /// <summary>How long it walks about before its next attack begins, once it does.</summary>
+        float Rests(System.Func<List<BossTarget>> players)
+        {
+            Until(() => _brain.Phase == HeronPhase.Stalk, players);
+            float rests = 0f;
+            Until(() => _brain.Phase != HeronPhase.Stalk, () => { rests += Step; return players(); });
+            return rests;
+        }
+
+        [Test]
+        public void ThreeInARow_EachWithItsWholeWarning_AndThenItRestsLonger([Values(1, 2, 3, 4, 5)] int seed)
+        {
+            StartedInRows(Three, seed);
+            for (int i = 0; i < 7; i++)
+            {
+                float rests = Rests(() => InTheLight(South));
+                Assert.That(rests, Is.EqualTo(i == 0 ? _config.StalkTime : i % 3 == 0 ? _config.StalkTime * 1.4f : 0.2f).Within(0.04f), $"Before attack {i + 1}");
+                Assert.That(AllAttacks, Is.EqualTo(i + 1));
+                if (_brain.Phase == HeronPhase.Spear)
+                {
+                    Assert.That(_brain.Tell, Is.EqualTo(_config.SpearWindup).Within(0.01f));
+                }
+            }
+        }
+
+        [Test]
+        public void AParryThatHoldsItsBill_EndsItsRow()
+        {
+            StartedInRows(Five);
+            Until(() => Count(HeronEventKind.Struck) == 1, () => InTheLight(South));
+            Assert.That(_brain.Chain.IsRunning, Is.True);
+            _brain.Answer(parried: true);
+            Until(() => _brain.Phase == HeronPhase.Stuck, () => InTheLight(South), 1f);
+            Assert.That(_brain.StuckFor, Is.EqualTo(_config.StuckTime));
+            Assert.That(_brain.Chain.IsRunning, Is.False);
+            Assert.That(Rests(() => InTheLight(South)), Is.EqualTo(_config.StalkTime).Within(0.04f));
+        }
+
+        [Test]
+        public void GettingOutOfItsWay_HoldsItsBill_OnlyAtTheEndOfItsRow_AndThenForLonger()
+        {
+            _config.RowSkim = _config.RowBuffet = 0f;
+            StartedInRows(Two);
+            Until(() => _brain.Phase == HeronPhase.Stuck, () => StepAside(South));
+            Assert.That(Count(HeronEventKind.Struck), Is.EqualTo(2));
+            Assert.That(Count(HeronEventKind.Answered), Is.EqualTo(2));
+            Assert.That(_brain.StuckFor, Is.EqualTo(_config.StuckTime * 1.2f).Within(0.001f));
+        }
+
+        [Test]
+        public void AWingThatCaughtNobody_MakesItStumble_OnlyAtTheEndOfItsRow([Values(true, false)] bool last)
+        {
+            _config.RowSpear = _config.RowBuffet = 0f;
+            StartedInRows(last ? Two : Three);
+            List<BossTarget> Jumping() => new List<BossTarget> { new BossTarget(0, new Vector3(South.x, _brain.Phase == HeronPhase.Skim ? 1.2f : 0f, South.y), true) };
+            Until(() => _brain.Attacks(HeronAttack.Skim) == 1 && (_brain.Phase == HeronPhase.Reel || _brain.Phase == HeronPhase.Land && _brain.PhaseTime > 0.5f), Jumping);
+            Assert.That(_brain.Phase, Is.EqualTo(last ? HeronPhase.Reel : HeronPhase.Land));
+            if (last)
+            {
+                float reels = 0f;
+                Until(() => _brain.Phase != HeronPhase.Reel, () => { reels += Step; return Jumping(); });
+                Assert.That(reels, Is.EqualTo(_config.ReelTime * 1.2f).Within(0.05f));
+            }
+        }
+
+        [Test]
+        public void ANewPart_EndsItsRow([Values(true, false)] bool between)
+        {
+            StartedInRows(Five);
+            Until(() => _brain.Chain.IsRunning && _brain.Phase == (between ? HeronPhase.Stalk : HeronPhase.Spear), () => InTheLight(South));
+            _brain.HealthLeft = 0.5f;
+            Tick(InTheLight(South));
+            Assert.That(_brain.Chain.IsRunning, Is.False);
+            Assert.That(Rests(() => InTheLight(South)), Is.GreaterThan(Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, 0.5f) - 0.04f));
+        }
+
+        [Test]
+        public void WhatItDoesInTheDark_StandsAlone()
+        {
+            StartedInRows(Five);
+            Until(() => _brain.Phase == HeronPhase.Stalk, Players(South));
+            PutOutAll();
+            Until(() => _brain.Attack == HeronAttack.Dark && _brain.Phase == HeronPhase.Spear, Players(South));
+            Assert.That(_brain.Chain.GoesOn, Is.False);
+            Assert.That(_brain.Marks.Count, Is.EqualTo(_config.DarkStrikesAlone));
+        }
+
+        [Test]
+        public void InARow_NeverThreeAlike_NorTwoFlightsRunning_AndOnlyTheFirstRoundIsLong([Values(1, 2, 3)] int seed)
+        {
+            StartedInRows(Five, seed, together: true, health: 0.2f);
+            var row = new List<HeronAttack>();
+            int began = 0, longest = 0;
+            for (float t = 0f; t < 150f; t += Step)
+            {
+                Tick(InTheLight(South, West));
+                if (AllAttacks == began)
+                {
+                    continue;
+                }
+
+                began = AllAttacks;
+                if (_brain.Chain.Begun <= 1)
+                {
+                    row.Clear();
+                }
+
+                row.Add(_brain.Attack);
+                longest = Mathf.Max(longest, row.Count);
+                string so = string.Join(", ", row);
+                int last = row.Count - 1;
+                Assert.That(last < 2 || row[last] != row[last - 1] || row[last] != row[last - 2], Is.True, so);
+                Assert.That(last < 1 || row[last] != HeronAttack.Skim || row[last - 1] != HeronAttack.Skim, Is.True, so);
+                if (_brain.Phase == HeronPhase.Spear)
+                {
+                    Assert.That(_brain.Marks.Count, last == 0 ? Is.GreaterThan(2) : Is.EqualTo(2), so);
+                }
+            }
+
+            Assert.That(longest, Is.EqualTo(BossChain.Longest));
+        }
+
+        [Test]
+        public void WithoutRows_ItRestsAfterEveryAttack()
+        {
+            _config.UnderRange = 0f;
+            Started();
+            for (int i = 0; i < 8; i++)
+            {
+                Assert.That(Rests(() => InTheLight(South)), Is.EqualTo(_config.StalkTime).Within(0.04f));
+            }
+        }
     }
 }

@@ -613,6 +613,177 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Phase, Is.EqualTo(PangolinPhase.Curl), "Nobody is near: it rolls.");
         }
 
+        // ---- one attack after another ----------------------------------------------------------------------------------------------
+
+        /// <summary>From now on always so many attacks in a row.</summary>
+        void Rows(int length) => _brain.Chain.Set(Enumerable.Range(1, length).Select(i => i == length ? 1f : 0f).ToArray(), beat: 0.2f, openMore: 0.2f);
+
+        /// <summary>How many attacks have begun.</summary>
+        int Begun => System.Enum.GetValues(typeof(PangolinAttack)).Cast<PangolinAttack>().Sum(kind => _brain.Attacks(kind));
+
+        /// <summary>Somebody who always stands right before it.</summary>
+        List<BossTarget> InFront() => Players(_brain.Position + _brain.Forward * 3f);
+
+        [Test]
+        public void ThreeAttacksInARow_ThenItSitsThereOpen_AndIsOnItsGuardAsAlways()
+        {
+            Started();
+            Rows(3);
+            float pause = 0f, longest = 0f;
+            Until(() => _brain.IsOpen, () =>
+            {
+                pause = Begun > 0 && _brain.Phase == PangolinPhase.Stalk ? pause + Step : 0f;
+                longest = Mathf.Max(longest, pause);
+                return InFront();
+            });
+            Assert.That(Begun, Is.EqualTo(3));
+            Assert.That(longest, Is.LessThan(_brain.Chain.Beat + Step * 3f), "No rest between them.");
+            Assert.That(_brain.SitsFor, Is.EqualTo(_config.WindedOpen * 1.4f).Within(0.001f), "Longer than after two.");
+            Until(() => !_brain.IsOpen, InFront, 3f);
+            float guard = 0f;
+            Until(() => _brain.Phase != PangolinPhase.Stalk, () =>
+            {
+                guard += Step;
+                return InFront();
+            }, 4f);
+            Assert.That(guard, Is.GreaterThan(_config.StalkTime - Step * 2f));
+        }
+
+        [Test]
+        public void WithMoreToCome_ItOnlyUnrolls_AndIsntOpen()
+        {
+            Started();
+            Rows(2);
+            Until(() => _brain.Phase == PangolinPhase.Uncurl, InFront);
+            Assert.That(_brain.Unrolls, Is.True);
+            Assert.That(_brain.IsOpen, Is.False);
+            Assert.That(_brain.Share(fromAbove: false), Is.EqualTo(_config.CoatShare));
+            Until(() => Begun == 2, InFront, _config.UnrollTime + 0.5f);
+        }
+
+        [Test]
+        public void InARow_EveryBlowOnItsFeetHasItsWholeSign([Values(false, true)] bool beside)
+        {
+            Started();
+            Rows(5);
+            float sign = 0f;
+            int blows = 0;
+            for (float t = 0f; t < 90f; t += Step)
+            {
+                Vector2 way = beside ? new Vector2(_brain.Forward.y, -_brain.Forward.x) : _brain.Forward;
+                List<BossTarget> players = Players(_brain.Position + way * 3f);
+                Tick(players);
+                foreach (PangolinHit hit in _hits)
+                {
+                    if (hit.Blow == PangolinBlow.Rake || hit.Blow == PangolinBlow.Whip)
+                    {
+                        blows++;
+                        Assert.That(sign, Is.GreaterThan(BossNumbers.ShortestTell), $"{hit.Blow}, {_brain.PhaseTime:F2} s into it");
+                    }
+                }
+
+                _hits.Clear();
+                sign = Mathf.Max(_brain.TimeToBlow(players[0].Position), _brain.TimeToHeavy(players[0].Position)) > 0f ? sign + Step : 0f;
+            }
+
+            Assert.That(blows, Is.GreaterThan(4));
+        }
+
+        [Test]
+        public void ARow_HasOneGoOfRollsAtMost_AndNothingThreeTimesRunning([Values(false, true)] bool together)
+        {
+            Started(together);
+            Rows(5);
+            List<BossTarget> players = together ? Players(new Vector2(-8f, -6f), new Vector2(7f, 4f)) : Players(new Vector2(-8f, -6f));
+            var row = new List<PangolinAttack>();
+            int begun = 0, longest = 0;
+            for (float t = 0f; t < 150f; t += Step)
+            {
+                Tick(players);
+                if (Begun == begun)
+                {
+                    continue;
+                }
+
+                begun = Begun;
+                if (_brain.Chain.Begun == 1)
+                {
+                    row.Clear();
+                }
+
+                row.Add(_brain.Attack);
+                string all = string.Join(", ", row);
+                Assert.That(row.Count, Is.LessThanOrEqualTo(5), all);
+                Assert.That(row.Count(one => one == PangolinAttack.Roll), Is.LessThanOrEqualTo(1), all);
+                Assert.That(row.Count < 3 || row.Skip(row.Count - 3).Distinct().Count() > 1, Is.True, all);
+                longest = Mathf.Max(longest, row.Count);
+            }
+
+            Assert.That(longest, Is.GreaterThan(2));
+        }
+
+        [Test]
+        public void ParriedOffItsFeet_ItsRowIsOver_AndItRestsAsAlways()
+        {
+            Started();
+            Rows(5);
+            Until(() => _brain.Swipe == 1, InFront);
+            Assert.That(_brain.Chain.GoesOn, Is.True);
+            int begun = Begun;
+            Assert.That(_brain.Parried(), Is.True);
+            Assert.That(_brain.Chain.GoesOn, Is.False);
+            Assert.That(_brain.SitsFor, Is.EqualTo(_config.ReelOpen));
+            float rests = 0f;
+            Until(() => Begun > begun, () =>
+            {
+                rests += Step;
+                return InFront();
+            }, 10f);
+            Assert.That(rests, Is.GreaterThan(_config.ReelOpen + _config.StalkTime - Step * 3f));
+        }
+
+        [Test]
+        public void BurstOpen_ItsRowIsOver()
+        {
+            Started();
+            Rows(5);
+            List<BossTarget> players = Players(Far, new Vector2(4f, 11f));
+            StrikeEveryRoll(players);
+            Assert.That(_brain.Phase, Is.EqualTo(PangolinPhase.Back));
+            Assert.That(_brain.Chain.GoesOn, Is.False);
+            int begun = Begun;
+            Until(() => _brain.Phase == PangolinPhase.Stalk, players, _config.BackOpen + 0.1f);
+            Assert.That(Begun, Is.EqualTo(begun), "It lies there as long as always.");
+        }
+
+        [Test]
+        public void HurtIntoItsNextStage_ItsRowEndsWithTheAttackUnderWay()
+        {
+            Started();
+            Rows(5);
+            Until(() => _brain.Phase == PangolinPhase.Rake, InFront);
+            int begun = Begun;
+            _brain.HealthLeft = _config.Stages[0];
+            Until(() => _brain.IsOpen, InFront, 3f);
+            Assert.That(Begun, Is.EqualTo(begun));
+        }
+
+        [Test]
+        public void ARowOfOne_IsAsWithoutAny()
+        {
+            var alone = new PangolinBrain(_config, new RamCourt(Vector2.zero, Radius, new Vector2[0], new float[0], new float[0])) { Together = true, HealthLeft = 0.5f };
+            alone.Begin();
+            Started(together: true, health: 0.5f);
+            Rows(1);
+            List<BossTarget> players = Players(new Vector2(-8f, -6f), new Vector2(7f, 4f));
+            for (float t = 0f; t < 90f; t += Step)
+            {
+                Tick(players);
+                alone.Tick(Step, players);
+                Assert.That((_brain.Phase, _brain.Attack, _brain.Position), Is.EqualTo((alone.Phase, alone.Attack, alone.Position)), $"At {t:F2} s");
+            }
+        }
+
         // ---- the furnace -----------------------------------------------------------------------------------------------------------
 
         [Test]

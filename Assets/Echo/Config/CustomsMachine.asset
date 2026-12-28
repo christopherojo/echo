@@ -89,6 +89,7 @@ MonoBehaviour:
   ChainWindup: 0.5
   ChainTurn: 460
   ChainRecover: 2
+  RowAfter: 0.25
   NoticeCharge: 0.35
   RemembersCharge: 0.7
   NoticeStill: 3.2

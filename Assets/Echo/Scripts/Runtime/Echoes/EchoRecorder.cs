@@ -19,7 +19,7 @@ namespace Echo.Echoes
 
         float _quiet;
 
-        /// <summary>Time since the first recorded moment (s).</summary>
+        /// <summary>Time since the button was pressed (s).</summary>
         public float Time { get; private set; }
 
         /// <summary>How much of the recording time is used (0 to 1).</summary>
@@ -31,12 +31,11 @@ namespace Echo.Echoes
         /// <summary>True when this moment belongs in the recording.</summary>
         public bool CaptureThisTick { get; private set; }
 
-        /// <param name="pressed">The echo button was pressed: arm, disarm, or end the recording early.</param>
-        /// <param name="acting">The player is doing something worth recording (moving, attacking, rolling...).</param>
+        /// <param name="pressed">The echo button was pressed: the recording begins at once (N354), or ends early.</param>
         /// <param name="attacking">An attack is in progress, so the recording may run over to finish it.</param>
         /// <param name="interrupted">Staggered, dead or moved by the game: the recording ends before this moment.</param>
         /// <param name="quiet">A foe has been struck, and since then they only walk or stand: soon nothing more is worth waiting for.</param>
-        public void Tick(float deltaTime, bool pressed, bool acting, bool attacking, bool interrupted, bool quiet = false)
+        public void Tick(float deltaTime, bool pressed, bool attacking, bool interrupted, bool quiet = false)
         {
             BeganThisTick = FinishedThisTick = CaptureThisTick = false;
             if (Phase == EchoPhase.Recording)
@@ -59,17 +58,7 @@ namespace Echo.Echoes
                 return;
             }
 
-            if (interrupted)
-            {
-                return;
-            }
-
-            if (pressed)
-            {
-                Phase = Phase == EchoPhase.Armed ? EchoPhase.Idle : EchoPhase.Armed;
-            }
-
-            if (Phase == EchoPhase.Armed && acting)
+            if (pressed && !interrupted)
             {
                 Phase = EchoPhase.Recording;
                 Time = _quiet = 0f;

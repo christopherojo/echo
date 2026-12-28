@@ -20,6 +20,16 @@ Boss health is set together with the levels (D63). These numbers are for a sword
 
 ## Boss: the double
 
+> **Changed by D82 (2026-12-28).** Where the older lines below differ, this holds:
+> - **It strings one to five attacks together** before it opens, by difficulty, in every part. The longer the row, the longer it is open. Only a parry that opens it, a broken charge or its sword knocked aside ends a row early.
+> - **While it is open its picture tears:** slices of it are missing and stand beside it, it jumps, and for a moment it falls back into something it did before. No light and no star comes out of its breast. The world remembers it only in pieces.
+> - **Out of a roll it cuts sooner:** 0.36 s after the roll (it was 0.55 s). About three times in ten it holds the cut back until 0.64 s.
+> - **Its stance** (sword across its breast in both hands) comes against anybody, not only against players who parry a lot. It lasts 1.1 s (it was 0.6 s), the whole blade burns white with a gleam running along it, and one hears a blade being raised. Seven pale blades rise in a half circle in front of it and stand there for as long as it waits (N355); they fly apart when it strikes back. Strike it from the front and it strikes back 0.35 s later; wait, and it is open.
+> - **It parries heavy blows** now and then while it is on its feet (30 % at the usual difficulty, at most every 4 s). Its own blow follows 0.48 s later with the gold sign. Whoever parries that opens it for 1.5 s; everybody else is hit.
+> - **Several echoes:** where it used to leave one, it now leaves up to three. The first repeats the attack, the others strike from other sides with other moves of its hand. How long each one waits is different every time.
+> - **The echo that hunts:** from the second part on (from the first on Evil and Impossible) it points its sword, and an echo steps out and runs after one of you for about 7 s, striking again and again. Dodge it for long enough and it goes home by itself. Parry it and it goes back into the double like a blow, which opens it for 1.7 s. Blades only push it away.
+> - **Alone,** it holds back while its echoes strike, except on Impossible.
+
 **The place:** any flat floor of at least 12 m radius, best where the king died.
 
 ### One opponent, not two

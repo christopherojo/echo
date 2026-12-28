@@ -412,5 +412,185 @@ namespace Echo.Tests.EditMode
             Assert.That(_hits, Is.Empty);
             Assert.That(_brain.Phase, Is.EqualTo(RamPhase.Folded));
         }
+
+        // ---- several attacks in a row (N351) ----------------------------------------------------------------------------------
+
+        /// <summary>Always so many, whatever the dice say.</summary>
+        void InRows(int of)
+        {
+            var chances = new float[of];
+            chances[of - 1] = 1f;
+            _brain.Chain.Set(chances, 0.2f, 0.2f);
+        }
+
+        List<BossTarget> Before(float far = 3f) => Players(_court.Inside(_brain.Position + _brain.Forward * far, 0.4f));
+
+        /// <summary>
+        /// What it did between one opening and the next, each run by itself. None of it may come sooner than it always does, and it
+        /// may run neither more nor less often than its horns clicked.
+        /// </summary>
+        List<List<string>> Rows(float seconds, System.Func<List<BossTarget>> players)
+        {
+            var rows = new List<List<string>>();
+            var row = new List<string>();
+            RamPhase was = _brain.Phase;
+            float since = 0f;
+            int clicks = 0, runs = 0;
+            bool open = _brain.IsOpen;
+            for (float t = 0f; t < seconds; t += Step)
+            {
+                int before = _hits.Count;
+                Tick(players());
+                since += Step;
+                foreach (RamEvent one in _brain.Events)
+                {
+                    switch (one.Kind)
+                    {
+                        case RamEventKind.Click:
+                            clicks++;
+                            break;
+                        case RamEventKind.Launch:
+                            Assert.That(since, Is.GreaterThan((was == RamPhase.Wind ? _brain.WindTime : _config.WheelTime) - 0.02f), $"{was}");
+                            runs++;
+                            row.Add("Run");
+                            break;
+                        case RamEventKind.Hooves:
+                            Assert.That(since, Is.GreaterThan(24 / 30f - 0.02f));
+                            break;
+                    }
+                }
+
+                foreach (RamHit hit in _hits.Skip(before).Where(hit => hit.Blow == RamBlow.Sweep || hit.Blow == RamBlow.Kick))
+                {
+                    Assert.That(since, Is.GreaterThan((hit.Blow == RamBlow.Sweep ? 17 / 30f : 16 / 30f) - 0.02f), $"{hit.Blow}");
+                }
+
+                if (_brain.Phase != was)
+                {
+                    if (was == RamPhase.Drive && (_brain.Phase == RamPhase.Shift || _brain.Phase == RamPhase.Skid))
+                    {
+                        Assert.That(runs, Is.EqualTo(clicks), "Its horns say how many runs are to come.");
+                    }
+
+                    was = _brain.Phase;
+                    since = 0f;
+                    if (was == RamPhase.Wind)
+                    {
+                        Assert.That(row.LastOrDefault(), Is.Not.EqualTo("Run"), "No more runs follow those its horns have told.");
+                        clicks = runs = 0;
+                    }
+                    else if (was == RamPhase.Stamp || was == RamPhase.Sweep || was == RamPhase.Kick)
+                    {
+                        row.Add(was.ToString());
+                    }
+                }
+
+                if (_brain.IsOpen && !open)
+                {
+                    rows.Add(row);
+                    row = new List<string>();
+                }
+
+                open = _brain.IsOpen;
+            }
+
+            return rows;
+        }
+
+        static string Told(IEnumerable<List<string>> rows) => string.Join(" | ", rows.Select(row => string.Join(" ", row)));
+
+        [Test]
+        public void InRowsOfThree_ItAttacksThreeTimes_BeforeItStandsOpen()
+        {
+            Started();
+            InRows(of: 3);
+            List<List<string>> rows = Rows(90f, () => Before());
+            Assert.That(rows.Count, Is.GreaterThan(5));
+            Assert.That(rows.All(row => row.Count == 3), Is.True, Told(rows));
+            Assert.That(rows.All(row => row[0] != row[1] && row[1] != row[2]), Is.True, "Its horns and its hooves take turns. " + Told(rows));
+        }
+
+        [Test]
+        public void AfterARow_ItIsOpenForLonger_AndNotBefore()
+        {
+            Started();
+            InRows(of: 3);
+            Until(() => _brain.IsOpen, () => Before());
+            Assert.That(_brain.Phase, Is.EqualTo(RamPhase.Pant), "Neither its horns nor its hooves leave an opening of their own.");
+            float held = _brain.PhaseTime;
+            Until(() => _brain.Phase != RamPhase.Pant, () => { held += Step; return Before(); });
+            Assert.That(held, Is.EqualTo(_config.SkidOpen * 1.4f).Within(0.05f));
+            Assert.That(_brain.Phase, Is.EqualTo(RamPhase.Stalk));
+            Assert.That(_brain.Chain.GoesOn, Is.False);
+        }
+
+        [Test]
+        public void InARow_ItsHornsStayTrue_AndItNeverGetsLongerThanFive()
+        {
+            Started(together: true);
+            InRows(of: 5);
+            List<BossTarget> two = Players(new Vector2(-11f, 6f), new Vector2(11f, 6f));
+            List<List<string>> rows = Rows(150f, () => two);
+            Assert.That(rows.Max(row => row.Count), Is.EqualTo(5), Told(rows));
+            Assert.That(rows.Any(row => row.Contains("Run") && row.Distinct().Count() > 1), Is.True, "Something else follows its runs. " + Told(rows));
+        }
+
+        [Test]
+        public void AParryThatFellsIt_EndsTheRow_AndItKneelsAsLongAsEver()
+        {
+            Started();
+            InRows(of: 5);
+            Until(() => _brain.Phase == RamPhase.Sweep && _brain.PhaseTime > 1.3f, () => Before());
+            Assert.That(_brain.Chain.GoesOn, Is.True);
+            _brain.Parried();
+            Assert.That(_brain.IsOpen, Is.True);
+            Assert.That(_brain.Chain.GoesOn, Is.False);
+            float held = 0f;
+            Until(() => _brain.Phase != RamPhase.Reel, () => { held += Step; return Before(); });
+            Assert.That(held, Is.EqualTo(_config.ReelOpen).Within(0.05f));
+            Assert.That(_brain.Phase, Is.EqualTo(RamPhase.Stalk));
+        }
+
+        [Test]
+        public void AWall_EndsTheRow_AndHoldsItAsLongAsEver()
+        {
+            Started();
+            InRows(of: 5);
+            List<BossTarget> Behind() => Players(_court.Centre(2) + (_court.Centre(2) - _brain.Position).normalized * 2.6f);
+            Until(() => _brain.Phase == RamPhase.Jam, Behind);
+            Assert.That(_brain.Chain.GoesOn, Is.False);
+            float held = 0f;
+            Until(() => _brain.Phase != RamPhase.Jam, () => { held += Step; return Behind(); });
+            Assert.That(held, Is.EqualTo(_config.JamOpen).Within(0.05f));
+            Assert.That(_brain.Phase, Is.EqualTo(RamPhase.Stalk));
+        }
+
+        [Test]
+        public void ANewPart_EndsTheRow_AndItStillStandsOpenFirst()
+        {
+            Started();
+            InRows(of: 5);
+            Until(() => _brain.Phase == RamPhase.Shift, () => Before());
+            Assert.That(_brain.IsOpen, Is.False);
+            _brain.HealthLeft = _config.Stages[0] - 0.01f;
+            Until(() => _brain.IsOpen, () => Before(), 1f);
+            Assert.That(_brain.Chain.GoesOn, Is.False);
+            Until(() => _brain.Phase != RamPhase.Pant, () => Before());
+            Assert.That(_brain.Phase, Is.EqualTo(RamPhase.Leave), "The slope is next.");
+        }
+
+        [Test]
+        public void WithoutRows_EveryAttackStandsAlone()
+        {
+            Started(together: true);
+            List<BossTarget> two = Players(new Vector2(-11f, 6f), new Vector2(11f, 6f));
+            for (float t = 0f; t < 90f; t += Step)
+            {
+                Tick(two);
+                Assert.That(_brain.Phase == RamPhase.Shift || _brain.Phase == RamPhase.Pant || _brain.Chain.GoesOn, Is.False, $"{_brain.Phase}");
+            }
+
+            Assert.That(_brain.SkidFor, Is.EqualTo(_config.SkidOpen));
+        }
     }
 }

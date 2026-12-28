@@ -126,9 +126,16 @@ namespace Echo.Bosses
 
         void StalkInTheAir(in BossTarget target, float dt)
         {
-            if (LongestAlone > _config.LeaveAlone && Wanted == null)
+            if (LongestAlone > _config.LeaveAlone && Wanted == null && !TakesHisTime)
             {
                 _pause = Mathf.Min(_pause, 0.25f);
+            }
+
+            if (_pause > 0f && Chain.IsRunning)
+            {
+                Face(Flat(target), _config.CrownTurn, dt);
+                StepTo(target, _config.DriftFast, 1.4f * Size, dt);
+                return;
             }
 
             if (_pause > 0f)
@@ -238,14 +245,23 @@ namespace Echo.Bosses
                 }
             }
 
-            if (_next != KeeperAct.Flail && _chase == 0f && Time > 0.05f)
+            if ((HasRows || _next != KeeperAct.Flail) && _chase == 0f && Time > 0.05f)
             {
                 return _next;
             }
 
-            // While one of them is down there is no lamp and there are no hands: both are meant for everybody.
-            return Pick((KeeperAct.Flail, 1.6f), (KeeperAct.Pounce, 1.5f), (KeeperAct.Stomp, 1.1f), (KeeperAct.Spin, SpinOften(0f)), (KeeperAct.BeamStart, _beamRest <= 0f && _lamps.Count == 0 && LongestAlone < 4f ? 4f : 0f),
-                (KeeperAct.LightLamp, !OneIsDown && _lampRest <= 0f && _lamps.Count == 0 ? 4f : 0f), (KeeperAct.Grasp, !OneIsDown && _graspRest <= 0f && _lamps.Count == 0 ? 3f : 0f)) ?? KeeperAct.Flail;
+            return PickInTheAir(0f) ?? KeeperAct.Flail;
+        }
+
+        /// <param name="far">How far off whoever he is after is, which only counts in a row (m).</param>
+        KeeperAct? PickInTheAir(float far)
+        {
+            // While one of them is down there is no lamp and there are no hands: both are meant for everybody. The lighthouse stands in the middle: there he goes first.
+            float drifts = _config.DriftFast;
+            bool within = !Chain.IsRunning || OthersWithin(_config.PullReach - 1f);
+            return Pick((KeeperAct.Flail, Gets(far, 2.9f + Size, drifts) ? 1.6f : 0f), (KeeperAct.Pounce, Gets(far, _config.PounceFar, drifts) ? 1.5f : 0f), (KeeperAct.Stomp, Gets(far, _config.Stomp.Reach - 2f, drifts) ? 1.1f : 0f),
+                (KeeperAct.Spin, Gets(far, SpinComes, drifts) ? SpinOften(0f) : 0f), (KeeperAct.BeamStart, !Chain.IsRunning && _beamRest <= 0f && _lamps.Count == 0 && LongestAlone < 4f ? 4f : 0f),
+                (KeeperAct.LightLamp, !OneIsDown && _lampRest <= 0f && _lamps.Count == 0 ? Last(4f) : 0f), (KeeperAct.Grasp, !OneIsDown && within && _graspRest <= 0f && _lamps.Count == 0 ? Last(3f) : 0f));
         }
 
         /// <summary>How long the one he has left alone longest has been untouched (s).</summary>
@@ -315,7 +331,7 @@ namespace Echo.Bosses
                 case KeeperAct.BeamEnd:
                     if (Time >= KeeperMoves.BeamEnd)
                     {
-                        Stalk(0f);
+                        Rests();
                     }
 
                     break;
@@ -762,9 +778,9 @@ namespace Echo.Bosses
                 }
             }
 
-            if (Passed(KeeperMoves.PounceAt + KeeperMoves.PounceSticks) && _caught.Count == 0)
+            if (Passed(KeeperMoves.PounceAt + KeeperMoves.PounceSticks) && _caught.Count == 0 && !Chain.GoesOn)
             {
-                // All that weight into the empty floor: they got out of its way, and now it is their turn.
+                // All that weight into the empty floor: they got out of its way, and now it is their turn. In the middle of a row he is up again at once.
                 OpenUp(KeeperOpening.Missed);
                 return;
             }
@@ -785,6 +801,7 @@ namespace Echo.Bosses
         /// <summary>The last piece of the third part is gone. Nobody can know that there is more to come.</summary>
         void SeemsOver()
         {
+            Chain.End();
             ClearCrown();
             ClearEcho();
             _givesWay = Vector2.zero;

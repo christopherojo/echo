@@ -308,7 +308,7 @@ namespace Echo.Tests.PlayMode
             GiveEcho(One);
             // Whoever is still in the air has made their first move already: the recording would begin at once, and their one charge be gone.
             yield return Until(() => One.IsGrounded, 1f, "Their feet are down");
-            yield return Tap(Pad, Act.Echo, () => caster.Phase == EchoPhase.Armed, 2f, "Ready to record");
+            yield return Tap(Pad, Act.Echo, () => caster.Phase == EchoPhase.Recording, 2f, "Ready to record");
             Pad.Stick = Vector2.up;
             yield return For(0.8f);
             Pad.Stick = Vector2.zero;

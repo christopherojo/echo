@@ -25,6 +25,9 @@ namespace Echo.Enemies
         [Tooltip("After recovering it walks toward the target at least this long before its next attack, unless the target is in sweep range (s).")]
         [Min(0f)] public float AttackPause = 0.6f;
 
+        [Tooltip("How fast it turns to its target between two attacks of a row (degrees/s).")]
+        [Min(0f)] public float RowTurnSpeed = 420f;
+
         [Header("Poise")]
         [Tooltip("Damage it absorbs before its guard breaks and it is stunned for Stagger Duration.")]
         [Min(1f)] public float Poise = 70f;

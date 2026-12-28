@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Echo.Enemies;
 using NUnit.Framework;
 using UnityEngine;
@@ -177,6 +178,141 @@ namespace Echo.Tests.EditMode
             }
 
             Assert.That(windup, Is.EqualTo(_config.SweepWindup * _config.PhaseTwoWindupMultiplier).Within(2f * Dt));
+        }
+
+        // ---- Attacks in a row (N351) ------------------------------------------------------------------------------
+
+        const float Beat = 0.2f, OpenMore = 0.2f;
+
+        /// <summary>From now on always so many attacks, one after another.</summary>
+        void InRowsOf(int length)
+        {
+            var chances = new float[length];
+            chances[length - 1] = 1f;
+            _brain.Chain.Set(chances, Beat, OpenMore);
+        }
+
+        /// <summary>From here to the rest after a row: its attacks in order. Every wind-up is as long as ever, and between two of them there is a beat.</summary>
+        List<BossState> RunARow(EnemySenses senses)
+        {
+            var row = new List<BossState>();
+            float time = 0f, sinceBlow = 0f;
+            for (float t = 0f; t < 20f; t += Dt)
+            {
+                BossState was = _brain.State;
+                float windup = _brain.CurrentWindup;
+                Tick(senses);
+                time += Dt;
+                sinceBlow += Dt;
+                if (_brain.State == was)
+                {
+                    continue;
+                }
+
+                if (windup > 0f)
+                {
+                    Assert.That(time, Is.EqualTo(windup).Within(2f * Dt), $"{was}: told as long as ever.");
+                }
+
+                if (_brain.IsTelegraphing)
+                {
+                    Assert.That(row.Count == 0 || sinceBlow < Beat + 4f * Dt, Is.True, "Straight on.");
+                    row.Add(_brain.State);
+                }
+
+                if (_brain.State == BossState.Recover)
+                {
+                    sinceBlow = 0f;
+                    if (!_brain.Chain.GoesOn)
+                    {
+                        return row;
+                    }
+                }
+
+                time = 0f;
+            }
+
+            Assert.Fail("It never rests.");
+            return row;
+        }
+
+        [Test]
+        public void ThreeInARow_ThenItRestsForLonger()
+        {
+            InRowsOf(3);
+            Assert.That(RunARow(At(8f)), Is.EqualTo(new[] { BossState.SlamWindup, BossState.ChargeWindup, BossState.SlamWindup }));
+            float rest = _config.SlamRecover * (1f + 2f * OpenMore);
+            Run(rest - 3f * Dt, At(8f));
+            Assert.That(_brain.State, Is.EqualTo(BossState.Recover));
+            Run(5f * Dt, At(8f));
+            Assert.That(_brain.State, Is.EqualTo(BossState.Chase), "And then it walks a little, as usual.");
+        }
+
+        [Test]
+        public void InARow_ItDoesNothingAThirdTimeRunning([Values(2f, 5f, 8f)] float distance)
+        {
+            InRowsOf(5);
+            List<BossState> row = RunARow(At(distance));
+            Assert.That(row.Count, Is.EqualTo(5));
+            for (int i = 2; i < row.Count; i++)
+            {
+                Assert.That(row[i] == row[i - 1] && row[i] == row[i - 2], Is.False, string.Join(", ", row));
+            }
+        }
+
+        [Test]
+        public void InARow_ItTurnsToItsTargetFirst()
+        {
+            InRowsOf(3);
+            RunUntil(BossState.Recover, At(8f));
+            Assert.That(_brain.Chain.GoesOn, Is.True);
+            var behind = new EnemySenses(true, new Vector2(1f, -8f));
+            float turned = 0f;
+            for (; turned < 2f && !_brain.IsTelegraphing; turned += Dt)
+            {
+                Tick(behind);
+            }
+
+            Assert.That(turned, Is.LessThan(0.5f));
+            Assert.That(Vector2.Angle(_brain.Facing, behind.ToTarget), Is.LessThan(30f));
+        }
+
+        [Test]
+        public void ABrokenGuard_EndsTheRow_ButAParryAloneDoesNot()
+        {
+            InRowsOf(5);
+            RunUntil(BossState.Sweep, At(2f));
+            Assert.That(_brain.TakePoiseDamage(_config.ParryPoiseDamage), Is.False);
+            Assert.That(_brain.Chain.GoesOn, Is.True, "Stopped, and no more.");
+
+            RunUntil(BossState.SweepWindup, At(2f));
+            Assert.That(_brain.TakePoiseDamage(_config.Poise), Is.True);
+            Assert.That(_brain.Chain.GoesOn, Is.False);
+            Run(_config.StaggerDuration - 2f * Dt, At(2f));
+            Assert.That(_brain.IsStunned, Is.True, "Open as long as ever.");
+        }
+
+        [Test]
+        public void ItsSecondPart_EndsTheRow_AndItRestsAfterAll()
+        {
+            InRowsOf(5);
+            RunUntil(BossState.Recover, At(8f));
+            Assert.That(_brain.Chain.GoesOn, Is.True);
+            Tick(At(8f), 0.4f);
+            Assert.That(_brain.IsPhaseTwo, Is.True);
+            Assert.That(_brain.Chain.GoesOn, Is.False);
+            Run(_config.SlamRecover - 3f * Dt, At(8f), 0.4f);
+            Assert.That(_brain.State, Is.EqualTo(BossState.Recover));
+        }
+
+        [Test]
+        public void WithoutRows_EveryAttackStandsAlone()
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.That(RunARow(At(8f)).Count, Is.EqualTo(1));
+                Assert.That(_brain.RecoverTime, Is.EqualTo(i % 2 == 0 ? _config.SlamRecover : _config.ChargeRecover));
+            }
         }
 
         [Test]

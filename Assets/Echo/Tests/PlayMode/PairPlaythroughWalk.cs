@@ -828,7 +828,7 @@ namespace Echo.Tests.PlayMode
         }
 
         /// <summary>
-        /// On that spot, turned to that thing and with an echo in hand that waits for the first blow. True when it does: then only the blow
+        /// On that spot, turned to that thing and with an echo that is being recorded. True while it is and has no blow yet: then only the blow
         /// may follow, because the first step would be recorded as well. With none left, to the nearest spring first.
         /// </summary>
         bool TakesEcho(int who, Vector3 spot, Vector3 thing)
@@ -837,7 +837,7 @@ namespace Echo.Tests.PlayMode
             EchoCaster echo = Echoes(me);
             if (echo.Phase != EchoPhase.Idle)
             {
-                return echo.Phase == EchoPhase.Armed;
+                return echo.Recording.HitCount == 0;
             }
 
             Vector3 at = me.transform.position;

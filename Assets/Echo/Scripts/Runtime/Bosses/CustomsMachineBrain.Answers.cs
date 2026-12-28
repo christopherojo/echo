@@ -6,13 +6,28 @@ namespace Echo.Bosses
     /// <summary>
     /// What the machine does about somebody who waits: a jab within its reach, its shield or a furrow from afar, in turns, so that one
     /// answer to both doesn't exist (the shield can be parried, the furrow only jumped or stepped aside from). And what it does about two:
-    /// its shield stays with one while its free arm strikes at the other, and its shield goes from one on to the other.
+    /// its shield stays with one while its free arm strikes at the other, and its shield goes from one on to the other. And how it goes from
+    /// one attack straight on to the next (<see cref="BossChain"/>).
     /// </summary>
     public sealed partial class CustomsMachineBrain
     {
         const float AnswerAim = 20f;
         const float JabAim = 30f;
         const float StepAsideShare = 0.85f;
+
+        /// <summary>From the stones on the shield's edge stays in the ground for this long (s).</summary>
+        public const float FurrowHeld = 0.45f;
+
+        /// <summary>If nothing fits where they stand for this long, a row is over early (s).</summary>
+        const float LongestBeat = 1f;
+
+        /// <summary>What it does in turns within a row at somebody out of its arm's reach.</summary>
+        static readonly MachineAttackKind[] FarKinds = { MachineAttackKind.Charge, MachineAttackKind.Shield, MachineAttackKind.Furrow };
+
+        readonly System.Random _dice;
+        MachineAttackKind _lastKind;
+        int _sameKind;
+        int _farNext;
 
         float _jabRest;
         float _sideRest;
@@ -91,13 +106,13 @@ namespace Echo.Bosses
             float distance = toTarget.magnitude;
             float angle = distance > 1e-5f ? Vector2.Angle(Facing, toTarget) : 0f;
             bool raised = HoldsCharge(_targetId);
-            if (raised && distance <= _config.JabReach && angle <= JabAim && _jabRest <= 0f)
+            if (raised && distance <= _config.JabReach && angle <= JabAim && _jabRest <= 0f && MayStrike)
             {
                 BeginJab(leads: false);
                 return true;
             }
 
-            if (_answerRest <= 0f && angle <= AnswerAim && CanThrowAt(Position + toTarget))
+            if (_answerRest <= 0f && MayStrike && angle <= AnswerAim && CanThrowAt(Position + toTarget))
             {
                 _answerRest = _config.AnswerRest;
                 bool furrow = _answers++ % 2 == 1 && distance <= _config.FurrowLength;
@@ -122,7 +137,10 @@ namespace Echo.Bosses
             return true;
         }
 
-        /// <summary>It has caught a blow it saw coming on its set shield, and shoves back before the sword is up again.</summary>
+        /// <summary>
+        /// It has caught a blow it saw coming on its set shield, and shoves back before the sword is up again, also while it rests. That goes on
+        /// with a row of attacks, but begins none.
+        /// </summary>
         public void Riposte(Vector3 at)
         {
             if (Phase != MachinePhase.Guarding || (Flat(at) - Position).magnitude > _config.JabReach + 0.8f)
@@ -130,12 +148,17 @@ namespace Echo.Bosses
                 return;
             }
 
-            BeginJab(leads: false);
+            BeginJab(leads: false, counts: Chain.IsRunning);
         }
 
-        void BeginJab(bool leads)
+        void BeginJab(bool leads, bool counts = true)
         {
             Jabs++;
+            if (counts)
+            {
+                Count(leads ? MachineAttackKind.Bash : MachineAttackKind.Jab);
+            }
+
             _jabRest = _config.JabRest;
             _leads = leads;
             _landed = false;
@@ -183,7 +206,7 @@ namespace Echo.Bosses
             {
                 TickLead(deltaTime, players);
             }
-            else if (PhaseTime >= _config.JabTime)
+            else if (IsOver)
             {
                 EndAttack(players);
             }
@@ -248,6 +271,7 @@ namespace Echo.Bosses
         void BeginFurrow()
         {
             Furrows++;
+            Count(MachineAttackKind.Furrow);
             _furrow = 0f;
             _furrowWay = 0f;
             _struckThisAttack.Clear();
@@ -290,7 +314,7 @@ namespace Echo.Bosses
                 }
             }
 
-            if (PhaseTime >= _config.FurrowTime)
+            if (IsOver && (!Chain.GoesOn || _furrow >= _furrowWay))
             {
                 EndAttack(players);
             }
@@ -328,6 +352,7 @@ namespace Echo.Bosses
                 }
 
                 SideBlows++;
+                Count(MachineAttackKind.Side);
                 SideTargetId = player.Id;
                 SideWay = offset.normalized;
                 _sideRest = _config.SideRest;
@@ -363,9 +388,9 @@ namespace Echo.Bosses
 
             if (PhaseTime >= _config.SideTime)
             {
-                // And at once the shield again, for the one in front of it.
+                // And at once the shield again, for the one in front of it. Where it strings attacks together, the row says whether.
                 Enter(MachinePhase.Guarding);
-                PhaseTime = Pause;
+                PhaseTime = HasRows ? 0f : Pause;
             }
         }
 
@@ -388,13 +413,16 @@ namespace Echo.Bosses
             return true;
         }
 
-        float Pause => BossNumbers.Rest(ForTwo ? Mathf.Min(_config.PairPause, _config.BashPause) : _config.BashPause);
+        float Pause => BossNumbers.Rest(ForTwo ? Mathf.Min(_config.PairPause, _config.BashPause) : _config.BashPause) * Chain.OpenShare;
 
-        /// <summary>Behind its shield again. Against two it strikes at the one beside it, or turns to the other one now, unless somebody has its eye.</summary>
+        /// <summary>
+        /// Behind its shield again. Against two it turns to the other one now, unless somebody has its eye. Without rows it strikes at once at
+        /// the one beside it; within one that waits for the beat like everything else, and after one for the rest.
+        /// </summary>
         void EndAttack(IReadOnlyList<BossTarget> players)
         {
             Enter(MachinePhase.Guarding);
-            if (TrySideBlow(players))
+            if (!HasRows && TrySideBlow(players))
             {
                 return;
             }
@@ -417,6 +445,169 @@ namespace Echo.Bosses
             }
 
             return -1;
+        }
+
+        // ---- Several in a row ----------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// How many attacks it strings together before it rests (N351). A shove and the bash behind it are one, each rush of a wild run
+        /// counts, and the spin, the relay and a shield stuck in the ground are always the last.
+        /// </summary>
+        public BossChain Chain { get; } = new BossChain();
+
+        /// <summary>The difficulty has set how long its rows are. Otherwise it only knows its own follow-ups.</summary>
+        bool HasRows => Chain.Beat > 0f;
+
+        /// <summary>Its rest is over, or the beat between two attacks of a row. Its own follow-ups, without rows, don't ask.</summary>
+        bool MayStrike => !HasRows || PhaseTime >= (Chain.IsRunning ? Chain.Beat : Pause);
+
+        /// <summary>By when the blow that runs now is through, and how long the whole of it usually takes (s).</summary>
+        (float Through, float Whole) Take
+        {
+            get
+            {
+                switch (Phase)
+                {
+                    case MachinePhase.Bashing:
+                        return (_config.BashHitTime, _config.BashTime);
+                    case MachinePhase.Slamming:
+                        return (_config.SlamWindupTime, _config.SlamTime);
+                    case MachinePhase.Jabbing:
+                        return (JabHit, _config.JabTime);
+                    case MachinePhase.Furrow:
+                        return (_config.FurrowWindup + FurrowHeld, _config.FurrowTime);
+                    default:
+                        return default;
+                }
+            }
+        }
+
+        /// <summary>How long the bash, slam, jab or furrow that runs now takes with its recovery, which is longer after a row (s); 0 for all else.</summary>
+        public float AttackLength => Take.Whole + (Take.Whole - Take.Through) * (Chain.OpenShare - 1f);
+
+        /// <summary>In the middle of a row it leaves the recovery out.</summary>
+        bool IsOver => PhaseTime >= (Chain.GoesOn ? Mathf.Min(Take.Whole, Take.Through + _config.RowAfter) : AttackLength);
+
+        void ResetRow()
+        {
+            Chain.End();
+            _lastKind = MachineAttackKind.None;
+            _sameKind = 0;
+            _farNext = 0;
+        }
+
+        /// <summary>An attack begins: the next of its row, or the first of a new one.</summary>
+        void Count(MachineAttackKind kind)
+        {
+            _sameKind = kind == _lastKind && Chain.IsRunning ? _sameKind + 1 : 1;
+            _lastKind = kind;
+            Chain.Attack((float)_dice.NextDouble());
+        }
+
+        /// <summary>Between two attacks of a row: round on its heel to whoever is next, a step or two after them, and at them with what fits there.</summary>
+        void TickRow(Vector2 toTarget, float deltaTime, IReadOnlyList<BossTarget> players)
+        {
+            TickRatchetTurn(toTarget, deltaTime, _config.ChainTurn);
+            bool raised = _targetId < EchoIdOffset && HoldsCharge(_targetId);
+            if (!raised)
+            {
+                March(ref toTarget, deltaTime);
+            }
+
+            if (MayStrike && !IsBare && (TrySideBlow(players) || TryNext(toTarget, raised, players)))
+            {
+                return;
+            }
+
+            if (PhaseTime >= LongestBeat)
+            {
+                Chain.End();
+                PhaseTime = 0f;
+            }
+        }
+
+        /// <summary>The next one of a row. It asks for no rest of its own since the last, but none comes three times running.</summary>
+        bool TryNext(Vector2 toTarget, bool raised, IReadOnlyList<BossTarget> players)
+        {
+            if (TryChain(toTarget))
+            {
+                return true;
+            }
+
+            float distance = toTarget.magnitude;
+            float angle = distance > 1e-5f ? Vector2.Angle(Facing, toTarget) : 0f;
+            if (distance <= _config.BashRange)
+            {
+                if (angle > _config.BashAim)
+                {
+                    return false;
+                }
+
+                if (!raised)
+                {
+                    StrikeClose();
+                }
+                else if (_lastKind == MachineAttackKind.Jab && _sameKind >= 2)
+                {
+                    BeginSlam();
+                }
+                else
+                {
+                    BeginJab(leads: false);
+                }
+
+                return true;
+            }
+
+            if (TryRelay(players, toTarget, angle))
+            {
+                return true;
+            }
+
+            for (int i = 0; i < FarKinds.Length; i++)
+            {
+                MachineAttackKind kind = FarKinds[(_farNext + i) % FarKinds.Length];
+                if (kind != _lastKind && TryFar(kind, toTarget, distance, angle, raised))
+                {
+                    _farNext += i + 1;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        bool TryFar(MachineAttackKind kind, Vector2 toTarget, float distance, float angle, bool raised)
+        {
+            if (kind == MachineAttackKind.Charge)
+            {
+                Vector2 way = toTarget / distance;
+                float lane = ComputeChargeLaneLength(Position, way);
+                if (raised || angle > _config.ChargeAim || distance < _config.ChargeMinRange || distance > _config.ChargeMaxRange || lane < ChargeMinRunway)
+                {
+                    return false;
+                }
+
+                StopRushing();
+                Rush(way, lane);
+                return true;
+            }
+
+            if (angle > AnswerAim || _targetId >= EchoIdOffset || !CanThrowAt(Position + toTarget) || kind == MachineAttackKind.Furrow && distance > _config.FurrowLength)
+            {
+                return false;
+            }
+
+            if (kind == MachineAttackKind.Furrow)
+            {
+                BeginFurrow();
+            }
+            else
+            {
+                BeginThrow(_targetId, distance);
+            }
+
+            return true;
         }
     }
 }

@@ -11,6 +11,9 @@ namespace Echo.Bosses
         /// <summary>Overhead, on its way to where its next attack begins.</summary>
         Glide,
 
+        /// <summary>Between two attacks of a row: low over the water it comes round to whom the next one is for.</summary>
+        Turn,
+
         /// <summary>Low and slow, turning after its target: a rake or a skip is coming.</summary>
         Aim,
 
@@ -100,7 +103,9 @@ namespace Echo.Bosses
     /// rake a wave runs out: clear the wing first, then its wave. Each strike leaves it low on the water with a relay open on the side it used, or both. Whoever keeps to the pool's edge is charged across it; whoever
     /// stays behind it meets its tail, and whoever has emptied its relays the slap of its wings. A salt shelf is no refuge: it
     /// skips over those. Sometimes it goes so deep that nothing shows of it, leaps out and falls on a place it chooses only up there.
-    /// From its second part on its reflection repeats each attack from the other side. The waves of a player's own echo draw it
+    /// Often it strings several attacks together before it lies there, and then for longer (N351): its tail belongs to those too, for
+    /// whoever is behind it, and the deep only ever ends such a row.
+    /// From its second part on its reflection repeats the last attack from the other side. The waves of a player's own echo draw it
     /// away from the players, and break its reflection. One parry of its wing only takes the blow away; not the first one brings it down.
     /// </summary>
     public sealed class MirrorRayBrain
@@ -117,10 +122,19 @@ namespace Echo.Bosses
         /// <summary>A wing whose blow was only stopped springs up for so long (s).</summary>
         const float JoltTime = 0.3f;
 
+        /// <summary>Its tail, among the attacks of a row; the others go by their <see cref="RayAttack"/>.</summary>
+        const int TailKind = -1;
+
+        /// <summary>As it makes room it stays within this share of the pool, and slows down over the last bit (m).</summary>
+        const float RoomShare = 0.92f, RoomSpare = 0.3f;
+
         readonly MirrorRayConfig _config;
         readonly PoolShape _pool;
         readonly float _floor;
         readonly System.Random _random;
+
+        /// <summary>For its rows, so that the lots of its plunges stay what they are.</summary>
+        readonly System.Random _rowLots;
         readonly List<RayHit> _hits = new List<RayHit>();
         readonly List<RaySplash> _splashes = new List<RaySplash>();
         readonly HashSet<int> _struck = new HashSet<int>();
@@ -159,6 +173,13 @@ namespace Echo.Bosses
         float _driftLength;
         float _glideLeast;
 
+        /// <summary>Which part of the fight it is in. And of its row: what it did last (-1: its tail), so many times running, whether the one now is its tail, and whether the deep comes at its end.</summary>
+        int _stage;
+        int _kind;
+        int _alike;
+        bool _tails;
+        bool _deepLast;
+
         RayFlight _echo;
         RayAttack _echoAttack;
         int _echoTarget;
@@ -178,8 +199,12 @@ namespace Echo.Bosses
             _pool = pool;
             _floor = floor;
             _random = new System.Random(seed);
+            _rowLots = new System.Random(seed ^ 0x2F6E2B1);
             Reset();
         }
+
+        /// <summary>How many attacks follow one another before it lies on the water. The owner sets it as the fight begins.</summary>
+        public BossChain Chain { get; } = new BossChain();
 
         public RayPhase Phase { get; private set; }
 
@@ -252,7 +277,7 @@ namespace Echo.Bosses
         public float DipRise => _dipLeft > 0f ? 1f - _dipLeft / _config.DipRise : 0f;
 
         /// <summary>It is down among the players, so that they cannot walk through it.</summary>
-        public bool IsLow => Phase == RayPhase.Drift || Phase == RayPhase.Lash || Phase == RayPhase.Slap || Phase == RayPhase.Aim;
+        public bool IsLow => Phase == RayPhase.Drift || Phase == RayPhase.Lash || Phase == RayPhase.Slap || Phase == RayPhase.Aim || Phase == RayPhase.Turn;
 
         /// <summary>Where it comes down when its charge is spent; its piece of the crown rises there (PT-29).</summary>
         public Vector2 SettledAt { get; private set; }
@@ -327,6 +352,8 @@ namespace Echo.Bosses
             _lastSeen.Clear();
             _going.Clear();
             _open[0] = _open[1] = 0f;
+            _tails = _deepLast = false;
+            Chain.End();
             ChargeLeft = 1f;
             StopEcho();
             Enter(RayPhase.Waiting);
@@ -341,6 +368,7 @@ namespace Echo.Bosses
             _dipLeft = _heapLeft = _jolt = 0f;
             _shaken = 0;
             Crashed = null;
+            Chain.End();
             StopEcho();
             _open[0] = _open[1] = 0f;
             _fallFrom = _pose;
@@ -361,7 +389,7 @@ namespace Echo.Bosses
 
         /// <summary>
         /// The low wing has met a sword at the right moment. That takes the blow away and shakes it; once it has been shaken often enough,
-        /// it comes down where it is, with both relays open. One rake counts once, however many parry it.
+        /// it comes down where it is, with both relays open, and that ends its row. One rake counts once, however many parry it.
         /// </summary>
         public void Parried()
         {
@@ -380,6 +408,7 @@ namespace Echo.Bosses
 
             _shaken = 0;
             Crashes++;
+            Chain.End();
             _parried = true;
             _dipLeft = 0f;
         }
@@ -534,6 +563,13 @@ namespace Echo.Bosses
                 return _hits;
             }
 
+            if (Stage != _stage)
+            {
+                // A new part of the fight: the row it was in is over.
+                _stage = Stage;
+                Chain.End();
+            }
+
             Watch(deltaTime, players);
             float before = PhaseTime;
             PhaseTime += deltaTime;
@@ -552,6 +588,10 @@ namespace Echo.Bosses
 
                 case RayPhase.Glide:
                     Glide(deltaTime, players);
+                    break;
+
+                case RayPhase.Turn:
+                    Turn(deltaTime, players);
                     break;
 
                 case RayPhase.Aim:
@@ -734,11 +774,35 @@ namespace Echo.Bosses
             bool mayStrike = !EchoUp || EchoTogether && _echo != null;
             if (mayStrike && (there && PhaseTime >= _glideLeast || PhaseTime >= Mathf.Max(BossNumbers.Rest(_config.GlideMost), _glideLeast)))
             {
-                Enter(dives ? RayPhase.Dive : RayPhase.Aim);
-                if (Phase == RayPhase.Aim)
-                {
-                    ChooseSide(to);
-                }
+                Commence(to);
+            }
+        }
+
+        /// <summary>An attack begins: the next one of a row, or the first of a new one. The deep waits until the row's end.</summary>
+        void Commence(Vector2 to)
+        {
+            bool within = Chain.IsRunning;
+            Chain.Attack(RowLot());
+            _deepLast &= within;
+            if (_plan == RayAttack.Plunge && Chain.GoesOn)
+            {
+                _plan = RayAttack.Breach;
+                _deepLast = true;
+            }
+
+            int kind = _tails ? TailKind : (int)_plan;
+            _alike = within && kind == _kind ? _alike + 1 : 1;
+            _kind = kind;
+            if (_tails)
+            {
+                Swing();
+                return;
+            }
+
+            Enter(_plan == RayAttack.Breach || _plan == RayAttack.Plunge ? RayPhase.Dive : RayPhase.Aim);
+            if (Phase == RayPhase.Aim)
+            {
+                ChooseSide(to);
             }
         }
 
@@ -753,8 +817,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            int before = _targetId;
-            _targetId = -1;
+            _targetId = Next(players, _targetId);
             int camper = -1;
             float longest = _config.CampTime;
             int under = 0, alive = 0;
@@ -767,11 +830,6 @@ namespace Echo.Bosses
 
                 alive++;
                 under += (Flat(player.Position) - _pose.Position).magnitude < 4.5f ? 1 : 0;
-                if (_targetId < 0 || _targetId == before)
-                {
-                    _targetId = player.Id;
-                }
-
                 if (_atEdge.TryGetValue(player.Id, out float edge) && edge >= longest)
                 {
                     longest = edge;
@@ -781,7 +839,6 @@ namespace Echo.Bosses
 
             if (alive == 0)
             {
-                _targetId = -1;
                 return;
             }
 
@@ -800,6 +857,122 @@ namespace Echo.Bosses
                     _plan = RayAttack.Breach;
                 }
             }
+        }
+
+        // ---- Several attacks in a row (N351) ----------------------------------------------------------------------------------
+
+        float RowLot() => (float)_rowLots.NextDouble();
+
+        /// <summary>An attack is over. If its row isn't, it comes round at once to whom the next one is for; otherwise it is to lie down: false.</summary>
+        bool GoesOn(IReadOnlyList<BossTarget> players)
+        {
+            if (!Chain.GoesOn)
+            {
+                return false;
+            }
+
+            // Whoever has lured it with their echo has earned their opening.
+            if (_lure.HasValue || !Find(players, Next(players, _targetId), out BossTarget target) || !ChooseNext(target, players))
+            {
+                Chain.End();
+                return false;
+            }
+
+            _targetId = target.Id;
+            _second = false;
+            Flight = null;
+            Enter(RayPhase.Turn);
+            return true;
+        }
+
+        /// <summary>What comes next in the row: whatever fits from where it lies, never the same three times running. False if nothing does.</summary>
+        bool ChooseNext(in BossTarget target, IReadOnlyList<BossTarget> players)
+        {
+            _tails = false;
+            if (_deepLast && Chain.Begun + 1 >= Chain.Length)
+            {
+                _plan = RayAttack.Plunge;
+                return true;
+            }
+
+            Vector2 off = _pose.Position - Flat(target.Position);
+            float away = off.magnitude + Mathf.Min(_pool.Exit(_pose.Position, off.normalized, RoomShare), _config.GlideSpeed * _config.RowMost * 0.7f);
+            bool room = away >= _config.RowRoom;
+            float Weight(RayAttack attack, float usual) => (int)attack != _kind ? usual : _alike > 1 ? 0f : usual * 0.5f;
+            float tail = _kind != TailKind && SomeoneBehind(players) ? _config.RowTail : 0f;
+            float rake = room && Footed(target.Id) <= 0f ? Weight(RayAttack.Rake, _config.RowRake) : 0f;
+            float skip = room ? Weight(RayAttack.Skip, _config.RowSkip) : 0f;
+            float breach = Weight(RayAttack.Breach, _config.RowBreach);
+            float all = tail + rake + skip + breach, lot = RowLot() * all;
+            if (lot < tail)
+            {
+                _tails = true;
+            }
+            else
+            {
+                _plan = lot < tail + rake ? RayAttack.Rake : lot < tail + rake + skip ? RayAttack.Skip : RayAttack.Breach;
+            }
+
+            return all > 0f;
+        }
+
+        /// <summary>
+        /// It is off the water again and turns to whom the next attack is for, or its back on them if that is its tail. Too near for a run,
+        /// it slides back from them first.
+        /// </summary>
+        void Turn(float deltaTime, IReadOnlyList<BossTarget> players)
+        {
+            if (!Chain.GoesOn || !Find(players, _targetId, out BossTarget target) && !Any(players, out target))
+            {
+                LieDown();
+                return;
+            }
+
+            _targetId = target.Id;
+            _speed = 0f;
+            Vector2 to = Flat(target.Position), off = _pose.Position - to, away = off.sqrMagnitude > 0.01f ? off.normalized : -_pose.Forward;
+            _pose.Heading = Mathf.MoveTowardsAngle(_pose.Heading, RayPose.HeadingOf(_tails ? away : -away), AimTurn * deltaTime);
+            _pose.Height = Mathf.Lerp(_pose.Height, 0.9f, 1f - Mathf.Exp(-7f * deltaTime));
+            Level(deltaTime, 120f);
+            Hold(deltaTime, 26f, 6f, 7f, 0f, 10f);
+            bool runs = !_tails && (_plan == RayAttack.Rake || _plan == RayAttack.Skip);
+            float lacks = runs ? _config.RowRoom - off.magnitude : 0f;
+            if (runs)
+            {
+                float slides = Mathf.Min(_config.GlideSpeed, Mathf.Max(0f, lacks + RoomSpare) * 8f) * Mathf.Clamp01(PhaseTime / 0.15f);
+                Vector2 back = _pose.Position + away * (slides * deltaTime);
+                _pose.Position = _pool.Share(back) <= Mathf.Max(RoomShare, _pool.Share(_pose.Position)) ? back : _pose.Position;
+            }
+
+            if (PhaseTime >= Chain.Beat && lacks <= 0f && (!_tails || SomeoneBehind(players)))
+            {
+                _plan = runs && Footed(_targetId) > 0f ? RayAttack.Skip : _plan;
+                Commence(to);
+                return;
+            }
+
+            if (PhaseTime < _config.RowMost)
+            {
+                return;
+            }
+
+            if (_kind == (int)RayAttack.Breach && _alike > 1)
+            {
+                LieDown();
+                return;
+            }
+
+            // They kept up with it, or are behind it no more: down it goes, which it can from anywhere.
+            _tails = false;
+            _plan = RayAttack.Breach;
+            Commence(to);
+        }
+
+        /// <summary>The row ends without a strike of its own to rest from: both its relays lie open.</summary>
+        void LieDown()
+        {
+            Chain.End();
+            BeginDrift(_config.RakeOpen, left: true, right: true);
         }
 
         // ---- Rake and skip ------------------------------------------------------------------------------------------------
@@ -876,7 +1049,9 @@ namespace Echo.Bosses
             _last = flight.Attack;
             _attacks[(int)flight.Attack]++;
             Enter(RayPhase.Strike);
-            if (EchoTogether && !_second)
+
+            // Its reflection repeats only the last attack of a row.
+            if (EchoTogether && !_second && !Chain.GoesOn)
             {
                 RaiseEcho();
             }
@@ -941,7 +1116,12 @@ namespace Echo.Bosses
             {
                 case RayAttack.Rake:
                     _speed = DriftSpeed;
-                    if (Stage > 0 && !_second && _attacks[(int)RayAttack.Rake] % 2 == 0 && Find(players, _targetId, out _))
+                    if (GoesOn(players))
+                    {
+                        return;
+                    }
+
+                    if (Stage > 0 && !_second && _alike < 2 && Chain.Begun < BossChain.Longest && _attacks[(int)RayAttack.Rake] % 2 == 0 && Find(players, _targetId, out _))
                     {
                         // Round at once, and back with the other wing: with two of them, for the one who thought it was over.
                         _second = true;
@@ -960,13 +1140,21 @@ namespace Echo.Bosses
                         return;
                     }
 
-                    BeginDrift(_config.RakeOpen, left: _second || _side < 0, right: _second || _side > 0);
+                    bool both = _second || Chain.Begun > 1;
+                    BeginDrift(_config.RakeOpen, left: both || _side < 0, right: both || _side > 0);
                     break;
 
                 case RayAttack.Breach:
-                    _splashes.Add(new RaySplash(Flight.End, big: true));
+                    // Its great ring runs only from where it stays, as after a plunge.
+                    Vector2 end = Flight.End;
                     _speed = 0f;
-                    BeginDrift(_lure.HasValue ? _config.LureOpen : _config.BreachOpen, left: true, right: true);
+                    bool goesOn = GoesOn(players);
+                    _splashes.Add(new RaySplash(end, big: !goesOn));
+                    if (!goesOn)
+                    {
+                        BeginDrift(_lure.HasValue ? _config.LureOpen : _config.BreachOpen, left: true, right: true);
+                    }
+
                     break;
 
                 case RayAttack.Plunge:
@@ -975,7 +1163,11 @@ namespace Echo.Bosses
 
                 case RayAttack.Skip:
                     _speed = 0f;
-                    BeginDrift(_config.SkipOpen, left: true, right: true);
+                    if (!GoesOn(players))
+                    {
+                        BeginDrift(_config.SkipOpen, left: true, right: true);
+                    }
+
                     break;
             }
         }
@@ -1125,7 +1317,7 @@ namespace Echo.Bosses
         {
             Vector2 at = Flight.End;
             float share = _config.PlungeAgain.Length > 0 ? _config.PlungeAgain[Mathf.Min(Stage, _config.PlungeAgain.Length - 1)] : 0f;
-            bool again = !_second && !_lure.HasValue && Draw() < share && Any(players, out _);
+            bool again = !_second && !_lure.HasValue && Chain.Begun < BossChain.Longest && Draw() < share && Any(players, out _);
             Crashed = HeapAt = at;
             _heapLeft = Mathf.Max(0.001f, _config.PlungeHeap);
             _heapBig = !again;
@@ -1166,9 +1358,12 @@ namespace Echo.Bosses
 
         // ---- Openings -----------------------------------------------------------------------------------------------------
 
+        /// <summary>It lies on the water. The longer the row before that was, the longer, and the more a relay takes until its lid falls shut.</summary>
         void BeginDrift(float open, bool left, bool right)
         {
-            float room = Together ? _config.RelayRoomTogether : _config.RelayRoom;
+            open *= Chain.OpenShare;
+            float room = (Together ? _config.RelayRoomTogether : _config.RelayRoom) * Chain.OpenShare;
+            _tails = _deepLast = false;
             _open[Left] = left ? open : 0f;
             _open[Right] = right ? open : 0f;
             _room[Left] = _room[Right] = room;
@@ -1212,11 +1407,7 @@ namespace Echo.Bosses
             bool spent = PhaseTime < _driftLength;
             if (!_lashed && !spent && SomeoneBehind(players))
             {
-                _lashed = true;
-                Lashes++;
-                _struck.Clear();
-                _side = -_side;
-                Enter(RayPhase.Lash);
+                Swing();
                 return;
             }
 
@@ -1259,6 +1450,15 @@ namespace Echo.Bosses
         }
 
         // ---- The tail -----------------------------------------------------------------------------------------------------
+
+        void Swing()
+        {
+            _lashed = true;
+            Lashes++;
+            _struck.Clear();
+            _side = -_side;
+            Enter(RayPhase.Lash);
+        }
 
         bool SomeoneBehind(IReadOnlyList<BossTarget> players)
         {
@@ -1326,6 +1526,17 @@ namespace Echo.Bosses
                         _hits.Add(new RayHit(player.Id, RayBlow.Tail, false, (out_ + along).normalized));
                     }
                 }
+            }
+
+            if (_tails)
+            {
+                // One attack of a row: on to the next, or it lies down.
+                if (PhaseTime >= rest && !GoesOn(players))
+                {
+                    LieDown();
+                }
+
+                return;
             }
 
             if (PhaseTime >= rest + _config.LashRest)
@@ -1538,6 +1749,18 @@ namespace Echo.Bosses
             _diveFrom = _pose.Height;
             Phase = phase;
             PhaseTime = 0f;
+        }
+
+        /// <summary>Two are gone after in turn: the other one, or the same again if there is no other; -1 for nobody.</summary>
+        static int Next(IReadOnlyList<BossTarget> players, int before)
+        {
+            int next = -1;
+            foreach (BossTarget player in players)
+            {
+                next = player.Alive && (next < 0 || next == before) ? player.Id : next;
+            }
+
+            return next;
         }
 
         static bool Find(IReadOnlyList<BossTarget> players, int id, out BossTarget found)

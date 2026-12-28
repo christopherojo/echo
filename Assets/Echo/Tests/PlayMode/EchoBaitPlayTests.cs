@@ -44,7 +44,7 @@ namespace Echo.Tests.PlayMode
                 Heal();
                 recorded = caster.Phase == EchoPhase.Recording ? recorded + Time.deltaTime : 0f;
                 bool down = frame++ % 6 < 3;
-                Keys.Held = !down ? Act.None : caster.Phase == EchoPhase.Armed ? Act.Light : caster.Phase == EchoPhase.Idle || recorded > 0.6f ? Act.Echo : Act.None;
+                Keys.Held = !down ? Act.None : caster.Phase == EchoPhase.Idle || recorded > 0.6f ? Act.Echo : recorded < 0.2f ? Act.Light : Act.None;
                 yield return Frame();
             }
 

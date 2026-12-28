@@ -15,6 +15,12 @@ namespace Echo.Bosses
         public const float StonesAt = 25 * Frame, StonesTime = 44 * Frame;
         public const float ShedBurst = 27 * Frame, ShedTime = 54 * Frame;
 
+        /// <summary>
+        /// While its row goes on it doesn't stay for the rest of a take: from here it turns to its next target. The kick is out and it
+        /// hasn't come down on its belly yet, a fist is back or on the ground, the legs are under it again.
+        /// </summary>
+        public const float KickOn = 35 * Frame, BoxOn = 34 * Frame, BoxLongOn = 53 * Frame, HaymakerOn = 48 * Frame, SweepOn = 29 * Frame, StonesOn = 32 * Frame;
+
         /// <summary>When its hind foot strikes the ground, before the fight and after it has shed its armour.</summary>
         public static readonly float[] ThumpDrums = { 11 * Frame, 19 * Frame, 27 * Frame };
         static readonly float[] ShedDrums = { 42 * Frame, 49 * Frame };
@@ -265,7 +271,7 @@ namespace Echo.Bosses
             }
 
             float winded = IsBare ? _config.RecoverBare : _config.RecoverDuration;
-            Enter(HarePhase.Recover, big && _chain.Count == 0 ? winded : _config.SmallRecover);
+            Enter(HarePhase.Recover, big && _chain.Count == 0 && !Chain.GoesOn ? winded : _config.SmallRecover);
         }
 
         // ---- Kicks and punches --------------------------------------------------------------------------------------------
@@ -588,7 +594,7 @@ namespace Echo.Bosses
             Position = ClampToCourt(Position);
             Height = 0f;
             TargetLocked = false;
-            if (struck || _chain.Count > 0)
+            if (struck || _chain.Count > 0 || Chain.GoesOn)
             {
                 Leaping = HareLeap.Small;
                 Enter(HarePhase.Recover, _config.SmallRecover * 2f);
@@ -615,6 +621,7 @@ namespace Echo.Bosses
         {
             Facing = Quaternion.AngleAxis(Spin, Vector3.up) * Facing;
             Reels++;
+            EndRow();
             _chain.Clear();
             TargetLocked = false;
             Leave(ClampToCourt(Position - Facing * 1.2f), 0f);
@@ -637,6 +644,7 @@ namespace Echo.Bosses
 
         void Shed()
         {
+            EndRow();
             _chain.Clear();
             Enter(HarePhase.Shed, ShedTime);
         }

@@ -26,6 +26,7 @@ MonoBehaviour:
   EntranceRest: 0.45
   TogetherPause: 0.5
   ChainAfter: 0.34
+  RowTurn: 420
   DashBackAfter: 0.15
   Grudge: 20
   TogetherOpenRoom: 50

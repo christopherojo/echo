@@ -43,7 +43,8 @@ namespace Echo.Tests.PlayMode
             return shares;
         }
 
-        IEnumerator Enter(float[] one, float[] two)
+        /// <param name="plain">One attack after another and none of its tricks, for what has to come out the same every time.</param>
+        IEnumerator Enter(float[] one, float[] two, bool plain = true)
         {
             yield return Load(Hall);
             _told.Clear();
@@ -51,6 +52,7 @@ namespace Echo.Tests.PlayMode
             _fight = Object.FindAnyObjectByType<DoubleFight>();
             _fight.Pretend = new[] { one, two ?? one };
             _fight.Seed = 5;
+            BossChain.Singly = plain;
             _fight.Happened += told => _told.Add(told.Kind);
             _fight.Struck += _struck.Add;
             if (two != null)
@@ -416,6 +418,149 @@ namespace Echo.Tests.PlayMode
             Assert.That(seen.Distinct().Count(), Is.EqualTo(3), string.Join(" | ", seen));
         }
 
+        // ---- Its tricks -----------------------------------------------------------------------------------------------------
+
+        static Vector2 Flat(PlayerController player) => new Vector2(player.transform.position.x, player.transform.position.z);
+
+        /// <summary>N347: no light that looks like a blow to come. It tears instead.</summary>
+        [UnityTest]
+        public IEnumerator Open_it_tears_and_nothing_shines_out_of_it()
+        {
+            yield return Enter(Only(GuardMove.Heavy), null);
+            yield return Fight(new Vector3(0f, 0f, -5f), default);
+            BossHitZones.Zone breast = _fight.Body.GetComponent<BossHitZones>().Zones.Single(zone => zone.Id == "breast");
+            yield return Unhurt(() => Brain.IsOpen, 20f, "it is open");
+            int torn = 0, beside = 0;
+            while (Brain.IsOpen)
+            {
+                Heal();
+                yield return Frame();
+                torn += _fight.Body.Glitch.Torn > 0f ? 1 : 0;
+                beside += _fight.Ghosts[1].IsShown && _fight.Ghosts[2].IsShown ? 1 : 0;
+                Assert.That(breast.Bright, Is.Zero);
+            }
+
+            Assert.That(torn, Is.GreaterThan(15), "slices of it are missing");
+            Assert.That(beside, Is.GreaterThan(15), "and stand beside it");
+            yield return Unhurt(() => Brain.Body.Act == DoubleAct.Stalk, 2f, "it goes on");
+            yield return Frame();
+            Assert.That(_fight.Body.Glitch.Torn, Is.Zero, "whole again");
+            Assert.That(_fight.Ghosts[1].IsShown, Is.False);
+        }
+
+        /// <summary>N352, through the real buttons: after your own heavy there is time for the parry, and only just.</summary>
+        [UnityTest]
+        public IEnumerator It_parries_a_heavy_and_strikes_back([Values] bool parries, [Values] bool pad)
+        {
+            yield return Enter(Only(GuardMove.Aerial, GuardMove.Heavy), null);
+            yield return Fight(new Vector3(0f, 0f, -5f), default);
+            TestControls hands = pad ? Pad : Keys;
+            float lean = pad ? 0.2f : 1f; // keys know no halfway
+            yield return Unhurt(() => Brain.IsOpen, 20f, "it is open");
+            Vector2 at = Brain.Body.At + Brain.Body.Forward * 1.5f;
+            Put(One, new Vector3(at.x, 0f, at.y));
+            Brain.Tricks = 4f;
+
+            // The blow meets it just after its opening is over.
+            yield return Unhurt(() =>
+            {
+                float left = Brain.Body.Lasts - Brain.Body.Time;
+                hands.Stick = left < 0.24f ? (Brain.Body.At - Flat(One)).normalized * lean : Vector2.zero;
+                return left < 0.2f;
+            }, 4f, "nearly over");
+            hands.Held = Act.Heavy;
+            yield return Frame();
+            yield return Frame();
+            hands.Held = Act.None;
+            hands.Stick = Vector2.zero;
+            yield return Unhurt(() => _told.Contains(DoubleEventKind.Answered) || Brain.Body.Act == DoubleAct.Riposte, 1f, "it parries the blow");
+            Heal();
+            float before = One.Life.Health.Current;
+            bool pressed = false;
+            while (Brain.Body.Act == DoubleAct.Riposte)
+            {
+                hands.Stick = pad ? (Brain.Body.At - Flat(One)).normalized * lean : Vector2.zero;
+                bool now = parries && !pressed && Brain.Body.Lasts - Brain.Body.Time < ParryCue.StarLead - 0.03f;
+                hands.Held = now ? Act.Parry : Act.None;
+                pressed |= now;
+                yield return Frame();
+            }
+
+            hands.Held = Act.None;
+            hands.Stick = Vector2.zero;
+            yield return Frame();
+            if (parries)
+            {
+                Assert.That(One.Life.Health.Current, Is.EqualTo(before), "a press on the star holds");
+                Assert.That(Brain.IsOpen, Is.True);
+                Assert.That(Brain.Body.Lasts, Is.GreaterThanOrEqualTo(_fight.Config.CounterOpen));
+            }
+            else
+            {
+                Assert.That(One.Life.Health.Current, Is.LessThan(before));
+            }
+        }
+
+        /// <summary>N355: one can see that it waits to parry, and that its back is free.</summary>
+        [UnityTest]
+        public IEnumerator While_it_waits_to_parry_blades_stand_in_front_of_it()
+        {
+            yield return Enter(Only(GuardMove.Heavy, GuardMove.Parry), null);
+            yield return Fight(new Vector3(0f, 0f, -5f), default);
+            BladeFence fence = _fight.Body.Fence;
+            Assert.That(fence.IsShown, Is.False);
+            yield return Unhurt(() => Brain.Body.Act == DoubleAct.Stance, 60f, "it waits to parry");
+            yield return Unhurt(() => fence.Stands, 0.4f, "they are up while there is still time to see it");
+            Assert.That(Brain.Body.Act, Is.EqualTo(DoubleAct.Stance));
+            Assert.That(Brain.Body.Lasts - Brain.Body.Time, Is.GreaterThan(0.6f));
+            foreach (Transform blade in fence.transform)
+            {
+                var off = new Vector2(blade.position.x, blade.position.z) - Brain.Body.At;
+                Assert.That(Vector2.Angle(off, Brain.Body.Forward), Is.LessThan(80f), "none behind it");
+            }
+
+            yield return Unhurt(() => Brain.IsOpen, 2f, "nobody struck: it is open");
+            yield return For(0.3f);
+            Assert.That(fence.IsShown, Is.False);
+        }
+
+        /// <summary>N349: an echo of it runs after one of them until somebody parries it.</summary>
+        [UnityTest]
+        public IEnumerator An_echo_hunts_one_of_them_and_a_parry_sends_it_back_into_it()
+        {
+            yield return Enter(Only(GuardMove.Heavy, GuardMove.Aerial), Only(GuardMove.Heavy, GuardMove.LightCombo));
+            yield return Fight(new Vector3(-3f, 0f, -5f), new Vector3(3f, 0f, -5f));
+            yield return Unhurt(() => Brain.IsOpen, 20f, "it is open");
+            Wear(0.6f);
+            Brain.Tricks = 4f;
+            yield return Unhurt(() => Brain.IsHunting, 20f, "it sends one");
+            Brain.Tricks = 0f;
+            yield return Frame();
+            Assert.That(_fight.Ghosts.Last().IsShown, Is.True, "one sees it");
+            Assert.That(_fight.Ghosts.Last().Is, Is.EqualTo(Brain.Hunter));
+            PlayerController prey = Party.Players[Brain.Hunter.Target];
+            TestControls hands = prey == One ? Keys : Pad;
+            DoubleStroke pressed = null;
+            for (float t = 0f; t < 9f && !_told.Contains(DoubleEventKind.GoesHome); t += Time.deltaTime)
+            {
+                Heal();
+                DoubleFighter hunter = Brain.Hunter;
+                hands.Stick = (hunter.At - Flat(prey)).normalized * 0.2f;
+                bool now = hunter.Act == DoubleAct.Attack && hunter.Stroke != pressed && hunter.Stroke.AllBlows[0].At - hunter.Stroke.Time < 0.1f;
+                hands.Held = now ? Act.Parry : Act.None;
+                pressed = now ? hunter.Stroke : pressed;
+                yield return Frame();
+            }
+
+            hands.Held = Act.None;
+            hands.Stick = Vector2.zero;
+            Assert.That(_told, Has.Member(DoubleEventKind.GoesHome));
+            yield return Unhurt(() => _told.Contains(DoubleEventKind.StruckByItsEcho), 3f, "back into it like a blow");
+            Assert.That(Brain.IsOpen, Is.True);
+            yield return Frame();
+            Assert.That(Brain.IsHunting, Is.False);
+        }
+
         // ---- Whole fights, by simulated players -----------------------------------------------------------------------------
 
         /// <summary>Until it is beaten or both of them are down.</summary>
@@ -434,7 +579,7 @@ namespace Echo.Tests.PlayMode
         [UnityTest]
         public IEnumerator Nobody_wins_with_a_single_move([Values(GuardMove.JumpingHeavy, GuardMove.LightCombo)] GuardMove move)
         {
-            yield return Enter(Only(move), Only(move));
+            yield return Enter(Only(move), Only(move), plain: false);
             yield return Fight(new Vector3(-2f, 0f, -7f), new Vector3(2f, 0f, -7f));
             yield return Spar(move == GuardMove.LightCombo ? DoubleSparring.Way.Mash : DoubleSparring.Way.Smash, 150f);
             Assert.That(_fight.Wipes, Is.EqualTo(1), $"both should be down, but it has {Brain.Health:F0} of {Brain.MaxHealth}");
@@ -445,7 +590,7 @@ namespace Echo.Tests.PlayMode
         [UnityTest, Timeout(300000)]
         public IEnumerator Two_good_players_beat_it_and_it_costs_them_something()
         {
-            yield return Enter(Only(GuardMove.LightCombo, GuardMove.Heavy, GuardMove.Echo), Only(GuardMove.JumpingHeavy, GuardMove.Aerial, GuardMove.Parry));
+            yield return Enter(Only(GuardMove.LightCombo, GuardMove.Heavy, GuardMove.Echo), Only(GuardMove.JumpingHeavy, GuardMove.Aerial, GuardMove.Parry), plain: false);
             float began = 0f;
             string lost = "";
             for (int go = 0; go < 3 && _fight.Wipes == go && _fight.Stage != DoubleStage.Ending; go++)

@@ -24,6 +24,7 @@ MonoBehaviour:
   KnockbackDeceleration: 20
   RespawnDelay: 0
   AttackPause: 0.6
+  RowTurnSpeed: 420
   Poise: 70
   HeavyPoiseMultiplier: 2
   PoiseRegenDelay: 2

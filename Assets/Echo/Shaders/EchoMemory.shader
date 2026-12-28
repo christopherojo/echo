@@ -12,6 +12,8 @@ Shader "Echo/Memory"
         _Alpha ("Alpha", Range(0, 1)) = 0.62
         _Fade ("Fade", Range(0, 1)) = 1
         _EchoFade ("Camera Occlusion Alpha", Range(0, 1)) = 1
+        // Only some slices of it are there (EchoTorn.hlsl), set by property block. All 0: all of it.
+        [HideInInspector] _Torn ("Torn", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -29,7 +31,9 @@ Shader "Echo/Memory"
             half _Alpha;
             half _Fade;
             half _EchoFade;
+            float4 _Torn;
         CBUFFER_END
+        #include "EchoTorn.hlsl"
 
         void ClipEchoFade(float2 screenPos, half fade)
         {
@@ -59,15 +63,25 @@ Shader "Echo/Memory"
             #pragma vertex Vert
             #pragma fragment Frag
 
-            float4 Vert(float4 positionOS : POSITION) : SV_POSITION
+            struct Varyings
             {
-                return TransformObjectToHClip(positionOS.xyz);
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+            };
+
+            Varyings Vert(float4 positionOS : POSITION)
+            {
+                Varyings output;
+                output.positionWS = TransformObjectToWorld(positionOS.xyz);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
+                return output;
             }
 
-            half4 Frag(float4 positionCS : SV_POSITION) : SV_Target
+            half4 Frag(Varyings input) : SV_Target
             {
                 clip(_Fade - 0.02);
-                ClipEchoFade(positionCS.xy, _EchoFade);
+                ClipEchoFade(input.positionCS.xy, _EchoFade);
+                ClipTorn(input.positionWS, _Torn);
                 return 0;
             }
             ENDHLSL
@@ -100,6 +114,7 @@ Shader "Echo/Memory"
                 float3 viewWS : TEXCOORD1;
                 half shade : TEXCOORD2;
                 half fog : TEXCOORD3;
+                float3 positionWS : TEXCOORD4;
             };
 
             Varyings Vert(Attributes input)
@@ -110,6 +125,7 @@ Shader "Echo/Memory"
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.viewWS = GetWorldSpaceViewDir(position.positionWS);
                 output.shade = input.color.g;
+                output.positionWS = position.positionWS;
                 output.fog = ComputeFogFactor(position.positionCS.z);
                 return output;
             }
@@ -117,6 +133,7 @@ Shader "Echo/Memory"
             half4 Frag(Varyings input) : SV_Target
             {
                 ClipEchoFade(input.positionCS.xy, _EchoFade);
+                ClipTorn(input.positionWS, _Torn);
                 half facing = saturate(dot(normalize(input.normalWS), normalize(input.viewWS)));
                 half rim = pow(1 - facing, 2.5);
                 // Lit a little from above, so the shape still reads from the high camera.

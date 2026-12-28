@@ -177,7 +177,7 @@ namespace Echo.Tests.PlayMode
             yield return Blow(Act.Light);
             Assert.That(gate.State.Ringing(EchoGateState.Echoed), Is.EqualTo(0f));
 
-            yield return Do(Keys, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "Planted");
+            yield return Do(Keys, Act.Echo, () => Echoes(One).Phase == EchoPhase.Recording, "Planted");
             yield return Blow(Act.Light);
             Assert.That(_lessons.Sign.Shown, Is.EqualTo(SignAct.Light), "Now the other one.");
             yield return WalkTo(Keys, One, golden + Vector3.back * 1.3f);

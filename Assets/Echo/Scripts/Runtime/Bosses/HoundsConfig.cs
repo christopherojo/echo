@@ -100,6 +100,9 @@ namespace Echo.Bosses
         [Tooltip("Whoever comes this near to one that goes round gets it at them.")]
         [Min(0f)] public float NipReach = 3.9f;
 
+        [Tooltip("After several figures in a row (how many: BossChains) they go round them for so much longer, for each figure beyond the first (s).")]
+        [Min(0f)] public float RowRest = 0.4f;
+
         [Header("Where their prey is going")]
         [Tooltip("They strike where somebody will be by the time the blow is there: this share of the way, at most so far ahead (m). At 0 one only has to walk on.")]
         [Range(0f, 1f)] public float Lead = 0.95f;

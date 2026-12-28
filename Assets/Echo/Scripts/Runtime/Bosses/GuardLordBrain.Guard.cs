@@ -67,6 +67,12 @@ namespace Echo.Bosses
         /// <summary>The second swing follows this one.</summary>
         bool SwingsAgain => Phase == LordPhase.Reap && (Stage > 0 || Together);
 
+        /// <summary>Nothing more belongs to the move she is making: no second swing, no way back, no ward.</summary>
+        bool EndsWithIt => !_goingHome && !SwingsAgain && !(Phase == LordPhase.Dash && Together && Living > 1);
+
+        /// <summary>Out of breath after several attacks in a row: she answers nobody, and it takes more to drive her off.</summary>
+        bool Winded => Recovering && !Chain.GoesOn && Chain.OpenShare > 1f;
+
         /// <summary>A parry of this throws her open: the long stab, and the second swing, for which she has nothing left (N305).</summary>
         public static bool ParryOpens(LordPhase kind) => kind == LordPhase.Lunge || kind == LordPhase.ReapBack;
 
@@ -222,8 +228,7 @@ namespace Echo.Bosses
         }
 
         /// <summary>An attack of hers is over, she stands on the ground, and no second one follows it.</summary>
-        public bool Recovering => TryMove(out LordMove move) && !_goingHome && PhaseTime > move.HitTo + 0.05f && Phase != LordPhase.Heel && Phase != LordPhase.Butt
-            && !SwingsAgain && !(Phase == LordPhase.Dash && Together && Living > 1);
+        public bool Recovering => TryMove(out LordMove move) && EndsWithIt && PhaseTime > move.HitTo + 0.05f && Phase != LordPhase.Heel && Phase != LordPhase.Butt;
 
         /// <summary>An echo's blow throws her now: on guard, while she still winds up, or after a blow of hers. Not in the air, and not in the middle of one.</summary>
         bool Shaken => OnGuard && _warded >= Stage || Recovering || Phase != LordPhase.Leap && TryMove(out LordMove move) && PhaseTime < move.Lock;
@@ -282,7 +287,7 @@ namespace Echo.Bosses
         /// <summary>The butt of the shaft: forward at whoever struck on at her guard, backward at whoever stands behind her. True if she does it now.</summary>
         bool Answer(IReadOnlyList<BossTarget> players)
         {
-            if (!OnGuard && !Recovering || _warded < Stage)
+            if (!OnGuard && !Recovering || _warded < Stage || Winded)
             {
                 return false;
             }
@@ -324,6 +329,11 @@ namespace Echo.Bosses
             _after = OnGuard ? _targetId : -1;
             _targetId = at;
             _attacks[(int)kind]++;
+            if (Chain.GoesOn)
+            {
+                Chain.Attack((float)_dice.NextDouble()); // it goes on with a row, but begins none
+            }
+
             _struckThisAttack.Clear();
             _travel = 0f;
             _from = _to = Position;

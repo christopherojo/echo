@@ -37,7 +37,7 @@ namespace Echo.Bosses
         [SerializeField] bool _startsWhenEntered = true;
         [SerializeField] DoubleBody _body;
 
-        [Tooltip("Its echo, two behind its blade, and three that repeat.")]
+        [Tooltip("Its echo, two behind its blade that also show what is torn out of it, and three that repeat, the last of them also for the one that hunts.")]
         [SerializeField] DoubleGhost[] _ghosts = new DoubleGhost[0];
         [SerializeField] DoubleStory _story;
         [SerializeField] DoubleBar _bar;
@@ -217,6 +217,13 @@ namespace Echo.Bosses
             _brain.Together = Difficulty.Together(players);
             _brain.Pair = players > 1;
             _brain.Whole = BossNumbers.Health(_config.HealthAlone, _config.HealthTogether - _config.HealthAlone, players);
+            _brain.Chain.Set();
+            if (!BossChain.Singly)
+            {
+                _brain.Tricks = Difficulty.BossTricks;
+                _brain.Relentless = Difficulty.Level == DifficultyLevel.Impossible;
+            }
+
             _brain.Stand(at, heading);
             _brain.Begin(_progress.Start);
         }
@@ -443,8 +450,15 @@ namespace Echo.Bosses
                 FloatingText.Spawn(at + Vector3.up * 1.1f, Mathf.Max(1, Mathf.RoundToInt(damage)).ToString(), hit.DisplayColor);
             }
 
-            SwordSounds.Hit(hit, at, 0.8f);
-            ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up * 0.6f, Violet, Color.white, 10, 5.5f, 0.13f);
+            bool pushed = wound.Taken == DoubleTaken.Guarded;
+            SwordSounds.Hit(hit, at, pushed ? 0.4f : 0.8f);
+            if (pushed)
+            {
+                // The one that hunts takes no harm: one hears it.
+                SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.6f, pitchJitter: 0.05f, cooldown: 0.04f, worldPos: at, pitch: 1.3f);
+            }
+
+            ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up * 0.6f, Violet, Color.white, pushed ? 4 : 10, 5.5f, 0.13f);
             return false;
         }
 
@@ -494,10 +508,12 @@ namespace Echo.Bosses
                 DrawEcho(twin, _ghosts[Twin], 0, 0.95f - 0.45f * _brain.TwinStrain * (0.5f + 0.5f * Mathf.Sin(Time.time * 29f)), dt);
             }
 
-            int slot = 0;
+            // The one that hunts always has the last figure.
+            DoubleFighter hunter = _brain.Hunter;
+            int slot = 0, end = _ghosts.Length - (_brain.IsHunting ? 1 : 0);
             foreach (DoubleFighter one in _brain.Playing)
             {
-                if (Repeats + slot < _ghosts.Length)
+                if (Repeats + slot < end)
                 {
                     DrawEcho(one, _ghosts[Repeats + slot], 1 + slot, 0.9f, dt);
                     slot++;
@@ -506,7 +522,7 @@ namespace Echo.Bosses
 
             foreach (DoublePlanted one in _brain.Planted)
             {
-                if (Repeats + slot < _ghosts.Length)
+                if (Repeats + slot < end)
                 {
                     // It only waits there; shortly before its turn it draws itself up.
                     float near = Mathf.Clamp01(1f - (one.In - 0.1f) / 0.5f);
@@ -520,14 +536,21 @@ namespace Echo.Bosses
                 }
             }
 
-            for (; Repeats + slot < _ghosts.Length; slot++)
+            for (; Repeats + slot < end; slot++)
             {
                 _ghosts[Repeats + slot].Hide();
                 HideSigns(1 + slot);
             }
+
+            if (_brain.IsHunting)
+            {
+                // It thins out before its time is over.
+                float left = hunter.Act == DoubleAct.Home ? 0f : Mathf.Clamp01(_brain.HuntLeft / 1.6f);
+                DrawEcho(hunter, _ghosts[end], _glints.Length - 1, 0.95f - 0.45f * (1f - left) * (0.5f + 0.5f * Mathf.Sin(Time.time * 31f)), dt);
+            }
         }
 
-        /// <summary>Two pictures of where it just was follow its blade.</summary>
+        /// <summary>Two pictures of where it just was follow its blade. While its own picture tears, they are the slices that stand beside it.</summary>
         void After(DoubleFighter who, float dt)
         {
             _past.Add(new Moment(Time.time, who));
@@ -541,6 +564,12 @@ namespace Echo.Bosses
             {
                 DoubleGhost ghost = _ghosts[Behind + i];
                 float late = 0.05f * (i + 1);
+                if (_body.Glitch.Torn > 0f && _body.Posed is DoublePose torn)
+                {
+                    Aside(ghost, i, who, torn, dt);
+                    continue;
+                }
+
                 if (!cuts)
                 {
                     ghost.Hide();
@@ -552,6 +581,19 @@ namespace Echo.Bosses
                 ghost.Figure.Pose(DoublePoses.Of(who.Stroke, who.Stroke.Time - late, _config), dt, fades: false);
                 ghost.Figure.Trail.Forget();
             }
+        }
+
+        /// <summary>What is missing from it, a little to one side; and paler, further to the other.</summary>
+        void Aside(DoubleGhost ghost, int which, DoubleFighter who, in DoublePose pose, float dt)
+        {
+            Camera view = Camera.main;
+            Vector3 right = view != null ? view.transform.right : Vector3.right;
+            right.y = 0f;
+            float far = _body.Glitch.Aside * (which == 0 ? 1f : -1.7f);
+            ghost.Torn = _body.Missing;
+            ghost.Show(_body.Figure.Model.transform.position + right.normalized * far, who.Heading, _body.Color, which == 0 ? 0.85f : 0.4f, which == 0 ? 0.25f : 0.7f);
+            ghost.Figure.Pose(pose, dt, fades: false);
+            ghost.Figure.Trail.Forget();
         }
 
         /// <summary>An echo of it that moves and strikes by itself.</summary>
@@ -656,7 +698,32 @@ namespace Echo.Bosses
                     CameraShake.Add(twin ? 0.3f : 0.1f);
                     break;
                 case DoubleEventKind.TookStance:
-                    SoundPlayer.PlayCue(lib => lib.WardRise, volume: 0.6f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at);
+                    // Your own raised blade, a little deeper: it is ready to parry.
+                    SoundPlayer.PlayCue(lib => lib.ParryRaise, volume: 1f, pitchJitter: 0f, cooldown: 0.05f, worldPos: at, rank: SoundRank.BossWarning, pitch: DoublePitch);
+                    SoundPlayer.PlayCue(lib => lib.WardRise, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at);
+                    break;
+                case DoubleEventKind.Answered:
+                    CameraShake.Add(0.22f);
+                    break;
+                case DoubleEventKind.Opened:
+                    SoundPlayer.PlayCue(lib => lib.Dissolve, volume: 0.5f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: at, pitch: 1.4f);
+                    break;
+                case DoubleEventKind.Sends:
+                    SoundPlayer.PlayCue(lib => lib.DoubleTell, volume: 1f, pitchJitter: 0f, cooldown: 0.05f, worldPos: at, rank: SoundRank.BossWarning, pitch: 0.8f);
+                    SoundPlayer.PlayCue(lib => lib.Record, volume: 0.8f, pitchJitter: 0f, cooldown: 0.05f, worldPos: at);
+                    break;
+                case DoubleEventKind.Hunts:
+                    SoundPlayer.PlayCue(lib => lib.Reform, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at, pitch: 1.15f);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up, Vector3.up, ColorOf(one.Who.Style), Color.white, 24, 6f, 0.14f);
+                    CameraShake.Add(0.15f);
+                    break;
+                case DoubleEventKind.GoesHome:
+                    SoundPlayer.PlayCue(lib => lib.EchoRush, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at);
+                    break;
+                case DoubleEventKind.StruckByItsEcho:
+                    SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.05f, worldPos: at);
+                    ShardBurst.Spawn(_debrisMaterial, _body.Heart, Vector3.up, ColorOf(one.Who.Style), Color.white, 32, 6.5f, 0.16f);
+                    CameraShake.Add(0.35f);
                     break;
                 case DoubleEventKind.Baited:
                     SoundPlayer.PlayCue(lib => lib.Lunge, volume: 0.7f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at);

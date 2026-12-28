@@ -210,9 +210,9 @@ namespace Echo.Bosses
             _planned = _planned == KeeperAct.Reap && !comesNear ? null : _planned;
             if (_pause <= 0f && _planned == null)
             {
-                _planned = Pick((KeeperAct.Stamp, 1.4f), (KeeperAct.Palm, far < _config.Palm.Reach - 1f ? 1.4f : 0f), (KeeperAct.Stomp, 1f), (KeeperAct.Leap, _leapRest <= 0f ? 2.2f : 0f),
-                    (KeeperAct.Reap, _reapRest <= 0f && comesNear && (Wanted == KeeperAct.Reap || _last != KeeperAct.Reap) ? Mathf.Lerp(2f, 3.2f, Spent) : 0f), (KeeperAct.Mirror, _mirrorRest <= 0f && !OneIsDown ? 3f : 0f), (KeeperAct.Call, _callRest <= 0f && _pasts.Count == 0 ? 3f : 0f),
-                    (KeeperAct.Away, IsLast && _awayRest <= 0f && _pasts.Count == 0 && !OneIsDown ? 6f : 0f));
+                _planned = Pick((KeeperAct.Stamp, Last(1.4f)), (KeeperAct.Palm, far < _config.Palm.Reach - 1f ? Twice(1.4f) : 0f), (KeeperAct.Stomp, Twice(1f)), (KeeperAct.Leap, _leapRest <= 0f ? Twice(2.2f) : 0f),
+                    (KeeperAct.Reap, _reapRest <= 0f && comesNear && (Wanted == KeeperAct.Reap || _last != KeeperAct.Reap) ? Mathf.Lerp(2f, 3.2f, Spent) : 0f), (KeeperAct.Mirror, _mirrorRest <= 0f && !OneIsDown ? Last(3f) : 0f), (KeeperAct.Call, _callRest <= 0f && _pasts.Count == 0 ? Last(3f) : 0f),
+                    (KeeperAct.Away, IsLast && _awayRest <= 0f && _pasts.Count == 0 && !OneIsDown ? Last(6f) : 0f));
             }
 
             bool looks = Vector2.Angle(Forward, off) < 20f || _planned == KeeperAct.Mirror || _planned == KeeperAct.Leap || _planned == KeeperAct.Call || _planned == KeeperAct.Away;
@@ -590,7 +590,7 @@ namespace Echo.Bosses
                 }
                 else
                 {
-                    Stalk(_config.Mirror.After);
+                    Rests(_config.Mirror.After);
                 }
             }
         }

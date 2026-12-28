@@ -89,8 +89,9 @@ namespace Echo.Bosses
 
         /// <param name="scale">Of the damage; less for an echo's.</param>
         /// <param name="haste">Of the wind-up; the second of two in a row comes sooner.</param>
-        /// <param name="rolled">It has just rolled past somebody: they have to see the whole parry sign, and turn round (N316).</param>
-        public DoubleStroke(DoubleConfig config, GuardMove move, DoubleRhythm rhythm, int style, int target, float scale = 1f, float haste = 1f, bool rolled = false)
+        /// <param name="rolled">It has just rolled past somebody: there is always a moment to turn round in (N316), but not a long one (N350).</param>
+        /// <param name="late">Out of a roll it holds its blow back for longer.</param>
+        public DoubleStroke(DoubleConfig config, GuardMove move, DoubleRhythm rhythm, int style, int target, float scale = 1f, float haste = 1f, bool rolled = false, bool late = false)
         {
             _config = config;
             _attack = config.For(move);
@@ -99,9 +100,9 @@ namespace Echo.Bosses
             Style = style;
             Target = target;
             Scale = scale;
-            // The dash slash rolls past them itself: its sign begins when the roll ends.
+            // The dash slash rolls past them itself.
             ComesFromBehind = rolled || move == GuardMove.DashSlash;
-            float least = (ComesFromBehind ? ParryCue.Lead : 0f) + (move == GuardMove.DashSlash ? config.DashRollTime : 0f);
+            float least = (!ComesFromBehind ? 0f : late ? config.AfterRollLate : config.AfterRoll) + (move == GuardMove.DashSlash ? config.DashRollTime : 0f);
             _windup = Mathf.Max(least, _attack.Windup * haste * (rhythm == DoubleRhythm.Held ? config.HeldWindup : 1f));
             _blows = Blows();
             _to = new Vector2[_blows.Length];

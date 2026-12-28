@@ -98,11 +98,12 @@ namespace Echo.Bosses
             }
 
             // He runs, comes close and doesn't stop: up to them to strike, between them to throw, else round them.
+            bool rests = _pause > 0f && !Chain.IsRunning;
             Vector2 wish = _plan == KeeperAct.Both && Pair ? Beside()
-                : _pause > 0f ? Flat(target) - toward * (2.6f * Size) + new Vector2(toward.y, -toward.x) * (_sideWay * 2.4f)
+                : rests ? Flat(target) - toward * (2.6f * Size) + new Vector2(toward.y, -toward.x) * (_sideWay * 2.4f)
                 : Flat(target) - toward * (1.6f * Size);
             Vector2 way = wish - Position;
-            float speed = Mathf.Min(_config.RunSpeed * (_pause > 0f && far < 4f ? 0.55f : 1f), way.magnitude / dt);
+            float speed = Mathf.Min(_config.RunSpeed * (rests && far < 4f ? 0.55f : 1f), way.magnitude / dt);
             Walk(way.sqrMagnitude > 1e-6f ? way.normalized * speed : Vector2.zero, dt);
             Face(far > 4.5f ? Position + way : Flat(target), _config.HooksTurn, dt);
         }
@@ -112,8 +113,10 @@ namespace Echo.Bosses
         {
             bool near = Pair && (Flat(_standing[0]) - Flat(_standing[1])).magnitude < 9.5f;
             bool leftAlone = _alone[target.Id] > _config.LeaveAlone && Wanted == null;
-            return Pick((KeeperAct.Dance, 3f), (KeeperAct.Both, !leftAlone && _bothRest <= 0f && !OneIsDown && (near || !Pair) ? 3.5f : 0f), (KeeperAct.Bind, !leftAlone && CanTie() ? IsAlwaysNext() : 0f),
-                (KeeperAct.Snatch, Beside(2.4f) > 1 ? 3.5f : 1.3f), (KeeperAct.Spin, SpinOften(0f)));
+            float far = (Flat(target) - Position).magnitude, runs = _config.RunSpeed;
+            return Pick((KeeperAct.Dance, Gets(far, 2.4f + Size, runs) ? 3f : 0f), (KeeperAct.Both, !leftAlone && _bothRest <= 0f && !OneIsDown && (near || !Pair) && (!Chain.IsRunning || CanThrow()) ? 3.5f : 0f),
+                (KeeperAct.Bind, !leftAlone && CanTie() ? Last(IsAlwaysNext()) : 0f), (KeeperAct.Snatch, !Gets(far, 2.1f * Size, runs) ? 0f : Beside(2.4f) > 1 ? 3.5f : 1.3f),
+                (KeeperAct.Spin, Gets(far, SpinComes, runs) ? SpinOften(0f) : 0f));
         }
 
         /// <summary>A place from which he reaches two of them.</summary>
@@ -302,7 +305,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            EndsAfter(last, _config.Both.After);
+            EndsAfter(last, _config.Both.After, KeeperMoves.BothHome - KeeperMoves.BothLands);
         }
 
         void ParriedHook(int player)
@@ -474,7 +477,7 @@ namespace Echo.Bosses
             Pull(b, -way * backB);
         }
 
-        bool IsBusy => IsAttackOfHooks || Act == KeeperAct.Bind || Act == KeeperAct.Stalk && Time < _config.TripGrace && _last != KeeperAct.Hop;
+        bool IsBusy => IsAttackOfHooks || Act == KeeperAct.Bind || Act == KeeperAct.Stalk && (Chain.IsRunning || Time < _config.TripGrace && _last != KeeperAct.Hop);
 
         /// <summary>
         /// Has the chain just come through him? If both ran with it, the same way and one on each side, while he was busy, it takes his legs

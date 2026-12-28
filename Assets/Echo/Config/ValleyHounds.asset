@@ -49,6 +49,7 @@ MonoBehaviour:
   ProwlTimeLate: 0.35
   ProwlTogether: 0.5
   NipReach: 3.9
+  RowRest: 0.4
   Lead: 0.95
   LeadMost: 4.2
   Steer: 150

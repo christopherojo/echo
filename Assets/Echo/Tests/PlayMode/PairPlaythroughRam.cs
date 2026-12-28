@@ -19,6 +19,7 @@ namespace Echo.Tests.PlayMode
         RamPhase _was;
 
         RamBrain B => _ram.Brain;
+        protected override BossChain Chain => B?.Chain;
 
         public PairPlaythroughRam(PairSkill skill, int seed) : base(skill, seed)
         {

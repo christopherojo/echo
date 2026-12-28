@@ -126,12 +126,12 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>After an attack: on its feet if it caught somebody, open if it missed.</summary>
+        /// <summary>After an attack: on its feet if it caught somebody or the next figure follows, open if it missed.</summary>
         void Finish(Hound dog, float open, float speed)
         {
             dog.Speed = speed;
-            open *= Together ? _config.OpenTogether : 1f;
-            if (dog.Caught)
+            open *= (Together ? _config.OpenTogether : 1f) * Longer;
+            if (dog.Caught || RowGoesOn)
             {
                 dog.Do(HoundAct.Go);
                 return;
@@ -253,7 +253,7 @@ namespace Echo.Bosses
                 _chains[dog.Index] = false;
                 dog.Do(HoundAct.Go);
             }
-            else if (over && (!dog.Caught || dog.Time >= Hound.BiteTime || Room(dog.Position + dog.Way * 2f) < 1.4f))
+            else if (over && (!dog.Caught || RowGoesOn || dog.Time >= Hound.BiteTime || Room(dog.Position + dog.Way * 2f) < 1.4f))
             {
                 Finish(dog, _config.SkidOpen, dog.Speed);
             }
@@ -437,7 +437,7 @@ namespace Echo.Bosses
                 Snap(dog, after, 1);
                 dog.High = true;
             }
-            else if (!dog.GoesOn && dog.Time >= (dog.Caught ? Hound.PounceTime : Hound.PounceAt + _config.PounceOpen * (Together ? _config.OpenTogether : 1f)))
+            else if (!dog.GoesOn && dog.Time >= (RowGoesOn ? Hound.PounceAt + Late : dog.Caught ? Hound.PounceTime : Hound.PounceAt + _config.PounceOpen * (Together ? _config.OpenTogether : 1f) * Longer))
             {
                 dog.Do(HoundAct.Go);
             }
@@ -597,7 +597,7 @@ namespace Echo.Bosses
                     Say(HoundEventKind.TookHold, dog);
                 }
             }
-            else if (dog.Time >= Hound.GrabAt + _config.GrabOpen)
+            else if (dog.Time >= Hound.GrabAt + (RowGoesOn ? Late : _config.GrabOpen * Longer))
             {
                 dog.Do(HoundAct.Go);
             }

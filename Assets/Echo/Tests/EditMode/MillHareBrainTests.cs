@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Echo.Bosses;
+using Echo.Session;
 using Echo.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -26,7 +27,11 @@ namespace Echo.Tests.EditMode
         }
 
         [TearDown]
-        public void TearDown() => Object.DestroyImmediate(_config);
+        public void TearDown()
+        {
+            Difficulty.Level = DifficultyLevel.AsMany;
+            Object.DestroyImmediate(_config);
+        }
 
         static BossTarget[] At(params Vector3[] positions) => positions.Select((p, i) => new BossTarget(i, p, true)).ToArray();
 
@@ -509,6 +514,205 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Leaps, Is.EqualTo(0));
             Assert.That(_brain.Flying, Is.Empty);
             Assert.That(_brain.Tick(1f, At(Home)), Is.Empty);
+        }
+
+        // ---- Attacks in a row (N351) ------------------------------------------------------------------------------
+
+        const float Beat = 0.2f, OpenMore = 0.2f;
+
+        static BossTarget[] Pair() => At(Centre + Vector3.right * 4f, Centre + Vector3.left * 4f);
+
+        /// <summary>From now on always so many attacks, one after another.</summary>
+        void InRowsOf(int length)
+        {
+            var chances = new float[length];
+            chances[length - 1] = 1f;
+            _brain.Chain.Set(chances, Beat, OpenMore);
+        }
+
+        /// <summary>What it does from one rest to the next. Every blow has its whole warning, and between two of a row there is a beat.</summary>
+        List<List<string>> Rows(float seconds, System.Func<BossTarget[]> players)
+        {
+            var rows = new List<List<string>>();
+            var row = new List<string>();
+            float time = 0f, told = 0f;
+            for (float t = 0f; t < seconds; t += Dt)
+            {
+                HarePhase was = _brain.Phase;
+                HareLeap leaping = _brain.Leaping;
+                IReadOnlyList<HareEvent> events = _brain.Tick(Dt, players());
+                time += Dt;
+                foreach (HareEvent now in events)
+                {
+                    if (now.Kind == HareEventKind.Kick || now.Kind == HareEventKind.Jab || now.Kind == HareEventKind.Haymaker || now.Kind == HareEventKind.Sweep)
+                    {
+                        Assert.That(time, Is.GreaterThan(told - 2f * Dt), $"{now.Kind} comes no sooner than ever.");
+                    }
+                }
+
+                if (_brain.Phase != was)
+                {
+                    switch (was)
+                    {
+                        case HarePhase.Tell:
+                            Assert.That(time, Is.EqualTo(leaping == HareLeap.Big ? _config.TellDuration : _config.SmallTell).Within(2f * Dt), $"It crouches as long as ever: {leaping}.");
+                            break;
+                        case HarePhase.Perch:
+                            Assert.That(time, Is.EqualTo(_config.PerchTime).Within(2f * Dt), "And gathers itself on the wall as long.");
+                            break;
+                        case HarePhase.Idle when row.Count > 0:
+                            Assert.That(time, Is.LessThan(Beat + 3f * Dt), "Straight on.");
+                            break;
+                    }
+
+                    time = 0f;
+                    told = _brain.Phase == HarePhase.Haymaker ? MillHareBrain.HaymakerAt : _brain.Tell;
+                    switch (_brain.Phase)
+                    {
+                        case HarePhase.Tell:
+                            row.Add(_brain.Leaping.ToString());
+                            break;
+                        case HarePhase.BackKick:
+                        case HarePhase.Box:
+                        case HarePhase.Haymaker:
+                        case HarePhase.Sweep:
+                        case HarePhase.Stones:
+                            row.Add(_brain.Phase.ToString());
+                            break;
+                    }
+                }
+
+                if (row.Count > 0 && (_brain.IsOpen || _brain.Phase == HarePhase.Idle && !_brain.Chain.IsRunning))
+                {
+                    rows.Add(row);
+                    row = new List<string>();
+                }
+            }
+
+            return rows;
+        }
+
+        /// <summary>How long it is still open, from now (s).</summary>
+        float OpenFor(BossTarget[] players)
+        {
+            float open = 0f;
+            for (; _brain.IsOpen && open < 10f; open += Dt)
+            {
+                _brain.Tick(Dt, players);
+            }
+
+            return open;
+        }
+
+        [Test]
+        public void ThreeInARow_ThenItRests_AndEveryOneIsToldAsLongAsEver([Values(false, true)] bool bare)
+        {
+            Difficulty.Level = DifficultyLevel.Evil;
+            if (bare)
+            {
+                GoBare(Pair());
+                InRowsOf(3);
+            }
+            else
+            {
+                InRowsOf(3);
+                FirstLeap(Pair());
+            }
+
+            List<List<string>> rows = Rows(90f, Pair);
+            Assert.That(rows.Count, Is.GreaterThan(6));
+            foreach (List<string> row in rows)
+            {
+                Assert.That(row.Count, Is.EqualTo(3), string.Join(", ", row));
+                Assert.That(row.Distinct().Count(), Is.GreaterThan(1), "Not three times the same: " + string.Join(", ", row));
+            }
+
+            Assert.That(rows.Select(row => string.Join(", ", row)).Distinct().Count(), Is.GreaterThan(2), "Not always the same row.");
+        }
+
+        [Test]
+        public void WherePeopleLearnIt_NoMoreThanTwoInARow_UntilItsArmourIsGone([Values(DifficultyLevel.AsMany, DifficultyLevel.ForTwo)] DifficultyLevel level)
+        {
+            Difficulty.Level = level;
+            InRowsOf(5);
+            FirstLeap(Pair());
+            List<List<string>> rows = Rows(60f, Pair);
+            Assert.That(rows.Max(row => row.Count), Is.EqualTo(_config.RowInArmour));
+
+            _brain.HealthLeft = 0.4f;
+            RunUntil(() => _brain.IsBare && _brain.Phase != HarePhase.Shed, Pair());
+            rows = Rows(60f, Pair);
+            Assert.That(rows.Max(row => row.Count), Is.EqualTo(5));
+        }
+
+        [Test]
+        public void ItsFirstLeapStandsAlone_AndTheLongerTheRow_TheLongerItIsOpenAfterIt()
+        {
+            Difficulty.Level = DifficultyLevel.Evil;
+            InRowsOf(3);
+            FirstLeap(Pair());
+            Assert.That(OpenFor(Pair()), Is.EqualTo(_config.RecoverDuration).Within(3f * Dt));
+
+            RunUntil(() => _brain.Phase == HarePhase.Recover && _brain.IsOpen, Pair(), 120f, "A row that ends with a great leap.");
+            Assert.That(OpenFor(Pair()), Is.EqualTo(_config.RecoverDuration * (1f + 2f * OpenMore)).Within(3f * Dt));
+        }
+
+        [Test]
+        public void AParryThatThrowsItDown_EndsTheRow_AndItLiesOpenAsLongAsEver()
+        {
+            Difficulty.Level = DifficultyLevel.Evil;
+            InRowsOf(5);
+            FirstLeap(Pair());
+            RunUntil(() => _brain.Phase == HarePhase.Haymaker && _brain.Chain.GoesOn, Pair(), 120f, "Its slow blow in the middle of a row.");
+            RunUntil(() => _brain.PhaseTime > MillHareBrain.HaymakerAt, Pair());
+            Assert.That(_brain.Parried(), Is.True);
+            Assert.That(_brain.Chain.GoesOn, Is.False);
+            Assert.That(OpenFor(Pair()), Is.EqualTo(_config.HaymakerReel).Within(3f * Dt));
+        }
+
+        [Test]
+        public void AParryThatOnlyStopsItsBlow_DoesntEndTheRow()
+        {
+            Difficulty.Level = DifficultyLevel.Evil;
+            InRowsOf(3);
+            FirstLeap(At(Spot));
+            BossTarget[] behind = At(_brain.Position - _brain.Facing * 2.5f);
+            RunUntil(() => _brain.Phase == HarePhase.BackKick && _brain.PhaseTime > MillHareBrain.KickAt, behind);
+            Assert.That(_brain.Parried(), Is.False);
+            Assert.That(_brain.Chain.GoesOn, Is.True);
+            RunUntil(() => _brain.Phase != HarePhase.BackKick, () =>
+            {
+                Assert.That(_brain.IsOpen, Is.False, "It doesn't lie on its belly.");
+                return behind;
+            });
+            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Idle));
+            RunUntil(() => _brain.Phase != HarePhase.Idle, behind, Beat + 0.05f, "Straight on.");
+            Assert.That(_brain.Chain.GoesOn, Is.True, "That was the second of three at most.");
+        }
+
+        [Test]
+        public void BurstingOutOfItsArmour_EndsTheRow()
+        {
+            Difficulty.Level = DifficultyLevel.Evil;
+            InRowsOf(5);
+            FirstLeap(Pair());
+            RunUntil(() => _brain.Chain.IsRunning, Pair());
+            _brain.HealthLeft = 0.4f;
+            RunUntil(() => _brain.Phase == HarePhase.Shed, Pair(), 5f, "After this attack, not after the row.");
+            Assert.That(_brain.Chain.GoesOn, Is.False);
+            RunUntil(() => _brain.Phase == HarePhase.Dive, Pair(), 5f, "And off the wall, as ever.");
+        }
+
+        [Test]
+        public void WithoutRows_NoAttackFollowsAtOnce()
+        {
+            FirstLeap(Pair());
+            RunFor(40f, () =>
+            {
+                Assert.That(_brain.Chain.GoesOn, Is.False);
+                return Pair();
+            });
+            Assert.That(_brain.Chain.OpenShare, Is.EqualTo(1f));
         }
 
         // ---- First War Front ---------------------------------------------------------------------------------------

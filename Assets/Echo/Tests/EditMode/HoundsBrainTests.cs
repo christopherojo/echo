@@ -474,6 +474,163 @@ namespace Echo.Tests.EditMode
             Assert.That((leaps, snaps, comesBack), Is.EqualTo((true, true, true)));
         }
 
+        // ---- One figure after another ---------------------------------------------------------------------------------------
+
+        static readonly HoundsFigure[] Attacks = { HoundsFigure.Hunt, HoundsFigure.Cross, HoundsFigure.Vault, HoundsFigure.Herd, HoundsFigure.Tug, HoundsFigure.Drive, HoundsFigure.Feint };
+
+        /// <summary>How many figures have begun.</summary>
+        int Begun => Attacks.Sum(figure => _brain.Times(figure));
+
+        /// <summary>They are there, and always do so many figures in a row.</summary>
+        void BeginRows(int length, params Vector2[] players)
+        {
+            Begin(again: true, players);
+            _brain.Chain.Set(Enumerable.Range(1, length).Select(i => i == length ? 1f : 0f).ToArray(), beat: 0.2f, openMore: 0.2f);
+        }
+
+        [Test]
+        public void ThreeFiguresInARow_ThenTheyAreOpenForLonger_AndRestForLonger()
+        {
+            BeginRows(3, Vector2.zero);
+            _up = 3f; // over everything: they only miss
+            var seen = new List<HoundsFigure>();
+            Until(() => _brain.Times(HoundsFigure.Cross) > 0 && Dawn.Act == HoundAct.Skid, 40f, "it misses with the last blow of the row", () =>
+            {
+                if (seen.Count == 0 || _brain.Figure != seen[seen.Count - 1])
+                {
+                    seen.Add(_brain.Figure);
+                }
+
+                if (_brain.Chain.GoesOn && Attacks.Contains(_brain.Figure) && _brain.Figure != HoundsFigure.Hunt)
+                {
+                    Assert.That(Dawn.Act == HoundAct.Skid || Dusk.Act == HoundAct.Skid, Is.False, $"No opening before the row is over. {Now()}");
+                }
+            });
+            Assert.That(seen.Where(figure => figure != HoundsFigure.After), Is.EqualTo(new[] { HoundsFigure.Prowl, HoundsFigure.Hunt, HoundsFigure.Drive, HoundsFigure.Cross }), "No rest between them");
+            Assert.That(Dawn.OpenTime, Is.EqualTo(_config.SkidOpen * 1.4f).Within(0.001f));
+            Until(() => _brain.Figure == HoundsFigure.Prowl, 10f, "they rest");
+            float rest = 0f;
+            Until(() => _brain.Figure != HoundsFigure.Prowl, 10f, "and go on", () => rest += Step);
+            Assert.That(rest, Is.GreaterThan(_config.ProwlTime + _config.RowRest * 2f - Step * 2f));
+        }
+
+        [Test]
+        public void WhoeverThrowsOneOfThemBack_EndsTheirRow()
+        {
+            BeginRows(5, Vector2.zero);
+            _up = 3f;
+            Until(() => _brain.Figure == HoundsFigure.Drive && (Dawn.Act == HoundAct.Charge || Dusk.Act == HoundAct.Charge), 40f, "one drives");
+            Assert.That(_brain.Chain.GoesOn);
+            Hound runs = Dawn.Act == HoundAct.Charge ? Dawn : Dusk;
+            int begun = Begun;
+            _brain.Parried(runs.Index);
+            Assert.That(runs.Act, Is.EqualTo(HoundAct.Reel));
+            Assert.That(runs.OpenTime, Is.EqualTo(_config.ReelOpen), "As long as always");
+            Until(() => _brain.Figure == HoundsFigure.Prowl, 12f, "they rest");
+            Assert.That(Begun, Is.EqualTo(begun));
+        }
+
+        [Test]
+        public void HurtEnoughToHowl_TheyBeginNothingElseBefore()
+        {
+            BeginRows(5, Vector2.zero);
+            _up = 3f;
+            Until(() => _brain.Figure == HoundsFigure.Drive, 40f, "in the middle of a row");
+            int begun = Begun;
+            _brain.Hurt(HoundsBrain.Dawn, Dawn.Strength * 0.4f);
+            _brain.Hurt(HoundsBrain.Dusk, Dusk.Strength * 0.4f);
+            Until(() => _brain.Figure == HoundsFigure.Howl, 20f, "they howl");
+            Assert.That(Begun, Is.EqualTo(begun));
+        }
+
+        [Test]
+        public void ARow_HasOneHuntAtMost_OnlyEndsWithARingOrATug_AndNoFigureBeginsInTheMiddleOfABlow()
+        {
+            BeginRows(5, new Vector2(0f, -6f), new Vector2(3f, -6f));
+            var random = new System.Random(5);
+            var goal = new Vector2[2];
+            var row = new List<HoundsFigure>();
+            HoundsFigure was = _brain.Figure;
+            int longest = 0;
+            for (int i = 0; i < 60 * 300; i++)
+            {
+                for (int who = 0; who < 2; who++)
+                {
+                    if ((_at[who] - goal[who]).magnitude < 0.3f || i % 200 == 0)
+                    {
+                        goal[who] = Hound.Way2((float)random.NextDouble() * 360f) * (float)random.NextDouble() * 10f;
+                    }
+
+                    if (_brain.Held == who)
+                    {
+                        _at[who] = _brain.Mouth(_brain.Holder);
+                    }
+                    else
+                    {
+                        Run(who, goal[who], 5f);
+                    }
+                }
+
+                Tick();
+                HoundsFigure now = _brain.Figure;
+                if (now == was)
+                {
+                    continue;
+                }
+
+                if (now == HoundsFigure.Prowl)
+                {
+                    row.Clear();
+                }
+                else if (was == HoundsFigure.Hunt && now == HoundsFigure.Tug)
+                {
+                    row[row.Count - 1] = now; // in the hunt it has got hold of somebody
+                }
+                else if (Attacks.Contains(now))
+                {
+                    row.Add(now);
+                    string all = string.Join(", ", row);
+                    Assert.That(row.Count, Is.LessThanOrEqualTo(5), all);
+                    Assert.That(row.Count(one => one == HoundsFigure.Hunt), Is.LessThanOrEqualTo(1), all);
+                    Assert.That(row.Take(row.Count - 1).Any(one => one == HoundsFigure.Herd || one == HoundsFigure.Tug), Is.False, all);
+                    Assert.That(Dawn.IsDangerous || Dusk.IsDangerous, Is.False, $"One after the other. {Now()}");
+                }
+
+                longest = Mathf.Max(longest, row.Count);
+                was = now;
+            }
+
+            Assert.That(longest, Is.EqualTo(5));
+            Assert.That(_brain.Times(HoundsFigure.Herd), Is.GreaterThan(0));
+            Assert.That(_brain.Times(HoundsFigure.Tug), Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void ARowOfOne_IsAsWithoutAny()
+        {
+            BeginRows(1, new Vector2(-4f, 0f), new Vector2(4f, 0f));
+            var alone = new HoundsBrain(_config, Vector2.zero, Radius) { Home = _brain.Home, HomeHeading = _brain.HomeHeading, Together = true };
+            alone.Begin(again: true);
+            List<BossTarget> players = _at.Select((at, i) => new BossTarget(i, new Vector3(at.x, 0f, at.y), true)).ToList();
+            for (int i = 0; i < 60 * 90; i++)
+            {
+                Tick();
+                alone.Tick(Step, players);
+                Assert.That((_brain.Figure, Dawn.Act, Dawn.Position, Dusk.Act, Dusk.Position), Is.EqualTo((alone.Figure, alone.Dog(0).Act, alone.Dog(0).Position, alone.Dog(1).Act, alone.Dog(1).Position)), $"At {i * Step:F2} s");
+            }
+        }
+
+        [Test]
+        public void IfTheRunnerIsThrownBack_TheOneThatLayFlatGetsUp()
+        {
+            Only(HoundsFigure.Vault, new Vector2(0f, -2f));
+            Until(() => Dawn.Act == HoundAct.Charge || Dusk.Act == HoundAct.Charge, 8f, "one runs up to leap");
+            Hound runs = Dawn.Act == HoundAct.Charge ? Dawn : Dusk, flat = _brain.Other(runs);
+            Assert.That(flat.Act, Is.EqualTo(HoundAct.Flat));
+            _brain.Parried(runs.Index);
+            Until(() => flat.IsFree, 2f, "it gets up");
+        }
+
         // ---- Where a blade gets in ------------------------------------------------------------------------------------------
 
         [Test]

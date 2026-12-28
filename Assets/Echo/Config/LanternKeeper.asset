@@ -53,6 +53,8 @@ MonoBehaviour:
   LeaveAlone: 9
   TurnsOnOther: 0.65
   TurnsAfter: 0.25
+  EchoRowAfter: 0.5
+  RowWaits: 1
   Inside: 1.15
   Pole:
     Damage: 10

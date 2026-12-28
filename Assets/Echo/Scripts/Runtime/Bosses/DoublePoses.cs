@@ -95,9 +95,12 @@ namespace Echo.Bosses
                 case DoubleAct.Stance:
                     return new DoublePose("Stance", t % 1f, 0.1f);
                 case DoubleAct.Riposte:
-                    return Cut("Slash1", 0.19f, 0.265f, t, config.RiposteTime, 0.05f);
+                    return Cut("Slash1", 0.19f, 0.265f, t, who.Lasts, 0.05f);
                 case DoubleAct.Snap:
                     return Cut("Slash1", 0.19f, 0.265f, t, config.SnapTime, 0.05f);
+                case DoubleAct.Send:
+                    // Its sword points at whoever it is meant for.
+                    return new DoublePose("Lunge", Mathf.Min(0.13f, t * 0.45f), 0.12f);
                 case DoubleAct.Slip:
                     float lean = who.Struck ? 0f : config.LeanTime;
                     return t < lean ? new DoublePose("Roll", 0.06f * t / lean, 0.08f) : Rolling((t - lean) / Mathf.Max(0.05f, who.Lasts - lean));
@@ -111,6 +114,13 @@ namespace Echo.Bosses
                     return null;
             }
         }
+
+        /// <summary>Moments of what it did before, for when its picture tears (<see cref="DoubleGlitch"/>).</summary>
+        public static readonly DoublePose[] Before =
+        {
+            new DoublePose("Slash1", 0.19f), new DoublePose("Heavy", 0.14f), new DoublePose("Guard_Idle", 0f), new DoublePose("Stance", 0.3f),
+            new DoublePose("Lunge", 0.12f), new DoublePose("Slash2", 0.17f), new DoublePose("Hit_Chest", 0.12f),
+        };
 
         /// <summary>True while a blade cuts, a little before and after the blow: for the ribbon behind it.</summary>
         public static bool Cuts(DoubleFighter who, DoubleConfig config)
@@ -128,7 +138,7 @@ namespace Echo.Bosses
 
                     return false;
                 case DoubleAct.Riposte:
-                    return who.Time > config.RiposteTime - 0.09f && who.Time < config.RiposteTime + 0.1f;
+                    return who.Time > who.Lasts - 0.09f && who.Time < who.Lasts + 0.1f;
                 case DoubleAct.Snap:
                     return who.Time > config.SnapTime - 0.09f && who.Time < config.SnapTime + 0.1f;
                 default:

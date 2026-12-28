@@ -19,7 +19,7 @@ namespace Echo.Bosses
         [SerializeField] Renderer[] _renderers = new Renderer[0];
 
         static readonly int DeepId = Shader.PropertyToID("_Deep"), BrightId = Shader.PropertyToID("_Bright"), RimId = Shader.PropertyToID("_Rim");
-        static readonly int AlphaId = Shader.PropertyToID("_Alpha"), FadeId = Shader.PropertyToID("_Fade");
+        static readonly int AlphaId = Shader.PropertyToID("_Alpha"), FadeId = Shader.PropertyToID("_Fade"), TornId = Shader.PropertyToID("_Torn");
 
         const float FlashTime = 0.14f;
 
@@ -40,6 +40,9 @@ namespace Echo.Bosses
                 }
             }
         }
+
+        /// <summary>Only these slices of it show (<c>EchoTorn.hlsl</c>); zero for all of it. Set before <see cref="Show"/>, each time.</summary>
+        public Vector4 Torn { private get; set; }
 
         /// <summary>Set by the fight.</summary>
         public Blow Struck { get; set; }
@@ -79,6 +82,8 @@ namespace Echo.Bosses
             _block.SetColor(RimId, light);
             _block.SetFloat(AlphaId, Mathf.Clamp01(alpha));
             _block.SetFloat(FadeId, Mathf.Clamp01(alpha * 1.6f));
+            _block.SetVector(TornId, Torn);
+            Torn = Vector4.zero;
             foreach (Renderer one in _renderers)
             {
                 one.SetPropertyBlock(_block);

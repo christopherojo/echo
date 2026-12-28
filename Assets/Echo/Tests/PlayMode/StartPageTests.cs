@@ -87,6 +87,14 @@ namespace Echo.Tests.PlayMode
                 Title.Pair.Count > 1 ? new InputDevice[] { Gamepad.current, Keyboard.current } : new InputDevice[] { Gamepad.current });
         }
 
+        /// <summary>Whether a drawing in the sentence beside the masks can be seen: the round Start of a pad, or a key.</summary>
+        static bool Shows(string drawing)
+        {
+            Transform sentence = GameObject.Find("Sentence").transform.Find(drawing);
+            return sentence.TryGetComponent(out CanvasGroup group) ? group.alpha > 0.1f
+                : sentence.TryGetComponent(out Image image) && image.enabled && image.sprite != null && image.color.a > 0.1f;
+        }
+
         static void Click(string label)
         {
             var button = (Button)Title.Stack.Current.Find(label);
@@ -113,6 +121,8 @@ namespace Echo.Tests.PlayMode
             Assert.That(Selected, Is.EqualTo(TitleMenu.PlayLabel), "The press that began has taken nothing on the title.");
             Assert.That(StageTravel.IsTravelling, Is.False);
             Assert.That(Title.Pair.Count, Is.EqualTo(1));
+            Assert.That(Shows("Start"), Is.True);
+            Assert.That(Shows("Key"), Is.False, "The keyboard is player 1's.");
 
             yield return Hold(pad.startButton, TitlePair.HoldTime + 0.5f);
             Assert.That(Title.Pair.Count, Is.EqualTo(2));
@@ -129,6 +139,19 @@ namespace Echo.Tests.PlayMode
             yield return Tap(pad.buttonSouth);
             yield return OnTheTitle();
             Assert.That(PartyHandoff.Began, Is.SameAs(pad));
+            Assert.That(Shows("Key"), Is.True);
+            Assert.That(Shows("Start"), Is.False, "There is no other pad.");
+            Gamepad other = InputSystem.AddDevice<Gamepad>();
+            bool start = false, key = false;
+            for (float end = Time.realtimeSinceStartup + 6f; !(start && key) && Time.realtimeSinceStartup < end;)
+            {
+                yield return null;
+                start |= Shows("Start");
+                key |= Shows("Key");
+            }
+
+            Assert.That(start && key, Is.True, "Both would do now: they take turns.");
+            InputSystem.RemoveDevice(other);
             yield return Hold(pad.startButton, TitlePair.HoldTime + 0.5f);
             Assert.That(Title.Pair.Count, Is.EqualTo(1), "Nobody becomes their own partner.");
 
@@ -153,6 +176,42 @@ namespace Echo.Tests.PlayMode
             Assert.That(party.Players.Count, Is.EqualTo(2));
             Assert.That(party.Players[0].InputSource.Devices, Has.Member(pad).And.No.Member(keys));
             Assert.That(party.Players[1].InputSource.Devices, Has.Member(keys).And.No.Member(pad));
+        }
+
+        /// <summary>N357: at first there is only player 1's mask, and one more for every other controller that is connected.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator OneMaskAtFirst_AndOneMoreForEveryOtherController()
+        {
+            yield return Load(SceneNames.MainMenu);
+            yield return Tap(Gamepad.current.buttonSouth);
+            yield return OnTheTitle();
+            Assert.That(Masks(), Is.EqualTo(1), "The controller they play with, and a keyboard, bring nobody else.");
+            Gamepad other = InputSystem.AddDevice<Gamepad>();
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.That(Masks(), Is.EqualTo(2));
+            Assert.That(Title.Pair.Count, Is.EqualTo(1), "It waits for somebody to step in.");
+            Gamepad third = InputSystem.AddDevice<Gamepad>();
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.That(Masks(), Is.EqualTo(Mathf.Min(3, PlayerDeviceRoster.MaxPlayers)), "Never more than can play.");
+            InputSystem.RemoveDevice(third);
+            yield return Hold(other.startButton, TitlePair.HoldTime + 0.5f);
+            Assert.That(Title.Pair.Count, Is.EqualTo(2));
+            Assert.That(Masks(), Is.EqualTo(2));
+            InputSystem.RemoveDevice(other);
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.That(Title.Pair.Count, Is.EqualTo(1));
+            Assert.That(Masks(), Is.EqualTo(1), "Its controller is gone, and so is the mask.");
+
+            int Masks()
+            {
+                int count = 0;
+                for (int i = 1; i <= PlayerDeviceRoster.MaxPlayers; i++)
+                {
+                    count += GameObject.Find($"Player {i}") != null ? 1 : 0;
+                }
+
+                return count;
+            }
         }
 
         [UnityTest, Timeout(120000)]

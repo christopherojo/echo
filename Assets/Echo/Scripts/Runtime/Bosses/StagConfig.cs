@@ -86,7 +86,7 @@ namespace Echo.Bosses
         [Min(0f)] public float BrakeOpen = 1.5f;
         [Min(0f)] public float BrakeOpenLate = 1.25f;
 
-        [Header("Chains: one thing goes straight into the next, not every time and never twice running")]
+        [Header("Chains: one thing goes straight into the next, not every time and never twice running, and only out of an attack that has no row of its own (below)")]
         [Tooltip("After so many peals: against two, and against one. Whoever has slipped behind it during a swing is kicked at once. After its last run it sometimes swings round and comes once more before it stands and blows.")]
         [Min(0)] public int ChainsFrom = 1;
         [Min(0)] public int ChainsFromAlone = 2;
@@ -96,6 +96,13 @@ namespace Echo.Bosses
 
         [Tooltip("How likely, when it wasn't so the last time.")]
         [Range(0f, 1f)] public float ChainChance = 0.65f;
+
+        [Header("Several attacks in a row; how many, the difficulty says (BossChains)")]
+        [Tooltip("Between two of them it comes round to its target this fast (degrees a second).")]
+        [Min(0f)] public float RowTurn = 460f;
+
+        [Tooltip("If nothing fits so long after an attack, the row is over (s). It stands and blows as after a run then, and longer the more attacks there were.")]
+        [Min(0f)] public float RowWait = 1.2f;
 
         [Header("A post in its way: its rack is caught. A long opening")]
         [Min(0f)] public float SnagOpen = 4f;

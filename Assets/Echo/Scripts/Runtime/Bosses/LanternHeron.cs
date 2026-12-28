@@ -166,7 +166,7 @@ namespace Echo.Bosses
         {
             _floor = transform.position.y;
             _brain = new HeronBrain(_config, new RamCourt(_middle, _radius, new Vector2[0], new float[0], new float[0]),
-                System.Array.ConvertAll(_lanterns, lantern => new Vector2(lantern.transform.position.x, lantern.transform.position.z))) { Floor = _floor };
+                System.Array.ConvertAll(_lanterns, lantern => new Vector2(lantern.transform.position.x, lantern.transform.position.z)), Random.Range(1, int.MaxValue)) { Floor = _floor };
             _health = new Health(_config.MaxHealth);
             _progress = new BossProgress(_config.Stages);
             foreach (AnimationClip clip in _clips)
@@ -247,6 +247,7 @@ namespace Echo.Bosses
             _health.Set(_health.Max * left);
             _brain.HealthLeft = left;
             LightAll();
+            _brain.Chain.Set();
             _brain.Begin(brief);
             _since = 0f;
             _bar.Show(_health.Fraction);
@@ -952,7 +953,7 @@ namespace Echo.Bosses
         /// <summary>It sways about its feet while it stumbles, less and less (degrees).</summary>
         float Sway(float most, float shift)
         {
-            float u = _brain.PhaseTime / Mathf.Max(0.01f, _config.ReelTime);
+            float u = _brain.PhaseTime / Mathf.Max(0.01f, _brain.ReelFor);
             return _brain.Phase != HeronPhase.Reel || u >= 1f ? 0f : most * Mathf.SmoothStep(0f, 1f, u * 6f) * (1f - u) * Mathf.Cos(shift + u * 11f);
         }
 
@@ -1001,7 +1002,7 @@ namespace Echo.Bosses
                     Pose(_brain.LowWing > 0 ? "SkimR" : "SkimL", t % 1f, 0.22f, dt);
                     break;
                 case HeronPhase.Reel:
-                    Pose("Land", Mathf.Lerp(LandsFrom, LandEnds, t / Mathf.Max(0.01f, _config.ReelTime)), 0.08f, dt);
+                    Pose("Land", Mathf.Lerp(LandsFrom, LandEnds, t / Mathf.Max(0.01f, _brain.ReelFor)), 0.08f, dt);
                     break;
                 case HeronPhase.Land:
                     Pose("Land", t, 0.14f, dt);

@@ -257,7 +257,7 @@ namespace Echo.Bosses
             if (Time >= _calledAt + KeeperMoves.CallOut)
             {
                 // It leaves them a moment with the last one, and then comes as well.
-                Stalk(_config.CallLeaves + _config.CallLeavesEach * _calls);
+                Rests(_config.CallLeaves + _config.CallLeavesEach * _calls);
             }
         }
 

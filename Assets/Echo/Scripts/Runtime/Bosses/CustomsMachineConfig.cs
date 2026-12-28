@@ -220,11 +220,15 @@ namespace Echo.Bosses
         [Tooltip("The crouch before the second and third (s). The first has the usual one.")]
         [Min(0.45f)] public float ChainWindup = 0.5f;
 
-        [Tooltip("How fast it swings round on its heel in between (degrees a second).")]
+        [Tooltip("How fast it swings round on its heel in between, and between any two attacks of a row (degrees a second).")]
         [Min(1f)] public float ChainTurn = 460f;
 
         [Tooltip("After the last it slides and stands with its back to them this long (s).")]
         [Min(0.1f)] public float ChainRecover = 2f;
+
+        [Header("Several attacks in a row: how many, BossChains.asset says for every boss (N351)")]
+        [Tooltip("In the middle of a row it leaves the recovery out: this long after a blow has landed it goes for the next (s).")]
+        [Min(0f)] public float RowAfter = 0.25f;
 
         [Header("It watches: what it does about someone who waits")]
         [Tooltip("Someone in front of it who holds a heavy blow this long is seen (s). From then on its shield is set: that blow leaves no crack.")]

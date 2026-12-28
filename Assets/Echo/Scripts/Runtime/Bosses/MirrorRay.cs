@@ -196,6 +196,7 @@ namespace Echo.Bosses
             _charge.Set(_charge.Max * left);
             _brain.Together = Difficulty.Together(players);
             _brain.ChargeLeft = left;
+            _brain.Chain.Set();
             _brain.Begin();
             _bar.Show(_charge.Fraction);
             SoundPlayer.PlayCue(lib => lib.DistantCall, volume: 0.9f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _body.position);
@@ -585,6 +586,16 @@ namespace Echo.Bosses
 
             switch (_brain.Phase)
             {
+                case RayPhase.Turn:
+                    if (puff)
+                    {
+                        // It has hardly touched the water, and throws it off both its sides as it comes round.
+                        float aside = Random.value < 0.5f ? -1f : 1f;
+                        _spray.Throw(under + right * (aside * 1.6f), under + right * (aside * Random.Range(2.6f, 3.8f)) - ahead * Random.value + Vector3.up * 0.5f, 0.3f, 0.5f);
+                    }
+
+                    break;
+
                 case RayPhase.Aim:
                     if (puff && _brain.Attack == RayAttack.Rake)
                     {

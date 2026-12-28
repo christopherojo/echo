@@ -25,6 +25,7 @@ namespace Echo.Tests.PlayMode
         readonly string[] _did = new string[2];
 
         StagBrain B => _boss.Brain;
+        protected override BossChain Chain => B?.Chain;
 
         public PairPlaythroughStag(PairSkill skill, int seed) : base(skill, seed)
         {
