@@ -9,7 +9,7 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-Nothing in `echo-merge`. One more guard boss (N207, N322), the Cablewright at the Last Span, has its stage, sounds and music on the branch `claude/new-guard-boss-0f32ed`, in its own worktree.
+Nothing in `Assets/` of `echo-merge` at the moment. On side branches, each in its own worktree (please leave those alone): the guard boss Cablewright at the Last Span, finished (`claude/new-guard-boss-0f32ed`); since 2026-12-27 drafts of two more, the Drum Captain (`claude/guard-boss-drum-23fdda`) and the Ferry Warden (`claude/guard-boss-ferry-b11b2c`), and an experiment with three and four players (`claude/four-players-bacf5f`). All of them are finished and committed there, none is merged.
 <!-- /working-now -->
 
 ---
@@ -1070,3 +1070,68 @@ The simulated pair's playthrough and the comparison with Dark Souls, Hades and H
 | `21-guests-one-after-another.jpg` | The Keeper's guests, filmed in the plain test hall. |
 
 **ChatGPT:** please verify the art style, above all the ageing king, the fall of the valley and the red sign.
+
+## 2026-12-27 · The owner's notes N323–N328: levels from 0, and the first upgrade as a lesson · Ready for art review, awaiting the owner's playtest
+
+**Done** (`docs/DECISIONS.md` D79; group V on [the board](../../issues/PLAYTEST-4.md)):
+- **The journey begins at level 0.** The six lessons of Awakening give the first level. Every level has one choice now, 15 in all.
+- **A gate of mist before the orchard** opens when everybody there has used their first upgrade. If something is missing for the level, the gate gives it.
+- **The buttons flash** over each player's head and at the top, on a dark ground, until the first choice is made; after 30 s the choices glow as well. A golden pulse without the dark ground was built, filmed and taken back at the owner's wish.
+- **An upgrade that waits** shows quietly at the player's feet: a gold dot that grows into a ring and fades, and a soft light on the level.
+- **A fight gives the same experience, however many foes come.**
+
+**Checks:** all 2142 EditMode tests pass. The whole PlayMode run: 791 of 840 passed, 47 only run on request, 2 failed (`Join_WithGamepad_SecondPlayerIsIndependent`, `Tide_ARunInTheDryTime_OrAJumpOverTheCrest_GetsAcrossEither`). Nothing in this round touches what they test. Their two classes passed when repeated (49 of 49), so the cause is probably timing on a busy computer; it is not proven. Two simulated players played Awakening once from waking to the way out, through the new gate: 158 s, four upgrades chosen, never stuck.
+
+**Not checked:** nobody real has played it. Whether the gate is understood without a word, and whether the growing ring is noticed in a fight, only a playtest can tell.
+
+**Windows build:** 2026-12-27 00:54, `Builds/Windows/Echo.exe`, 2.8 GB, with everything above. It ran for 30 s without errors, hidden and without graphics.
+
+**Pictures,** in [claude-status/2026-12-27-first-upgrade/](claude-status/2026-12-27-first-upgrade/):
+
+| Picture | What to check |
+|---|---|
+| `22-first-upgrade.jpg` | The flashing buttons on their dark ground and the gate of mist. |
+| `23-glow-after-30-seconds.jpg` | The glow behind the three choices when nobody chooses. |
+| `24-ring-from-a-dot.jpg` | The ring at the feet, from a dot until it fades. |
+
+**ChatGPT:** please verify the art style, above all the ring and the mist gate.
+
+## 2026-12-27 · The owner's notes N336–N340: a button for the stage stats, a D-pad that moves nobody, and the choice of button hints · Awaiting the owner's playtest
+
+**What happened (N336):** while journey 1 was being played, the small stage stats kept appearing over the running game. A left stick held pressed in for 0.35 s opened them, and they stayed until somebody clicked a stick again. Pushing the stick hard while running presses it in.
+
+**Done** (`docs/DECISIONS.md` D80; group X on [the board](../../issues/PLAYTEST-4.md)):
+- **Stage stats have a button of their own** (N337), on the *Controls* page, for the keyboard and for each pad. As made it is I and a click of the left stick. On the stick you walk with, only a click for itself counts: pressed in while running it does nothing.
+- **The D-pad moves nobody** (N338). It opens the upgrades and chooses them, and goes through the menus as before.
+- **Button hints (player 1)** in the settings (N339): *Automatic*, *Controller* or *Keyboard*. With two controllers player 1 plays with the keyboard and their own controller at the same time; the choice only changes which buttons the signs show. Player 2 always sees their controller's.
+- **A controller plugged in while two play** goes to whoever has only the keyboard. Before, it belonged to nobody.
+
+**A test that failed now and then, explained:** `Join_WithGamepad_SecondPlayerIsIndependent` failed again in this round. The Editor throws away input stamped between leaving Edit mode and entering Play mode, and a test's own clock begins at 0, so a longer test could run through exactly those seconds and lose a press. A throwaway test proved it (window 40.98 to 42.77 s: a press at 41.87 s is lost, one before and one far behind it arrive). All tests with simulated input now start their clock behind it (`Tests/PlayMode/SteadyInput.cs`). The first version of that repair made 24 of 114 tests fail, because the test tools stop a clock that has been set by hand and a held button then never counted as held; the class moves the clock on itself now. The game itself was never affected.
+
+**Checks:** all 2149 EditMode tests pass. The whole PlayMode run, after the repair of the test clock: 796 of 843 passed, none failed, 47 only run on request.
+
+**Not checked:** nobody has held real controllers yet, neither one nor two. The tests and the pictures use simulated ones.
+
+**Windows build:** 2026-12-27 16:28, `Builds/Windows/Echo.exe`, 2.8 GB, with everything above. It ran for 30 s without errors, hidden and without graphics. Only test files changed after it.
+
+## 2026-12-28 · The owner's notes N341–N343: a start page that decides who is player 1 · Ready for art review, awaiting the owner's playtest
+
+**Done** (`docs/DECISIONS.md` D81; group Y on [the board](../../issues/PLAYTEST-4.md)):
+- **The game opens with its name alone,** larger, in the middle of the title's painting, and "Press Enter or A to begin". Then the name goes up to its place and the choices come in around it. It is shown once each time the game is started, and again to whoever goes back from the title.
+- **What begins it is player 1's:** the keyboard with Enter, that controller with A. Nobody can join with it, on the title or in a stage.
+- **The keyboard can join on the title now,** where a controller began: Enter held. Backspace held steps back.
+- **No more stars in the corner of the title.** They stand beside each journey on the page *Journeys*, as before.
+
+**Checks:** all 2150 EditMode tests pass. Of the PlayMode tests the four new ones and 127 others pass: menus, journeys, joining and leaving, two at the menus, bosses from the menu, continuing, the way between stages. The whole PlayMode run was made before this round (2026-12-27, no failures) and not repeated.
+
+**Not checked:** nobody has held real controllers yet; the tests and the pictures use simulated ones.
+
+**Windows build:** 2026-12-28 11:59, `Builds/Windows/Echo.exe`, 2.8 GB, with everything above. It ran for 30 s without errors, hidden and without graphics.
+
+**Pictures,** in [claude-status/2026-12-28-start-page/](claude-status/2026-12-28-start-page/):
+
+| Picture | What to check |
+|---|---|
+| `25-start-page.jpg` | The start page, the title after A, the title with the keyboard as second player, the journeys with their stars. |
+
+**ChatGPT:** please verify the art style of the start page.

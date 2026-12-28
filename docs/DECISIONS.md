@@ -901,5 +901,27 @@ From the owner's notes N289 to N319. Refines D48, D53, D62 and D77.
 - **Difficulty, health from enemies and finds in crates** are on the page with the cheats. J and K always work in menus.
 - **The opening:** the king grows old, his ring fades, and he draws it in by his own decision; the valley stays outside. In the memories between the stages the lost friend is a violet echo.
 
+## D79 — Levels begin at 0, and the first upgrade is a lesson (2026-12-27; built, waiting for the next playtest)
+From the owner's notes N323 to N328. Changes the level numbers of D63.
+- **The journey begins at level 0.** Each of the six lessons of the first stage gives 10 memory, which together is the first level. There is one choice for every level now, so 15 in all (it was 14). A journey saved before this gets one more choice; one that never got anywhere begins at 0.
+- **Mist closes the way into the orchard**, before the first real fight, until everybody there has used their first upgrade. If something is still missing for the level, the gate gives it. *Filled in by Claude:* the place, and that it waits for both players.
+- **The buttons flash** until the first choice is made: first the one that opens the three, then the three themselves. After 30 s what is to be chosen glows, on the screen and at the feet. A slow golden pulse without the dark ground was tried (N327); the owner liked this better (N328).
+- **Later choices are quiet:** at the player's feet a gold dot slowly grows into a ring and fades out, over and over, and the level has a soft light that breathes slowly.
+- **A fight gives the same, however many come.** Where the difficulty or more players bring more enemies, each gives less. Helpers a boss calls give less with every call. Somebody alone in a fight as for two no longer gets 1.8 times as much from each enemy.
+
+## D80 — The stage stats have a button of their own, the D-pad moves nobody, and player 1 chooses the button hints (2026-12-27; built, waiting for the next playtest)
+From the owner's notes N336 to N340. Changes the bindings of D6 and D11.
+- **Stage stats** can be put on any key or button on the *Controls* page, for the keyboard and for each pad. As made it is I and the left stick pressed in. On the left stick only a click for itself opens them: pressed in while running it does nothing. To put them away any press of the button counts. *Filled in by Claude:* that rule, for N336.
+- **The D-pad no longer walks.** Down opens the upgrades, left, up and right choose one; in the menus it goes on as before.
+- **Button hints (player 1)** in the settings: *Automatic* (whatever was used last, as before), *Controller* or *Keyboard*. It counts for whoever has the keyboard and a controller; both go on working.
+- **A controller plugged in while two play** goes to whoever has only the keyboard. Before, it belonged to nobody.
+
+## D81 — The game opens with its name, and what begins it is player 1's (2026-12-28; built, waiting for the next playtest)
+From the owner's notes N341 to N343. Refines D6.
+- **The start page:** only the name of the game over the painting, and "Press Enter or A to begin". It comes once, when the game is started, not on the way back from a stage. Whoever goes back from the title (Esc, K, B) sees it again and can begin with the other device; two are not taken apart by that. *Filled in by Claude:* both.
+- **Enter makes the keyboard player 1, A makes that controller player 1.** What they began with stays theirs: nobody can join with it, on the title or in a stage. Alone they may still use everything that is plugged in.
+- **The second player** joins on the title by holding Start on another controller. Where player 1 began with a controller, the keyboard can join as well: hold Enter to join, hold Backspace to leave. A short press of Enter still takes the line one is on.
+- **The stars** are gone from the corner of the title. How many a journey has stands beside it on the page *Journeys*.
+
 ## Undecided — do not implement
 Progression beyond D63, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond D25 and D63 (names, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

@@ -18,6 +18,7 @@ namespace Echo.Session
         HeavyAttack,
         Echo,
         Heal,
+        Stats,
     }
 
     /// <summary>
@@ -37,11 +38,11 @@ namespace Echo.Session
         public const int SecondPad = 2;
         public const int Columns = 3;
 
-        /// <summary>For the keys and for the pads, in the order of <see cref="GameButton"/>; walking on a pad is the stick's and the cross's.</summary>
+        /// <summary>For the keys and for the pads, in the order of <see cref="GameButton"/>; walking on a pad is the stick's, the cross only chooses upgrades.</summary>
         static readonly string[][] Usual =
         {
-            new[] { "<Keyboard>/w", "<Keyboard>/a", "<Keyboard>/s", "<Keyboard>/d", "<Keyboard>/space", "<Keyboard>/leftShift", "<Keyboard>/l", "<Keyboard>/j", "<Keyboard>/k", "<Keyboard>/e", "<Keyboard>/q" },
-            new[] { "", "", "", "", "<Gamepad>/buttonSouth", "<Gamepad>/leftTrigger", "<Gamepad>/buttonEast", "<Gamepad>/buttonWest", "<Gamepad>/buttonNorth", "<Gamepad>/rightShoulder", "<Gamepad>/leftShoulder" },
+            new[] { "<Keyboard>/w", "<Keyboard>/a", "<Keyboard>/s", "<Keyboard>/d", "<Keyboard>/space", "<Keyboard>/leftShift", "<Keyboard>/l", "<Keyboard>/j", "<Keyboard>/k", "<Keyboard>/e", "<Keyboard>/q", "<Keyboard>/i" },
+            new[] { "", "", "", "", "<Gamepad>/buttonSouth", "<Gamepad>/leftTrigger", "<Gamepad>/buttonEast", "<Gamepad>/buttonWest", "<Gamepad>/buttonNorth", "<Gamepad>/rightShoulder", "<Gamepad>/leftShoulder", "<Gamepad>/leftStickPress" },
         };
 
         readonly string[][] _chosen = new string[Columns][];
@@ -166,9 +167,8 @@ namespace Echo.Session
     {
         public static readonly IReadOnlyList<FixedButton> All = new[]
         {
-            new FixedButton("Move", new[] { "upArrow", "leftArrow", "downArrow", "rightArrow" }, new[] { "dpad/up", "dpad/left", "dpad/down", "dpad/right" }),
-            new FixedButton("Upgrades", new[] { "tab", "1", "2", "3" }, new[] { "dpad/down" }),
-            new FixedButton("Stage stats", new[] { "i" }, new[] { "leftStickPress" }),
+            new FixedButton("Move", new[] { "upArrow", "leftArrow", "downArrow", "rightArrow" }, new string[0]),
+            new FixedButton("Upgrades", new[] { "tab", "1", "2", "3" }, new[] { "dpad/down", "dpad/left", "dpad/up", "dpad/right" }),
             new FixedButton("Pause", new[] { "escape" }, new[] { "start" }),
             new FixedButton("Second player joins", new[] { "enter" }, new[] { "start" }),
             new FixedButton("Second player leaves", new[] { "backspace" }, new[] { "select" }),

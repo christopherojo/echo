@@ -403,6 +403,7 @@ namespace Echo.World
                 enemy.name = _boarders[i].name;
                 enemy.Initialize(_joinManager.Players, alert: true);
                 enemy.GivesMemory = PartyReturn.IsFirstTry;
+                enemy.MemoryShare = Difficulty.ShareOf(_boarders.Length, all);
                 ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.9f, Vector3.up, MemoryColor, Color.white, 22, 5f, 0.2f);
                 _enemies.Add(enemy);
             }

@@ -117,6 +117,8 @@ MonoBehaviour:
   ComboMissesForHint: 4
   BarricadeBlows: 1
   WalledGateBlows: 1
+  LessonMemory: 10
+  FirstUpgradeRange: 11
   Checkpoints:
   - {x: 0, y: 0.05, z: 52}
   - {x: 2, y: 0.05, z: 96}

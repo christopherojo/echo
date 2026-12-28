@@ -27,7 +27,7 @@ namespace Echo.Tests.PlayMode
     ///    without mid-air suspension or deck clipping.
     /// 3) Captures real URP screenshots (occluder_fade_check.png &amp; campfire_checkpoint_check.png) under docs/playtests/w9-core/.
     /// </summary>
-    public class Wave9CoreVerificationTests : InputTestFixture
+    public class Wave9CoreVerificationTests : SteadyInput
     {
         static readonly string[] AllTenCampaignScenes =
         {

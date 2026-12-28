@@ -14,7 +14,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>The wave encounter and the Bulwark in the arena.</summary>
-    public class WaveArenaTests : InputTestFixture
+    public class WaveArenaTests : SteadyInput
     {
         PlayerJoinManager _manager;
         WaveArena _arena;

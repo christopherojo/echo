@@ -20,7 +20,7 @@ namespace Echo.Tests.PlayMode
     /// scene (Awakening replaced it as the campaign entry), so it is loaded by path as a test setup until these checks
     /// move to small dedicated setups.
     /// </summary>
-    public class LevelTests : InputTestFixture
+    public class LevelTests : SteadyInput
     {
         PlayerJoinManager _manager;
         ArenaHud _hud;

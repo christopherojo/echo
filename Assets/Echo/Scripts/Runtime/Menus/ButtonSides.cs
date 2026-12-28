@@ -46,7 +46,7 @@ namespace Echo.Menus
                 }
 
                 // Whoever has no keys, or has just lost their pad, doesn't get the other one's keyboard.
-                _onPad[player] = !_keys[player] || LastInput.OnPad(seats[player]);
+                _onPad[player] = !_keys[player] || LastInput.UsedPad(seats[player]);
             }
 
             return before != AreTwo;

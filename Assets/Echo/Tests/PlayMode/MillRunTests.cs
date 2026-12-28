@@ -15,7 +15,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>Stage 03 (CLAUDE_NEXT.md): the mill court and the Mill Hare, the crown shard and the landing that leads on to the War Front (see StageFlowTests).</summary>
-    public class MillRunTests : InputTestFixture
+    public class MillRunTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;

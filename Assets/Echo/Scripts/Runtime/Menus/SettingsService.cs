@@ -47,6 +47,7 @@ namespace Echo.Menus
             SoundPlayer.SetMixVolumes(settings.SfxVolume / 100f, settings.MusicVolume / 100f);
             Difficulty.Level = (DifficultyLevel)settings.Difficulty;
             OwnButtons.Set(settings.Buttons);
+            LastInput.Hints = (ButtonHints)settings.Hints;
             QualitySettings.vSyncCount = settings.VSync ? 1 : 0;
             Application.targetFrameRate = settings.FrameCap == 0 ? -1 : settings.FrameCap;
             if (!Application.isEditor && !Application.isBatchMode)

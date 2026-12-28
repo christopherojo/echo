@@ -191,6 +191,8 @@ namespace Echo.Tests.EditMode
             yield return LostWords.Journey(save) + TitleMenu.DeleteLabel + "Delete this journey?";
             yield return JourneysPanel.Name + JourneysPanel.EmptyLabel + JourneysPanel.FinishedLabel + JourneysPanel.DeleteLabel + StoriesPanel.Name + "Stars";
             yield return TitlePair.JoinWords + TitlePair.LeaveWords + TitlePair.PadWords + "Player 1 2";
+            yield return TitlePair.JoinByKeysWords + TitlePair.JoinEitherWords + TitlePair.LeaveByKeysWords;
+            yield return StartPage.PressWord + StartPage.OrWord + StartPage.BeginWords + "Enter A";
             yield return "Begin anew? Begin again? Leave?" + TitleMenu.KeepLabel + TitleMenu.BeginLabel + PauseMenu.StayLabel + PauseMenu.LeaveLabel + PadLostPage.GoOnLabel;
         }
 

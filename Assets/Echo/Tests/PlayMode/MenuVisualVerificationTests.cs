@@ -16,7 +16,7 @@ namespace Echo.Tests.PlayMode
     /// batchmode-safe ScreenSpaceCamera + RenderTexture pass so the owner and agents can visually verify painted living
     /// backdrops, per-stage preview crossfades, and menu legibility.
     /// </summary>
-    public class MenuVisualVerificationTests : InputTestFixture
+    public class MenuVisualVerificationTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;

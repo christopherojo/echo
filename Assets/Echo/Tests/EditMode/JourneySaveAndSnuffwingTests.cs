@@ -79,7 +79,7 @@ namespace Echo.Tests.EditMode
                 ""Version"": 99,
                 ""CurrentStageScene"": ""Arena"",
                 ""FurthestStageIndex"": 999,
-                ""SharedLevel"": 0,
+                ""SharedLevel"": -4,
                 ""SharedMemory"": -10,
                 ""GoldenHaresCaughtTotal"": 99,
                 ""CaughtHareIds"": [""Awakening:Golden Hare 1"", ""  "", ""Awakening:Golden Hare 1"", ""WarFront:Golden Hare 1""]
@@ -90,7 +90,7 @@ namespace Echo.Tests.EditMode
             Assert.That(data.CurrentStageScene, Is.EqualTo(SceneNames.Awakening));
             Assert.That(data.HasActiveRun, Is.False);
             Assert.That(data.FurthestStageIndex, Is.EqualTo(JourneySaveData.CampaignStages.Length - 1));
-            Assert.That(data.SharedLevel, Is.EqualTo(1));
+            Assert.That(data.SharedLevel, Is.Zero);
             Assert.That(data.SharedMemory, Is.EqualTo(0));
             Assert.That(data.GoldenHaresCaughtTotal, Is.EqualTo(2));
             Assert.That(data.CaughtHareIds.Count, Is.EqualTo(2));
@@ -109,7 +109,7 @@ namespace Echo.Tests.EditMode
             Assert.That(data.CurrentStageScene, Is.EqualTo(SceneNames.Awakening));
             Assert.That(data.HasReached(SceneNames.Highmarch), Is.True, "The level list stays open as far as they have ever been.");
             Assert.That(data.HasReached(SceneNames.BuriedPass), Is.False);
-            Assert.That(data.SharedLevel, Is.EqualTo(1));
+            Assert.That(data.SharedLevel, Is.Zero);
             Assert.That(data.SharedMemory, Is.EqualTo(0));
             Assert.That(data.GoldenHaresCaughtTotal, Is.EqualTo(1));
             Assert.That(data.CaughtHareIds, Does.Contain("Awakening:Golden Hare 3"));
@@ -155,17 +155,17 @@ namespace Echo.Tests.EditMode
                 var progression = new SharedProgression(config);
                 progression.AddMemory(progression.MemoryForNextLevel);
                 progression.TryPick(1, 0, out UpgradeKind chosen);
-                JourneySave.RecordStageReached(SceneNames.Greenwood, 1, 0);
+                JourneySave.RecordStageReached(SceneNames.Greenwood, 0, 0);
                 JourneySave.ContinueJourney(null);
                 JourneySave.OnCheckpoint(SceneNames.WarFront, progression);
-                Assert.That(JourneySave.Current.SharedLevel, Is.EqualTo(1), "An earlier stage, played again.");
+                Assert.That(JourneySave.Current.SharedLevel, Is.Zero, "An earlier stage, played again.");
                 JourneySave.OnCheckpoint(SceneNames.Greenwood, progression);
                 JourneySave.ResetCache();
-                Assert.That(JourneySave.Current.SharedLevel, Is.EqualTo(2));
+                Assert.That(JourneySave.Current.SharedLevel, Is.EqualTo(1));
                 JourneySave.ContinueJourney(null);
 
                 JourneySave.OnCheckpoint(SceneNames.Greenwood, new SharedProgression(config));
-                Assert.That(JourneySave.Current.SharedLevel, Is.EqualTo(2), "A fresh start of the same stage takes nothing.");
+                Assert.That(JourneySave.Current.SharedLevel, Is.EqualTo(1), "A fresh start of the same stage takes nothing.");
 
                 var again = new SharedProgression(config);
                 JourneySave.ApplyToProgression(again);
@@ -192,12 +192,23 @@ namespace Echo.Tests.EditMode
                 var progression = new SharedProgression(config);
                 progression.GoBackTo(old.Progress());
                 Assert.That(progression.Level, Is.EqualTo(4));
-                Assert.That(progression.PendingCountFor(0), Is.EqualTo(3));
+                Assert.That(progression.PendingCountFor(0), Is.EqualTo(4));
             }
             finally
             {
                 Object.DestroyImmediate(config);
             }
+        }
+
+        /// <summary>N323: journeys began at level 1 before.</summary>
+        [Test]
+        public void ASaveFromBeforeLevelZero_BeginsLikeANewOne_OnlyIfItHasGotNowhere()
+        {
+            Assert.That(JourneySaveData.FromJson(@"{ ""Version"": 4, ""CurrentStageScene"": ""Awakening"", ""SharedLevel"": 1 }").SharedLevel, Is.Zero);
+            Assert.That(JourneySaveData.FromJson(@"{ ""Version"": 4, ""CurrentStageScene"": ""Awakening"", ""SharedLevel"": 1, ""SharedMemory"": 20 }").SharedLevel, Is.EqualTo(1));
+            Assert.That(JourneySaveData.FromJson(@"{ ""Version"": 4, ""CurrentStageScene"": ""WarFront"", ""SharedLevel"": 1 }").SharedLevel, Is.EqualTo(1));
+            Assert.That(JourneySaveData.FromJson(@"{ ""Version"": 5, ""CurrentStageScene"": ""Awakening"", ""SharedLevel"": 1 }").SharedLevel, Is.EqualTo(1));
+            Assert.That(new JourneySaveData().SharedLevel, Is.Zero);
         }
 
         [Test]
@@ -216,7 +227,7 @@ namespace Echo.Tests.EditMode
                 Assert.That(progression.Memory, Is.EqualTo(0));
 
                 progression.RestoreProgress(0, -5);
-                Assert.That(progression.Level, Is.EqualTo(1));
+                Assert.That(progression.Level, Is.Zero);
                 Assert.That(progression.Memory, Is.EqualTo(0));
             }
             finally

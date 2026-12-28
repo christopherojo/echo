@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>Enemies, player damage, death and respawn in the arena.</summary>
-    public class EnemyTests : InputTestFixture
+    public class EnemyTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;

@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>The Blender scenery is solid where it looks solid, and the way through Awakening stays open.</summary>
-    public class SceneryCollisionTests : InputTestFixture
+    public class SceneryCollisionTests : SteadyInput
     {
         Gamepad _gamepad;
         PlayerController _player;

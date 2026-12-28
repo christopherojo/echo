@@ -20,7 +20,7 @@ namespace Echo.Progression
     [Serializable]
     public sealed class JourneySaveData
     {
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
 
         /// <summary>Campaign stages in journey order, matching <see cref="LevelsPanel.Stages"/>.</summary>
         public static readonly string[] CampaignStages =
@@ -45,7 +45,7 @@ namespace Echo.Progression
 
         /// <summary>The journey has come to its end: there is nothing left to go on with.</summary>
         public bool Finished;
-        public int SharedLevel = 1;
+        public int SharedLevel;
         public int SharedMemory;
 
         /// <summary>Everyone's upgrades. Saves from before version 2 have none: those players choose again.</summary>
@@ -123,6 +123,7 @@ namespace Echo.Progression
 
         public void Sanitize()
         {
+            bool fromLevelOne = Version < 5;
             Version = CurrentVersion;
             if (StageIndexFor(CurrentStageScene) < 0)
             {
@@ -131,7 +132,7 @@ namespace Echo.Progression
 
             int currentIndex = StageIndexFor(CurrentStageScene);
             FurthestStageIndex = Math.Max(currentIndex, Math.Min(CampaignStages.Length - 1, Math.Max(0, FurthestStageIndex)));
-            SharedLevel = Math.Max(1, SharedLevel);
+            SharedLevel = Math.Max(0, SharedLevel);
             SharedMemory = Math.Max(0, SharedMemory);
 
             Run ??= new JourneyTally();
@@ -153,6 +154,12 @@ namespace Echo.Progression
             if (Picks == null)
             {
                 Picks = new List<SavedPicks>();
+            }
+
+            if (fromLevelOne && IsBlank && SharedLevel == 1 && SharedMemory == 0 && Chosen(Progress().Picks) == 0)
+            {
+                // Before version 5 a journey began at level 1. One that has got nowhere yet begins like a new one.
+                SharedLevel = 0;
             }
 
             if (CaughtHareIds == null)
@@ -206,7 +213,7 @@ namespace Echo.Progression
             CurrentStageScene = CampaignStages[index];
             Reach(sceneName);
             Meet(sceneName);
-            SharedLevel = Math.Max(1, sharedLevel);
+            SharedLevel = Math.Max(0, sharedLevel);
             SharedMemory = Math.Max(0, sharedMemory);
             if (picks != null)
             {
@@ -311,7 +318,7 @@ namespace Echo.Progression
         {
             CurrentStageScene = SceneNames.Awakening;
             Finished = false;
-            SharedLevel = 1;
+            SharedLevel = 0;
             SharedMemory = 0;
             Picks.Clear();
             Run = new JourneyTally();

@@ -137,6 +137,21 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void WhichButtonsAreShown_GoesRound_IsSaved_AndRepaired()
+        {
+            var settings = new GameSettings();
+            Assert.That(settings.HintsLabel, Is.EqualTo("Automatic"));
+            settings.StepHints(1);
+            Assert.That(settings.HintsLabel, Is.EqualTo("Controller"));
+            Assert.That(GameSettings.FromJson(settings.ToJson()).Hints, Is.EqualTo((int)ButtonHints.Controller));
+            settings.StepHints(1);
+            Assert.That(settings.HintsLabel, Is.EqualTo("Keyboard"));
+            settings.StepHints(1);
+            Assert.That(settings.HintsLabel, Is.EqualTo("Automatic"));
+            Assert.That(GameSettings.FromJson("{\"Hints\":9}").Hints, Is.InRange(0, 2));
+        }
+
+        [Test]
         public void AnOldFile_WithWhatIsNoSettingAnyMore_StillLoads()
         {
             GameSettings old = GameSettings.FromJson("{\"MasterVolume\":40,\"DamageTakenOne\":25,\"DamageTakenTwo\":300,\"JAndKInMenus\":false}");

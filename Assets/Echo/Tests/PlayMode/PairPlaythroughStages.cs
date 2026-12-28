@@ -68,6 +68,8 @@ namespace Echo.Tests.PlayMode
 
             yield return Walk("To the echo's gate", W(13f, 128f), W(13f, 136f), W(13f, 142f));
             yield return EchoGateStep();
+            var upgrade = The<FirstUpgrade>();
+            yield return Riddle("The first upgrade", who => StandAt(who, W(12.4f + 1.8f * who, 158f), 1f), () => !upgrade.Gate.activeSelf, LessonsInTheWay.Clear, 40f, W(13f, 158f));
             yield return Walk("Through the orchard", W(13f, 152f), W(13f, 160f), W(13f, 167f), W(13f, 178f), W(13f, 188f), W(13f, 196f));
             foreach (Step step in Boss(new PairPlaythroughHare(_skill, _seed), 40f, W(13f, 200f), W(13f, 205f)))
             {

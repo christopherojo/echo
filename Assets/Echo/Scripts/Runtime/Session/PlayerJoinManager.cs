@@ -125,6 +125,7 @@ namespace Echo.Session
                 GoOnFrom(CameBackTo);
             }
 
+            _roster.First = PartyHandoff.Began;
             PartyState arriving = PartyHandoff.For(gameObject.scene.name);
             if (arriving != null && arriving.Members.Count > 0)
             {

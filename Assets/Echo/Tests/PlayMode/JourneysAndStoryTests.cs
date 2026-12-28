@@ -219,7 +219,7 @@ namespace Echo.Tests.PlayMode
             Click(Title.Stack, JourneysPanel.RowOf(0));
             Click(Title.Stack, TitleMenu.BeginLabel);
             Assert.That(JourneySave.Current.Finished, Is.False);
-            Assert.That(JourneySave.Current.SharedLevel, Is.EqualTo(1));
+            Assert.That(JourneySave.Current.SharedLevel, Is.Zero);
             Assert.That(JourneySave.Current.HasReached(SceneNames.OldCapital), Is.True, "What was reached stays open.");
         }
 

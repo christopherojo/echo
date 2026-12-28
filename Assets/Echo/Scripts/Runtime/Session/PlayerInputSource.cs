@@ -27,6 +27,7 @@ namespace Echo.Session
         readonly InputAction _parry;
         readonly InputAction _echo;
         readonly InputAction _heal;
+        readonly InputAction _stats;
 
         /// <param name="player">Whose it is: each player's pad has buttons of its own (<see cref="ButtonPlan.ColumnOf"/>).</param>
         public PlayerInputSource(InputActionAsset template, int player)
@@ -43,6 +44,7 @@ namespace Echo.Session
             _parry = _gameplay.FindAction("Parry", throwIfNotFound: true);
             _echo = _gameplay.FindAction("Echo", throwIfNotFound: true);
             _heal = _gameplay.FindAction("Heal", throwIfNotFound: true);
+            _stats = _gameplay.FindAction("Stats", throwIfNotFound: true);
             FollowOwnButtons();
             OwnButtons.Changed += FollowOwnButtons;
             SetDevices(Array.Empty<InputDevice>());
@@ -78,6 +80,12 @@ namespace Echo.Session
         public bool EchoPressedThisFrame => PressedThisFrame(_echo);
         public bool HealPressedThisFrame => PressedThisFrame(_heal);
         public bool HealHeld => Held(_heal);
+        public bool StatsPressedThisFrame => PressedThisFrame(_stats);
+        public bool StatsHeld => Held(_stats);
+
+        /// <summary>They pressed for the numbers with the very stick they walk with (<see cref="StickClick"/>).</summary>
+        public bool StatsOnWalkingStick => _stats.activeControl?.device is Gamepad pad && _stats.activeControl == pad.leftStickButton;
+
         /// <summary>Esc, or a short tap of Start (holding Start joins player 2 instead).</summary>
         public bool PausePressedThisFrame => Scripted == null && _pause.WasPerformedThisFrame();
 

@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>Issue 15: Progressive ability onboarding prompts and first-execution dismissal in play.</summary>
-    public class AbilityGuidePlayTests : InputTestFixture
+    public class AbilityGuidePlayTests : SteadyInput
     {
         Keyboard _keyboard;
         PlayerJoinManager _manager;

@@ -15,7 +15,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>Verifies D63 memory orbs flying to players, shared level bar, and independent non-blocking 1-of-3 picks.</summary>
-    public class ProgressionPlayTests : InputTestFixture
+    public class ProgressionPlayTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;
@@ -47,7 +47,7 @@ namespace Echo.Tests.PlayMode
 
             // Lower threshold slightly via fresh config so beating 2 lungers levels up fast in the test.
             var cfg = ScriptableObject.CreateInstance<ProgressionConfig>();
-            cfg.BaseMemoryPerLevel = 20;
+            cfg.FirstLevelMemory = 20;
             JourneyProgression.Reset(cfg, seed: 7);
 
             Enemy lungerPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Echo/Prefabs/Lunger.prefab").GetComponent<Enemy>();
@@ -58,17 +58,17 @@ namespace Echo.Tests.PlayMode
                 foe.ReceiveHit(new HitInfo(9999f, AttackKind.Heavy, -1, Vector3.forward, 0f));
             }
 
-            // Orbs should spawn and fly in to fill the shared bar and reach Level 2!
+            // Orbs should spawn and fly in to fill the shared bar and reach level 1!
             yield return null;
             Assert.That(Object.FindObjectsByType<MemoryOrb>(FindObjectsSortMode.None).Length, Is.GreaterThan(0), "Memory orbs spawned on kill.");
 
             float end = Time.realtimeSinceStartup + 4f;
-            while (JourneyProgression.Current.Level < 2 && Time.realtimeSinceStartup < end)
+            while (JourneyProgression.Current.Level < 1 && Time.realtimeSinceStartup < end)
             {
                 yield return null;
             }
 
-            Assert.That(JourneyProgression.Current.Level, Is.GreaterThanOrEqualTo(2), "Flying orbs reached player and triggered level up.");
+            Assert.That(JourneyProgression.Current.Level, Is.GreaterThanOrEqualTo(1), "Flying orbs reached player and triggered level up.");
             var hud = Object.FindAnyObjectByType<ProgressionHud>();
             Assert.That(hud, Is.Not.Null);
             yield return null;

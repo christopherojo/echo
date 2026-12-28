@@ -32,7 +32,9 @@ namespace Echo.Progression
         }
 
         public ProgressionConfig Config => _config;
-        public int Level { get; private set; } = 1;
+
+        /// <summary>0 until the lessons of the first stage are learned; one choice for each level (N323).</summary>
+        public int Level { get; private set; }
         public int Memory { get; private set; }
         public int TotalMemoryEarned { get; private set; }
 
@@ -64,7 +66,20 @@ namespace Echo.Progression
                 return 0;
             }
 
-            return Math.Max(0, Level - 1 - _upgrades[playerIndex].TotalPicked);
+            return Math.Max(0, Level - _upgrades[playerIndex].TotalPicked);
+        }
+
+        /// <summary>This player can choose and never has: it still has to be shown to them how (N323).</summary>
+        public bool IsFirstChoiceDue(int playerIndex) => PendingCountFor(playerIndex) > 0 && _upgrades[playerIndex].TotalPicked == 0;
+
+        /// <summary>Whoever sets out beyond the first stage has learned what it teaches.</summary>
+        public void BeginAtLeast(int level)
+        {
+            if (Level < level)
+            {
+                Level = level;
+                Memory = 0;
+            }
         }
 
         /// <summary>The active 1-of-3 upgrade offer for <paramref name="playerIndex"/>, or null if none pending.</summary>
@@ -173,7 +188,7 @@ namespace Echo.Progression
         /// </summary>
         public void RestoreProgress(int level, int memory)
         {
-            Level = Math.Max(1, Math.Min(Highest, level));
+            Level = Math.Max(0, Math.Min(Highest, level));
             Memory = Math.Max(0, Math.Min(MemoryForNextLevel, memory));
             Grow();
         }

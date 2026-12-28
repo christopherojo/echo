@@ -13,7 +13,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>Records and replays an echo against a training dummy.</summary>
-    public class PlantedEchoTests : InputTestFixture
+    public class PlantedEchoTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;

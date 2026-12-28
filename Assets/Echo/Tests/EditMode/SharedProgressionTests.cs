@@ -3,6 +3,7 @@ using System.Linq;
 using Echo.Combat;
 using Echo.Echoes;
 using Echo.Progression;
+using Echo.Session;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -28,13 +29,14 @@ namespace Echo.Tests.EditMode
         public void SharedBar_LevelsUpAndQueuesIndependentThreeCardOffersForBothPlayers()
         {
             var prog = new SharedProgression(_config, seed: 42);
-            Assert.That(prog.Level, Is.EqualTo(1));
+            Assert.That(prog.Level, Is.Zero, "Nothing is learned yet (N323).");
             Assert.That(prog.PendingCountFor(0), Is.EqualTo(0));
             Assert.That(prog.PendingCountFor(1), Is.EqualTo(0));
 
-            int gained = prog.AddMemory(_config.BaseMemoryPerLevel + 15);
+            int gained = prog.AddMemory(_config.FirstLevelMemory + 15);
             Assert.That(gained, Is.EqualTo(1));
-            Assert.That(prog.Level, Is.EqualTo(2));
+            Assert.That(prog.Level, Is.EqualTo(1));
+            Assert.That(prog.IsFirstChoiceDue(0), Is.True);
             Assert.That(prog.Memory, Is.EqualTo(15));
 
             IReadOnlyList<UpgradeKind> p1Offer = prog.CurrentOfferFor(0);
@@ -52,6 +54,8 @@ namespace Echo.Tests.EditMode
             Assert.That(prog.PendingCountFor(1), Is.EqualTo(1), "P2's choice remains open and unblocked.");
             Assert.That(prog.UpgradesFor(0).TotalPicked, Is.EqualTo(1));
             Assert.That(prog.UpgradesFor(1).TotalPicked, Is.EqualTo(0));
+            Assert.That(prog.IsFirstChoiceDue(0), Is.False);
+            Assert.That(prog.IsFirstChoiceDue(1), Is.True);
 
             Assert.That(prog.TryPick(1, 2, out UpgradeKind p2Pick), Is.True);
             Assert.That(prog.PendingCountFor(1), Is.EqualTo(0));
@@ -107,10 +111,10 @@ namespace Echo.Tests.EditMode
         public void EveryUpgrade_HasAMost_AndIsNeverOfferedBeyondIt()
         {
             _config.MaxLevel = 60;
-            _config.BaseMemoryPerLevel = 10;
+            _config.FirstLevelMemory = _config.BaseMemoryPerLevel = 10;
             _config.MemoryPerLevelStep = 0;
             var prog = new SharedProgression(_config, seed: 5);
-            prog.AddMemory(10 * 59);
+            prog.AddMemory(10 * 60);
             int most = PlayerUpgrades.All.Sum(kind => _config.MostOf(kind));
             int picked = 0;
             while (prog.TryPick(0, 0, out UpgradeKind _))
@@ -140,7 +144,7 @@ namespace Echo.Tests.EditMode
             prog.TryPick(1, 0, out UpgradeKind _);
 
             prog.GoBackTo(save);
-            Assert.That(prog.Level, Is.EqualTo(2));
+            Assert.That(prog.Level, Is.EqualTo(1));
             Assert.That(prog.Memory, Is.EqualTo(0));
             Assert.That(prog.UpgradesFor(0).TotalPicked, Is.EqualTo(1));
             Assert.That(prog.UpgradesFor(0).CountOf(kept), Is.EqualTo(1));
@@ -207,13 +211,47 @@ namespace Echo.Tests.EditMode
 
             var prog = new SharedProgression(journey);
             prog.RaiseCap(journey.MaxLevel);
-            prog.AddMemory(journey.MemorySteps.Sum());
+            prog.AddMemory(journey.FirstLevelMemory + journey.MemorySteps.Sum());
             Assert.That(prog.Level, Is.EqualTo(journey.MaxLevel));
-            for (int i = 1; i < journey.MaxLevel; i++)
+            for (int i = 1; i <= journey.MaxLevel; i++)
             {
                 Assert.That(prog.CurrentOfferFor(0).Count, Is.EqualTo(SharedProgression.ChoicesPerOffer), $"Choice {i}");
                 prog.TryPick(0, 0, out UpgradeKind _);
             }
+        }
+
+        /// <summary>N325: whether as many come as for two or twice as many, a fight gives the same.</summary>
+        [Test]
+        public void WhereMoreComeThanForTwo_EachGivesLess_AndAllTogetherTheSame()
+        {
+            const float Health = 60f;
+            int each = _config.MemoryForEnemy(Health, isBoss: false);
+            for (int forTwo = 2; forTwo <= 8; forTwo++)
+            {
+                for (int more = 0; more <= forTwo; more++)
+                {
+                    float share = Difficulty.ShareOf(forTwo, forTwo + more);
+                    int now = _config.MemoryForEnemy(Health, isBoss: false, share: share);
+                    Assert.That(now, more == 0 ? Is.EqualTo(each) : (NUnit.Framework.Constraints.IResolveConstraint)Is.LessThan(each));
+                    Assert.That(now * (forTwo + more), Is.EqualTo(each * forTwo).Within((forTwo + more) * 0.5f), $"{forTwo} and {more} more");
+                }
+            }
+
+            Assert.That(Difficulty.ShareOf(0, 3), Is.EqualTo(1f));
+            Assert.That(_config.MemoryForEnemy(1f, isBoss: false, share: 0.001f), Is.EqualTo(1), "Never nothing.");
+        }
+
+        [Test]
+        public void WhoeverSetsOutBeyondTheFirstStage_HasItsLevel_AndNobodyLosesOne()
+        {
+            var prog = new SharedProgression(_config);
+            prog.BeginAtLeast(1);
+            Assert.That(prog.Level, Is.EqualTo(1));
+            Assert.That(prog.PendingCountFor(0), Is.EqualTo(1));
+            prog.AddMemory(prog.MemoryForNextLevel + 4);
+            prog.BeginAtLeast(1);
+            Assert.That(prog.Level, Is.EqualTo(2));
+            Assert.That(prog.Memory, Is.EqualTo(4));
         }
 
         [Test]

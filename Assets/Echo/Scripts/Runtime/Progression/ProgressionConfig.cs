@@ -10,6 +10,9 @@ namespace Echo.Progression
     public sealed class ProgressionConfig : ScriptableObject
     {
         [Header("Shared level bar")]
+        [Tooltip("Memory for level 1: the journey begins at 0, and the lessons of the first stage give this much (N323).")]
+        [Min(1)] public int FirstLevelMemory = 60;
+
         [Tooltip("Memory needed to reach Level 2 from Level 1.")]
         [Min(10)] public int BaseMemoryPerLevel = 60;
 
@@ -42,7 +45,7 @@ namespace Echo.Progression
         [Tooltip("Memory dropped by a beaten boss.")]
         [Min(10)] public int BossMemory = 80;
 
-        [Tooltip("Alone there are only half as many enemies: what each gives is this many times as much.")]
+        [Tooltip("In a fight meant for one there are only half as many enemies: what each gives is this many times as much.")]
         [Min(1f)] public float AloneMemory = 1f;
 
         [Tooltip("How many flying memory pieces burst out of a beaten enemy.")]
@@ -60,6 +63,10 @@ namespace Echo.Progression
 
         [Tooltip("Safety timeout so a piece is always absorbed even if players teleport away (s).")]
         [Min(0.5f)] public float OrbMaxLifetime = 3.2f;
+
+        [Header("The first choice of all")]
+        [Tooltip("Who hasn't made their first choice after so long sees it glow (s, N323).")]
+        [Min(1f)] public float GlowAfter = 30f;
 
         [Header("Per-player upgrade steps")]
         [Tooltip("Added sword damage multiplier per Keen Edge pick (0.15 = +15%).")]
@@ -117,7 +124,12 @@ namespace Echo.Progression
         /// <summary>Memory needed to advance from <paramref name="level"/> to <paramref name="level"/> + 1.</summary>
         public int MemoryForLevel(int level)
         {
-            int step = Mathf.Max(0, level - 1);
+            if (level <= 0)
+            {
+                return FirstLevelMemory;
+            }
+
+            int step = level - 1;
             if (step < MemorySteps.Length)
             {
                 return MemorySteps[step];
@@ -149,12 +161,14 @@ namespace Echo.Progression
         }
 
         /// <summary>Memory granted by beating an enemy with the given max health.</summary>
-        public int MemoryForEnemy(float enemyMaxHealth, bool isBoss, bool alone = false)
+        /// <param name="alone">The fight is one for a single player: half as many come.</param>
+        /// <param name="share">Less than 1 where more come than for two, so that the whole fight gives the same (N325).</param>
+        public int MemoryForEnemy(float enemyMaxHealth, bool isBoss, bool alone = false, float share = 1f)
         {
             int memory = isBoss
                 ? BossMemory
                 : Mathf.Clamp(Mathf.RoundToInt(enemyMaxHealth / Mathf.Max(0.5f, HealthPerMemory)), MinEnemyMemory, MaxEnemyMemory);
-            return alone ? Mathf.RoundToInt(memory * AloneMemory) : memory;
+            return Mathf.Max(1, Mathf.RoundToInt(memory * (alone ? AloneMemory : 1f) * share));
         }
     }
 }

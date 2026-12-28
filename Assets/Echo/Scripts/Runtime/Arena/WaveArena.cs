@@ -40,6 +40,7 @@ namespace Echo.Arena
         readonly List<Enemy> _alive = new List<Enemy>();
         readonly Queue<Enemy> _reserve = new Queue<Enemy>();
         int _most;
+        float _share = 1f;
         EncounterState _state;
         int _nextSpawnPoint;
         int _come;
@@ -271,6 +272,7 @@ namespace Echo.Arena
         void SpawnWave(Wave wave)
         {
             _come = 0;
+            Hold(wave);
             if (wave.Boss && _bossPrefab != null)
             {
                 Transform point = _bossSpawnPoint != null ? _bossSpawnPoint : transform;
@@ -287,8 +289,6 @@ namespace Echo.Arena
             {
                 SpawnAtNextPoint(_spitterPrefab);
             }
-
-            Hold(wave);
         }
 
         /// <summary>From the third fighter on more wait behind a wave, of the same kinds in turn; none behind one with a boss.</summary>
@@ -302,6 +302,8 @@ namespace Echo.Arena
                 bool shooter = wave.Lungers == 0 || i % 2 == 1 && i / 2 < wave.Spitters;
                 _reserve.Enqueue(shooter ? _spitterPrefab : _lungerPrefab);
             }
+
+            _share = Difficulty.ShareOf(_most, _most + more);
         }
 
         /// <summary>Those who wait come once two have fallen, or all: never more at a time than the wave began with.</summary>
@@ -360,6 +362,7 @@ namespace Echo.Arena
             Enemy enemy = Instantiate(prefab, position, rotation);
             enemy.name = prefab.name;
             enemy.Initialize(_joinManager.Players, alert: true);
+            enemy.MemoryShare = _share;
             _alive.Add(enemy);
             if (!_config.RestartAfterClear)
             {

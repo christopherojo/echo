@@ -18,7 +18,7 @@ namespace Echo.Tests.PlayMode
     /// Verifies that a returning co-op player always respawns on walkable ground (never off a cliff, behind a wall,
     /// off a narrow bridge, in the river beside a Greenwood raft, or in mid-air).
     /// </summary>
-    public class RespawnSafetyTests : InputTestFixture
+    public class RespawnSafetyTests : SteadyInput
     {
         readonly List<GameObject> _created = new List<GameObject>();
         Keyboard _keyboard;

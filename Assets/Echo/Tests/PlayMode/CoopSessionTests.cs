@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>Drives the arena with virtual devices to check solo shared control, joining and leaving.</summary>
-    public class CoopSessionTests : InputTestFixture
+    public class CoopSessionTests : SteadyInput
     {
         const float MoveSeconds = 0.4f;
         const float MovedThreshold = 0.5f;

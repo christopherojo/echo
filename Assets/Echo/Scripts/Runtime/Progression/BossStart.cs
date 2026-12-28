@@ -25,7 +25,7 @@ namespace Echo.Progression
         public static readonly IReadOnlyList<BossStart> All = new[]
         {
             new BossStart("Mill Hare", SceneNames.Awakening, 4, new Vector3(13f, 0.05f, 197.5f), 0f,
-                "AwakeningDirector", $"TutorialDirector={Lessons | AtTheMill}", "WayBarrier", "EchoGate", "BridgeRelicPickup", "ExpandedMechanicsTrials=3", "WaveArena", "Lamplighter"),
+                "AwakeningDirector", $"TutorialDirector={Lessons | AtTheMill}", "WayBarrier", "EchoGate", "BridgeRelicPickup", "ExpandedMechanicsTrials=3", "FirstUpgrade", "WaveArena", "Lamplighter"),
             new BossStart("Customs Machine", SceneNames.WarFront, 2, new Vector3(12f, 0f, 354f), 0f, CoastTo),
             new BossStart("Guard-lord", SceneNames.WarFront, 7, new Vector3(24.5f, 5.5f, 418f), 0f, With(CoastTo, "CustomsYard", "WaveArena", "FlowingWaterBarrier")),
             new BossStart("Mirror Ray", SceneNames.SaltPans, 3, new Vector3(6f, 1.3f, 89.4f), 0f,

@@ -148,3 +148,33 @@ Word for word, numbers added; they go on from the [second notes](2026-12-25-owne
 * **N320** I think when the tangled zone is getting a bit bad, then the king puts the X on it, and then we see that the tangled zone gets extremely bad, and the guy dies.
 * **N321** also in the map between levels where the crown shows where to go next, i like the edge of the map being purple like the first picture in the comic where the king gets weaker.
 * **N322** also for the incomplete guard boss you can start the sound design and forging that terrain and area and trinkets etc
+
+## 2026-12-27, before the next playtest
+* **N323** Also I came up with a great idea, the tutorial should start you at level 0 and you pick up enough exp that it prevents you from proceeding to the boss fight or to the next area until you use your first upgrade, and maybe it should flash the associated upgrade button and the buttons to use the upgrade until you do it, and if the player still doesn't do it after like 30 seconds, then you can make the upgrade glow
+* **N324** also if the players level up, maybe they should have some glowing indicator in their circle or the level at the top should glow but I also don't want to make it obnoxious or ugly.
+* **N325** Also I'm realizing that if more enemies are spawning the exp per enemy should decreas *(the sentence stops here)*
+* **N326** Maybe the ring should slowly expand and fade out, start as a dot and expand and fade out
+* **N327** For the first upgrade make it like a pulsing glow on the flower with the upgrade button, also I don't like the dark background *(tried, and taken back with the next note)*
+* **N328** I lied the old one was better *(so the first upgrade keeps its flashing buttons on the dark ground)*
+
+## 2026-12-27, later: bosses, four players, and where the game can go
+* **N329** start drafting a couple more guard bosses, but also on side branches *(the Drum Captain and the Ferry Warden)*
+* **N330** How do I test the fights with all these bosses *(answered in the chat)*
+* **N331** I think we may have to start expirimenting on a side branch what 4 player gameplay looks like, and we may need to increase impossible to 6 player difficulty.
+* **N332** maybe as well you should look into different ways we can increase the difficulty without making the game tedious.
+* **N333** also look into ways we can add a new attack or pwoer up or combo to the player that changes the game / or maybe taking our current abilities and limiting them until they get to the stage that needs it or opens with it
+* **N334** also maybe look into the idea of making the end stage after the stats, they can see a map and select which stage they want to go to of the areas they have already beat
+* **N335** maybe look at other ways to spice up the game and add cooler puzzles or combat or adventure or competition or storytelling elements or art
+
+## 2026-12-27, playing journey 1 in the build
+* **N336** when we pressed continue on the journey 1, the stats page showed up mid level. im not sure if we pressed something but it keeps popping up as an overlay in the middle of our screen *(it was the left stick, pressed in while running; taken off the pads at first, see N337)*
+* **N337** you can leave it on but it should be a control that we can rebind in the settings page
+* **N338** is it also possible to have the d-pad / upgrade pad not move you when you click it.
+* **N339** and when 2 controllers are connected in 2 player mode, the first player should be able to use both controls but be able to select in settings or controls whether they are on controller or keyboard, so that theri tooltips and hints fro attack and such are shown in controller or keyboard if they are using those respectively.
+* **N340** then rebuild the main one
+
+## 2026-12-28, after the build of 2026-12-27 16:28
+* **N341** maybe when we first boot up the game, then we just show the echo logo in the centre and a press enter or a to begin
+* **N342** and if they press enter, then keyboard will be the player 1, and if they press a then the controller will be player 1
+* **N343** also i don't like the stars at the bottom left of the game, maybe have teh stars besides the journey in the journeys selector
+* **N344** add these then commit all of that in echo merge and merge and push

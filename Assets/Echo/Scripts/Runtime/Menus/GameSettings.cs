@@ -66,6 +66,9 @@ namespace Echo.Menus
         [Tooltip("The same for the second player's pad; empty: as the first one's.")]
         public string[] SecondPadButtons = Array.Empty<string>();
 
+        [Tooltip("Which buttons are drawn for whoever has the keys and a pad, one of ButtonHints.")]
+        public int Hints = (int)ButtonHints.AsUsed;
+
         [Tooltip("How strongly the camera shakes (%), one of ShakeOptions.")]
         public int ScreenShake = 100;
 
@@ -102,6 +105,7 @@ namespace Echo.Menus
             HealthFromFoes = Mathf.Clamp(HealthFromFoes, 0, HealthShares.Length - 1);
             CrateLuck = Mathf.Clamp(CrateLuck, 0, CrateIntervals.Length - 1);
             Buttons = Buttons;
+            Hints = Mathf.Clamp(Hints, 0, HintNames.Length - 1);
             CloakOne = Mathf.Clamp(CloakOne, 0, CloakColours.Count - 1);
             CloakTwo = Mathf.Clamp(CloakTwo, 0, CloakColours.Count - 1);
             if (CloakTwo == CloakOne)
@@ -132,6 +136,13 @@ namespace Echo.Menus
 
         /// <summary>Right is always harder; it stops at either end.</summary>
         public void StepDifficulty(int direction) => Difficulty = Mathf.Clamp(Difficulty + Math.Sign(direction), 0, DifficultyNames.Length - 1);
+
+        /// <summary>One for each of ButtonHints, in its order.</summary>
+        static readonly string[] HintNames = { "Automatic", "Controller", "Keyboard" };
+
+        public string HintsLabel => HintNames[Hints];
+
+        public void StepHints(int direction) => Hints = Wrap(Hints + Math.Sign(direction), HintNames.Length);
 
         static readonly float[] HealthShares = { 0f, 0.5f, 1f, 2.5f };
         static readonly string[] HealthNames = { "None", "Little", "Usual", "Plenty" };

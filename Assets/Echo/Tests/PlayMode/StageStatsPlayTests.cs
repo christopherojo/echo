@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>Issue 7: Verifies real per-player combat/survival counting and end-of-stage side-by-side summary display.</summary>
-    public class StageStatsPlayTests : InputTestFixture
+    public class StageStatsPlayTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;

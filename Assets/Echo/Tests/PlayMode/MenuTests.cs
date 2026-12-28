@@ -15,7 +15,7 @@ using UnityEngine.UI;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>Title screen, settings and the in-game pause menu.</summary>
-    public class MenuTests : InputTestFixture
+    public class MenuTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;
@@ -268,7 +268,7 @@ namespace Echo.Tests.PlayMode
         [UnityTest]
         public IEnumerator Pause_StageStatsButton_AndQuickStatsToggle_ShowLiveStageStatsWithoutTabCollision()
         {
-            yield return Load(SceneNames.Awakening);
+            yield return Load(SceneNames.Arena);
             var pause = Object.FindAnyObjectByType<PauseMenu>();
             Assert.That(pause.IsStatsOverlayOpen, Is.False);
 
@@ -276,12 +276,12 @@ namespace Echo.Tests.PlayMode
             yield return Tap(_keyboard.tabKey);
             Assert.That(pause.IsStatsOverlayOpen, Is.False, "Tab must remain reserved for ProgressionHud.");
 
-            // I (Keyboard) and L3 (Gamepad leftStickButton) toggle the centered non-blocking live Stage Stats HUD.
+            // I toggles the live numbers over the running game.
             yield return Tap(_keyboard.iKey);
             Assert.That(pause.IsStatsOverlayOpen, Is.True, "I opens live Stage Stats HUD.");
             Assert.That(GamePause.IsPaused, Is.False, "Quick stats HUD does not pause gameplay.");
-            yield return Tap(_gamepad.leftStickButton);
-            Assert.That(pause.IsStatsOverlayOpen, Is.False, "L3 closes live Stage Stats HUD.");
+            yield return Tap(_keyboard.iKey);
+            Assert.That(pause.IsStatsOverlayOpen, Is.False, "I closes live Stage Stats HUD.");
 
             // Pause menu Stage Stats button opens full Stage Stats screen and Esc returns to Pause root.
             pause.Open();

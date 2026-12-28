@@ -18,7 +18,7 @@ namespace Echo.Tests.PlayMode
     /// fresh load, the pursuit vault, nothing else in the way at the crossing, the three combo dots, a visible attacker in dodge
     /// and parry practice, and the five-second reminder.
     /// </summary>
-    public class TutorialReviewTests : InputTestFixture
+    public class TutorialReviewTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;

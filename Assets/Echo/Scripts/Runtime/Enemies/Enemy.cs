@@ -183,6 +183,9 @@ namespace Echo.Enemies
         /// <summary>Whether memory flies out of it when it falls. One that stands up again after a lost try has given its own already.</summary>
         public bool GivesMemory { get; set; } = true;
 
+        /// <summary>How much of its memory it gives: less where more come than for two, so that the whole fight gives the same (N325).</summary>
+        public float MemoryShare { get; set; } = 1f;
+
         /// <summary>True once the enemy broke into pieces on death.</summary>
         public bool HasShattered => _shattered;
 
@@ -1035,7 +1038,7 @@ namespace Echo.Enemies
             UpdateColor();
             if (GivesMemory)
             {
-                MemoryOrb.SpawnBurst(transform.position, _config.MaxHealth, _boss != null, _players);
+                MemoryOrb.SpawnBurst(transform.position, _config.MaxHealth, _boss != null, _players, MemoryShare);
             }
 
             bool hasShell = _melee != null && ((MeleeEnemyConfig)_config).HasShell;

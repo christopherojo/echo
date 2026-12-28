@@ -22,6 +22,11 @@ namespace Echo.Tests.PlayMode
                 gate.Strike(EchoGateState.Echoed, byEcho: true);
                 gate.Strike(EchoGateState.Living, byEcho: false);
             }
+
+            foreach (FirstUpgrade lesson in Object.FindObjectsByType<FirstUpgrade>(FindObjectsSortMode.None))
+            {
+                lesson.SetDone(1);
+            }
         }
     }
 }

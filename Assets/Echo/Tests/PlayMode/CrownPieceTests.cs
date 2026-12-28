@@ -15,7 +15,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>A piece of the crown is picked up, and the crown shows it for a moment.</summary>
-    public class CrownPieceTests : InputTestFixture
+    public class CrownPieceTests : SteadyInput
     {
         public override void TearDown()
         {

@@ -54,6 +54,13 @@ namespace Echo.Menus
             return letters;
         }
 
+        /// <summary>It stands there as the other one does, and goes on from there.</summary>
+        public void GoOnFrom(TitleLetters other)
+        {
+            _time = other._time;
+            Show();
+        }
+
         void Update()
         {
             _time += Time.unscaledDeltaTime;

@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>The M10 defense rules in the training ground: when hits stagger, and parrying.</summary>
-    public class DefenseTests : InputTestFixture
+    public class DefenseTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;

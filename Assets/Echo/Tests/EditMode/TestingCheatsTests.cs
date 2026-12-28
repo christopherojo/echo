@@ -90,7 +90,7 @@ namespace Echo.Tests.EditMode
                 config.FirstCap = 3;
                 config.Caps = new[] { new LevelCap() };
                 var progress = new SharedProgression(config);
-                for (int level = 2; level <= 5; level++)
+                for (int level = 1; level <= 5; level++)
                 {
                     TestingCheats.LevelUp(progress);
                     Assert.That(progress.Level, Is.EqualTo(level), "One each time.");
@@ -124,7 +124,7 @@ namespace Echo.Tests.EditMode
                 progress.RaiseCap(5);
                 TestingCheats.LevelUpToHighest(progress);
                 int points = progress.PendingCountFor(0);
-                Assert.That(points, Is.EqualTo(progress.Level - 1).And.GreaterThan(1));
+                Assert.That(points, Is.EqualTo(progress.Level).And.GreaterThan(1));
                 Assert.That(progress.TryPick(1, 0, out _), Is.True);
 
                 progress.ChooseAll(0);
@@ -157,7 +157,7 @@ namespace Echo.Tests.EditMode
             try
             {
                 config.MaxLevel = 10;
-                config.BaseMemoryPerLevel = 20;
+                config.FirstLevelMemory = config.BaseMemoryPerLevel = 20;
                 config.MemoryPerLevelStep = 0;
 
                 // Stepping backward from Default (0) wraps directly to Unlimited (-1).
@@ -167,7 +167,7 @@ namespace Echo.Tests.EditMode
                 Assert.That(TestingCheats.EffectiveMaxLevel(config.MaxLevel), Is.EqualTo(int.MaxValue));
 
                 var unlimitedProg = new SharedProgression(config);
-                unlimitedProg.AddMemory(20 * 14);
+                unlimitedProg.AddMemory(20 * 15);
                 Assert.That(unlimitedProg.Level, Is.EqualTo(15), "Unlimited cap allows levelling past default cap 10.");
                 Assert.That(unlimitedProg.IsMaxLevel, Is.False);
 

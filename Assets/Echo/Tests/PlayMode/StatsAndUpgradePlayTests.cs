@@ -37,7 +37,7 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest, Timeout(60000)]
-        public IEnumerator TheNumbers_DontComeInABossFight_NorWithAShortClickOfTheStick()
+        public IEnumerator TheNumbers_DontComeInABossFight_NorWithAStickPressedIn()
         {
             yield return Load(SceneNames.Training);
             var pause = Object.FindAnyObjectByType<PauseMenu>();
@@ -53,23 +53,93 @@ namespace Echo.Tests.PlayMode
             Assert.That(pause.IsStatsOverlayOpen, Is.False, "The fight takes them away.");
             BossGround.NotifyFightEnded();
 
-            yield return Stick(0.1f);
-            Assert.That(pause.IsStatsOverlayOpen, Is.False, "Only a click.");
-            yield return Stick(0.8f);
-            Assert.That(pause.IsStatsOverlayOpen, Is.True, "Held.");
+            // Whoever runs hard presses the stick in, for as long as they run (N336).
+            var pad = InputSystem.GetDevice<Gamepad>();
+            for (float t = 0f; t < 1.5f; t += Time.unscaledDeltaTime)
+            {
+                InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up }.WithButton(GamepadButton.LeftStick));
+                yield return null;
+                Assert.That(pause.IsStatsOverlayOpen, Is.False, "Pressed in while running.");
+            }
+
+            Assert.That(pad.leftStickButton.isPressed, Is.True, "The pad really had it pressed.");
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return null;
+            yield return null;
+            Assert.That(pause.IsStatsOverlayOpen, Is.False, "And let go.");
+
+            // Clicked for itself it brings them, and any click takes them away, running or not.
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.LeftStick));
+            yield return null;
+            yield return null;
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return null;
+            yield return null;
+            Assert.That(pause.IsStatsOverlayOpen, Is.True, "A click of its own.");
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up }.WithButton(GamepadButton.LeftStick));
+            yield return null;
+            yield return null;
+            Assert.That(pause.IsStatsOverlayOpen, Is.False, "Away at once.");
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return null;
+            yield return null;
+            Assert.That(pause.IsStatsOverlayOpen, Is.False);
         }
 
-        static IEnumerator Stick(float seconds)
+        /// <summary>N337: on a button of their own it comes at once, and the old one does nothing any more.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator TheNumbers_ComeWithTheButtonThatWasChosen()
         {
+            yield return Load(SceneNames.Training);
+            var pause = Object.FindAnyObjectByType<PauseMenu>();
             var pad = InputSystem.GetDevice<Gamepad>();
-            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            SettingsService.Change(settings =>
+            {
+                ButtonPlan plan = settings.Buttons;
+                plan.Set(ButtonPlan.Pad, GameButton.Stats, "<Gamepad>/rightStickPress");
+                settings.Buttons = plan;
+            });
+            try
             {
                 InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.LeftStick));
                 yield return null;
+                yield return null;
+                InputSystem.QueueStateEvent(pad, new GamepadState());
+                yield return null;
+                yield return null;
+                Assert.That(pause.IsStatsOverlayOpen, Is.False, "The left stick is nobody's now.");
+                InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up }.WithButton(GamepadButton.RightStick));
+                yield return null;
+                yield return null;
+                Assert.That(pause.IsStatsOverlayOpen, Is.True, "Also while running.");
+                InputSystem.QueueStateEvent(pad, new GamepadState());
+                yield return null;
+            }
+            finally
+            {
+                SettingsService.Set(new GameSettings());
+            }
+        }
+
+        /// <summary>N338: the cross chooses upgrades and moves nobody.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator TheCross_MovesNobody()
+        {
+            yield return Load(SceneNames.Training);
+            var pad = InputSystem.GetDevice<Gamepad>();
+            foreach (GamepadButton way in new[] { GamepadButton.DpadUp, GamepadButton.DpadRight, GamepadButton.DpadDown, GamepadButton.DpadLeft })
+            {
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(way));
+                yield return null;
+                yield return null;
+                Assert.That(One.InputSource.Move, Is.EqualTo(Vector2.zero), way.ToString());
             }
 
-            InputSystem.QueueStateEvent(pad, new GamepadState());
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up });
             yield return null;
+            yield return null;
+            Assert.That(One.InputSource.Move.y, Is.GreaterThan(0.9f), "The stick does.");
+            InputSystem.QueueStateEvent(pad, new GamepadState());
             yield return null;
         }
 

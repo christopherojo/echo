@@ -15,7 +15,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>Issue 4: GuardPost enemies arrive visibly when the party comes near, leave when a boss fight begins, and shatter into pieces on defeat.</summary>
-    public class EnemyLifecycleTests : InputTestFixture
+    public class EnemyLifecycleTests : SteadyInput
     {
         Keyboard _keyboard;
         PlayerJoinManager _manager;

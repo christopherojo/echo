@@ -41,14 +41,14 @@ namespace Echo.Menus
             (GameButton.HeavyAttack, "Heavy attack"),
             (GameButton.Echo, "Echo"),
             (GameButton.Heal, "Echo Flask"),
+            (GameButton.Stats, "Stage stats"),
         };
 
         /// <summary>How the fixed ones are written here, in the order of <see cref="FixedButton.All"/>.</summary>
         static readonly (string keys, string pad)[] FixedWords =
         {
-            ("Arrow keys", "Left stick, D-pad"),
+            ("Arrow keys", "Left stick"),
             ("Tab, then 1 / 2 / 3", "D-pad down, then left / up / right"),
-            ("I", "Hold left stick pressed"),
             ("Esc", "Start"),
             ("Enter", "Hold Start"),
             ("Hold Backspace", "Hold Back"),
@@ -222,7 +222,7 @@ namespace Echo.Menus
         void OnEnable()
         {
             Draft = OwnButtons.Current.Clone();
-            _sides.Begin(LastInput.OnPad(InputSystem.devices) ? ButtonSides.Right : ButtonSides.Left);
+            _sides.Begin(LastInput.UsedPad(InputSystem.devices) ? ButtonSides.Right : ButtonSides.Left);
         }
 
         void OnDisable()

@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>Attacks a training dummy in the arena with virtual devices.</summary>
-    public class CombatTests : InputTestFixture
+    public class CombatTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;

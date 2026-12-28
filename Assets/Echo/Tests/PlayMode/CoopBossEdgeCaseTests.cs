@@ -25,7 +25,7 @@ namespace Echo.Tests.PlayMode
     /// followed by clean healing, GamePause/PauseMenu + BossVictoryOverlay slow-mo timeScale restoration across
     /// pause/resume/scene reload, and TideLock mid-stage P2 leave/rejoin keeping camera target group and input valid.
     /// </summary>
-    public class CoopBossEdgeCaseTests : InputTestFixture
+    public class CoopBossEdgeCaseTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;

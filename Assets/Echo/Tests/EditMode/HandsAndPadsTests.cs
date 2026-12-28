@@ -26,6 +26,36 @@ namespace Echo.Tests.EditMode
             Assert.That(LastInput.Latest(new InputDevice[] { keys, pad, other }), Is.SameAs(other));
         }
 
+        /// <summary>N339.</summary>
+        [Test]
+        public void WhoeverHasBoth_CanChooseWhichButtonsAreDrawn_AndNobodyElseIsTouchedByIt()
+        {
+            var keys = InputSystem.AddDevice<Keyboard>();
+            var pad = InputSystem.AddDevice<Gamepad>();
+            var other = InputSystem.AddDevice<Gamepad>();
+            var both = new InputDevice[] { keys, pad };
+            try
+            {
+                LastInput.Note(keys, 5d);
+                LastInput.Hints = ButtonHints.Controller;
+                Assert.That(LastInput.OnPad(both), Is.True, "Although a key was the last.");
+                Assert.That(LastInput.UsedPad(both), Is.False, "What was really used is still known.");
+                Assert.That(LastInput.OnPad(new InputDevice[] { keys }), Is.False, "They have no pad.");
+
+                LastInput.Note(pad, 6d);
+                LastInput.Hints = ButtonHints.Keyboard;
+                Assert.That(LastInput.OnPad(both), Is.False);
+                Assert.That(LastInput.OnPad(new InputDevice[] { other }), Is.True, "The second player has only a pad.");
+
+                LastInput.Hints = ButtonHints.AsUsed;
+                Assert.That(LastInput.OnPad(both), Is.True);
+            }
+            finally
+            {
+                LastInput.Hints = ButtonHints.AsUsed;
+            }
+        }
+
         [Test]
         public void APulse_DiesAway_AndAWeakerOneDoesNotCutItShort()
         {

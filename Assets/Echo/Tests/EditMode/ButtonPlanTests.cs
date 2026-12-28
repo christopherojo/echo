@@ -81,12 +81,79 @@ namespace Echo.Tests.EditMode
             {
                 for (int column = 0; column < ButtonPlan.Columns; column++)
                 {
-                    var plan = new ButtonPlan();
-                    plan.Set(column, GameButton.Echo, one.Paths(column)[0]);
-                    Assert.That(plan.CanSave, Is.False, one.Name);
-                    Assert.That(plan.Clashes(column, one), Is.True, one.Name);
+                    foreach (string path in one.Paths(column))
+                    {
+                        var plan = new ButtonPlan();
+                        plan.Set(column, GameButton.Echo, path);
+                        Assert.That(plan.CanSave, Is.False, $"{one.Name}: {path}");
+                        Assert.That(plan.Clashes(column, one), Is.True, $"{one.Name}: {path}");
+                    }
                 }
             }
+        }
+
+        /// <summary>N337.</summary>
+        [Test]
+        public void TheStageStats_CanBePutElsewhere_OnTheKeysAndOnEachPad()
+        {
+            var plan = new ButtonPlan();
+            Assert.That(plan.Instead("<Gamepad>/leftStickPress", 0), Is.EqualTo("<Gamepad>/leftStickPress"), "As before, until they choose.");
+            plan.Set(ButtonPlan.Keys, GameButton.Stats, "<Keyboard>/o");
+            plan.Set(ButtonPlan.SecondPad, GameButton.Stats, "<Gamepad>/rightStickPress");
+            Assert.That(plan.CanSave, Is.True);
+            Assert.That(plan.Instead("<Keyboard>/i"), Is.EqualTo("<Keyboard>/o"));
+            Assert.That(plan.Instead("<Gamepad>/leftStickPress", 0), Is.EqualTo("<Gamepad>/leftStickPress"), "The first player's stays.");
+            Assert.That(plan.Instead("<Gamepad>/leftStickPress", 1), Is.EqualTo("<Gamepad>/rightStickPress"));
+        }
+
+        [Test]
+        public void ButtonsSavedBeforeTheStageStatsHadOne_StayAsTheyWere()
+        {
+            string[] keys = new ButtonPlan().ToSave(ButtonPlan.Keys);
+            Array.Resize(ref keys, keys.Length - 1);
+            keys[(int)GameButton.Jump] = "<Keyboard>/f";
+            var plan = new ButtonPlan(keys);
+            Assert.That(plan.At(ButtonPlan.Keys, GameButton.Jump), Is.EqualTo("<Keyboard>/f"));
+            Assert.That(plan.At(ButtonPlan.Keys, GameButton.Stats), Is.EqualTo("<Keyboard>/i"));
+            Assert.That(plan.CanSave, Is.True);
+        }
+
+        /// <summary>N338.</summary>
+        [Test]
+        public void TheCross_OnlyChoosesUpgrades()
+        {
+            foreach (string way in new[] { "up", "left", "down", "right" })
+            {
+                foreach (FixedButton one in FixedButton.All)
+                {
+                    Assert.That(one.Has(ButtonPlan.Pad, $"<Gamepad>/dpad/{way}"), Is.EqualTo(one.Name == "Upgrades"), $"{one.Name}, {way}");
+                }
+            }
+        }
+
+        [Test]
+        public void AStickOneWalksWith_CountsOnlyAsAClickOfItsOwn()
+        {
+            var click = new StickClick();
+            Assert.That(click.Tick(true, true, false, 1f), Is.True, "Any other button at once, running or not.");
+            Assert.That(click.Tick(false, false, false, 1f), Is.False);
+
+            Assert.That(click.Tick(true, true, true, 0.1f), Is.False, "Not yet: it may be the start of a run.");
+            Assert.That(click.Tick(false, true, true, 0.1f), Is.False);
+            Assert.That(click.Tick(false, false, true, 0.1f), Is.True, "Let go, and never pushed.");
+            Assert.That(click.Tick(false, false, true, 0.1f), Is.False, "Once.");
+
+            Assert.That(click.Tick(true, true, true, 0.9f), Is.False, "Pressed in while running.");
+            Assert.That(click.Tick(false, false, true, 0f), Is.False);
+
+            Assert.That(click.Tick(true, true, true, 0f), Is.False);
+            Assert.That(click.Tick(false, true, true, 0.9f), Is.False, "Pressed, and then they run.");
+            Assert.That(click.Tick(false, true, true, 0f), Is.False);
+            Assert.That(click.Tick(false, false, true, 0f), Is.False);
+
+            Assert.That(click.Tick(true, true, true, 0f), Is.False);
+            click.Forget();
+            Assert.That(click.Tick(false, false, true, 0f), Is.False, "The game was paused meanwhile.");
         }
 
         [Test]

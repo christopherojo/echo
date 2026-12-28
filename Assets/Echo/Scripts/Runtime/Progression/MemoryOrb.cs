@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Echo.Audio;
 using Echo.Combat;
 using Echo.Player;
+using Echo.Session;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -26,7 +27,8 @@ namespace Echo.Progression
         bool _collected;
 
         /// <summary>Spawns glowing pieces of memory at <paramref name="origin"/> that fly to <paramref name="players"/>.</summary>
-        public static void SpawnBurst(Vector3 origin, float enemyMaxHealth, bool isBoss, IReadOnlyList<PlayerController> players)
+        /// <param name="share">Less than 1 where more foes come than for two (<see cref="Enemies.Enemy.MemoryShare"/>).</param>
+        public static void SpawnBurst(Vector3 origin, float enemyMaxHealth, bool isBoss, IReadOnlyList<PlayerController> players, float share = 1f)
         {
             if (players == null || players.Count == 0)
             {
@@ -34,7 +36,7 @@ namespace Echo.Progression
             }
 
             ProgressionConfig config = JourneyProgression.Current.Config;
-            int total = config.MemoryForEnemy(enemyMaxHealth, isBoss, alone: players.Count < 2);
+            int total = config.MemoryForEnemy(enemyMaxHealth, isBoss, alone: !Difficulty.Together(players.Count), share);
             int count = isBoss
                 ? Mathf.Max(config.MaxOrbs, 8)
                 : Mathf.Clamp(Mathf.RoundToInt(total / 4f), config.MinOrbs, config.MaxOrbs);

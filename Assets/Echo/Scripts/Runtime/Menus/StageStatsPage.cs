@@ -4,7 +4,6 @@ using Echo.Session;
 using Echo.UI;
 using Echo.World;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 namespace Echo.Menus
@@ -12,13 +11,11 @@ namespace Echo.Menus
     /// <summary>
     /// This stage's numbers whenever one wants them, on the same page that comes at its end (<see cref="StageSummaryPanel"/>).
     /// In the pause menu it is that page; while playing it is only its rows, smaller, with the game going on behind.
-    /// It never comes in a boss fight, and a click of the stick has to be held for a moment: pressing the stick hard while
-    /// running clicks it too.
+    /// It never comes in a boss fight.
     /// </summary>
     public sealed class StageStatsPage : MonoBehaviour
     {
         const float SmallSize = 0.72f;
-        const float HoldTime = 0.35f;
 
         static bool _bossFight;
 
@@ -26,8 +23,6 @@ namespace Echo.Menus
         ResourceRequest _figures;
         StageSummaryPanel _page;
         bool _small;
-        Gamepad _held;
-        float _heldFor;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Listen()
@@ -63,11 +58,7 @@ namespace Echo.Menus
             page._small = small;
             if (small)
             {
-                page._held = ClickedStick();
-                if (page._held == null)
-                {
-                    page.Fill(null);
-                }
+                page.Fill(null);
             }
             else
             {
@@ -77,41 +68,12 @@ namespace Echo.Menus
             return page;
         }
 
-        static Gamepad ClickedStick()
-        {
-            foreach (Gamepad pad in Gamepad.all)
-            {
-                if (pad.leftStickButton.wasPressedThisFrame)
-                {
-                    return pad;
-                }
-            }
-
-            return null;
-        }
-
         void Update()
         {
             if (_small && _bossFight)
             {
                 Destroy(gameObject);
                 return;
-            }
-
-            if (_held != null)
-            {
-                _heldFor += Time.unscaledDeltaTime;
-                if (!_held.leftStickButton.isPressed)
-                {
-                    Destroy(gameObject);
-                    return;
-                }
-
-                if (_heldFor >= HoldTime)
-                {
-                    _held = null;
-                    Fill(null);
-                }
             }
 
             if (_page == null && _figures != null && _figures.isDone)

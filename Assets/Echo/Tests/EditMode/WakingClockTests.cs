@@ -5,10 +5,11 @@ namespace Echo.Tests.EditMode
 {
     public class WakingClockTests
     {
-        [TestCase(null, false, 1, 0, true, TestName = "Play pressed in the Awakening")]
-        [TestCase("MainMenu", true, 1, 0, true, TestName = "A new journey")]
-        [TestCase("Awakening", false, 1, 0, false, TestName = "A restart")]
-        [TestCase("Saltcoast", false, 1, 0, false, TestName = "Back from another stage")]
+        [TestCase(null, false, 0, 0, true, TestName = "Play pressed in the Awakening")]
+        [TestCase("MainMenu", true, 0, 0, true, TestName = "A new journey")]
+        [TestCase("Awakening", false, 0, 0, false, TestName = "A restart")]
+        [TestCase("Saltcoast", false, 0, 0, false, TestName = "Back from another stage")]
+        [TestCase("MainMenu", true, 1, 0, false, TestName = "A journey that has learned something")]
         [TestCase("MainMenu", true, 3, 20, false, TestName = "A journey that goes on")]
         public void OnlyAFreshJourneyBeginsWithIt(string before, bool fromTitle, int level, int memory, bool due)
         {

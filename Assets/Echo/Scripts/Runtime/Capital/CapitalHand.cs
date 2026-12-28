@@ -9,7 +9,7 @@ using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using Echo.Tutorial;
-using UnityEngine.InputSystem;
+using Echo.UI;
 using UnityEngine;
 
 namespace Echo.Capital
@@ -609,15 +609,9 @@ namespace Echo.Capital
                 }
 
                 _sign ??= MoveSign.Create(transform);
-                bool pad = false, keys = false;
-                foreach (InputDevice device in under.InputSource != null ? under.InputSource.Devices : Array.Empty<InputDevice>())
-                {
-                    pad |= device is Gamepad;
-                    keys |= device is Keyboard;
-                }
-
+                bool pad = HudCorner.OnPad(under.InputSource);
                 _sign.PadOf = under.PlayerIndex;
-                _sign.Show(PlayerAbility.PlungingSmash, keys, pad);
+                _sign.Show(PlayerAbility.PlungingSmash, !pad, pad);
             }
             else if (_sign != null && _sign.Shown.HasValue)
             {

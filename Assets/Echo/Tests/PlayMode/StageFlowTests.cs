@@ -21,7 +21,7 @@ namespace Echo.Tests.PlayMode
     /// The First War Front as its own stage (docs/production/tasks/003-stage-flow.md): the way there from the mill's landing,
     /// alone and together, what the party keeps, and the front, the Silent Road, Saltcoast Overlook and its market themselves.
     /// </summary>
-    public class StageFlowTests : InputTestFixture
+    public class StageFlowTests : SteadyInput
     {
         static readonly Vector3 Landing = new Vector3(28f, 6.4f, 250f);
         static readonly Vector3 WayOut = new Vector3(28f, 6.4f, 257f);

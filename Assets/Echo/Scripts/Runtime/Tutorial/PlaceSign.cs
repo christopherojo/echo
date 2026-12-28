@@ -182,6 +182,7 @@ namespace Echo.Tutorial
                 SignAct.ChargedHeavy => (heavy, null),
                 SignAct.EchoThenLight => (glyphs.ButtonOf(GameButton.Echo, pad, PadOf), light),
                 SignAct.Drink => (glyphs.ButtonOf(GameButton.Heal, pad, PadOf), null),
+                SignAct.Upgrade => (pad ? glyphs.CrossDown : glyphs.KeyTab, null),
                 _ => (null, null),
             };
         }
@@ -237,6 +238,8 @@ namespace Echo.Tutorial
                     return TutorialSigns.Load().Flask;
                 case SignAct.Life:
                     return TutorialSigns.Load().Life;
+                case SignAct.Upgrade:
+                    return EchoGlyphs.Load().Blossom;
                 case SignAct.EchoBack:
                     Sprite[] moves = EchoGlyphs.Load().Moves;
                     int echo = (int)PlayerAbility.PlantedEcho;

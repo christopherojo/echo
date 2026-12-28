@@ -16,7 +16,7 @@ using UnityEngine.UI;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>The training ground: dummies and click-to-place enemies.</summary>
-    public class TrainingTests : InputTestFixture
+    public class TrainingTests : SteadyInput
     {
         Mouse _mouse;
         TrainingSpawner _spawner;

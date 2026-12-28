@@ -56,6 +56,9 @@ namespace Echo.Session
         /// </summary>
         public static int More(int forTwo, int players) => (Math.Max(0, forTwo) * BeyondTwo(players) + 1) / 2;
 
+        /// <summary>What each of <paramref name="all"/> gives where <paramref name="forTwo"/> come for two: together they give as much as those would.</summary>
+        public static float ShareOf(int forTwo, int all) => all > forTwo && forTwo > 0 ? (float)forTwo / all : 1f;
+
         /// <summary>The share of a blow that a boss takes.</summary>
         public static float BossTakes => Level == DifficultyLevel.Impossible ? 0.75f : 1f;
 

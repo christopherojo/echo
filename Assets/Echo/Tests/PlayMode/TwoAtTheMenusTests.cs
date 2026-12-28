@@ -439,6 +439,47 @@ namespace Echo.Tests.PlayMode
             Assert.That(HudCorner.OnPad(Two.InputSource), Is.True);
         }
 
+        /// <summary>N339: with two pads the first player has the keys and a pad; both steer them, and which buttons they see is theirs to choose.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator WithTwoPads_TheFirstPlaysWithBoth_AndSeesTheButtonsTheyChose()
+        {
+            SettingsService.Set(new GameSettings());
+            yield return Load(SceneNames.Arena);
+            yield return Join();
+            var second = InputSystem.AddDevice<Gamepad>();
+            yield return null;
+            Assert.That(One.InputSource.Devices, Has.Member(second).And.Member(Keyboard.current), "Plugged in only now.");
+            Assert.That(Two.InputSource.Devices, Has.No.Member(second));
+
+            Press(second.buttonSouth);
+            yield return null;
+            Assert.That(One.InputSource.JumpHeld, Is.True, "With the pad,");
+            Release(second.buttonSouth);
+            yield return null;
+            Assert.That(HudCorner.OnPad(One.InputSource), Is.True);
+            Press(Keyboard.current.spaceKey);
+            yield return null;
+            Assert.That(One.InputSource.JumpHeld, Is.True, "and with the keys.");
+            Release(Keyboard.current.spaceKey);
+            yield return null;
+            Assert.That(HudCorner.OnPad(One.InputSource), Is.False, "Without a choice: what was used last.");
+
+            var pause = Object.FindAnyObjectByType<PauseMenu>();
+            pause.Open();
+            Click(pause.Stack, SettingsPanel.Name);
+            yield return null;
+            var hints = (CycleRow)pause.Stack.Current.Find(SettingsPanel.HintsRow);
+            hints.Step(1);
+            Assert.That(hints.ValueText, Does.Contain("Controller"));
+            Assert.That(HudCorner.OnPad(One.InputSource), Is.True, "Although a key was the last.");
+            hints.Step(1);
+            pause.Close();
+            yield return Tap(second.buttonNorth);
+            Assert.That(HudCorner.OnPad(One.InputSource), Is.False, "The keys, although they play with the pad.");
+            Assert.That(HudCorner.OnPad(Two.InputSource), Is.True, "Nothing changes for the second one.");
+            SettingsService.Set(new GameSettings());
+        }
+
         [UnityTest, Timeout(60000)]
         public IEnumerator OnlyThePadOfWhoeverWasHit_Shakes_AndNotWhileTheGameStandsStill()
         {

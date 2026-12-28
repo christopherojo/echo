@@ -72,7 +72,7 @@ namespace Echo.Awakening
         public static bool Due => IsDue(_sceneBefore, _fromTitle, JourneyProgression.Current.Level, JourneyProgression.Current.Memory);
 
         /// <summary>A journey that has already grown is one that goes on, whatever scene it came from.</summary>
-        public static bool IsDue(string sceneBefore, bool fromTitle, int level, int memory) => (sceneBefore == null || fromTitle) && level <= 1 && memory == 0;
+        public static bool IsDue(string sceneBefore, bool fromTitle, int level, int memory) => (sceneBefore == null || fromTitle) && level <= 0 && memory == 0;
 
         /// <summary>From the first fog until it is gone.</summary>
         public bool IsPlaying => _clock != null;

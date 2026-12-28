@@ -57,6 +57,12 @@ namespace Echo.Session
     {
         public static PartyState Current { get; private set; }
 
+        /// <summary>
+        /// The keyboard or pad with which player 1 began on the start page: it stays theirs until the game is closed, or they
+        /// go back there and begin with another. Null where nobody was asked.
+        /// </summary>
+        public static InputDevice Began { get; set; }
+
         public static void Set(PartyState state)
         {
             Current = state;
@@ -90,10 +96,16 @@ namespace Echo.Session
         /// <summary>The party that entered this stage, or null when it was started some other way.</summary>
         public static PartyState For(string stage) => Current != null && Current.Stage == stage ? Current : null;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Clear()
         {
             Current = null;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Forget()
+        {
+            Clear();
+            Began = null;
         }
 
         public static PartyState Capture(string stage, IReadOnlyList<PlayerController> players, int shards)

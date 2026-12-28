@@ -276,7 +276,7 @@ namespace Echo.UI
             const float Step = 90f;
             IReadOnlyList<StageCollectibleInfo> stages = StageCollectiblesCatalog.CampaignStages;
             float left = Middle - (stages.Count - 1) * Step * 0.5f;
-            int level = 1;
+            int level = 0;
             for (int i = 0; i < stages.Count; i++)
             {
                 StageTally stage = journey.Of(stages[i].StageScene);

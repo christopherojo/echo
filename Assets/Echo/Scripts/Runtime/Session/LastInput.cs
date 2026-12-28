@@ -3,6 +3,14 @@ using UnityEngine.InputSystem;
 
 namespace Echo.Session
 {
+    /// <summary>Which buttons are drawn for whoever has the keys and a pad.</summary>
+    public enum ButtonHints
+    {
+        AsUsed,
+        Controller,
+        Keyboard,
+    }
+
     /// <summary>
     /// When each device was last really used: a key, a button, a stick pushed far. Not when it last reported, for some pads
     /// report all the time without being touched. Fed by <see cref="LastInputWatch"/>.
@@ -10,6 +18,9 @@ namespace Echo.Session
     public static class LastInput
     {
         static readonly Dictionary<InputDevice, double> When = new Dictionary<InputDevice, double>();
+
+        /// <summary>As the settings say.</summary>
+        public static ButtonHints Hints { get; set; }
 
         public static void Note(InputDevice device, double time) => When[device] = time;
 
@@ -31,10 +42,28 @@ namespace Echo.Session
         }
 
         /// <summary>
-        /// Whether to draw a pad's buttons for whoever has these: what they used last. Before anything was used it is the keys
-        /// if they have any.
+        /// Whether to draw a pad's buttons for whoever has these: what they have chosen (<see cref="Hints"/>), if they have both
+        /// to choose from, or what they used last.
         /// </summary>
         public static bool OnPad(IReadOnlyList<InputDevice> devices)
+        {
+            return Hints != ButtonHints.AsUsed && HasBoth(devices) ? Hints == ButtonHints.Controller : UsedPad(devices);
+        }
+
+        static bool HasBoth(IReadOnlyList<InputDevice> devices)
+        {
+            bool keys = false, pad = false;
+            for (int i = 0; devices != null && i < devices.Count; i++)
+            {
+                keys |= devices[i] is Keyboard;
+                pad |= devices[i] is Gamepad;
+            }
+
+            return keys && pad;
+        }
+
+        /// <summary>Whether whoever has these used a pad last. Before anything was used it is the keys if they have any.</summary>
+        public static bool UsedPad(IReadOnlyList<InputDevice> devices)
         {
             InputDevice latest = Latest(devices);
             if (latest != null)

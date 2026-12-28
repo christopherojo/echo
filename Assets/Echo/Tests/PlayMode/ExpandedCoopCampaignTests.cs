@@ -26,7 +26,7 @@ namespace Echo.Tests.PlayMode
     /// Echo Flask drink + checkpoint refill without losing banked charges, cheats, zero
     /// unhandled exceptions/asserts) and batchmode-safe live gameplay screenshot capture with P1 + P2 + HUD.
     /// </summary>
-    public class ExpandedCoopCampaignTests : InputTestFixture
+    public class ExpandedCoopCampaignTests : SteadyInput
     {
         const int CaptureWidth = 1280;
         const int CaptureHeight = 720;

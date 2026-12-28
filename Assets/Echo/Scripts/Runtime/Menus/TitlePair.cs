@@ -4,6 +4,7 @@ using Echo.Story;
 using Echo.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.UI;
 
 namespace Echo.Menus
@@ -11,7 +12,8 @@ namespace Echo.Menus
     /// <summary>
     /// Who is going to play, on the title screen: two masks in the colours of their cloaks, the first lit, the second in the
     /// shade with the button that wakes it. Holding Start on a pad steps in beside the other one, holding it again steps back.
-    /// Whoever stands there starts the next stage with their own pad. Beside the button stands in a few words what it does.
+    /// Where player 1 began with a pad, the keyboard steps in as well: Enter held, and Backspace held to step back.
+    /// Whoever stands there starts the next stage with their own. Beside the button stands in a few words what it does.
     /// </summary>
     public sealed class TitlePair : MonoBehaviour
     {
@@ -21,20 +23,32 @@ namespace Echo.Menus
         const float Size = 104f;
         public const string JoinWords = "Hold Start to join";
         public const string LeaveWords = "Hold Start to leave";
+        public const string JoinByKeysWords = "Hold Enter to join";
+        public const string JoinEitherWords = "Hold Start or Enter to join";
+        public const string LeaveByKeysWords = "Hold Backspace to leave";
         public const string PadWords = "Connect a controller for player 2";
 
         readonly PlayerDeviceRoster _roster = new PlayerDeviceRoster();
         readonly Image[] _lights = new Image[PlayerDeviceRoster.MaxPlayers];
         readonly Image[] _masks = new Image[PlayerDeviceRoster.MaxPlayers];
         HoldToSkip _hold = new HoldToSkip(HoldTime);
-        Gamepad _holding;
+        ButtonControl _holding;
         RectTransform _row;
         Image _ring;
         CanvasGroup _button;
+        GameObject _start;
+        Image _key;
         PenText _words;
         float _in;
+        bool _enterCounts;
 
         public int Count => _roster.PlayerCount;
+
+        /// <summary>
+        /// Whether Enter takes in this frame what player 1 is on: at once when it is pressed, but where holding it steps in only
+        /// when it is let go before that.
+        /// </summary>
+        public bool EnterGoesOn { get; private set; }
 
         /// <summary>The devices of everybody who stands there.</summary>
         public IReadOnlyList<IReadOnlyList<InputDevice>> Seats
@@ -62,7 +76,15 @@ namespace Echo.Menus
         /// <summary>The page they stand on is built anew: they come along.</summary>
         public void MoveTo(Transform page) => _row.SetParent(page, false);
 
-        void Awake() => _roster.StartSolo(InputSystem.devices);
+        void Awake() => Begin(PartyHandoff.Began);
+
+        /// <summary>One alone, with everything that is plugged in; what they begin with nobody can take from them.</summary>
+        public void Begin(InputDevice with)
+        {
+            enabled = true;
+            _roster.First = with;
+            _roster.StartSolo(InputSystem.devices);
+        }
 
         void OnEnable() => InputSystem.onDeviceChange += OnDeviceChange;
 
@@ -107,7 +129,10 @@ namespace Echo.Menus
             RectTransform button = InkUi.Child<RectTransform>("Start Button", row);
             InkUi.Place(button, second + Size * 0.86f, -Size * 0.12f, 0f, 0f);
             _button = button.gameObject.AddComponent<CanvasGroup>();
-            DrawStart(button, glyphs, 54f);
+            _start = InkUi.Place(InkUi.Child<RectTransform>("Start", button), 0f, 0f, 0f, 0f).gameObject;
+            DrawStart(_start.transform, glyphs, 54f);
+            _key = InkUi.Picture("Key", button, null, InkUi.Cream, 0f, 0f, 66f, 66f);
+            _key.preserveAspect = true;
             for (int i = 0; i < _masks.Length; i++)
             {
                 SymbolNames.Write(row, $"Player {i + 1}", InkUi.Cream, (i - (_masks.Length - 1) * 0.5f) * Apart, -Size * 0.62f, Apart, 22);
@@ -131,22 +156,76 @@ namespace Echo.Menus
             }
         }
 
+        /// <summary>
+        /// What is held on this device to step in, or to step back; null if nobody does either with it. The keyboard steps in
+        /// only where a pad began: otherwise it is player 1's, or nobody has been asked.
+        /// </summary>
+        ButtonControl HoldOn(InputDevice device)
+        {
+            bool alone = _roster.PlayerCount == 1;
+            if (alone ? !_roster.MayJoin(device) : _roster.PlayerIndexOf(device) != 1)
+            {
+                return null;
+            }
+
+            switch (device)
+            {
+                case Gamepad pad:
+                    return pad.startButton;
+                case Keyboard keys when !alone:
+                    return keys.backspaceKey;
+                case Keyboard keys when _roster.First is Gamepad:
+                    return keys.enterKey;
+                default:
+                    return null;
+            }
+        }
+
+        void HearEnter(bool isFree)
+        {
+            EnterGoesOn = false;
+            foreach (InputDevice device in InputSystem.devices)
+            {
+                if (!(device is Keyboard keys))
+                {
+                    continue;
+                }
+
+                EnterGoesOn |= isFree && keys.numpadEnterKey.wasPressedThisFrame;
+                if (HoldOn(keys) != keys.enterKey)
+                {
+                    _enterCounts = false;
+                    EnterGoesOn |= isFree && keys.enterKey.wasPressedThisFrame;
+                    continue;
+                }
+
+                _enterCounts = isFree && (_enterCounts || keys.enterKey.wasPressedThisFrame);
+                if (_enterCounts && !keys.enterKey.isPressed)
+                {
+                    _enterCounts = false;
+                    EnterGoesOn = true;
+                }
+            }
+        }
+
         void Update()
         {
-            // The pages before a stage belong to those who stand here now.
-            bool free = !Echo.World.StageTravel.IsTravelling;
-            foreach (Gamepad pad in Gamepad.all)
+            // The pages before a stage belong to those who stand here now, and a button that is being chosen means only that.
+            bool free = !Echo.World.StageTravel.IsTravelling && !MenuKeys.Choosing;
+            HearEnter(free);
+            foreach (InputDevice device in InputSystem.devices)
             {
-                if (free && pad.startButton.wasPressedThisFrame && (_roster.PlayerCount == 1 || _roster.PlayerIndexOf(pad) == 1))
+                ButtonControl button = HoldOn(device);
+                if (free && button != null && button.wasPressedThisFrame)
                 {
-                    _holding = pad;
+                    _holding = button;
                 }
             }
 
-            bool held = free && _holding != null && _holding.added && _holding.startButton.isPressed;
-            if (_hold.Tick(held && _holding.startButton.wasPressedThisFrame, held, Time.unscaledDeltaTime))
+            bool held = free && _holding != null && _holding.device.added && _holding.isPressed;
+            if (_hold.Tick(held && _holding.wasPressedThisFrame, held, Time.unscaledDeltaTime))
             {
-                if (_roster.PlayerCount > 1 ? _roster.TryLeave(1) : _roster.TryJoin(_holding, out _))
+                if (_roster.PlayerCount > 1 ? _roster.TryLeave(1) : _roster.TryJoin(_holding.device, out _))
                 {
                     MenuUi.PlayConfirmSfx();
                 }
@@ -176,18 +255,29 @@ namespace Echo.Menus
             }
 
             _ring.fillAmount = _hold.Share;
-            bool pad = Gamepad.all.Count > 0;
-            _button.alpha = !pad ? 0f : Mathf.Lerp(0.6f + 0.4f * breath, 0.3f, _in);
-            string words = !pad ? PadWords : _roster.PlayerCount > 1 ? LeaveWords : JoinWords;
+            bool pads = false, keys = false;
+            foreach (InputDevice device in InputSystem.devices)
+            {
+                ButtonControl button = HoldOn(device);
+                pads |= button != null && device is Gamepad;
+                keys |= button != null && device is Keyboard;
+            }
+
+            bool any = pads || keys, two = _roster.PlayerCount > 1;
+            _button.alpha = !any ? 0f : Mathf.Lerp(0.6f + 0.4f * breath, 0.3f, _in);
+            _start.SetActive(pads);
+            _key.enabled = keys && !pads;
+            _key.sprite = EchoGlyphs.Load().PictureOf(two ? "<Keyboard>/backspace" : "<Keyboard>/enter");
+            string words = !any ? PadWords : two ? pads ? LeaveWords : LeaveByKeysWords : !pads ? JoinByKeysWords : keys ? JoinEitherWords : JoinWords;
             if (_words.text != words)
             {
                 _words.text = words;
             }
 
             // Without a button before them they stand right beside the mask.
-            float beside = Apart * 0.5f + Size * (pad ? 0.86f : 0.5f) + (pad ? 40f : 20f);
+            float beside = Apart * 0.5f + Size * (any ? 0.86f : 0.5f) + (any ? 40f : 20f);
             _words.rectTransform.anchoredPosition = new Vector2(beside + _words.rectTransform.sizeDelta.x * 0.5f, -Size * 0.12f);
-            InkUi.Fade(_words, pad && _roster.PlayerCount < 2 ? 0.95f : 0.5f);
+            InkUi.Fade(_words, any && !two ? 0.95f : 0.5f);
         }
     }
 }

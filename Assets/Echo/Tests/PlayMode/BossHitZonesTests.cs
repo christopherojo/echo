@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>Issue 6: every boss shows on its own body, and nowhere on the ground (D49), where a blow counts and where it only rings.</summary>
-    public class BossHitZonesTests : InputTestFixture
+    public class BossHitZonesTests : SteadyInput
     {
         static readonly int ShareId = Shader.PropertyToID("_OpenShare");
 

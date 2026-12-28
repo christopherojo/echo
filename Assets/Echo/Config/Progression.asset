@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 19310bc7aa1331d4582e2e892950aede, type: 3}
   m_Name: Progression
   m_EditorClassIdentifier: Echo.Runtime::Echo.Progression.ProgressionConfig
+  FirstLevelMemory: 60
   BaseMemoryPerLevel: 60
   MemoryPerLevelStep: 35
   MemorySteps:
@@ -47,6 +48,7 @@ MonoBehaviour:
   OrbSeekSpeed: 13
   OrbPickupRadius: 1.1
   OrbMaxLifetime: 3.2
+  GlowAfter: 30
   DamageStep: 0.15
   HealthStep: 20
   AttackSpeedStep: 0.12

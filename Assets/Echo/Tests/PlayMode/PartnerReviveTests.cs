@@ -14,7 +14,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>Verifies D63 partner revive: 2 s proximity revive at a quarter of the health, falls off the land, hit interrupt, both-down checkpoint, and menu toggle.</summary>
-    public class PartnerReviveTests : InputTestFixture
+    public class PartnerReviveTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;

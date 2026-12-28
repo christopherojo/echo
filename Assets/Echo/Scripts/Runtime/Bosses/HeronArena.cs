@@ -211,7 +211,7 @@ namespace Echo.Bosses
             else if (one.Kind == HeronEventKind.PutOut && !_heron.Brain.Arrives && Difficulty.Together(Party.Players.Count) && _herd.Living.Count == 0 && _called <= 0f)
             {
                 _called = _rest;
-                _herd.Call(Moths + BossHerd.OneMore(Party.Players.Count), Party.Players);
+                _herd.Call(Moths, Party.Players, BossHerd.OneMore(Party.Players.Count));
             }
         }
 

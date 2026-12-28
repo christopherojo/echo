@@ -68,6 +68,7 @@ namespace Echo.Enemies
         readonly List<Vector3> _spots = new List<Vector3>();
         readonly List<Vector3> _taken = new List<Vector3>();
         readonly List<int> _order = new List<int>();
+        float _share = 1f;
         int _nextIndex;
         int _activeCap;
         bool _called;
@@ -294,7 +295,9 @@ namespace Echo.Enemies
             order.AddRange(GuardWavePlan.OrderForMix(kinds, soloCount, _forTwo, Together, _maxActiveTogether, _maxExtrasTogether));
             _activeCap = GuardWavePlan.ActiveCap(soloCount, order.Count, Together, _maxActiveTogether);
             // Only now: they come after the fallen, and no more stand at a time than for two.
+            int forTwo = order.Count;
             GuardReserve.Add(order, _prefabs.Length, _joinManager.Players.Count);
+            _share = Difficulty.ShareOf(forTwo, order.Count);
         }
 
         /// <summary>
@@ -322,7 +325,7 @@ namespace Echo.Enemies
             CollectPlaces();
             for (int n = 0; n < count && _nextIndex < _order.Count; n++)
             {
-                int i = _order[_nextIndex++];
+                int nth = _nextIndex, i = _order[_nextIndex++];
                 Vector3 at = _spots[i];
                 if (!pendingArrival)
                 {
@@ -333,7 +336,7 @@ namespace Echo.Enemies
                 Enemy guard = Instantiate(_prefabs[i], at, Quaternion.Euler(0f, _yaws[i], 0f));
                 guard.name = _prefabs[i].name;
                 guard.Initialize(_joinManager.Players, alert: alertOverride, pendingArrival: pendingArrival);
-                Watch(guard, i);
+                Watch(guard, nth);
                 if (!pendingArrival)
                 {
                     guard.BeginArrival(_shards);
@@ -344,9 +347,11 @@ namespace Echo.Enemies
         }
 
         /// <summary>Everybody gives their memory once in a stage: those who come back after a lost try have none left to give.</summary>
-        void Watch(Enemy guard, int index)
+        /// <param name="nth">Where they stand in the order: from the third fighter on two may come to the same place, one after the other.</param>
+        void Watch(Enemy guard, int nth)
         {
-            int own = 1 << Math.Min(index, MostGiven - 1);
+            int own = 1 << Math.Min(nth, MostGiven - 1);
+            guard.MemoryShare = _share;
             guard.GivesMemory = (_given & own) == 0;
             guard.Died += _ => _given |= own;
         }

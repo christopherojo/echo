@@ -44,8 +44,6 @@ namespace Echo.World
         }
 
         /// <summary>Stages with a star.</summary>
-        public static int Count() => Count(JourneySave.Current.CaughtHareIds);
-
         public static int Count(IReadOnlyCollection<string> ids)
         {
             int stars = 0;

@@ -2,6 +2,7 @@ using Echo.Audio;
 using Echo.Session;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
@@ -72,6 +73,23 @@ namespace Echo.Menus
             var eventSystem = new GameObject("EventSystem", typeof(EventSystem));
             var module = eventSystem.AddComponent<InputSystemUIInputModule>();
             module.AssignDefaultActions();
+        }
+
+        /// <summary>
+        /// For a menu in which Enter can mean something else as well: from now on the menu's own module hears only a pad's A,
+        /// and the menu says itself when Enter counts.
+        /// </summary>
+        public static void TakeEnterAway()
+        {
+            if (EventSystem.current == null || !EventSystem.current.TryGetComponent(out InputSystemUIInputModule module))
+            {
+                return;
+            }
+
+            var actions = ScriptableObject.CreateInstance<InputActionAsset>();
+            InputAction submit = actions.AddActionMap("Menu").AddAction("Submit", InputActionType.Button, "<Gamepad>/buttonSouth");
+            module.submit = InputActionReference.Create(submit);
+            submit.Enable();
         }
 
         /// <summary>Esc, K or B. Never while somebody chooses a button.</summary>

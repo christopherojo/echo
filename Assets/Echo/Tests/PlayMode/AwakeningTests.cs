@@ -14,7 +14,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>The Awakening opening: first control, the past guard, joining, leaving, falling, replay and restart.</summary>
-    public class AwakeningTests : InputTestFixture
+    public class AwakeningTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;

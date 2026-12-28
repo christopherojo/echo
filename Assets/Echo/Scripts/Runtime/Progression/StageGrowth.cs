@@ -34,6 +34,10 @@ namespace Echo.Progression
             growth._party = party;
             growth._stage = JourneySaveData.StageIndexFor(party.gameObject.scene.name);
             growth.Raise(bossBeaten: false);
+            if (growth._stage > 0)
+            {
+                JourneyProgression.Current.BeginAtLeast(1);
+            }
         }
 
         /// <summary>The boss of this stage fell: they may grow as far as that lets them.</summary>

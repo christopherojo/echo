@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>The pages between two stages: the comparison, readying up, the story, and who may end them.</summary>
-    public class BetweenStagesTests : InputTestFixture
+    public class BetweenStagesTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;

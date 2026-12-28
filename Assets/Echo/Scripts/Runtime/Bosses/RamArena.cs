@@ -83,7 +83,7 @@ namespace Echo.Bosses
             }
             else if (one.Kind == RamEventKind.Landed && Difficulty.Together(Party.Players.Count))
             {
-                _herd.Call(_first + _calls++ + BossHerd.OneMore(Party.Players.Count), Party.Players);
+                _herd.Call(_first + _calls++, Party.Players, BossHerd.OneMore(Party.Players.Count));
             }
         }
 

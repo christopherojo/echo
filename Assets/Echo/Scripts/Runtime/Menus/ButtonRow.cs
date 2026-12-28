@@ -170,7 +170,7 @@ namespace Echo.Menus
             cell.Picture.sprite = picture;
             cell.Picture.enabled = picture != null && !listens;
             cell.Picture.color = color;
-            ButtonsPage.Say(cell.Name, listens ? "..." : can ? ButtonNames.Of(path) + Mouse(column) : "Left stick, D-pad");
+            ButtonsPage.Say(cell.Name, listens ? "..." : can ? ButtonNames.Of(path) + Mouse(column) : "Left stick");
             color.a = can ? 1f : here ? 0.75f : 0.45f;
             cell.Name.color = color;
             cell.New.enabled = can && !listens && path != OwnButtons.Current.At(column, Button);

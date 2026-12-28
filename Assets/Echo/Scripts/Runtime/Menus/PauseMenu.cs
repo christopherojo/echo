@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Echo.Player;
 using Echo.Progression;
 using Echo.Session;
@@ -15,7 +16,7 @@ namespace Echo.Menus
     /// <summary>
     /// The pause menu, for keyboard and pads: what each player has chosen (<see cref="UpgradesPanel"/>), the numbers of this
     /// stage (<see cref="StageStatsPage"/>), the comics seen so far (<see cref="StoriesPanel"/>), settings and the way out. The numbers can also be looked at while playing, with
-    /// <c>I</c> or a click of the left stick; <c>Tab</c> and <c>D-pad Down</c> belong to <see cref="ProgressionHud"/>.
+    /// <c>I</c> or a click of the left stick, or whatever they have chosen for it; <c>Tab</c> and <c>D-pad Down</c> belong to <see cref="ProgressionHud"/>.
     /// </summary>
     public sealed class PauseMenu : MonoBehaviour
     {
@@ -38,6 +39,7 @@ namespace Echo.Menus
         MenuPanel _root;
         MenuPanel _statsPanel;
         StageStatsPage _statsPage;
+        readonly StickClick[] _statsClicks = Enumerable.Range(0, PlayerDeviceRoster.MaxPlayers).Select(_ => new StickClick()).ToArray();
         GameObject _quickStatsOverlay;
         StoryViewer _story;
 
@@ -108,7 +110,7 @@ namespace Echo.Menus
 
             if (!GamePause.IsPaused)
             {
-                if (FreshQuickStatsTogglePress())
+                if (AnyoneAsksForStats())
                 {
                     ToggleStatsOverlay();
                 }
@@ -227,6 +229,11 @@ namespace Echo.Menus
 
         public void HideQuickStatsOverlay()
         {
+            foreach (StickClick click in _statsClicks)
+            {
+                click.Forget();
+            }
+
             if (_quickStatsOverlay != null)
             {
                 Destroy(_quickStatsOverlay);
@@ -281,23 +288,24 @@ namespace Echo.Menus
             return false;
         }
 
-        static bool FreshQuickStatsTogglePress()
+        /// <summary>
+        /// Each with the button they have chosen. What puts the numbers away counts at once; to bring them, a stick somebody runs
+        /// with has to be clicked for itself.
+        /// </summary>
+        bool AnyoneAsksForStats()
         {
-            for (int i = 0; i < InputSystem.devices.Count; i++)
+            bool asked = false;
+            for (int i = 0; _joinManager != null && i < _joinManager.Players.Count && i < _statsClicks.Length; i++)
             {
-                InputDevice device = InputSystem.devices[i];
-                if (device is Keyboard keyboard && keyboard.iKey.wasPressedThisFrame)
+                PlayerInputSource input = _joinManager.Players[i] != null ? _joinManager.Players[i].InputSource : null;
+                if (input != null)
                 {
-                    return true;
-                }
-
-                if (device is Gamepad pad && pad.leftStickButton.wasPressedThisFrame)
-                {
-                    return true;
+                    asked |= IsStatsOverlayOpen ? input.StatsPressedThisFrame
+                        : _statsClicks[i].Tick(input.StatsPressedThisFrame, input.StatsHeld, input.StatsOnWalkingStick, input.Move.magnitude);
                 }
             }
 
-            return false;
+            return asked;
         }
 
         void AskToRestart()

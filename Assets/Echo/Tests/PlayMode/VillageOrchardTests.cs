@@ -20,7 +20,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>From the fork on: the stairs to the brook, the bridge, the village and the walled orchard.</summary>
-    public class VillageOrchardTests : InputTestFixture
+    public class VillageOrchardTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;

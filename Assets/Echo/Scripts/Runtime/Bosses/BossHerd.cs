@@ -21,6 +21,7 @@ namespace Echo.Bosses
         readonly Material _shards;
         readonly List<Enemy> _living = new List<Enemy>();
         readonly HashSet<Enemy> _trampled = new HashSet<Enemy>();
+        int _calls;
 
         public BossHerd(Enemy kind, Vector3[] places, Material shards)
         {
@@ -37,15 +38,19 @@ namespace Echo.Bosses
         /// <summary>One more at a time from the third fighter on, not more: the floor stays open (D62).</summary>
         public static int OneMore(int players) => Mathf.Min(1, Difficulty.BeyondTwo(players));
 
-        /// <summary>So many come, as far as there are places for them.</summary>
-        public void Call(int count, IReadOnlyList<PlayerController> players)
+        /// <summary>So many come, as far as there are places for them. Each time they are called they have less memory to give: a long fight is no harvest (N325).</summary>
+        /// <param name="more">So many on top of what come for two (<see cref="OneMore"/>).</param>
+        public void Call(int count, IReadOnlyList<PlayerController> players, int more = 0)
         {
+            float share = Difficulty.ShareOf(count, count + more) / ++_calls;
+            count += more;
             for (int i = 0; i < Mathf.Min(count, _places.Length); i++)
             {
                 Enemy one = Object.Instantiate(_kind, _places[i], Quaternion.Euler(0f, 180f, 0f));
                 one.name = _kind.name;
                 one.Initialize(players, alert: true);
                 one.GivesMemory = PartyReturn.IsFirstTry;
+                one.MemoryShare = share;
                 Burst(_places[i], 22);
                 _living.Add(one);
             }

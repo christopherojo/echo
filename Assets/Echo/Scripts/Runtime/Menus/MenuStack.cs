@@ -16,13 +16,16 @@ namespace Echo.Menus
         readonly List<MenuPanel> _stack = new List<MenuPanel>();
         readonly System.Action _cancelAtRoot;
         readonly System.Func<IReadOnlyList<IReadOnlyList<InputDevice>>> _seats;
+        readonly System.Func<bool> _enter;
         readonly MenuPair _pair = new MenuPair();
 
         /// <param name="seats">The devices of each who plays; null where the menu is one player's.</param>
-        public MenuStack(System.Action cancelAtRoot, System.Func<IReadOnlyList<IReadOnlyList<InputDevice>>> seats = null)
+        /// <param name="enter">Whether Enter takes now what one is on, where it has a second meaning (<see cref="MenuUi.TakeEnterAway"/>); null where it always does.</param>
+        public MenuStack(System.Action cancelAtRoot, System.Func<IReadOnlyList<IReadOnlyList<InputDevice>>> seats = null, System.Func<bool> enter = null)
         {
             _cancelAtRoot = cancelAtRoot;
             _seats = seats;
+            _enter = enter;
         }
 
         /// <summary>The line this player is on; while there is one mark for everybody, that one.</summary>
@@ -158,9 +161,9 @@ namespace Echo.Menus
             }
         }
 
-        static bool FreshSubmitPress()
+        bool FreshSubmitPress()
         {
-            if (MenuKeys.OnPressedThisFrame)
+            if (MenuKeys.OnPressedThisFrame || _enter != null && _enter())
             {
                 return true;
             }

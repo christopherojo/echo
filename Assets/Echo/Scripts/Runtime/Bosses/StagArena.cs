@@ -60,7 +60,7 @@ namespace Echo.Bosses
             }
             else if (one.Kind == StagEventKind.Pealed && Difficulty.Together(Party.Players.Count))
             {
-                _herd.Call(_first + one.Index - 1 + BossHerd.OneMore(Party.Players.Count), Party.Players);
+                _herd.Call(_first + one.Index - 1, Party.Players, BossHerd.OneMore(Party.Players.Count));
             }
         }
 

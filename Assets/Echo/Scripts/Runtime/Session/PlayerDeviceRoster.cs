@@ -18,6 +18,12 @@ namespace Echo.Session
 
         public int PlayerCount => _players.Count;
 
+        /// <summary>
+        /// What player 1 began with on the start page: nobody else joins with it, whatever else they give away. Null where
+        /// nobody was asked.
+        /// </summary>
+        public InputDevice First { get; set; }
+
         public static bool IsSupported(InputDevice device) => device is Keyboard || device is Mouse || device is Gamepad;
 
         public IReadOnlyList<InputDevice> DevicesFor(int playerIndex) => _players[playerIndex];
@@ -86,24 +92,27 @@ namespace Echo.Session
         }
 
         /// <summary>
-        /// Moves <paramref name="device"/>'s group from player 1 to a new player. Refused when the roster is full,
-        /// the device is not player 1's, or player 1 would be left without any device.
+        /// Whether somebody could join with it: there is room, it is one of player 1's devices but not the one they began
+        /// with, and it leaves them another.
         /// </summary>
+        public bool MayJoin(InputDevice device)
+        {
+            return _players.Count > 0 && _players.Count < MaxPlayers && PlayerIndexOf(device) == 0
+                && (First == null || !SameGroup(First, device))
+                && _players[0].Exists(owned => !SameGroup(owned, device));
+        }
+
+        /// <summary>Moves <paramref name="device"/>'s group from player 1 to a new player, if it may (<see cref="MayJoin"/>).</summary>
         public bool TryJoin(InputDevice device, out int playerIndex)
         {
             playerIndex = -1;
-            if (_players.Count == 0 || _players.Count >= MaxPlayers || PlayerIndexOf(device) != 0)
+            if (!MayJoin(device))
             {
                 return false;
             }
 
             List<InputDevice> playerOne = _players[0];
             var group = playerOne.FindAll(owned => SameGroup(owned, device));
-            if (group.Count == playerOne.Count)
-            {
-                return false;
-            }
-
             playerOne.RemoveAll(group.Contains);
             _players.Add(group);
             playerIndex = _players.Count - 1;
@@ -147,6 +156,12 @@ namespace Echo.Session
             if (owner < 0)
             {
                 owner = _players.FindIndex(devices => devices.Count == 0);
+            }
+
+            if (owner < 0 && device is Gamepad)
+            {
+                // Two play, and one of them has only the keys: they may use both.
+                owner = _players.FindIndex(devices => !devices.Exists(owned => owned is Gamepad));
             }
 
             if (owner < 0)

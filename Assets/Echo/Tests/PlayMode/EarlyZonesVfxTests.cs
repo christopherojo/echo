@@ -14,7 +14,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>Verifies the lighting, shader, drift, overlook and visual EchoVignette pass on the early stages.</summary>
-    public class EarlyZonesVfxTests : InputTestFixture
+    public class EarlyZonesVfxTests : SteadyInput
     {
         [UnityTest]
         public IEnumerator Awakening_HasToonMaterials_AndAtmosphere()

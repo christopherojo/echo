@@ -9,6 +9,7 @@ namespace Echo.Menus
     {
         public const string Name = "Settings";
         public const string NamesRow = "Show names and effects";
+        public const string HintsRow = "Button hints (player 1)";
         public const string ShakeRow = "Screen shake";
         public const string VibrationRow = "Vibration";
         public const string NumbersRow = "Damage numbers";
@@ -19,6 +20,7 @@ namespace Echo.Menus
             panel.LetScroll();
             CloakRow.Add(panel, 0);
             CloakRow.Add(panel, 1);
+            panel.AddCycleRow(HintsRow, () => SettingsService.Current.HintsLabel, direction => Change(s => s.StepHints(direction)));
 
             List<Vector2Int> resolutions = SettingsService.ResolutionOptions();
 

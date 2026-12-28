@@ -87,7 +87,7 @@ namespace Echo.Tests.PlayMode
         };
 
         /// <summary>These go on by themselves where the party stands: what was done must still be, and more may be.</summary>
-        static readonly string[] GoOn = { "TutorialDirector", "CapitalIsle", "StageGrowth" };
+        static readonly string[] GoOn = { "TutorialDirector", "FirstUpgrade", "CapitalIsle", "StageGrowth" };
 
         static string KindOf(string id) => id.Substring(0, id.IndexOf(':'));
 
@@ -325,8 +325,8 @@ namespace Echo.Tests.PlayMode
                 new At(1, "AwakeningDirector", "TutorialDirector", "WayBarrier|Thorns").With("TutorialDirector", Pursuit | Combo | Reached),
                 new At(2, "AwakeningDirector", "TutorialDirector", "WayBarrier|Thorns").With("TutorialDirector", All | 2 * Reached),
                 new At(3, "AwakeningDirector", "TutorialDirector", "WayBarrier", "EchoGate", "BridgeRelicPickup", "ExpandedMechanicsTrials", "Lamplighter").With("TutorialDirector", All | 3 * Reached),
-                new At(4, "AwakeningDirector", "TutorialDirector", "WayBarrier", "EchoGate", "WaveArena", "Lamplighter").With("TutorialDirector", All | 4 * Reached),
-                new At(5, "AwakeningDirector", "TutorialDirector", "WayBarrier", "EchoGate", "WaveArena", "MillHareArena", "Lamplighter").With("TutorialDirector", All | 5 * Reached));
+                new At(4, "AwakeningDirector", "TutorialDirector", "WayBarrier", "EchoGate", "FirstUpgrade", "WaveArena", "Lamplighter").With("TutorialDirector", All | 4 * Reached),
+                new At(5, "AwakeningDirector", "TutorialDirector", "WayBarrier", "EchoGate", "FirstUpgrade", "WaveArena", "MillHareArena", "Lamplighter").With("TutorialDirector", All | 5 * Reached));
         }
 
         [UnityTest, Timeout(600000)]

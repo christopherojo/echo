@@ -50,7 +50,7 @@ namespace Echo.Editor
         public static readonly Rect FightCourt = Blockout.Area(-1f, 27f, 162f, 182f);
 
         /// <summary>Middle, z and width of the court's openings (places.json, "orchard in" and "orchard out").</summary>
-        static readonly Vector3 WayIn = new Vector3(14.05f, 161.7f, 10.9f), WayOut = new Vector3(12.75f, 182.3f, 8.3f);
+        internal static readonly Vector3 WayIn = new Vector3(14.05f, 161.7f, 10.9f), WayOut = new Vector3(12.75f, 182.3f, 8.3f);
 
         static readonly Vector3 PipbackEntrance = new Vector3(13f, 0f, 176.5f);
         public static readonly Vector3 FightCentre = new Vector3(13f, 0f, 167f);

@@ -4,12 +4,13 @@ using Echo.Progression;
 using Echo.Session;
 using Echo.UI;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Echo.Menus
 {
     /// <summary>
-    /// The title screen: the painting breathing slowly, in its dark middle the name of the game with its two echoes
+    /// The title screen, after the page on which somebody begins (<see cref="StartPage"/>): the painting breathing slowly, in its dark middle the name of the game with its two echoes
     /// (<see cref="TitleLetters"/>), below it the choices written on it (<see cref="InkMenu"/>), at the foot who is going to play
     /// (<see cref="TitlePair"/>), and a compact Testing button in the bottom-right corner with the live testing cheats.
     /// </summary>
@@ -28,6 +29,7 @@ namespace Echo.Menus
         MenuPanel _controls;
         Canvas _canvas;
         TitlePair _pair;
+        TitleLetters _letters;
 
         public MenuStack Stack => _stack;
         public TitlePair Pair => _pair;
@@ -42,11 +44,12 @@ namespace Echo.Menus
             Echo.Tutorial.AbilityGuideState.ResetSession();
             SoundPlayer.Attach(gameObject);
             MenuUi.EnsureEventSystem();
+            MenuUi.TakeEnterAway();
             Canvas canvas = MenuUi.CreateCanvas("Title Menu", 0);
             canvas.transform.SetParent(transform, false);
             _canvas = canvas;
 
-            _stack = new MenuStack(cancelAtRoot: null, () => _pair != null ? _pair.Seats : null);
+            _stack = new MenuStack(BackToTheStart, () => _pair != null ? _pair.Seats : null, () => _pair.EnterGoesOn);
             _testing = TestingPanel.Create(canvas.transform, MenuUi.DeepNight, null,
                 () => BossesPanel.Open(canvas.transform, MenuUi.DeepNight, _stack, PlayBoss), _stack.Back);
             _settings = SettingsPanel.Create(canvas.transform, MenuUi.DeepNight, _stack.Back);
@@ -56,15 +59,51 @@ namespace Echo.Menus
             _controls.SetVisible(false);
             _root = BuildRoot();
             _pair = TitlePair.Create(gameObject, _root.Root.transform);
-            _stack.Push(_root);
+            if (StartPage.IsOver)
+            {
+                _stack.Push(_root);
+            }
+            else
+            {
+                AskWhoBegins();
+            }
         }
 
-        /// <summary>The first page, by what there is to go on with. Levels and stars are those of the journey that was played last.</summary>
+        /// <summary>Only the name of the game, until somebody presses what begins it.</summary>
+        void AskWhoBegins()
+        {
+            _stack.Clear();
+            _root.SetVisible(false);
+            _pair.enabled = false;
+            StartPage.Open(_canvas.transform, Begin, () => _stack.Push(_root));
+        }
+
+        TitleLetters Begin(InputDevice with)
+        {
+            StartPage.IsOver = true;
+            PartyHandoff.Began = with;
+            _pair.Begin(with);
+            MenuUi.PlayConfirmSfx();
+            _root.SetVisible(true);
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)_root.Column);
+            return _letters;
+        }
+
+        /// <summary>From there somebody can begin with the other device. Two are not taken apart by a button pressed once too often.</summary>
+        void BackToTheStart()
+        {
+            if (_pair.Count == 1)
+            {
+                AskWhoBegins();
+            }
+        }
+
+        /// <summary>The first page, by what there is to go on with. Its levels are those of the journey that was played last; the stars stand beside each journey (<see cref="JourneysPanel"/>).</summary>
         MenuPanel BuildRoot()
         {
             var root = new MenuPanel(_canvas.transform, "Title", string.Empty, MenuUi.DeepNight);
             root.TitleText.gameObject.SetActive(false);
-            TitleLetters.Create(root.Column, 300f);
+            _letters = TitleLetters.Create(root.Column, 300f);
             var colRect = (RectTransform)root.Column;
             colRect.sizeDelta = new Vector2(540f, 0f);
 
@@ -95,13 +134,6 @@ namespace Echo.Menus
             // Tuck Testing cleanly into the bottom-right corner.
             Button testingButton = root.AddButton(TestingPanel.Name, () => _stack.Push(_testing));
             MenuUi.TuckToBottomRight(testingButton, root.Root.transform, 170f);
-
-            int stars = JourneySave.CanUseDisk ? Echo.World.StageStars.Count() : 0;
-            if (stars > 0)
-            {
-                CreateStarBadge(root.Root.transform, stars);
-            }
-
             return root;
         }
 
@@ -191,22 +223,6 @@ namespace Echo.Menus
         {
             PartyHandoff.SetOut(scene, _pair.Seats);
             Echo.World.StageTravel.Enter(scene);
-        }
-
-        /// <summary>How many stages have their star.</summary>
-        static void CreateStarBadge(Transform panelRoot, int count)
-        {
-            EchoGlyphs glyphs = EchoGlyphs.Load();
-            RectTransform badge = InkUi.Child<RectTransform>("Star Badge", panelRoot);
-            badge.anchorMin = badge.anchorMax = badge.pivot = Vector2.zero;
-            badge.anchoredPosition = new Vector2(34f, 28f);
-            badge.sizeDelta = new Vector2(220f, 64f);
-            InkUi.Picture("Star", badge, Echo.World.ThingsToFindConfig.Load().StarFull, InkUi.Gold, -76f, 0f, 62f, 62f);
-            NumeralGraphic number = InkUi.Child<NumeralGraphic>("Number", badge);
-            InkUi.Place(number, -34f, 0f, 10f, 44f);
-            number.Init(glyphs.Numerals, 0f);
-            number.color = InkUi.Gold;
-            number.Value = count;
         }
 
         void Update()

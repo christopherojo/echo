@@ -86,7 +86,7 @@ namespace Echo.Tests.PlayMode
     }
 
     /// <summary>Plays a scene through the players' devices: player 1 on <see cref="Keys"/> (and the pad, until someone joins on it).</summary>
-    public abstract class HandsOnTests : InputTestFixture
+    public abstract class HandsOnTests : SteadyInput
     {
         internal TestControls Keys { get; private set; }
         internal TestControls Pad { get; private set; }

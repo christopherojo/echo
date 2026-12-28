@@ -284,6 +284,13 @@ namespace Echo.Tutorial
         [Tooltip("The remembered guard stays away this long after somebody struck it (s).")]
         [Min(0f)] public float LessonPause = 5f;
 
+        [Header("The first upgrade")]
+        [Tooltip("Memory for each of the six lessons, until the party has its first level (ProgressionConfig.FirstLevelMemory).")]
+        [Min(0)] public int LessonMemory = 10;
+
+        [Tooltip("From this near the gate before the orchard gives what is still missing for the first level, and shows its sign (m).")]
+        [Min(1f)] public float FirstUpgradeRange = 11f;
+
         [Header("Life")]
         [Tooltip("Whoever comes this near to the basin wounded gets its motes (m).")]
         [Min(0.5f)] public float BasinRadius = 1.8f;

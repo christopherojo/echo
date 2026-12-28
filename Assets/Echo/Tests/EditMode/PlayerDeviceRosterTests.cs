@@ -57,6 +57,25 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void WhatPlayerOneBeganWith_NobodyJoinsWith()
+        {
+            _roster.First = _padA;
+            _roster.StartSolo(new InputDevice[] { _keyboard, _mouse, _padA, _padB });
+            Assert.That(_roster.DevicesFor(0).Count, Is.EqualTo(4), "Alone they may use everything.");
+            Assert.That(_roster.TryJoin(_padA, out _), Is.False);
+            Assert.That(_roster.MayJoin(_padB), Is.True);
+            Assert.That(_roster.TryJoin(_keyboard, out _), Is.True);
+            Assert.That(_roster.DevicesFor(0), Is.EquivalentTo(new InputDevice[] { _padA, _padB }));
+
+            _roster.First = _keyboard;
+            _roster.StartSolo(new InputDevice[] { _keyboard, _mouse, _padA });
+            Assert.That(_roster.TryJoin(_keyboard, out _), Is.False);
+            Assert.That(_roster.TryJoin(_mouse, out _), Is.False, "The mouse goes with the keys.");
+            Assert.That(_roster.TryJoin(_padA, out _), Is.True);
+            Assert.That(_roster.DevicesFor(0), Is.EquivalentTo(new InputDevice[] { _keyboard, _mouse }));
+        }
+
+        [Test]
         public void Join_RefusedWhenPlayerOneWouldHaveNoDevices()
         {
             _roster.StartSolo(new InputDevice[] { _keyboard, _mouse });
@@ -126,14 +145,27 @@ namespace Echo.Tests.EditMode
         [Test]
         public void AddDevice_InFullCoop_HeldUntilBackToSolo()
         {
-            _roster.StartSolo(new InputDevice[] { _keyboard, _padA });
+            var padC = InputSystem.AddDevice<Gamepad>();
+            _roster.StartSolo(new InputDevice[] { _keyboard, _padA, _padB });
             _roster.TryJoin(_padA, out int index);
 
-            Assert.That(_roster.AddDevice(_padB), Is.EqualTo(-1));
-            Assert.That(_roster.PlayerIndexOf(_padB), Is.EqualTo(-1));
+            Assert.That(_roster.AddDevice(padC), Is.EqualTo(-1));
+            Assert.That(_roster.PlayerIndexOf(padC), Is.EqualTo(-1));
 
             _roster.TryLeave(index);
-            Assert.That(_roster.PlayerIndexOf(_padB), Is.EqualTo(0));
+            Assert.That(_roster.PlayerIndexOf(padC), Is.EqualTo(0));
+        }
+
+        /// <summary>N339: the first player may use the keys and a pad, also when their pad comes only after the second one has joined.</summary>
+        [Test]
+        public void AddDevice_InCoop_ASecondPadGoesToWhoeverHasOnlyTheKeys()
+        {
+            _roster.StartSolo(new InputDevice[] { _keyboard, _mouse, _padA });
+            _roster.TryJoin(_padA, out _);
+
+            Assert.That(_roster.AddDevice(_padB), Is.EqualTo(0));
+            Assert.That(_roster.DevicesFor(0), Is.EquivalentTo(new InputDevice[] { _keyboard, _mouse, _padB }));
+            Assert.That(_roster.DevicesFor(1), Is.EquivalentTo(new InputDevice[] { _padA }));
         }
 
         [Test]

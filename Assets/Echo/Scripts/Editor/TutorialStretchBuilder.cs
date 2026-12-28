@@ -304,6 +304,7 @@ namespace Echo.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             LessonBuilder.Build(director.transform, config, joinManager, glint);
+            BuildFirstUpgrade(root, config, joinManager, director);
 
             GameObject mill = VillageOrchardBuilder.Build(assets, joinManager, hud, root, houses);
 
@@ -580,6 +581,20 @@ namespace Echo.Editor
             eye.Lens = lens;
             FenlightSceneBuilder.Set(look, ("_joinManager", joinManager), ("_walkEnds", 0.8f));
             return look;
+        }
+
+        /// <summary>Mist across the way into the orchard, until everybody has used their first upgrade (N323). The orchard's own gate comes in the same place when the fight begins.</summary>
+        static void BuildFirstUpgrade(Transform root, TutorialConfig config, PlayerJoinManager joinManager, TutorialDirector director)
+        {
+            var lesson = new GameObject("First Upgrade").AddComponent<FirstUpgrade>();
+            lesson.transform.SetParent(root, false);
+            Vector3 way = VillageOrchardBuilder.WayIn;
+            FenlightSceneBuilder.Set(lesson,
+                ("_config", config),
+                ("_joinManager", joinManager),
+                ("_director", director),
+                ("_trials", director.GetComponentInChildren<ExpandedMechanicsTrials>()),
+                ("_gate", MistGateBuilder.Build("Upgrade Gate", lesson.transform, new Vector3(way.x, 0f, way.y), way.z)));
         }
 
         static GameObject Seam(Transform root, LessonSettings lesson) =>

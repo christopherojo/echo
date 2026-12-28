@@ -87,7 +87,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(_page.IsOpen, Is.False, "Player 2's pad chose the first: try again.");
             yield return Until(() => !One.IsDead && !Two.IsDead, 1f, "Both are back");
             Assert.That(One.Life.Health.Fraction, Is.EqualTo(1f).Within(0.01f), "What they had when it was saved (N219).");
-            Assert.That(progress.Level, Is.EqualTo(level).And.GreaterThan(2), "Levels stay (N239).");
+            Assert.That(progress.Level, Is.EqualTo(level).And.GreaterThan(1), "Levels stay (N239).");
             Assert.That(progress.Memory, Is.GreaterThanOrEqualTo(memory));
             Assert.That(progress.UpgradesFor(0).TotalPicked, Is.EqualTo(2));
             Assert.That(progress.UpgradesFor(0).CountOf(later), Is.GreaterThanOrEqualTo(1), "Chosen after the save, and still theirs.");

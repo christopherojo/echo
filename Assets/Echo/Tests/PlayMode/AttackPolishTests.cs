@@ -14,7 +14,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>M11's heavy variants against the training-ground dummies.</summary>
-    public class AttackPolishTests : InputTestFixture
+    public class AttackPolishTests : SteadyInput
     {
         Keyboard _keyboard;
         PlayerController _player;

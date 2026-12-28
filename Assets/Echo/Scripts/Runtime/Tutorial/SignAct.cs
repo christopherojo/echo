@@ -27,5 +27,8 @@ namespace Echo.Tutorial
 
         /// <summary>Here one gets an echo back; no button either.</summary>
         EchoBack,
+
+        /// <summary>An upgrade waits, and the button that opens the three; at a gate only the blossom.</summary>
+        Upgrade,
     }
 }

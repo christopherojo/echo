@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>From the first arch to the fork: the memories, the practice gardens, seams, joins and checkpoints.</summary>
-    public class TutorialTests : InputTestFixture
+    public class TutorialTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;

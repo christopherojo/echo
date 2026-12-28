@@ -17,7 +17,7 @@ namespace Echo.Tests.PlayMode
     /// End-to-end playthrough check across all 8 campaign stages using the Testing cheats, plus regression check for
     /// flying bugs keeping a steady altitude above ground instead of climbing when the player jumps.
     /// </summary>
-    public class FullCampaignPlaythroughTests : InputTestFixture
+    public class FullCampaignPlaythroughTests : SteadyInput
     {
         Keyboard _keyboard;
         Gamepad _gamepad;
