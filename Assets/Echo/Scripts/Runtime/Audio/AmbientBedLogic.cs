@@ -125,7 +125,7 @@ namespace Echo.Audio
                 return BiomeAmbienceKind.CoastSurf;
             }
 
-            if (EqualsIgnoreCase(key, SceneNames.Highmarch) || EqualsIgnoreCase(key, SceneNames.BuriedPass))
+            if (EqualsIgnoreCase(key, SceneNames.Highmarch) || EqualsIgnoreCase(key, SceneNames.BuriedPass) || EqualsIgnoreCase(key, "MusterGround"))
             {
                 return BiomeAmbienceKind.AlpineWind;
             }

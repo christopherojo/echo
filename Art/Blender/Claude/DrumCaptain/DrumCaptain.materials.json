@@ -1,0 +1,26 @@
+{
+  "DC_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "DC_skin_r": {
+    "kind": "glow",
+    "color": "#ffd37a",
+    "strength": 2.2,
+    "alpha": 1.0
+  },
+  "DC_skin_l": {
+    "kind": "glow",
+    "color": "#ffd37a",
+    "strength": 2.2,
+    "alpha": 1.0
+  },
+  "DC_heart": {
+    "kind": "glow",
+    "color": "#ffe2a0",
+    "strength": 2.3,
+    "alpha": 1.0
+  }
+}
