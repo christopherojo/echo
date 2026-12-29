@@ -1,0 +1,14 @@
+{
+  "FW_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "FW_float": {
+    "kind": "glow",
+    "color": "#a6f0c8",
+    "strength": 1.9,
+    "alpha": 1.0
+  }
+}
