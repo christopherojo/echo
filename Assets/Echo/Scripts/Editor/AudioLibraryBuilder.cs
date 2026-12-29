@@ -47,6 +47,8 @@ namespace Echo.Editor
             "Music_Waking",
             "Music_LastFight",
             "Music_Credits",
+            "Ambience_Gorge",
+            "Music_Wright",
         };
 
         /// <summary>Stereo loops that are not streamed: they are lined up with another piece to the sample.</summary>
@@ -198,6 +200,31 @@ namespace Echo.Editor
             library.Lunge = Get("Lunge");
             library.AirDrop = Get("AirDrop");
             library.Roll = Get("Roll");
+
+            // The Last Span
+            library.WrightTell = Get("WrightTell");
+            library.WrightCast = Get("WrightCast");
+            library.WrightHum = Get("WrightHum");
+            library.WrightTaut = Get("WrightTaut");
+            library.WrightStrain = Get("WrightStrain");
+            library.WrightPinLand = Get("WrightPinLand");
+            library.WrightPinBlow = Get("WrightPinBlow");
+            library.WrightPinFast = Get("WrightPinFast");
+            library.WrightPinTorn = Get("WrightPinTorn");
+            library.WrightPinDrag = Get("WrightPinDrag");
+            library.WrightDrum = Get("WrightDrum");
+            library.WrightWinch = Get("WrightWinch");
+            library.WrightZip = Get("WrightZip");
+            library.WrightRipple = Get("WrightRipple");
+            library.WrightBlow = Get("WrightBlow");
+            library.WrightStep = Get("WrightStep");
+            library.WrightBreath = Get("WrightBreath");
+            library.WrightFall = Get("WrightFall");
+            library.BridgeUp = Get("BridgeUp");
+            library.BridgeRests = Get("BridgeRests");
+            library.AmbienceGorge = Get("Ambience_Gorge");
+            library.MusicWright = Get("Music_Wright");
+            library.MusicTenseWright = Get("Music_TenseWright");
 
             // Footsteps
             library.Stone1 = Get("Stone1");

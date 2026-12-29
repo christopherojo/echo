@@ -1,0 +1,14 @@
+{
+  "CW_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "CW_hub": {
+    "kind": "glow",
+    "color": "#ffe2a0",
+    "strength": 2.3,
+    "alpha": 1.0
+  }
+}

@@ -112,6 +112,16 @@ def knight():
     s.brush([(17, 45), (27, 45)], 2.6, ink=False)
     s.save("knight")
 
+def pulley():
+    s = Sheet()
+    s.dot(50, 14, 11).dot(50, 14, 5, ink=False)
+    s.brush([(21, 52), (20, 74), (17, 95)], 6.5, press=(1, .8)).brush([(79, 52), (80, 70), (82, 84)], 6.5, press=(1, .8))
+    s.dot(50, 54, 33).dot(50, 54, 26.5, ink=False).dot(50, 54, 23)
+    s.shape([(41, 20), (59, 20), (63, 54), (58, 90), (42, 90), (37, 54)], ink=False)
+    s.shape([(43.5, 21), (56.5, 21), (60, 54), (55.5, 87), (44.5, 87), (40, 54)])
+    s.dot(50, 54, 6.4, ink=False).dot(50, 54, 3.2)
+    s.save("pulley")
+
 def star_():
     star(Sheet(), 50, 53, 48, 5, .45, -pi / 2).save("star")
 
@@ -169,5 +179,5 @@ def crowned():
     s.save("wreath")
 
 if __name__ == "__main__":
-    for draw in (whirligig, boat, float_, owl, parcel, bell, salamander, jar, kite, knight, star_, star_open, last, heavy, found, streak, crowned):
+    for draw in (whirligig, boat, float_, owl, parcel, bell, salamander, jar, kite, knight, pulley, star_, star_open, last, heavy, found, streak, crowned):
         draw()

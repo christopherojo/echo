@@ -103,6 +103,7 @@ namespace Echo.Tests.EditMode
             Assert.That(AmbienceState.BedForScene(SceneNames.BuriedPass), Is.EqualTo(AmbienceBed.HighWind));
             Assert.That(AmbienceState.BedForScene(SceneNames.Ashforge), Is.EqualTo(AmbienceBed.HighWind));
             Assert.That(AmbienceState.BedForScene(SceneNames.Greenwood), Is.EqualTo(AmbienceBed.HighWind));
+            Assert.That(AmbienceState.BedForScene(SceneNames.LastSpan), Is.EqualTo(AmbienceBed.HighWind));
 
             Assert.That(AmbienceState.GullsForScene(SceneNames.WarFront), Is.True);
             Assert.That(AmbienceState.GullsForScene(SceneNames.SaltPans), Is.True);
@@ -309,11 +310,11 @@ namespace Echo.Tests.EditMode
             var stereoBeds = new HashSet<string>
             {
                 "Harbour", "HighWind", "UnderSalt", "ReturnHarbour",
-                "AmbienceMeadowWind", "AmbienceCoastSurf", "AmbienceAlpineWind", "AmbienceForgeEmbers", "AmbienceMarshNight", "AmbienceFogWind",
+                "AmbienceMeadowWind", "AmbienceCoastSurf", "AmbienceAlpineWind", "AmbienceForgeEmbers", "AmbienceMarshNight", "AmbienceFogWind", "AmbienceGorge",
             };
             var musicTracks = new HashSet<string>
             {
-                "MusicTitle", "MusicAwakening", "MusicSnow", "MusicFire", "MusicGrass", "MusicCoast", "MusicDusk", "MusicBoss", "MusicLastFight", "MusicWaking", "MusicCredits",
+                "MusicTitle", "MusicAwakening", "MusicSnow", "MusicFire", "MusicGrass", "MusicCoast", "MusicDusk", "MusicBoss", "MusicLastFight", "MusicWaking", "MusicCredits", "MusicWright",
             };
             int count = 0;
 

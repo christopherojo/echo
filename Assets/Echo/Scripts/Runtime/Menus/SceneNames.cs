@@ -41,5 +41,8 @@ namespace Echo.Menus
 
         /// <summary>Greenwood (D60, D61), from the ridge to the Root Hall. Only the level selector leads there so far.</summary>
         public const string Greenwood = "Greenwood";
+
+        /// <summary>A gorge and the Cablewright, who keeps its bridge. Not part of the campaign: only the level selector leads there.</summary>
+        public const string LastSpan = "LastSpan";
     }
 }

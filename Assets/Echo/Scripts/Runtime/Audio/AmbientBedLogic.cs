@@ -12,6 +12,7 @@ namespace Echo.Audio
         AlpineWind,
         ForgeEmbers,
         MarshNight,
+        Gorge,
     }
 
     /// <summary>
@@ -128,6 +129,11 @@ namespace Echo.Audio
             if (EqualsIgnoreCase(key, SceneNames.Highmarch) || EqualsIgnoreCase(key, SceneNames.BuriedPass) || EqualsIgnoreCase(key, "MusterGround"))
             {
                 return BiomeAmbienceKind.AlpineWind;
+            }
+
+            if (EqualsIgnoreCase(key, SceneNames.LastSpan))
+            {
+                return BiomeAmbienceKind.Gorge;
             }
 
             if (EqualsIgnoreCase(key, SceneNames.Ashforge))

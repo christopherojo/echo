@@ -73,6 +73,13 @@ namespace Echo.Editor
                 new Color(0.6f, 0.54f, 0.86f), new Color(0.52f, 0.44f, 0.68f), new Color(0.4f, 0.34f, 0.54f), new Color(0.16f, 0.06f, 0.3f), 0.18f);
         }
 
+        /// <summary>The Last Span (docs/gameplay/guard-boss/DESIGN.md): late sun into a deep gorge, peach in the mist and violet in the shade.</summary>
+        public static void ApplySpan()
+        {
+            Apply("SpanLook", new Color(0.86f, 0.77f, 0.8f), new Color(1f, 0.87f, 0.68f), 1.5f, Quaternion.Euler(40f, 50f, 0f),
+                new Color(0.62f, 0.6f, 0.82f), new Color(0.56f, 0.48f, 0.6f), new Color(0.44f, 0.35f, 0.42f), new Color(0.18f, 0.07f, 0.22f), 0.16f);
+        }
+
         /// <summary>The Old Capital (docs/splashart/20-old-capital.png): the sun has gone dark, and what light is left is cold and white, in a pale haze that hides the town sooner than any other.</summary>
         public static void ApplyCapital()
         {

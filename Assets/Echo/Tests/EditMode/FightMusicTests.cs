@@ -235,7 +235,7 @@ namespace Echo.Tests.EditMode
             AudioLibrary library = AssetDatabase.LoadAssetAtPath<AudioLibrary>(AudioLibraryBuilder.LibraryAssetPath);
             var tracks = new List<MusicTrack>
             {
-                MusicTrack.Awakening, MusicTrack.Snow, MusicTrack.Fire, MusicTrack.Grass, MusicTrack.Coast, MusicTrack.Dusk, MusicTrack.Boss, MusicTrack.LastFight,
+                MusicTrack.Awakening, MusicTrack.Snow, MusicTrack.Fire, MusicTrack.Grass, MusicTrack.Coast, MusicTrack.Dusk, MusicTrack.Boss, MusicTrack.LastFight, MusicTrack.Wright,
             };
             foreach (MusicTrack track in tracks)
             {

@@ -3,7 +3,8 @@
 Blender 4.2, background:  blender -b --python-exit-code 1 -P build.py [-- preview <folder>]
 Coordinates are Unity's own (x east, y up, z north, metres). Each piece has its origin in its middle, since it hovers and turns:
   TF_Whirligig (Awakening), TF_Boat (the coast), TF_Float (Salt Pans), TF_Owl (Greenwood), TF_Parcel (Highmarch),
-  TF_Bell (Buried Pass), TF_Salamander (Ashforge), TF_Jar (Fenlight), TF_Kite (Lost Valley), TF_Knight (Old Capital), TF_Star
+  TF_Bell (Buried Pass), TF_Salamander (Ashforge), TF_Jar (Fenlight), TF_Kite (Lost Valley), TF_Knight (Old Capital), TF_Pulley (Last Span),
+  TF_Star
 The box some of them lie in is TF_Box, standing on its foot.
 """
 import sys
@@ -190,6 +191,24 @@ for x in (-1, 1):
     for z in (-1, 1):
         box(m, (x * .43, .38, z * .37), (.08, .76, .08), tint=IRON, bevel=.012)
 box(m, (0, .37, -.395), (.86, .09, .03), tint=GOLD * .8, roll=38, bevel=.01)
+
+# ---- the Last Span: a rigger's pulley, small enough for a pocket --------------------------------------------------------------------------------
+m = new("TF_Pulley")
+CHEEK, GREEN, LIT = lin("b5703c"), lin("6fae93"), lin("e8b04c")
+for s in (-1, 1):
+    hull(m, [(x, y, s * z) for x, y in ((0, .27), (.13, .2), (.2, .02), (.17, -.17), (0, -.3), (-.17, -.17), (-.2, .02), (-.13, .2)) for z in (.095, .145)], CHEEK, bevel=.014)
+    tube(m, (0, 0, s * .14), (0, 0, s * .185), .085, .07, LIT, n=10, bevel=.008, ao=0)
+round_wheel = [(-.075, .27), (-.045, .27), (-.018, .2), (.018, .2), (.045, .27), (.075, .27)]
+for (z0, r0), (z1, r1) in zip(round_wheel, round_wheel[1:]):
+    tube(m, (0, 0, z0), (0, 0, z1), r0, r1, GREEN if r0 == r1 == .27 else LIT, n=18, bevel=0, ao=.05)
+ring_ = [V((sin(t) * .085, .37 + cos(t) * .085, 0)) for t in [2 * pi * k / 10 for k in range(11)]]
+for p, q in zip(ring_, ring_[1:]):
+    tube(m, p, q, .03, .03, IRON * 1.4, n=6, bevel=0, ao=0)
+rope_ = [V((cos(t) * .215, sin(t) * .215, 0)) for t in [pi * k / 10 for k in range(11)]]
+rope_ = [V((.23, -.42, .02))] + rope_ + [V((-.21, -.2, 0)), V((-.26, -.36, -.03))]
+for p, q in zip(rope_, rope_[1:]):
+    tube(m, p, q, .032, .032, lin("f0dfb4"), n=6, bevel=0, ao=0)
+lump(m, (.23, -.43, .02), .055, lin("f0dfb4"), n=7, bevel=0, ao=0)
 
 folder = ROOT / "FBX"
 folder.mkdir(exist_ok=True)

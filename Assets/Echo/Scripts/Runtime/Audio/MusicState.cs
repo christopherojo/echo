@@ -106,12 +106,12 @@ namespace Echo.Audio
 
         float Loudness(MusicTrack track)
         {
-            float back = track == MusicTrack.Boss || track == MusicTrack.LastFight || track == MusicTrack.Credits ? 1f : 1f - TenseStepsBack * _tension;
+            float back = track == MusicTrack.Boss || track == MusicTrack.LastFight || track == MusicTrack.Wright || track == MusicTrack.Credits ? 1f : 1f - TenseStepsBack * _tension;
             return _baseVolume * back * _duckFactor * _pauseGain * _musicVolume;
         }
 
         /// <summary>The piece of a scene's boss fights.</summary>
-        public static MusicTrack BossTrackForScene(string sceneName) => sceneName == SceneNames.OldCapital ? MusicTrack.LastFight : MusicTrack.Boss;
+        public static MusicTrack BossTrackForScene(string sceneName) => sceneName == SceneNames.OldCapital ? MusicTrack.LastFight : sceneName == SceneNames.LastSpan ? MusicTrack.Wright : MusicTrack.Boss;
 
         /// <summary>
         /// Every piece has three parts of the same length. Stages that share one begin it in another part, and so do their bosses: 0, 1 or 2.
@@ -129,6 +129,7 @@ namespace Echo.Audio
                 case SceneNames.Greenwood when bossFight:
                     return 1;
                 case SceneNames.TideLock:
+                case SceneNames.LastSpan when !bossFight:
                 case SceneNames.Highmarch when bossFight:
                 case SceneNames.Fenlight when bossFight:
                     return 2;
@@ -160,6 +161,7 @@ namespace Echo.Audio
                     return MusicTrack.Coast;
                 case SceneNames.Fenlight:
                 case SceneNames.OldCapital:
+                case SceneNames.LastSpan:
                     return MusicTrack.Dusk;
                 default:
                     return MusicTrack.None;

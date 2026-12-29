@@ -241,6 +241,11 @@ namespace Echo.Editor
                 scenes.Add(new EditorBuildSettingsScene(OldCapitalSceneBuilder.ScenePath, true));
             }
 
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(LastSpanSceneBuilder.ScenePath) != null)
+            {
+                scenes.Add(new EditorBuildSettingsScene(LastSpanSceneBuilder.ScenePath, true));
+            }
+
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
