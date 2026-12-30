@@ -17,6 +17,7 @@ namespace Echo.Bosses
         readonly DoubleGhost[] _ghosts = new DoubleGhost[Most];
         readonly (string Clip, float Contact)[] _blows = new (string, float)[Most];
         readonly Vector2[] _was = new Vector2[Most];
+        readonly float[] _came = new float[Most];
         readonly Transform _middle;
 
         public KeeperMirrors(Transform middle, DoubleGhost ghost)
@@ -70,8 +71,18 @@ namespace Echo.Bosses
                     continue;
                 }
 
-                float left = mirror.StrikesAt - brain.Time, comes = Mathf.Clamp01((brain.Time - KeeperMoves.MirrorsCome) / 0.35f), goes = Mathf.Clamp01(1f + (left + 0.15f) / 0.3f);
                 bool begins = !ghost.IsShown;
+                if (begins && brain.Time < KeeperMoves.MirrorStrikes)
+                {
+                    _came[i] = KeeperMoves.MirrorsCome;
+                }
+                else if (begins && brain.Time < mirror.StrikesAt)
+                {
+                    // One of those that follow.
+                    _came[i] = brain.Time;
+                }
+
+                float left = mirror.StrikesAt - brain.Time, comes = Mathf.Clamp01((brain.Time - _came[i]) / 0.35f), goes = Mathf.Clamp01(1f + (left + 0.15f) / 0.3f);
                 if (begins)
                 {
                     _blows[i] = BlowOf(mirror.Player);

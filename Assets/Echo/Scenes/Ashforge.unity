@@ -8354,6 +8354,7 @@ MonoBehaviour:
   _joinManager: {fileID: 1924512056}
   _order: 1
   _again: 1
+  _after: {fileID: 0}
   _marker: {fileID: 0}
 --- !u!4 &254400132
 Transform:
@@ -11199,6 +11200,7 @@ MonoBehaviour:
   _joinManager: {fileID: 1924512056}
   _order: 1
   _again: 1
+  _after: {fileID: 0}
   _marker: {fileID: 0}
 --- !u!4 &426240347
 Transform:
@@ -41628,15 +41630,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echo.Runtime::Echo.World.StageExit
   _joinManager: {fileID: 1924512056}
-  _config: {fileID: 11400000, guid: b7eb7c01a5874134c89762b02656d27b, type: 2}
+  _config: {fileID: 11400000, guid: e5a055d264905b94d925f1cd4ad2485f, type: 2}
   _area:
     serializedVersion: 2
     x: -44.6
     y: 149.2
     width: 5.199997
     height: 10.600006
-  _nextScene: Fenlight
+  _nextScene: LastSpan
   _arena: {fileID: 0}
+  _guard: {fileID: 0}
   _onward: {x: 0, y: 0.55}
   _fade: 1.3
 --- !u!4 &1952366732
@@ -44434,6 +44437,7 @@ MonoBehaviour:
   _joinManager: {fileID: 1924512056}
   _order: 2
   _again: 0
+  _after: {fileID: 0}
   _marker: {fileID: 0}
 --- !u!4 &2108961040
 Transform:

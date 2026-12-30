@@ -33,7 +33,7 @@ namespace Echo.World
             public Rect Outside;
             public Rect Inside;
 
-            [Tooltip("Where they come to stand, and how far the second player stands from the first.")]
+            [Tooltip("Where they come to stand, and how far the second player stands from the first. A third and a fourth stand behind them (DoorRows).")]
             public Vector3 ToInside;
             public Vector3 ToOutside;
             public Vector3 Apart;
@@ -242,12 +242,16 @@ namespace Echo.World
 
             Darken(1f);
             Wear(inward);
-            int placed = 0;
+            int placed = 0, party = HandPlaces.Standing(_joinManager.Players);
+            Vector3 first = inward ? door.ToInside : door.ToOutside;
+            Vector2 doorway = (inward ? door.Inside : door.Outside).center;
             foreach (PlayerController player in _joinManager.Players)
             {
                 if (!player.IsDead)
                 {
-                    player.PlaceAt((inward ? door.ToInside : door.ToOutside) + door.Apart * placed++);
+                    Vector3 place = DoorRows.PlaceOf(placed, party, first, door.Apart, new Vector3(doorway.x, first.y, doorway.y));
+                    player.PlaceAt(placed < 2 ? place : OnGround(place) ?? first + door.Apart * placed);
+                    placed++;
                 }
             }
 
@@ -261,6 +265,10 @@ namespace Echo.World
             IsPassing = false;
             yield return Clear();
         }
+
+        /// <summary>The floor rises and falls between the rows; null: there is none.</summary>
+        static Vector3? OnGround(Vector3 place) =>
+            Physics.Raycast(place + Vector3.up * 1.2f, Vector3.down, out RaycastHit hit, 2.4f, ~0, QueryTriggerInteraction.Ignore) ? hit.point : (Vector3?)null;
 
         IEnumerator Clear()
         {

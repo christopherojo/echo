@@ -15,7 +15,7 @@ namespace Echo.Greenwood
     /// the boards jerk up and drop back, and each pull runs along the ground to whatever still holds on. With the last of it gone the
     /// vines wither and the lift goes, its wheel turning with it.
     /// </summary>
-    public sealed class LiftSnag : MonoBehaviour, IStageWork
+    public sealed class LiftSnag : MonoBehaviour, IStageWork, IRiddle
     {
         const float WitherTime = 1.4f;
 
@@ -76,6 +76,18 @@ namespace Echo.Greenwood
             _lift.enabled = false;
         }
 
+        public bool IsSolved => IsFree;
+        public Vector3 Place => _vines.position;
+
+        /// <summary>The vines tear, though somebody still holds them.</summary>
+        public void Solve()
+        {
+            if (!IsFree)
+            {
+                Free();
+            }
+        }
+
         void OnEnable()
         {
             PartyReturn.Saved += Remember;
@@ -122,12 +134,7 @@ namespace Echo.Greenwood
                     return;
                 }
 
-                _lift.enabled = true;
-                _boards.localPosition = _boardsRest;
-                _vines.localRotation = _vinesRest;
-                SoundPlayer.PlayCue(lib => lib.RootTear, volume: 1f, pitchJitter: 0.02f, cooldown: 0.05f, worldPos: _vines.position);
-                CameraShake.Add(0.3f);
-                ShardBurst.Spawn(_debrisMaterial, _vines.position, Vector3.up, Vine, Thorn, 34, 6f, 0.2f);
+                Free();
             }
 
             _wheel.localRotation = _rest * Quaternion.Euler(0f, 0f, -Winding * _lift.Ride.Height);
@@ -137,6 +144,17 @@ namespace Echo.Greenwood
                 _vines.localScale = new Vector3(1f - 0.4f * _withered, 1f - _withered, 1f - 0.4f * _withered);
                 _vines.gameObject.SetActive(_withered < 1f);
             }
+        }
+
+        void Free()
+        {
+            _lift.enabled = true;
+            _boards.localPosition = _boardsRest;
+            _vines.localRotation = _vinesRest;
+            SoundPlayer.PlayCue(lib => lib.RootTear, volume: 1f, pitchJitter: 0.02f, cooldown: 0.05f, worldPos: _vines.position);
+            CameraShake.Add(0.3f);
+            ShardBurst.Spawn(_debrisMaterial, _vines.position, Vector3.up, Vine, Thorn, 34, 6f, 0.2f);
+            GreenCore.Spill(_debrisMaterial, _vines.position, Vector3.up, 6, 6f, 0.18f);
         }
 
         /// <summary>It strains a little by itself, and hard while somebody stands on the boards. It doesn't move.</summary>

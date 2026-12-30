@@ -11,10 +11,11 @@ namespace Echo.World
     /// <summary>
     /// A winch with two levers that are struck in turn until gates somewhere else open. Two players take a lever each, keep the
     /// wheel from running back, and hold off the guards its noise calls in. One player gets by with a few strokes and no such
-    /// guards. Once wound it stays wound, also after a wipe. Ice can hold it fast until the guards of its hall are beaten;
-    /// after that a lever that wants striking nods and shines. How far it is wound shows on it (<see cref="WinchShow"/>).
+    /// guards. Once wound it stays wound, also after a wipe. Ice can hold it fast until the guards of its hall are beaten. From
+    /// then on exactly the lever that is next glows yellow; struck, its light runs over to the other. How far it is wound shows on
+    /// it (<see cref="WinchShow"/>).
     /// </summary>
-    public sealed class Winch : MonoBehaviour, IStageWork
+    public sealed class Winch : MonoBehaviour, IStageWork, IRiddle
     {
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] HighmarchConfig _config;
@@ -51,7 +52,6 @@ namespace Echo.World
 
         WinchWork _work;
         Quaternion _wheelRest;
-        readonly bool[] _next = new bool[WinchWork.Levers];
         float _shown;
         bool _thawing;
         bool _thawedAtCheckpoint;
@@ -69,6 +69,31 @@ namespace Echo.World
         public float Share => _work.Share(Together);
 
         bool Together => _joinManager.Players.Count > 1;
+
+        /// <summary>The lever that glows: the one to strike now. -1: none, for it is fast in the ice or wound up.</summary>
+        public int Next => IsFrozen ? -1 : _work.Next;
+
+        public bool IsSolved => IsTurned;
+        public Vector3 Place => transform.position;
+
+        /// <summary>The ice lets go and the wheel goes round by itself, all in one: the snow comes down and the gate opens.</summary>
+        public void Solve()
+        {
+            if (IsTurned)
+            {
+                return;
+            }
+
+            _thawing = true;
+            if (_ice != null)
+            {
+                _ice.Melt(_config.WinchThaw);
+            }
+
+            _work.Finish();
+            Wind();
+            ShowTurn();
+        }
 
         /// <summary>1: the ice has let go of it. 2: it is wound up as well.</summary>
         public int Done => IsTurned ? 2 : _thawing ? 1 : 0;
@@ -156,13 +181,22 @@ namespace Echo.World
             {
                 if (!IsTurned)
                 {
-                    // This one is down: a dead knock, and nothing moves.
+                    // It is the other one's turn: a dead knock, nothing moves, and the right one flares up.
+                    _levers[_work.Next].Flare();
                     SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.35f, pitchJitter: 0.05f, cooldown: 0.12f, worldPos: lever.transform.position);
                 }
 
                 return;
             }
 
+            lever.PutOut(IsTurned ? null : _levers[_work.Next]);
+            ShowTurn();
+            Wind();
+        }
+
+        /// <summary>A stroke that counted, or all of them at once.</summary>
+        void Wind()
+        {
             if (_show != null)
             {
                 _show.Stroke(Share);
@@ -271,18 +305,23 @@ namespace Echo.World
 
             _work.Tick(Time.deltaTime, Together);
             GlanceAtGate(Time.deltaTime);
-            bool near = !IsFrozen && !IsTurned && PartyFight.Anyone(_joinManager.Players, at => (at - transform.position).sqrMagnitude < _config.WinchHintRange * _config.WinchHintRange);
-            for (int i = 0; i < _levers.Length; i++)
-            {
-                _levers[i].IsDown = !_work.IsUp(i);
-                _levers[i].Nods = _next[i] = near && _work.IsUp(i);
-            }
-
+            ShowTurn();
             _shown = Mathf.MoveTowards(_shown, Share, Time.deltaTime / _config.WinchTurnTime);
             _wheel.localRotation = _wheelRest * Quaternion.Euler(0f, 0f, 360f * _config.WinchTurns * _shown);
             if (_show != null)
             {
-                _show.Tick(Time.deltaTime, _shown, _work.LoadsDown, _next, _work.IsSlipping(Together));
+                _show.Tick(Time.deltaTime, _shown, _work.LoadsDown);
+            }
+        }
+
+        /// <summary>The levers stand as they should, and the one that is next glows. At the very moment of the blow, so that it is never both and never none.</summary>
+        void ShowTurn()
+        {
+            for (int i = 0; i < _levers.Length; i++)
+            {
+                _levers[i].IsDown = !_work.IsUp(i);
+                _levers[i].Glows = i == Next;
+                _levers[i].Hurries = _work.IsSlipping(Together);
             }
         }
     }

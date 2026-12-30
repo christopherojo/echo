@@ -13,8 +13,10 @@ namespace Echo.World
     /// <summary>
     /// The casting yard: a ladle on a ring that blows send round (<see cref="LadleRing"/>), a tap that fills it, and four moulds of
     /// which one has the shape the hoist lacks. Whatever stands in a fast ladle's way is thrown, players and enemies alike.
+    /// With three or four players two are at the ladle; the others hold the tap open while it runs, then the right mould still
+    /// (<see cref="HandSpots"/>), so everybody has to cross the ring between two fillings.
     /// </summary>
-    public sealed class CastingYard : MonoBehaviour, IHittable, IStageWork
+    public sealed class CastingYard : MonoBehaviour, IHittable, IStageWork, IRiddle
     {
         static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
         static readonly Color Heat = new Color(1f, 0.5f, 0.12f);
@@ -72,8 +74,14 @@ namespace Echo.World
         float _drip;
         float _sinceSearch;
         float _sparkTimer;
+        HandSpots _hands;
+        readonly List<Vector3> _handsAt = new List<Vector3>();
 
         public LadleRing Ring { get; private set; }
+
+        /// <summary>Where hands are wanted at the moment, and whose are there.</summary>
+        public HandSpots Hands => _hands;
+        public IReadOnlyList<Vector3> HandsAt => _handsAt;
         public int RequiredSpokes => _mouldSpokes != null && _right >= 0 && _right < _mouldSpokes.Length ? _mouldSpokes[_right] : 5;
 
         /// <summary>Players and enemies the ladle has struck.</summary>
@@ -112,6 +120,7 @@ namespace Echo.World
             _metalRenderers = _metal != null ? _metal.GetComponentsInChildren<Renderer>() : new Renderer[0];
 
             BuildCues();
+            _hands = new HandSpots(transform, _config.HandReach);
             Present();
         }
 
@@ -122,6 +131,25 @@ namespace Echo.World
             Ring.Restore();
             _mouldGlow.Glow = 0f;
             Present();
+        }
+
+        public bool IsSolved => Ring.IsCast;
+        public Vector3 Place => At(_mouldBearings[_right]);
+
+        /// <summary>The right mould is full, whatever the ladle holds and wherever it hangs, and the gear climbs out of it.</summary>
+        public void Solve()
+        {
+            if (!Ring.IsCast)
+            {
+                Ring.Restore();
+                Cast();
+            }
+        }
+
+        void Cast()
+        {
+            CameraShake.Add(0.6f);
+            _gear.Release(At(_mouldBearings[_right]));
         }
 
         void BuildCues()
@@ -173,6 +201,8 @@ namespace Echo.World
                 _calls[0].Call();
             }
 
+            Hold(players, Time.deltaTime);
+
             switch (Ring.Tick(Time.deltaTime))
             {
                 case LadleEvent.Filled:
@@ -193,8 +223,7 @@ namespace Echo.World
                     _spoiled.Call();
                     break;
                 case LadleEvent.Cast:
-                    CameraShake.Add(0.6f);
-                    _gear.Release(At(_mouldBearings[_right]));
+                    Cast();
                     break;
             }
 
@@ -203,6 +232,26 @@ namespace Echo.World
             Lead(Time.deltaTime);
             Search(Time.deltaTime);
             Sweep(players);
+        }
+
+        /// <summary>Inside the ring, in front of the tap while the ladle has room, then in front of the right mould: there the others are wanted.</summary>
+        void Hold(IReadOnlyList<PlayerController> players, float dt)
+        {
+            bool here = !Ring.IsCast && PartyFight.Anyone(players, at => (at - transform.position).sqrMagnitude < YardReach * YardReach);
+            int wanted = here ? HandPlaces.LeftOver(HandPlaces.Standing(players), _config.LadleHands) : 0;
+            float bearing = Ring.PouringInto >= 0 || Ring.Metal >= 1f ? _mouldBearings[_right] : _tapBearing;
+            if (wanted > 0)
+            {
+                _handsAt.Clear();
+                for (int i = 0; i < wanted; i++)
+                {
+                    float at = (bearing + (i - (wanted - 1) * 0.5f) * _config.HandApart) * Mathf.Deg2Rad;
+                    _handsAt.Add(transform.position + new Vector3(Mathf.Cos(at), 0f, Mathf.Sin(at)) * (_radius - _config.HandInside));
+                }
+            }
+
+            _hands.Tick(dt, wanted, _handsAt, players);
+            Ring.IsHeld = _hands.AreAllHeld;
         }
 
         /// <summary>Which enemies are in the yard at all.</summary>
@@ -316,7 +365,7 @@ namespace Echo.World
                 ShardBurst.Spawn(_debrisMaterial, LadleAt + Vector3.up * 2.5f, Vector3.up, Gold, Heat, 3, 2.8f, 0.09f);
             }
 
-            bool pours = Ring.PouringInto >= 0;
+            bool pours = Ring.PouringInto >= 0 && (Ring.IsHeld || Ring.PouringInto != _right);
             _stream.gameObject.SetActive(Ring.IsFilling || pours);
             if (Ring.IsFilling)
             {

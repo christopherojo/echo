@@ -55,7 +55,8 @@ namespace Echo.Enemies
     /// <summary>
     /// How a pair of quay crabs works together against two players, engine-free. For a while each keeps to a player of its own;
     /// then both go for one of them, the first from the front and the second round to their back. When one is thrown on its
-    /// back, the other runs over and heaves it up again, unless somebody stops it on the way.
+    /// back, the other runs over and heaves it up again, unless somebody stops it on the way. Against three or four only two of them go for
+    /// one together; the rest keep to players of their own, and whoever was left alone longest is next.
     /// </summary>
     public sealed class CrabPackPlan
     {
@@ -65,9 +66,13 @@ namespace Echo.Enemies
         readonly List<PackOrder> _orders = new List<PackOrder>();
         readonly Dictionary<int, float> _down = new Dictionary<int, float>();
         readonly Dictionary<int, int> _own = new Dictionary<int, int>();
+        readonly BossPrey _prey = new BossPrey();
+        readonly List<int> _others = new List<int>();
+        bool _many;
         float _time;
         float _rest;
         int _front = Nobody;
+        int _flank = Nobody;
         int _helper = Nobody;
         int _fallen = Nobody;
         bool _behind;
@@ -96,6 +101,7 @@ namespace Echo.Enemies
                 standing += player.Alive ? 1 : 0;
             }
 
+            _many = standing > 2;
             if (standing < 2 || crabs.Count == 0)
             {
                 Pincer = false;
@@ -109,7 +115,7 @@ namespace Echo.Enemies
             int up = 0;
             foreach (PackCrab crab in crabs)
             {
-                up += crab.Down || crab.Id == _helper ? 0 : 1;
+                up += crab.Down || crab.Id == _helper || Pincer && !InPincer(crab.Id) ? 0 : 1;
             }
 
             _time += deltaTime;
@@ -125,7 +131,7 @@ namespace Echo.Enemies
                     continue;
                 }
 
-                if (Pincer)
+                if (Pincer && InPincer(crab.Id))
                 {
                     Close(crab, crabs, players);
                 }
@@ -140,6 +146,31 @@ namespace Echo.Enemies
 
         // ---- Whom ---------------------------------------------------------------------------------------------------------
 
+        /// <summary>It goes for the one they are after together: everyone of them against two, a pair against more.</summary>
+        bool InPincer(int crab) => !_many || crab == _front || crab == _flank;
+
+        /// <summary>
+        /// Whom one of those that shoot aims at while the crabs are after somebody: somebody else, so nobody has three on them. Of several the
+        /// ones no crab has come first, and each that shoots takes another. Null if nobody else stands.
+        /// </summary>
+        /// <param name="place">The how manieth of those that shoot, from 0.</param>
+        public int? AimOf(int place, IReadOnlyList<BossTarget> players)
+        {
+            _others.Clear();
+            for (int had = 0; had < 2; had++)
+            {
+                foreach (BossTarget player in players)
+                {
+                    if (player.Alive && player.Id != Victim && _own.ContainsValue(player.Id) == (had == 1))
+                    {
+                        _others.Add(player.Id);
+                    }
+                }
+            }
+
+            return _others.Count > 0 ? _others[place % _others.Count] : (int?)null;
+        }
+
         void Turn(IReadOnlyList<PackCrab> crabs, IReadOnlyList<BossTarget> players)
         {
             _time = 0f;
@@ -151,31 +182,67 @@ namespace Echo.Enemies
                 return;
             }
 
-            // The other one this time.
+            // The other one this time; of three or four whoever helps somebody up, or was left alone longest.
             int last = Victim;
-            foreach (BossTarget player in players)
+            if (BossPrey.Helps(players, out int helper))
             {
-                if (player.Alive && (player.Id != last || !Find(players, Victim, out _)))
+                Victim = helper;
+            }
+            else if (_many)
+            {
+                Victim = _prey.LeftAlone(players, Middle(crabs), out BossTarget next) ? next.Id : last;
+            }
+            else
+            {
+                foreach (BossTarget player in players)
                 {
-                    Victim = player.Id;
-                    break;
+                    if (player.Alive && (player.Id != last || !Find(players, Victim, out _)))
+                    {
+                        Victim = player.Id;
+                        break;
+                    }
                 }
             }
 
+            _prey.Had(Victim);
             Find(players, Victim, out Vector2 at);
+            _front = NearestTo(at, crabs, Nobody);
+            _flank = NearestTo(at, crabs, _front);
+        }
+
+        /// <summary>The crab on its feet that is nearest to this place, but not this one.</summary>
+        int NearestTo(Vector2 at, IReadOnlyList<PackCrab> crabs, int but)
+        {
+            int found = Nobody;
             float nearest = float.MaxValue;
             foreach (PackCrab crab in crabs)
             {
                 float away = (crab.At - at).magnitude;
-                if (!crab.Down && away < nearest)
+                if (!crab.Down && crab.Id != but && away < nearest)
                 {
                     nearest = away;
-                    _front = crab.Id;
+                    found = crab.Id;
                 }
             }
+
+            return found;
         }
 
-        /// <summary>The nearest player no other crab has yet. It stays with them for this while.</summary>
+        static Vector2 Middle(IReadOnlyList<PackCrab> crabs)
+        {
+            Vector2 sum = Vector2.zero;
+            foreach (PackCrab crab in crabs)
+            {
+                sum += crab.At;
+            }
+
+            return sum / Mathf.Max(1, crabs.Count);
+        }
+
+        /// <summary>
+        /// The nearest player no other crab has yet; of three or four whoever was left alone longest, and not the one the pair is after. It stays
+        /// with them for this while.
+        /// </summary>
         int Own(in PackCrab crab, IReadOnlyList<BossTarget> players)
         {
             if (_own.TryGetValue(crab.Id, out int mine) && Find(players, mine, out _))
@@ -191,12 +258,13 @@ namespace Echo.Enemies
                     continue;
                 }
 
-                float away = (Flat(player.Position) - crab.At).magnitude;
+                float away = (Flat(player.Position) - crab.At).magnitude + (_many ? _prey.TurnOf(player.Id) * 100f : 0f);
                 foreach (KeyValuePair<int, int> other in _own)
                 {
-                    away += other.Key != crab.Id && other.Value == player.Id ? 100f : 0f;
+                    away += other.Key != crab.Id && other.Value == player.Id ? _many ? 1e6f : 100f : 0f;
                 }
 
+                away += _many && Pincer && player.Id == Victim ? 1e7f : 0f;
                 if (away < best)
                 {
                     best = away;
@@ -205,6 +273,7 @@ namespace Echo.Enemies
             }
 
             _own[crab.Id] = mine;
+            _prey.Had(mine);
             return mine;
         }
 

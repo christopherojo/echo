@@ -941,5 +941,65 @@ From the owner's notes N358 and N359. Extends D6; replaces the levels of D75. Wh
 - **The double knows everybody:** it has a style from each player, goes for one after the other in somebody else's style, and anybody can hurt it. In the last part it and its echo take turns with all of them. With two nothing changes. *Filled in by Claude.*
 - **Nobody is struck while they are held still:** as long as the camera shows them something or leads them, blows pass them by. Until now foes nearby could hit players who couldn't move. *Filled in by Claude.*
 
+## D84 — The last duel is side against side (2026-12-29; tested, awaiting the owner's playtest)
+The owner: "the last duel with 4 players should just be a 3 on 1 or 2 on 2 if they disagree" (N365). This changes D63 and D76 for three and four players; one and two stay as they are.
+- **Sides:** everybody who chose the throne fights everybody who chose the tree, 3 on 1, 2 on 2, and with three players 2 on 1. A side has lost when all of it are down. Nobody is helped up, and blows of one's own side go right through.
+- **Whoever stands alone can win.** *Filled in by Claude.* Both sides have as much life in all: one against three has three lives in one bar. And nobody is struck by two at once: after a blow only whoever struck it reaches that person for the next 0.8 s (`DuelTurn` in `OldCapital.asset`), shown by a ring in the striker's colour.
+- **One sees who belongs together.** *Filled in by Claude.* Gold and pointed like a crown at the feet of those for the throne, green like a flower for those for the tree, the same light at the health bars.
+- **Who is in the ending:** all who won, also those of them who fell. The losers burst as echoes, one after another. The save knows any set of the four; old saves mean what they meant. The painted pages of the endings have a place for each of the four. *Filled in by Claude.*
+
+## D85 — Three guards stand between the kingdoms (2026-12-29; tested, awaiting the owner's playtest)
+The owner: "then work on adding the new areas and draft boss guards to the main game" (N370). The journey has thirteen stages now.
+- **Where:** the Drum Captain on the Muster Ground between Highmarch and the Buried Pass, the Cablewright on the Last Span between Ashforge and Fenlight, the Ferry Warden on her ferry between Fenlight and the Lost Valley. *Places proposed by Claude.*
+- **None of them gives a piece of the crown.** The crown keeps its six; the light of the next piece shows the way on from there. *Filled in by Claude.*
+- **Old saves** go on in the stage they stand in, with everything open that was open. *Filled in by Claude.*
+
+## D86 — The players say how fast the comic pages go (2026-12-29; tested, awaiting the owner's playtest)
+The owner: "add a setting that adjusts the comic book reading speed" (N374). In the settings: by hand, slow, usual, fast, very fast. By hand, nothing goes on until somebody presses, and the button grows when it is time. Turning a page and how a panel comes in stay as quick as they were. *The steps are Claude's.*
+
+## D87 — With three or four, everybody has a part (2026-12-29; tested, awaiting the owner's playtest)
+The owner: "update the riddles for the 3 and 4 player version" and "also update the boss fights" (N361, N364). With one or two players everything stays as it was, but for one thing named below. *How each is done was filled in by Claude.*
+- **Riddles ask for as many hands as there are players,** or give the others a job meanwhile: a bell for each at the tide lock, turns at the wreck's bell and the lantern, hands that tire at the valves, the wagon pushed by some while the others keep the snowballs off, a job for each at the mill, a guest for each at the market. Small lights say it: as many as hands are wanted, pale while somebody is missing, in the cloak colour of whoever is there. If only two are on their feet, the rule for two comes back, so nothing gets stuck.
+- **Bosses go for whoever was left alone longest,** and for whoever helps somebody up. Their patience counts for each player and not only as a sum, and short openings last a little longer. More health only where it grew for no reason less than elsewhere: the Woodcutter and the Bulwark now follow the same rule as all bosses.
+- **For two as well:** by that same rule the Woodcutter and the Bulwark have half as much health again on Evil and Impossible.
+- **In the lessons** three misses bring the memory back only for whoever missed.
+
+## D88 — The coast's bells say whose turn it is (2026-12-29; tested, awaiting the owner's playtest)
+The owner: "its difficult to recognize you need 2 people to hit the bell at the same time then roll and hit the next" (N363).
+- **Every bell waits for one player** and is lit in their cloak colour; light runs from their feet to it. Nobody else's blow makes it answer. *This is new for two players as well.*
+- **A ring of light closes round all bells at once;** closed, it is the moment to strike. The first bell struck sends a light over the floor to the others: when it arrives, the time is over.
+- **After the first joint stroke** half of the ward breaks off for good, and each player's colour moves to the next bell. With three and four there is a bell for each.
+
+## D89 — Everybody sees their own controller's buttons (2026-12-29; built, not tried with a real PlayStation controller)
+The owner: "also add playstation controller support" (N362). Whoever holds a PlayStation controller sees cross, circle, square, triangle, L1, R2, Options and so on, drawn in the game's ink, also beside somebody with an Xbox controller. Its light has the cloak colour. Vibration and light work by cable only, because Unity's input package can't send them through the air. If a program such as Steam shows one controller twice, the copy is dropped. *Filled in by Claude.*
+
+## D90 — Three endings, and nothing gives them away (2026-12-29; tested, awaiting the owner's playtest)
+From the owner's notes N366 to N369, N371 to N373 and N379 to N382. They replace what `EndHoldOn` and `EndLetGo` told until now, and the visions before the choice that showed how it would end.
+- **Before the choice:** the throne shows the golden ring round the land, as when the king was young, and the friend you lost. The tree shows only the crown in dark earth. Nobody knows what comes of it.
+- **The throne:** "only 1 can be king" (D91). They save the city and bring their friend back, and the crown cracks a little. The friend grows old and dies; the king's player presses to bring him back, each time a little less himself, until the crown bursts and a new one of them opens their eyes at the stone. It begins again.
+- **The tree:** "the tangled was healing us". It swallows the crown and the land, and the credits begin as after a bad end. Halfway a green shoot breaks through the names, and under the roots the forest is already there.
+- **Nobody decides for a minute, "a hundred years":** they argue so long that they turn to stone. As with the tree the tangled comes over everything first and heals it, "and the town can only grow after that", round the statues. From then on the title shows them. *That nothing warns the players and that the hall changes during the minute was filled in by Claude.*
+- **Only those who won are in the ending** (N375). After the tree that is the whole side, also those who fell.
+- **A hint on the whole way:** a root of the tangled that is cut has a small green core. *Filled in by Claude.*
+
+## D91 — One king (2026-12-29; tested, awaiting the owner's playtest)
+The owner: "whoever survived must fight each other to take the crown" (N380). If the throne wins the duel of the sides (D84), or if everybody chose it, those of that side who still stand fight each other, each for themselves, until one is left. This is so for two as well. Alone nobody has to fight.
+
+## D92 — Testing: "Clear next puzzle" (2026-12-29; tested, awaiting the owner's playtest)
+The owner: "they can still continue the level without losing progress and teleporting to a boss" (N376). On the testing page of a stage. It does the next unsolved riddle along the way as if they had done it, with its own end; nobody is moved, and it is saved. A new riddle implements `IRiddle`.
+
+## D93 — Yellow glow means: strike this (2026-12-29; tested, awaiting the owner's playtest)
+The owner: "it is better to have it glow yellow alternately so they know after they hit one the other glows" (N377), and "in the tutorial you could have a winch by bridge by the river that glows yellow" (N378).
+- **Two levers:** exactly the next one glows, and struck, its light runs over to the other. The turn is strict now, the left one first.
+- **In Awakening** the middle of the bridge over the brook is missing. A winch with one yellow lever puts it out by a third with each of three blows.
+- **Everywhere else** yellow stays for what is struck. What is held shines pale. *Filled in by Claude.*
+
+## D94 — Two places to practise (2026-12-29; written, not built into the game yet)
+The owner: "I think the combat arena and training grounds could use a spruce up", "just more hills and platforms to jump from", "having an endless combat mode where you just fight enemies and you see how many enemies and bosses you can kill and what wave you get too", "some obstacles for jump hits, for dash attacks, for echo attacks, for parry timing, for dodge timing", "spawning in all kinds of enemies, potentially even different bosses" (N383 to N390).
+- **The Combat Arena** is a round ground in the hills, a land of its own. It begins when somebody stands on the stone in its middle. Waves come without an end, every fifth is a boss, and never more than five foes are there at a time (D62). Stones rise and sink between the waves, and the time of the day changes. The page at the end shows the wave, the foes and the bosses; the best of each number of players is kept.
+- **The Training Ground** is a valley with a place for every move of the tutorial, a course against the clock, and a ring to which any of 22 foes and 10 bosses can be called.
+- **Bosses as guests:** a boss that can be called keeps its own fight, without the riddles and walls of its home. Those whose fight is made of their home stay there.
+- **Twin Bells:** "the bell test may just be unnecessary and can be deleted" (N383). It leaves the menu and the game. The room stays in the project, as do the old arena and the old training room, because many tests stand in them. *Filled in by Claude.*
+
 ## Undecided — do not implement
 Progression beyond D63, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond D25 and D63 (names, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

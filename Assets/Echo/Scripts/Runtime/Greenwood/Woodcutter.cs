@@ -207,7 +207,7 @@ namespace Echo.Greenwood
             if (goesOn || !IsAtRest && PartyFight.EveryoneDown(players))
             {
                 _brain.Reset();
-                _health.Restore();
+                MakeWhole(players.Count);
                 transform.position = _home;
             }
 
@@ -218,6 +218,11 @@ namespace Echo.Greenwood
 
             PartyFight.Collect(players, _targets);
             float before = _brain.Phase == WoodcutterPhase.Stroke ? _brain.PhaseTime : float.MaxValue;
+            if (!_brain.Hunting && _health.Fraction >= 1f)
+            {
+                MakeWhole(players.Count);
+            }
+
             bool wasWarning = _brain.Warning, wasSwinging = _brain.Swinging, wasHunting = _brain.Hunting;
             foreach (int id in _brain.Tick(BossNumbers.Clock(Time.deltaTime), _targets))
             {
@@ -237,7 +242,7 @@ namespace Echo.Greenwood
             {
                 // Back in his loop, from the beginning.
                 _returns = _brain.Returns;
-                _health.Restore();
+                MakeWhole(players.Count);
             }
 
             if (!wasWarning && _brain.Warning)
@@ -282,6 +287,13 @@ namespace Echo.Greenwood
 
             _flash = Mathf.Max(0f, _flash - Time.deltaTime);
             Present();
+        }
+
+        /// <summary>Nothing has touched him yet, or not any more: he has as much health as it takes for so many.</summary>
+        void MakeWhole(int players)
+        {
+            _health.SetMax(BossNumbers.Health(_config.MaxHealth, 0f, players));
+            _health.Restore();
         }
 
         /// <summary>This place, at the height of the ground there; low steps are taken smoothly.</summary>

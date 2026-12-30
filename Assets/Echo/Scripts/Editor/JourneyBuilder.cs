@@ -1,6 +1,9 @@
 using System;
+using System.IO;
 using System.Linq;
+using Echo.Bosses;
 using Echo.Menus;
+using Echo.Session;
 using Echo.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -17,6 +20,7 @@ namespace Echo.Editor
     public static class JourneyBuilder
     {
         const string ConfigFolder = "Assets/Echo/Config";
+        const string RoadSource = "Art/Blender/Claude/TravelCard";
 
         /// <summary>
         /// The journey in its order. A stage that isn't in the build yet is stepped over, and the last one that is there is an
@@ -24,16 +28,65 @@ namespace Echo.Editor
         /// </summary>
         static readonly string[] Stages =
         {
-            SceneNames.Awakening, SceneNames.WarFront, SceneNames.SaltPans, SceneNames.Greenwood, SceneNames.Highmarch,
-            SceneNames.BuriedPass, SceneNames.Ashforge, SceneNames.Fenlight, SceneNames.LostValley, SceneNames.OldCapital,
+            SceneNames.Awakening, SceneNames.WarFront, SceneNames.SaltPans, SceneNames.Greenwood, SceneNames.Highmarch, SceneNames.MusterGround,
+            SceneNames.BuriedPass, SceneNames.Ashforge, SceneNames.LastSpan, SceneNames.Fenlight, SceneNames.FenFerry, SceneNames.LostValley, SceneNames.OldCapital,
         };
 
-        /// <summary>The road to a stage. Without a stage of its own (a test's exit) it is the first one.</summary>
+        /// <summary>The stage that comes after this one; empty after the last.</summary>
+        public static string After(string stage)
+        {
+            int next = Array.IndexOf(Stages, stage) + 1;
+            return next > 0 && next < Stages.Length ? Stages[next] : "";
+        }
+
+        /// <summary>
+        /// The road to a stage. Without a stage of its own (a test's exit) it is the first one. As long as a stage's road isn't
+        /// painted its page stays dark: another land's road would be a lie.
+        /// </summary>
         internal static StageTravelConfig TravelTo(string scene)
         {
-            return string.IsNullOrEmpty(scene) || scene == SceneNames.WarFront
-                ? WarFrontSceneBuilder.TravelConfig($"{ConfigFolder}/WarFrontTravel.asset")
-                : WarFrontSceneBuilder.TravelConfig($"{ConfigFolder}/{scene}Travel.asset", $"{scene}/");
+            if (string.IsNullOrEmpty(scene) || scene == SceneNames.WarFront)
+            {
+                return WarFrontSceneBuilder.TravelConfig($"{ConfigFolder}/WarFrontTravel.asset");
+            }
+
+            string path = $"{ConfigFolder}/{scene}Travel.asset";
+            if (File.Exists($"{RoadSource}/{scene}/road.png") && File.Exists($"{RoadSource}/{scene}/road.json"))
+            {
+                return WarFrontSceneBuilder.TravelConfig(path, $"{scene}/");
+            }
+
+            var dark = ArenaSceneBuilder.LoadOrCreateAsset<StageTravelConfig>(path);
+            dark.Picture = null;
+            dark.Runner = dark.Standing = Array.Empty<Texture2D>();
+            dark.Path = Array.Empty<Vector3>();
+            EditorUtility.SetDirty(dark);
+            return dark;
+        }
+
+        /// <summary>
+        /// The way out of a stage whose guard holds no piece of the crown: shut until the guard has fallen, then on to the next stage,
+        /// walking by themselves while it gets dark, and the light that shows it to them (<see cref="OnwardLight"/>).
+        /// </summary>
+        /// <param name="guard">Has to be there already.</param>
+        /// <param name="area">Where the party has to stand to go on (x, z).</param>
+        /// <param name="ground">The middle of it on the ground, or a place on the way there: the light flies to it.</param>
+        /// <param name="onward">The way they walk on (x, z; length 0 to 1).</param>
+        internal static StageExit WayPastAGuard(string stage, BossGround guard, PlayerJoinManager joinManager, GameObject hud, Rect area, Vector3 ground, Vector2 onward)
+        {
+            StageExit exit = WarFrontSceneBuilder.CreateExit(null, joinManager, hud, area, After(stage), null);
+            var way = new SerializedObject(exit);
+            way.FindProperty("_onward").vector2Value = onward;
+            way.FindProperty("_fade").floatValue = 1.3f;
+            way.FindProperty("_guard").objectReferenceValue = guard;
+            way.ApplyModifiedPropertiesWithoutUndo();
+
+            var light = new SerializedObject(new GameObject("Onward Light").AddComponent<OnwardLight>());
+            light.FindProperty("_exit").objectReferenceValue = exit;
+            light.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            light.FindProperty("_to").vector3Value = ground;
+            light.ApplyModifiedPropertiesWithoutUndo();
+            return exit;
         }
 
         [MenuItem("Echo/Build Journey (roads and exits)")]

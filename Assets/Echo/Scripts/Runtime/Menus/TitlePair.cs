@@ -14,7 +14,8 @@ namespace Echo.Menus
     /// every other controller that is connected one more comes in beside it (N357), in its colour but faint, until somebody steps in with
     /// it and it is lit. Holding Start on a pad steps in, and whoever came last steps back by holding it again.
     /// Where player 1 began with a pad, the keyboard steps in as well: Enter held, and Backspace held to step back.
-    /// Whoever stands there starts the next stage with their own. Beside them stands in a short sentence, with the button drawn in it, what it does; where a pad and the keyboard would do, the drawing goes slowly from one to the other.
+    /// Whoever stands there starts the next stage with their own. Beside them stands in a short sentence, with the button drawn in it, what it does; where a pad and the keyboard would do,
+    /// or pads of two makes, the drawing goes slowly from one to the other. On a PlayStation pad the light shows whose it is.
     /// </summary>
     public sealed class TitlePair : MonoBehaviour
     {
@@ -24,8 +25,9 @@ namespace Echo.Menus
         const float Size = 104f;
         const float ButtonSize = 60f;
 
-        /// <summary>Each of two buttons shows so long before the other comes, the fading included (s).</summary>
-        const float TurnTime = 2.4f, FadeTime = 0.8f;
+        /// <summary>Each of several buttons shows so long before the other comes, the fading included (s).</summary>
+        public const float TurnTime = 2.4f;
+        const float FadeTime = 0.8f;
         public const string HoldWord = "Hold";
         public const string JoinWords = "to join";
         public const string LeaveWords = "to leave";
@@ -45,7 +47,9 @@ namespace Echo.Menus
         Image _ring;
         CanvasGroup _sentence;
         CanvasGroup _start;
+        CanvasGroup _options;
         Image _key;
+        readonly PadLights _padLights = new PadLights();
         PenText _holdWord;
         PenText _what;
         PenText _connect;
@@ -175,9 +179,8 @@ namespace Echo.Menus
             _sentence = sentence.gameObject.AddComponent<CanvasGroup>();
             _holdWord = Say("Hold", sentence, HoldWord, 0f);
             float at = _holdWord.preferredWidth + 10f + ButtonSize * 0.5f;
-            RectTransform start = InkUi.Place(InkUi.Child<RectTransform>("Start", sentence), at, 0f, 0f, 0f);
-            _start = start.gameObject.AddComponent<CanvasGroup>();
-            DrawStart(start, glyphs, ButtonSize * 0.9f);
+            _start = DrawStart("Start", sentence, at, glyphs, PadMake.Usual);
+            _options = DrawStart("Options", sentence, at, glyphs, PadMake.PlayStation);
             _key = InkUi.Picture("Key", sentence, glyphs.PictureOf("<Keyboard>/enter"), InkUi.Cream, at, 0f, ButtonSize, ButtonSize);
             _key.preserveAspect = true;
             _what = Say("What", sentence, JoinWords, at + ButtonSize * 0.5f + 10f);
@@ -194,10 +197,24 @@ namespace Echo.Menus
             return text;
         }
 
-        /// <summary>A pad's Start: a round button with its three strokes.</summary>
-        public static void DrawStart(Transform parent, EchoGlyphs glyphs, float size)
+        static CanvasGroup DrawStart(string name, Transform sentence, float at, EchoGlyphs glyphs, PadMake make)
+        {
+            RectTransform place = InkUi.Place(InkUi.Child<RectTransform>(name, sentence), at, 0f, 0f, 0f);
+            DrawStart(place, glyphs, ButtonSize * 0.9f, make);
+            return place.gameObject.AddComponent<CanvasGroup>();
+        }
+
+        /// <summary>A pad's Start: a round button with its three strokes, unless a pad of that make has a picture of its own for it.</summary>
+        public static void DrawStart(Transform parent, EchoGlyphs glyphs, float size, PadMake make = PadMake.Usual)
         {
             InkUi.Picture("Blot", parent, glyphs.Blot, InkUi.Night, 0f, 0f, size * 1.15f, size * 1.15f);
+            Sprite own = glyphs.PictureOf("<Gamepad>/start", make);
+            if (own != null)
+            {
+                InkUi.Picture("Drawing", parent, own, InkUi.Cream, 0f, 0f, size, size).preserveAspect = true;
+                return;
+            }
+
             InkUi.Picture("Ring", parent, glyphs.Ring, InkUi.Cream, 0f, 0f, size, size);
             for (int i = -1; i <= 1; i++)
             {
@@ -270,7 +287,8 @@ namespace Echo.Menus
                 ButtonControl button = HoldOn(device);
                 if (free && button != null && button.wasPressedThisFrame)
                 {
-                    _holding = button;
+                    // Of one that is there twice only what it really is counts, also if that says no.
+                    _holding = HoldOn(PadTwins.Really(device));
                 }
             }
 
@@ -294,8 +312,11 @@ namespace Echo.Menus
                 _in[i] = Mathf.MoveTowards(_in[i], i < _roster.PlayerCount ? 1f : 0f, Time.unscaledDeltaTime * 5f);
             }
 
+            _padLights.Tick(Seats, null, Time.unscaledDeltaTime);
             Show();
         }
+
+        void OnApplicationQuit() => _padLights.Rest();
 
         void Show()
         {
@@ -338,22 +359,23 @@ namespace Echo.Menus
                 leaves &= !_roster.MayJoin(device) || HoldOn(device) == null;
             }
 
-            bool pads = false, keys = false;
+            bool pads = false, own = false, keys = false;
             foreach (InputDevice device in InputSystem.devices)
             {
                 bool counts = HoldOn(device) != null && _roster.MayJoin(device) != leaves;
-                pads |= counts && device is Gamepad;
+                bool isOwn = PadInHand.MakeOf(device) == PadMake.PlayStation;
+                pads |= counts && device is Gamepad && !isOwn;
+                own |= counts && isOwn;
                 keys |= counts && device is Keyboard;
             }
 
-            bool any = pads || keys;
+            int turns = (pads ? 1 : 0) + (own ? 1 : 0) + (keys ? 1 : 0), turn = 0;
+            bool any = turns > 0;
             InkUi.Fade(_connect, any ? 0f : 0.5f);
             _sentence.alpha = !any ? 0f : leaves ? 0.5f : 0.95f;
-            float start = pads && keys ? ShareOfFirst(Time.unscaledTime) : pads ? 1f : 0f;
-            // One is nearly gone before the other comes: two drawings in one place can't be read. One alone breathes.
-            float one = pads && keys ? 1f : 0.7f + 0.3f * breath;
-            _start.alpha = one * Mathf.Clamp01(1.5f * start - 0.5f);
-            InkUi.Fade(_key, one * Mathf.Clamp01(1f - 1.5f * start));
+            _start.alpha = pads ? Alpha(turn++, turns, breath) : 0f;
+            _options.alpha = own ? Alpha(turn++, turns, breath) : 0f;
+            InkUi.Fade(_key, keys ? Alpha(turn, turns, breath) : 0f);
             _key.sprite = EchoGlyphs.Load().PictureOf(leaves ? "<Keyboard>/backspace" : "<Keyboard>/enter");
             string what = leaves ? LeaveWords : JoinWords;
             if (_what.text != what)
@@ -362,12 +384,20 @@ namespace Echo.Menus
             }
         }
 
+        /// <summary>One is nearly gone before the next comes: two drawings in one place can't be read. One alone breathes.</summary>
+        static float Alpha(int turn, int turns, float breath) =>
+            turns > 1 ? Mathf.Clamp01(1.5f * ShareOf(turn, turns, Time.unscaledTime) - 0.5f) : 0.7f + 0.3f * breath;
+
         /// <summary>Of two that take turns: 1 while the first shows, 0 while the second does, and slowly from one to the other.</summary>
-        public static float ShareOfFirst(float time)
+        public static float ShareOfFirst(float time) => ShareOf(0, 2, time);
+
+        /// <summary>The same for one of any number (from 0 on): together they are always 1.</summary>
+        public static float ShareOf(int turn, int turns, float time)
         {
-            float at = Mathf.Repeat(time, 2f * TurnTime);
-            float turned = InkUi.InOut(InkUi.Part(at % TurnTime, TurnTime - FadeTime, FadeTime));
-            return at < TurnTime ? 1f - turned : turned;
+            float at = Mathf.Repeat(time - turn * TurnTime, turns * TurnTime);
+            float goes = InkUi.InOut(InkUi.Part(at, TurnTime - FadeTime, FadeTime));
+            float comes = InkUi.InOut(InkUi.Part(at, turns * TurnTime - FadeTime, FadeTime));
+            return at < TurnTime ? 1f - goes : comes;
         }
     }
 }

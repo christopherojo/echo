@@ -30,6 +30,9 @@ namespace Echo.Bosses
         [SerializeField] DoubleConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
 
+        [Tooltip("Called away from its own ground: no entrance, nobody is brought in from the edge, and nobody lifts a lantern over it at its end.")]
+        [SerializeField] bool _isGuest;
+
         [Tooltip("The flat floor round this object (m).")]
         [SerializeField] float _radius = 18f;
 
@@ -199,9 +202,13 @@ namespace Echo.Bosses
 
             Prepare();
             _wiped = false;
-            PartyFight.BringEveryoneIn(_joinManager.Players, IsInside, transform.position);
+            if (!_isGuest)
+            {
+                PartyFight.BringEveryoneIn(_joinManager.Players, IsInside, transform.position);
+            }
+
             Started?.Invoke();
-            if (_again)
+            if (_again || _isGuest)
             {
                 // It has been waiting for them.
                 Fight(Middle + Vector2.up * 2.5f, 180f);
@@ -263,6 +270,11 @@ namespace Echo.Bosses
                 case DoubleStage.Ending:
                     _brain.Tick(dt, _foes);
                     _body.Present(dt);
+                    if (_isGuest)
+                    {
+                        break;
+                    }
+
                     Selves(players);
                     if (GivesBack ? _story.GiveBack(_body, _selves, _ghosts, dt) : _story.Leave(_body, Lamp, dt))
                     {

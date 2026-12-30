@@ -214,6 +214,7 @@ namespace Echo.Bosses
         bool _provoked;
         bool _answered;
         float _perchHurt;
+        int _standing;
         Vector3 _from;
         Vector3 _to;
         float _fromHeight;
@@ -265,6 +266,12 @@ namespace Echo.Bosses
 
         /// <summary>0 to 1; the owner sets it.</summary>
         public float HealthLeft { get; set; }
+
+        /// <summary>
+        /// Set by the owner as the fight begins: how much denser it is than one for four (<see cref="Session.Difficulty.Pressure"/>). Against three or
+        /// four it then hops about so many times less before it goes on.
+        /// </summary>
+        public int Pressure { get; set; }
 
         /// <summary>Its armour is gone.</summary>
         public bool IsBare { get; private set; }
@@ -365,15 +372,19 @@ namespace Echo.Bosses
             Enter(HarePhase.Defeated);
         }
 
-        /// <summary>A blow landed on it: it doesn't wait any longer, and enough of them knock it off the wall.</summary>
+        /// <summary>
+        /// A blow landed on it: it doesn't wait any longer, and enough of them knock it off the wall. Against three or four only whoever it is
+        /// after provokes it: with somebody always striking it would never stand still.
+        /// </summary>
         /// <param name="damage">Before the guard's share.</param>
-        public void Hurt(float damage)
+        /// <param name="by">Whose blow it was; -1 if nobody knows.</param>
+        public void Hurt(float damage, int by = -1)
         {
-            _provoked = true;
+            _provoked |= _standing < 3 || by < 0 || by == TargetId;
             if (Phase == HarePhase.Perch)
             {
                 _perchHurt += damage;
-                if (_perchHurt >= _config.PerchTopple)
+                if (_perchHurt >= _config.PerchTopple * Mathf.Max(1f, _standing * 0.5f))
                 {
                     Reel();
                 }
@@ -412,6 +423,7 @@ namespace Echo.Bosses
                 return _events;
             }
 
+            _standing = BossPrey.Standing(players);
             bool stands = Phase != HarePhase.Hop && Phase != HarePhase.Leap && Phase != HarePhase.Dive && Phase != HarePhase.Box && Phase != HarePhase.Haymaker;
             Watch.Tick(dt, players, Position, stands, _config.FarDistance);
             TickStones(dt, players);
@@ -502,14 +514,17 @@ namespace Echo.Bosses
         bool Over => PhaseTime >= PhaseLength;
         bool Passes(float before, float moment) => before < moment && PhaseTime >= moment;
 
-        /// <summary>Its wind-ups run faster without the armour, up to the blow. What comes after keeps its time, but the longer the row was, the slower an opening goes by.</summary>
+        /// <summary>
+        /// Its wind-ups run faster without the armour, up to the blow. What comes after keeps its time, but the longer the row was, the slower an
+        /// opening goes by; slower too with three or four on their feet, so that the last of them gets there.
+        /// </summary>
         float Pace
         {
             get
             {
                 bool winds = Phase == HarePhase.BackKick && PhaseTime < KickAt || Phase == HarePhase.Stones && PhaseTime < StonesAt
                     || Phase == HarePhase.Box && PhaseTime < SlamAt || Phase == HarePhase.Sweep && PhaseTime < SweepEnd;
-                return IsBare && winds ? _config.BarePace : IsOpen && Phase != HarePhase.Reel ? 1f / Chain.OpenShare : 1f;
+                return IsBare && winds ? _config.BarePace : IsOpen && Phase != HarePhase.Reel ? 1f / (Chain.OpenShare * (_standing > 2 ? _config.ManyOpen : 1f)) : 1f;
             }
         }
 
@@ -529,7 +544,7 @@ namespace Echo.Bosses
         void GoIdle()
         {
             EndRow();
-            _hopsLeft = IsBare ? 1 + _random.Next(2) : 1;
+            _hopsLeft = Mathf.Max(0, (IsBare ? 1 + _random.Next(2) : 1) - (_standing > 2 ? Pressure : 0));
             _provoked = false;
             TargetLocked = false;
             Enter(HarePhase.Idle, Pause);
@@ -639,15 +654,20 @@ namespace Echo.Bosses
 
         /// <summary>
         /// Does something about what a player keeps doing. After an answer it does a chain of its own first, or somebody who stays
-        /// close could keep it from ever leaping; only for a charged blow it always has time, though not twice running.
+        /// close could keep it from ever leaping; only for a charged blow it always has time, though not twice running. Of three or four
+        /// it looks first at whose turn it is, and an answer is their turn.
         /// </summary>
         bool Answer(IReadOnlyList<BossTarget> players)
         {
-            foreach (BossTarget player in players)
+            bool many = _standing > 2;
+            for (int i = 0; i < players.Count; i++)
             {
+                int index = many ? (_targetCursor + i) % players.Count : i;
+                BossTarget player = players[index];
                 if (player.Alive && AnswerTo(player, players))
                 {
                     Watch.Forget(player.Id);
+                    _targetCursor = many ? index + 1 : _targetCursor;
                     return true;
                 }
             }
@@ -891,6 +911,13 @@ namespace Echo.Bosses
 
         bool PickTarget(IReadOnlyList<BossTarget> players)
         {
+            // Of three or four whoever helps somebody up comes first.
+            if (BossPrey.Helps(players, out int helper))
+            {
+                TargetId = helper;
+                return true;
+            }
+
             // Take turns between the living players, so neither is ignored in co-op.
             for (int step = 0; step < players.Count; step++)
             {

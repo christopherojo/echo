@@ -57,5 +57,6 @@ Material:
     - _RingLight: {r: 0, g: 0, b: 0, a: 0}
     - _RingShare: {r: 0, g: 0, b: 0, a: 0}
     - _ShadowHue: {r: 0.92, g: 0.88, b: 1.12, a: 1}
+    - _Torn: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

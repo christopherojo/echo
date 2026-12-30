@@ -83,6 +83,7 @@ namespace Echo.Bosses
         BossHitZones.Zone _breast, _wheel;
         Vector3 _axle, _down;
         int _step;
+        bool _winded;
         float _dropping, _clock, _before, _stride, _spin, _spinning, _tight, _reachBefore, _dustClock, _runSound, _dragSound, _breath;
 
         public CablewrightBrain Brain => _brain;
@@ -186,6 +187,9 @@ namespace Echo.Bosses
             float left = _progress.Start;
             _health.Set(_health.Max * left);
             _brain.HealthLeft = left;
+            _brain.Chain.Set();
+            _brain.Pressure = Difficulty.Pressure(_joinManager.Players.Count);
+            _brain.Tricks = Difficulty.BossTricks;
             _brain.Begin();
             _bar.Show(_health.Fraction);
         }
@@ -239,7 +243,7 @@ namespace Echo.Bosses
             bool died = _health.Damage(taken);
             StageStats.Current?.RecordDamageDone(hit.AttackerIndex, before - _health.Current, died, boss: true);
             _brain.HealthLeft = _health.Fraction;
-            _brain.Hurt(damage);
+            _brain.Hurt(damage, hit.AttackerIndex);
             if (rings)
             {
                 // The coils take most of it.
@@ -269,7 +273,7 @@ namespace Echo.Bosses
             return false;
         }
 
-        /// <summary>A pin is struck: it goes a notch deeper, and rings higher the deeper it is.</summary>
+        /// <summary>A pin is struck: it goes a notch deeper, and rings higher and throws more sparks the deeper it is.</summary>
         bool Hammered(int index, HitInfo hit)
         {
             if (!_brain.Hammer(index, hit.IsHeavy))
@@ -281,8 +285,7 @@ namespace Echo.Bosses
             Vector3 at = _pins[index].Eye;
             bool nailed = pin.State == PinState.Nailed;
             BossSounds.Do(lib => lib.WrightPinBlow, at, 0.9f, 0.85f + 0.4f * pin.Depth);
-            ShardBurst.Spawn(_debrisMaterial, at, Vector3.up - hit.Direction * 0.4f, Gold, Color.white, nailed ? 26 : 9, nailed ? 7f : 4.5f, nailed ? 0.2f : 0.12f);
-            FloatingText.Spawn(at + Vector3.up * 0.7f, $"{pin.Notches}/{pin.Needed}", nailed ? Gold : Color.white);
+            ShardBurst.Spawn(_debrisMaterial, at, Vector3.up - hit.Direction * 0.4f, Gold, Color.white, nailed ? 26 : 6 + Mathf.RoundToInt(9f * pin.Depth), nailed ? 7f : 4f + 1.5f * pin.Depth, nailed ? 0.2f : 0.12f);
             CameraShake.Add(nailed ? 0.5f : 0.12f);
             if (nailed)
             {
@@ -313,7 +316,9 @@ namespace Echo.Bosses
             }
 
             float dt = BossNumbers.Clock(_reelOnHit.Tick(Time.deltaTime), _brain.Tell);
-            _brain.Together = Difficulty.Together(alive);
+            // Both pins at once need two who are really there; how deep they must go, only how many it is meant for.
+            _brain.Together = alive > 1;
+            _brain.Fighters = Difficulty.Bodies(alive);
             _before = _brain.PhaseTime;
             WrightPhase was = _brain.Phase;
             foreach (WrightStrike strike in _brain.Tick(dt, _targets))
@@ -423,6 +428,18 @@ namespace Echo.Bosses
                         ShardBurst.Spawn(_debrisMaterial, here + Vector3.up * 1.8f, Ahead + Vector3.up, Gold, Color.white, 20, 6f, 0.18f);
                         CameraShake.Add(0.35f);
                         break;
+                }
+            }
+
+            if (_brain.IsWinded != _winded)
+            {
+                _winded = _brain.IsWinded;
+                if (_winded)
+                {
+                    // The wheel runs on by itself, and he holds on to his knees.
+                    BossSounds.Do(lib => lib.WrightBreath, here + Vector3.up * 2f, 1f, 0.92f);
+                    _spinning = 700f;
+                    _breath = 0.7f;
                 }
             }
 
@@ -911,6 +928,12 @@ namespace Echo.Bosses
         {
             bool taut = _brain.Pins[0].IsOut || _brain.Pins[1].IsOut;
             Vector2 walking = _brain.Walking;
+            if (_brain.IsWinded)
+            {
+                Take("Reel", _brain.Breath * _take["Reel"].length, 0.2f, dt);
+                return;
+            }
+
             if (walking.sqrMagnitude < 0.01f)
             {
                 Loop(taut ? "Taut" : "Guard", _clock, 0.2f, dt);

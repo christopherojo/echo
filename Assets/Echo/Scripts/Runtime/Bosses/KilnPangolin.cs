@@ -24,6 +24,9 @@ namespace Echo.Bosses
         [SerializeField] PangolinConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
 
+        [Tooltip("Called away from its own ground: no piece of the crown falls.")]
+        [SerializeField] bool _isGuest;
+
         [Header("The court (x, z)")]
         [SerializeField] Vector2 _middle;
         [SerializeField] float _radius = 16.7f;
@@ -156,6 +159,7 @@ namespace Echo.Bosses
             int players = _joinManager.Players.Count;
             _health = new Health(BossNumbers.Health(_config.MaxHealth, _config.PartnerHealth, players));
             _brain.Together = Difficulty.Together(players);
+            _brain.Pressure = Difficulty.Pressure(players);
             float left = _progress.Start;
             _health.Set(_health.Max * left);
             _brain.HealthLeft = left;
@@ -254,7 +258,7 @@ namespace Echo.Bosses
             bool folded = _health.Damage(taken);
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, folded, boss: true);
             SwordSounds.Hit(hit, at);
-            _brain.Hurt(damage);
+            _brain.Hurt(damage, hit.AttackerIndex);
             _brain.HealthLeft = _health.Fraction;
             _reel.Hit(hit.HitStop);
             FloatingText.Spawn(at + Vector3.up * 1.4f, Mathf.RoundToInt(taken).ToString(), hit.DisplayColor);
@@ -269,7 +273,10 @@ namespace Echo.Bosses
                 CameraShake.Add(0.8f);
                 ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 2f, Vector3.up, Violet, Color.white, 44, 9f, 0.28f);
                 _shatter = BossShatter.Play(_animator.gameObject, _debrisMaterial, Gold, DustShade, FallTime);
-                _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Kiln Pangolin", shardNumber: 6, delay: FallTime + PieceAfter, debrisMaterial: _debrisMaterial);
+                if (!_isGuest)
+                {
+                    _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Kiln Pangolin", shardNumber: 6, delay: FallTime + PieceAfter, debrisMaterial: _debrisMaterial);
+                }
             }
 
             return false;
@@ -837,7 +844,7 @@ namespace Echo.Bosses
             {
                 PoseBody(dt);
                 BareRows(dt);
-                float exposed = Mathf.Clamp01((float)_brain.Missing / Mathf.Max(1, _config.BladesToBare));
+                float exposed = Mathf.Clamp01((float)_brain.Missing / Mathf.Max(1, _brain.ToBare));
                 if (exposed > 0.01f)
                 {
                     Color moltenGlow = Heat;
@@ -923,7 +930,7 @@ namespace Echo.Bosses
         /// <summary>Rows whose blades are gone are bare, the middle ones first. They shrink and grow; none is there or gone at a stroke.</summary>
         void BareRows(float dt)
         {
-            _bareRows = Mathf.MoveTowards(_bareRows, Mathf.Min(_rows.Length, (float)_rows.Length * _brain.Missing / _config.BladesToBare), dt * RowSpeed);
+            _bareRows = Mathf.MoveTowards(_bareRows, Mathf.Min(_rows.Length, (float)_rows.Length * _brain.Missing / _brain.ToBare), dt * RowSpeed);
             for (int i = 0; i < _rows.Length; i++)
             {
                 int order = i < _rows.Length / 2 ? (_rows.Length / 2 - 1 - i) * 2 : (i - _rows.Length / 2) * 2 + 1;
@@ -1006,7 +1013,7 @@ namespace Echo.Bosses
             bool there = _brain.IsThere, open = there && _brain.IsOpen, back = open && _brain.Phase == PangolinPhase.Back;
             bool rolled = _brain.Phase == PangolinPhase.Curl || _brain.Phase == PangolinPhase.Roll;
             // With most of its blades gone, a blow on its side counts for nearly as much as one on an open part.
-            bool bare = there && !rolled && _brain.Missing >= Mathf.CeilToInt(_config.BladesToBare * 0.75f);
+            bool bare = there && !rolled && _brain.Missing >= Mathf.CeilToInt(_brain.ToBare * 0.75f);
             _belly.Kind = back ? BodyZoneKind.Open : (BodyZoneKind?)null;
             _belly.Wide = back;
             _flankLeft.Kind = _flankRight.Kind = !back && (open || bare) ? BodyZoneKind.Open : (BodyZoneKind?)null;

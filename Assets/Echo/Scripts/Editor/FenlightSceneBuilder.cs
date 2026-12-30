@@ -148,7 +148,7 @@ namespace Echo.Editor
             Physics.SyncTransforms();
             View("Landing", joinManager, SpawnPosition, 8f, 23f, 0.56f, Stage);
             View("Gate", joinManager, Land(2f, 129f), 22f, 19.5f, 0.2f, Stage);
-            CaveWay.WalkOn(WarFrontSceneBuilder.CreateExit(null, joinManager, hud, CaveWay.Leave(WayOut, 5f, 14f), Echo.Menus.SceneNames.LostValley, null));
+            CaveWay.WalkOn(WarFrontSceneBuilder.CreateExit(null, joinManager, hud, CaveWay.Leave(WayOut, 5f, 14f), Echo.Menus.SceneNames.FenFerry, null));
 
             AtmosphereBuilder.ApplyFen();
             RenderSettings.fogStartDistance = 42f;

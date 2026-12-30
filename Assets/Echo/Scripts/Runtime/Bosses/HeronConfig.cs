@@ -79,6 +79,8 @@ namespace Echo.Bosses
         [Header("Stuck")]
         [Tooltip("With no more strikes left unanswered than this, and the last one answered, its bill sits fast in the floor for long; with only one of the two, not for long.")]
         [Min(0)] public int Misses = 1;
+        [Tooltip("With three or more who stand so many more of them may fail: to answer its bill in a round, or to get out of the way of its wing in a flight.")]
+        [Min(0)] public int SpareMany = 1;
         [Min(0f)] public float StuckTime = 2.9f;
         [Min(0f)] public float StuckBriefly = 1.4f;
 
@@ -136,6 +138,9 @@ namespace Echo.Bosses
         [Min(0f)] public float RowSpear = 0.5f;
         [Min(0f)] public float RowSkim = 0.3f;
         [Min(0f)] public float RowBuffet = 0.6f;
+
+        [Tooltip("A round of its bill that follows another attack of a row is for no more than so many of them, however many stand. Whoever was left out comes first in the next.")]
+        [Min(1)] public int RowStrikes = 2;
 
         [Header("How much of it can be seen")]
         [Tooltip("With none of the court's lanterns burning, with one, with two and so on (1: all of it).")]

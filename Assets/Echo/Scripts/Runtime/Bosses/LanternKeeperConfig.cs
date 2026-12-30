@@ -120,10 +120,16 @@ namespace Echo.Bosses
 
         [Tooltip("And so much more while one of them is down. In the great echo's second half its pauses are this share of the usual ones.")]
         [Min(0f)] public float DownPause = 0.7f;
+
+        [Tooltip("The same while somebody of three or four is down and two or more still stand. Less: the others can keep him busy meanwhile.")]
+        [Min(0f)] public float DownPauseMany = 0.35f;
         [Range(0.2f, 1f)] public float LastPauses = 0.7f;
 
         [Tooltip("Whoever he has left alone this long comes first.")]
         [Min(1f)] public float LeaveAlone = 9f;
+
+        [Tooltip("For each beyond two who stands so much longer (share): each has to wait longer for their turn, and what is meant for all of them still has to come.")]
+        [Range(0f, 1f)] public float WaitsMore = 0.25f;
 
         [Tooltip("Against two: how often he turns on the other one straight after an attack, and how soon after the blow (s).")]
         [Range(0f, 1f)] public float TurnsOnOther = 0.65f;
@@ -192,6 +198,8 @@ namespace Echo.Bosses
         [Tooltip("So many cut loose in one round, and the lantern bursts open.")]
         [Min(1)] public int CutsForBurst = 3;
         [Min(1)] public int CutsForBurstAlone = 2;
+        [Tooltip("For three or four who stand. No more than he lets hang (Arcs For Shut).")]
+        [Min(1)] public int CutsForBurstMany = 4;
 
         [Header("Second part: two hooks and one chain")]
         public Blow Both = new Blow(20f, 6f, 1f, 0.9f);
@@ -205,6 +213,9 @@ namespace Echo.Bosses
 
         [Tooltip("Against one player the second hook comes this much later.")]
         [Min(0f)] public float BothApart = 0.5f;
+
+        [Tooltip("Of three or four the hooks come for two. So long after they have landed they land once more, on the others (s): he has to have them back first, and the sign needs its time.")]
+        [Min(0.95f)] public float BothAgain = 1.05f;
 
         public Blow Dance = new Blow(12f, 2f, 0.6f, 0.8f);
         public Blow DanceLast = new Blow(20f, 2.1f, 2.4f, 0.8f);
@@ -257,6 +268,9 @@ namespace Echo.Bosses
 
         [Tooltip("A heavy blow puts out so many, here and wherever his light burns.")]
         [Min(1)] public int HeavyPutsOut = 2;
+
+        [Tooltip("For each beyond two who stands so many more flames burn, here, in his hands and round the lantern in the floor (share).")]
+        [Range(0f, 0.5f)] public float MoreFlames = 0.4f;
 
         [Header("A lamp for you")]
         [Min(0.1f)] public float LampTime = 8f;
@@ -400,6 +414,9 @@ namespace Echo.Bosses
         [Range(0f, 1f)] public float CallsThree = 0.25f;
         [Range(1, 3)] public int CallsMost = 3;
 
+        [Tooltip("One more for each beyond two who stands, but never more than this: still one after another.")]
+        [Range(1, 4)] public int CallsMostMany = 4;
+
         [Tooltip("They come one after another. Each next one appears so long after the one before has reached them, least and most, never twice about the same (s); below 0: just before that.")]
         public Vector2 CallNext = new Vector2(-0.3f, 0.3f);
 
@@ -453,7 +470,9 @@ namespace Echo.Bosses
         public float PieceStrength(bool together, KeeperPart part) => (together ? PieceHealth : PieceHealthAlone) * Weight(part);
         public float SizeOf(KeeperPart part) => part == KeeperPart.Hooks ? SizeHooks : part == KeeperPart.Crown ? SizeCrown : part == KeeperPart.Echo ? SizeEcho : 1f;
         public int PatienceOf(bool together) => together ? Patience : PatienceAlone;
-        public int CutsToBurst(bool together) => together ? CutsForBurst : CutsForBurstAlone;
+
+        /// <param name="beyond">So many more than two stand.</param>
+        public int CutsToBurst(bool together, int beyond = 0) => beyond > 0 ? CutsForBurstMany : together ? CutsForBurst : CutsForBurstAlone;
 
         /// <summary>How many times as fast one of his sweeping attacks runs.</summary>
         /// <param name="spent">How far this part of the fight is (0 to 1).</param>
@@ -463,7 +482,12 @@ namespace Echo.Bosses
 
         /// <summary>How many echoes of beaten bosses come at once.</summary>
         /// <param name="left">What is left of the great echo's health (0 to 1).</param>
-        public int Calls(float left, bool together) => Mathf.Max(1, Mathf.Min(CallsMost, left <= CallsThree ? 3 : left <= CallsTwo ? 2 : 1) - (together ? 0 : 1));
+        /// <param name="beyond">So many more than two stand.</param>
+        public int Calls(float left, bool together, int beyond = 0)
+        {
+            int calls = Mathf.Max(1, Mathf.Min(CallsMost, left <= CallsThree ? 3 : left <= CallsTwo ? 2 : 1) - (together ? 0 : 1));
+            return beyond > 0 ? Mathf.Min(CallsMostMany, calls + beyond) : calls;
+        }
 
         /// <summary>How often he goes all the way round, against his other attacks.</summary>
         public float SpinWeight(float spent) => spent < SpinSince ? 0f : Mathf.Lerp(SpinOften.x, SpinOften.y, Mathf.InverseLerp(SpinSince, 1f, spent));

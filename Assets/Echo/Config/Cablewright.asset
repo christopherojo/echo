@@ -21,6 +21,7 @@ MonoBehaviour:
   OpenShare: 1.5
   NotchesAlone: 5
   NotchesTogether: 8
+  NotchesForEach: 2
   NotchesOfTwo: 0.75
   NailedTime: 4.2
   NailedTwiceTime: 5.6
@@ -29,6 +30,7 @@ MonoBehaviour:
   - 0.85
   - 0.6
   - 0.42
+  WindedTime: 1.6
   OutPause: 0.7
   WalkSpeed: 2.7
   HurrySpeed: 4.4

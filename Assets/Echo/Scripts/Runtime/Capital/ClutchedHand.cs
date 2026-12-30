@@ -4,7 +4,8 @@ namespace Echo.Capital
 {
     /// <summary>
     /// The hand of the third root and the five pillars it clutches, one after the other: in the water the pillar is struck until it
-    /// falls, above the finger curls up and bares a ring, the ring is struck, and the next gate in the water opens.
+    /// falls, above the finger curls up and bares a ring, the ring is struck, and the next gate in the water opens. Where hands are wanted
+    /// to keep the finger up, it presses down again without them.
     /// </summary>
     public sealed class ClutchedHand
     {
@@ -46,11 +47,13 @@ namespace Echo.Capital
         /// <summary>It has lain open for long.</summary>
         public void Finish() => Turn = Fingers;
 
-        public void Tick(float dt)
+        /// <param name="isHeld">As many as it takes keep it up; one and two are never asked to.</param>
+        public void Tick(float dt, bool isHeld = true)
         {
             if (!IsOpen && _pillar == 0)
             {
-                _curl = _config.FingerTime <= 0f ? 1f : Mathf.MoveTowards(_curl, 1f, dt / _config.FingerTime);
+                float wanted = isHeld ? 1f : 0f;
+                _curl = _config.FingerTime <= 0f ? wanted : Mathf.MoveTowards(_curl, wanted, dt / _config.FingerTime);
             }
         }
 

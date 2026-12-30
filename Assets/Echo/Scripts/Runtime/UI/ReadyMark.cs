@@ -1,3 +1,4 @@
+using Echo.Session;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -55,8 +56,9 @@ namespace Echo.UI
 
         /// <param name="visible">How much of it is there, for pages that bring it in.</param>
         /// <param name="here">Whether the player has anything to press.</param>
+        /// <param name="onPad">Whether it is a pad's button, and what that looks like.</param>
         /// <param name="hold">How full the ring is.</param>
-        public void Show(float deltaTime, float visible, bool ready, bool here, bool onPad, float hold)
+        public void Show(float deltaTime, float visible, bool ready, bool here, PadInHand onPad, float hold)
         {
             _time += deltaTime;
             if (ready && !_wasReady)
@@ -71,7 +73,7 @@ namespace Echo.UI
             _shown = visible;
             _group.alpha = _shown * Mathf.Lerp(0.22f, 1f, _here);
 
-            Sprite button = onPad ? _glyphs.PadSouth : _glyphs.KeySpace;
+            Sprite button = _glyphs.YesOf(onPad);
             if (_button.sprite != button)
             {
                 _button.sprite = button;

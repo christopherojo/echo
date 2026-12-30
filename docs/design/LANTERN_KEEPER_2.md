@@ -96,3 +96,12 @@ No kneeling, no letting go: he is dead.
 
 Meant to last 5 to 6 minutes for two very skilled players. Not measured: `KeeperMeasured` (`-keeperFights`) does that. In a rough simulation of the rules alone (no way to walk round, no camera, nobody who hesitates)
 the change of `ShutShare` from 0.25 to 0.4 makes the fight about a sixth shorter. If it is too short, raise `PieceHealth` first, not the resistance; if it is too long, lower `PieceHealth`, then `EchoPieces`.
+
+## Three and four (D87, 2026-12-29; not played yet)
+
+Only when more than two are really there; for one and two nothing changes. `KeeperBrain.Party.cs`, `KeeperTie.cs`.
+- **Whose turn:** whoever has waited longest. What is meant for all uses up nobody's turn, so his great moves come about as often as with two.
+- **Hooks:** two at a time, a second throw 1.05 s later at the others. **Ties:** two pairs; of three, the third hangs on their own echo.
+- **Lamps:** two the first time, then one for each. **Mirrors:** never more at once than players. **Flames** of lighthouse and hands: more, so that each strikes out as many as with two.
+- **Echoes of beaten bosses:** four at most, one after another, and everybody gets one before anybody gets a second.
+- **Somebody down:** nothing goes for them; he goes first for whoever helps them up.

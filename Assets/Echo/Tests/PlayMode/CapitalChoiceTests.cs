@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 
 namespace Echo.Tests.PlayMode
 {
-    /// <summary>The last choice as one plays it: the two places, one's own sign, and the fight if the two don't agree.</summary>
+    /// <summary>The last choice as one plays it: the two places, one's own sign, the fight if the two don't agree or both want the crown, and the time in which nobody decides.</summary>
     public class CapitalChoiceTests : InTheCapital
     {
         CapitalChoice _choice;
@@ -179,7 +179,119 @@ namespace Echo.Tests.PlayMode
             yield return Sign(Keys, 0, Side.HoldOn);
             Assert.That(Choice.Ending, Is.EqualTo(Side.HoldOn));
             yield return TheEnding();
+            Assert.That(Duel.Now, Is.EqualTo(LastDuel.Part.None), "There is nobody to fight");
         }
+
+        // ---- What one sees beforehand ---------------------------------------------------------------------------------------
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator BeforeTheThrone_TheFriendWaits_AndBeforeTheTree_OnlyDarkEarth()
+        {
+            yield return AtTheChoice();
+            ChoiceVision throne = _choice.VisionOf(Side.HoldOn), tree = _choice.VisionOf(Side.LetGo);
+            Assert.That(throne.IsShown && tree.IsShown, Is.True);
+            yield return For(5f);
+            Assert.That(throne.Friend.Fade, Is.EqualTo(1f).Within(0.01f));
+            Vector3 way = One.transform.position - throne.Friend.transform.position, other = Two.transform.position - throne.Friend.transform.position;
+            way = way.sqrMagnitude < other.sqrMagnitude ? way : other;
+            way.y = 0f;
+            Assert.That(Vector3.Angle(throne.Friend.transform.forward, way), Is.LessThan(10f), "He looks at whoever is nearest");
+            Assert.That(tree.Friend, Is.Null);
+            Assert.That(tree.Now.Sunk, Is.EqualTo(1f));
+            Assert.That(tree.GetComponentsInChildren<Light>().All(lamp => lamp.intensity < 0.01f), Is.True, "Its light has gone out");
+            Assert.That(tree.GetComponentsInChildren<MeshRenderer>().Count(part => part.enabled && part.name == "Dark Earth"), Is.EqualTo(1));
+        }
+
+        // ---- Nobody decides -------------------------------------------------------------------------------------------------
+
+        /// <summary>So much of the time has gone by.</summary>
+        void Skip(float until)
+        {
+            while (_choice.Waited.Time < until)
+            {
+                _choice.Waited.Tick(0.1f);
+            }
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator NobodyDecides_TheYearsGoBy_AndItEndsWithoutThem()
+        {
+            yield return AtTheChoice();
+            Put(Two, _choice.PlaceOf(Side.LetGo));
+            yield return For(0.2f);
+            yield return Sign(Pad, 1, Side.LetGo);
+            float before = _choice.Waited.Time;
+            Assert.That(before, Is.LessThan(12f), "It has only begun");
+            Assert.That(_choice.Years.Night, Is.Zero, "And nothing is seen of it");
+            yield return For(1f);
+            Assert.That(_choice.Waited.Time, Is.EqualTo(before + 1f).Within(0.1f), "The sign of one doesn't stop it");
+
+            Echo.Session.GamePause.Pause();
+            before = _choice.Waited.Time;
+            for (int i = 0; i < 30; i++)
+            {
+                yield return Frame();
+            }
+
+            Assert.That(_choice.Waited.Time, Is.EqualTo(before), "It stands still with the game");
+            Echo.Session.GamePause.Resume();
+
+            Skip(38f);
+            float darkest = 0f, brightest = 1f;
+            for (float t = 0f; t < 14f; t += Time.deltaTime)
+            {
+                darkest = Mathf.Max(darkest, _choice.Years.Night);
+                brightest = Mathf.Min(brightest, t > 5f ? _choice.Years.Night : 1f);
+                yield return Frame();
+            }
+
+            Assert.That(darkest, Is.GreaterThan(0.8f), "It is night, ");
+            Assert.That(brightest, Is.LessThan(0.2f), "and day again");
+            Assert.That(_choice.Years.Dull, Is.GreaterThan(0.4f), "The crown has lost its shine");
+            Assert.That(_choice.Years.MossOf(0), Is.GreaterThan(0.7f), "And they have stood there for long");
+            Assert.That(Choice.IsMade, Is.False);
+
+            Skip(59.8f);
+            yield return Until(() => Choice.IsMade, 1f, "It is decided without them");
+            Assert.That(Choice.IsMissed, Is.True);
+            Assert.That(Choice.Ending, Is.EqualTo(Side.Neither));
+            Vector3 stood = One.transform.position;
+            Keys.Stick = Vector2.up;
+            yield return Until(() => StageTravel.IsTravelling, 6f, "They go");
+            Keys.Stick = Vector2.zero;
+            Assert.That(Vector3.Distance(One.transform.position, stood), Is.LessThan(0.3f), "And can't do anything about it");
+            Assert.That(Duel.Now, Is.EqualTo(LastDuel.Part.None));
+            Assert.That(WhoIsLeft.Only, Is.Zero, "Nobody has lost");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheyDecideAtTheVeryEnd_AndItIsDayAgain()
+        {
+            yield return AtTheChoice();
+            Put(One, _choice.PlaceOf(Side.LetGo) + Vector3.left);
+            Put(Two, _choice.PlaceOf(Side.LetGo) + Vector3.right);
+            yield return For(0.2f);
+            yield return Sign(Pad, 1, Side.LetGo);
+            Skip(59.7f);
+            yield return Sign(Keys, 0, Side.LetGo);
+            Assert.That(Choice.Ending, Is.EqualTo(Side.LetGo), "Whoever has begun is let finish");
+            Assert.That(Choice.IsMissed, Is.False);
+            yield return Until(() => _choice.Years.Night < 0.05f || StageTravel.IsTravelling, 3f, "Day");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator FarFromThePlaces_NoTimeRunsOut()
+        {
+            yield return AtTheChoice();
+            Put(One, Well + Vector3.back * 4f);
+            Put(Two, Well + Vector3.back * 4f + Vector3.right * 2f);
+            yield return Frame();
+            float before = _choice.Waited.Time;
+            yield return For(1f);
+            Assert.That(_choice.Waited.Time, Is.EqualTo(before));
+        }
+
+        // ---- The places are solid -------------------------------------------------------------------------------------------
 
         [UnityTest, Timeout(180000)]
         public IEnumerator ThroneAndTree_AreAsSolidAsTheyLook()
@@ -256,6 +368,12 @@ namespace Echo.Tests.PlayMode
             Assert.That(One.transform.position.x, Is.LessThan(Duel.Middle.x), "Each stands on the side of what they fight for");
             Assert.That(Two.transform.position.x, Is.GreaterThan(Duel.Middle.x));
             Assert.That(Duel.Bars.Shown, Is.GreaterThan(0.9f));
+            Assert.That(Duel.LightOf(0), Is.Null, "Each is a side of their own, in their own colour");
+            if (winner == 0)
+            {
+                ScreenRoom.LeavesTheEdgeAlone(Duel.Bars, 2);
+            }
+
             Assert.That(Vector3.Distance(One.transform.position, Two.transform.position), Is.LessThan(8f));
 
             Put(strong, Duel.Middle + Vector3.left);
@@ -274,11 +392,11 @@ namespace Echo.Tests.PlayMode
                 Turn(strong, weak.transform.position);
                 hands.Stick = way.magnitude > 1.6f ? new Vector2(way.x, way.z).normalized : Vector2.zero;
                 hands.Held = frame++ % 8 < 4 && way.magnitude < 2f ? Act.Light : Act.None;
-                return Duel.Winner >= 0;
+                return Duel.Winner != Side.None;
             }, 8f, "It is decided");
             hands.Held = Act.None;
             hands.Stick = Vector2.zero;
-            Assert.That(Duel.Winner, Is.EqualTo(winner));
+            Assert.That(Duel.Winner, Is.EqualTo(Duel.Bout.SideOf(winner)));
             yield return For(0.2f);
             Assert.That(Choice.Ending, Is.EqualTo(winner == 0 ? Side.HoldOn : Side.LetGo));
             Assert.That(strong.GetComponent<DuelBody>(), Is.Null, "Nobody can hurt the other any more");
@@ -290,6 +408,37 @@ namespace Echo.Tests.PlayMode
             Assert.That(weak.GetComponentsInChildren<Renderer>(true).Any(part => part.enabled && !(part is ParticleSystemRenderer)), Is.False, "Nothing is left of them");
             Assert.That(WhoIsLeft.Only, Is.EqualTo(winner + 1), "Whoever draws the end knows it");
             Assert.That(Party.Stats.For(1 - winner).TimesDown, Is.EqualTo(downs), "That is nobody's to count");
+            yield return TheEnding();
+        }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator BothWantTheThrone_AndFightForIt_AndOnlyOneIsKing()
+        {
+            yield return AtTheChoice();
+            One.Life.Health.Set(12f);
+            Put(One, _choice.PlaceOf(Side.HoldOn) + Vector3.left);
+            Put(Two, _choice.PlaceOf(Side.HoldOn) + Vector3.right);
+            yield return For(0.2f);
+            yield return Sign(Keys, 0, Side.HoldOn);
+            yield return Sign(Pad, 1, Side.HoldOn);
+            Assert.That(Choice.Ending, Is.EqualTo(Side.HoldOn));
+            Assert.That(_choice.Signs.ShowsChoiceOf(0), Is.True);
+            yield return Until(() => Duel.Now == LastDuel.Part.Sinks, 4f, "But it isn't over");
+            Assert.That(StageTravel.IsTravelling, Is.False);
+            yield return Until(() => Duel.IsFighting, 9f, "Only one can be king");
+            BothAreWhole();
+            Assert.That(_choice.Signs.ShowsChoiceOf(0) || _choice.Signs.ShowsChoiceOf(1), Is.False, "Nobody is on anybody's side");
+            Assert.That(One.transform.position.x < Duel.Middle.x && Two.transform.position.x > Duel.Middle.x, Is.True, "Each where their corner is");
+            yield return For(0.5f);
+            ScreenRoom.LeavesTheEdgeAlone(Duel.Bars, 2);
+            Put(Two, Duel.Middle + Vector3.right);
+            Put(One, Duel.Middle + Vector3.left * 0.4f);
+            yield return Strike(Pad, Two, One.transform.position, () => Duel.Bout.Left(0) < 1f, 3f, "A blow lands on the partner");
+            Duel.Bout.Hit(0, 9f);
+            yield return Until(() => Duel.Now == LastDuel.Part.Over, 12f, "One is left");
+            Assert.That(Duel.King, Is.EqualTo(1));
+            Assert.That(WhoIsLeft.Only, Is.EqualTo(2), "Player 2 alone is in the ending");
+            Assert.That(One.IsDead && !Two.IsDead, Is.True);
             yield return TheEnding();
         }
 

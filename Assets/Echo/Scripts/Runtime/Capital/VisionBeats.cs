@@ -3,29 +3,36 @@ using UnityEngine;
 namespace Echo.Capital
 {
     /// <summary>
-    /// What the throne and the tree would do, as shares of time: one grows and holds everybody fast, the other lets everybody go and turns
-    /// green. Both stay as they have become until the choice is over.
+    /// What one sees before the throne and before the tree, as shares of time. It is what the king would show them, and what nobody knows: before
+    /// the throne a golden ring round the land, and the friend they have lost. Before the tree only the crown in dark earth. What really comes of
+    /// it nothing tells beforehand. Both stay as they have become until the choice is over.
     /// </summary>
     public readonly struct VisionBeats
     {
-        /// <summary>How fast people walk about, 0 when they stand still for ever.</summary>
-        public readonly float Walks;
+        /// <summary>How much of it there is at all.</summary>
+        public readonly float There;
 
-        /// <summary>How much of them there is.</summary>
-        public readonly float People;
+        /// <summary>The throne: how far the ring has grown out over the land, and how much there is of the friend.</summary>
+        public readonly float Ring;
+        public readonly float Friend;
 
-        /// <summary>How far the roots, or the green, have come.</summary>
-        public readonly float Grown;
+        /// <summary>How far he has turned round to them, and how far he holds out his kite.</summary>
+        public readonly float Turned;
+        public readonly float Offers;
 
-        /// <summary>How strongly they turn into petals right now.</summary>
-        public readonly float Petals;
+        /// <summary>The tree: how deep the crown is in the earth, and what is left of the light round it.</summary>
+        public readonly float Sunk;
+        public readonly float Light;
 
-        VisionBeats(float walks, float people, float grown, float petals)
+        VisionBeats(float there, float ring = 0f, float friend = 0f, float turned = 0f, float offers = 0f, float sunk = 0f, float light = 0f)
         {
-            Walks = walks;
-            People = people;
-            Grown = grown;
-            Petals = petals;
+            There = there;
+            Ring = ring;
+            Friend = friend;
+            Turned = turned;
+            Offers = offers;
+            Sunk = sunk;
+            Light = light;
         }
 
         /// <param name="time">Since the camera went there (s).</param>
@@ -34,19 +41,15 @@ namespace Echo.Capital
         {
             if (time < 0f)
             {
-                return new VisionBeats(1f, 0f, 0f, 0f);
+                return new VisionBeats(0f);
             }
 
-            float t = time / length, comes = Mathf.Clamp01(t / 0.15f);
-            if (side == Side.HoldOn)
-            {
-                // The gold gets to them, and they stop where they are.
-                float grown = Mathf.SmoothStep(0f, 1f, (t - 0.12f) / 0.6f);
-                return new VisionBeats(1f - Mathf.SmoothStep(0f, 1f, (t - 0.35f) / 0.35f), comes, grown, 0f);
-            }
-
-            float leaves = Mathf.SmoothStep(0f, 1f, (t - 0.3f) / 0.5f);
-            return new VisionBeats(1f, comes * (1f - leaves), Mathf.SmoothStep(0f, 1f, (t - 0.35f) / 0.6f), Mathf.Sin(leaves * Mathf.PI));
+            float t = time / length, there = Mathf.Clamp01(t / 0.12f);
+            return side == Side.HoldOn
+                ? new VisionBeats(there, ring: Part(t, 0.08f, 0.5f), friend: Part(t, 0.26f, 0.2f), turned: Part(t, 0.42f, 0.26f), offers: Part(t, 0.7f, 0.3f))
+                : new VisionBeats(there, sunk: Part(t, 0.26f, 0.46f), light: there * (1f - Part(t, 0.42f, 0.4f)));
         }
+
+        static float Part(float t, float from, float takes) => Mathf.SmoothStep(0f, 1f, (t - from) / takes);
     }
 }

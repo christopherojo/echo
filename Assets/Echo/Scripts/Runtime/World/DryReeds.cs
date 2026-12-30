@@ -7,8 +7,9 @@ using UnityEngine;
 namespace Echo.World
 {
     /// <summary>A wall of dry reeds across the way. A sword does nothing to it; the party's light burns it down.</summary>
-    public sealed class DryReeds : MonoBehaviour, IStageWork
+    public sealed class DryReeds : MonoBehaviour, IStageWork, IRiddle
     {
+        static readonly List<DryReeds> All = new List<DryReeds>();
         static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
         static readonly Color Ember = new Color(1f, 0.55f, 0.16f), Ash = new Color(0.2f, 0.17f, 0.24f);
 
@@ -33,6 +34,22 @@ namespace Echo.World
             _renderers = _model.GetComponentsInChildren<Renderer>();
             _block = new MaterialPropertyBlock();
             Show(0f);
+        }
+
+        void OnEnable() => All.Add(this);
+        void OnDisable() => All.Remove(this);
+
+        /// <summary>Two ways lead round to the west, and one of these stands across either: with one of them burnt nobody needs the other way.</summary>
+        public bool IsSolved => All.Exists(one => one._burnt >= 0f);
+        public Vector3 Place => transform.position;
+
+        /// <summary>They catch fire without the party's light, all of them, so that it doesn't matter which of the ways it stands on.</summary>
+        public void Solve()
+        {
+            foreach (DryReeds one in All)
+            {
+                one._burnt = Mathf.Max(0f, one._burnt);
+            }
         }
 
         public int Done => _burnt >= 0f ? 1 : 0;
@@ -72,6 +89,7 @@ namespace Echo.World
                 _wall.enabled = false;
                 _model.gameObject.SetActive(false);
                 ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 0.6f, Vector3.up, Ember, Ash, 40, 4f, 0.12f);
+                GreenCore.Spill(_debrisMaterial, transform.position + Vector3.up * 0.6f, Vector3.up, 4, 4f, 0.12f);
             }
         }
 

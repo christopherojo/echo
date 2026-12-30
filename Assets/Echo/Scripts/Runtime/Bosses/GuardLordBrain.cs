@@ -188,6 +188,9 @@ namespace Echo.Bosses
         /// <summary>Whom she is after; -1 for nobody.</summary>
         public int TargetId => _targetId;
 
+        /// <summary>Bells hang round her ground and feed a ward. Without them nobody could break one, so she raises none.</summary>
+        public bool HasBells { get; set; } = true;
+
         /// <summary>Attacks of one kind begun.</summary>
         public int Attacks(LordPhase kind) => _attacks[(int)kind];
 
@@ -368,6 +371,11 @@ namespace Echo.Bosses
             PhaseTime += deltaTime;
             _hurt = Mathf.Max(0f, _hurt - _config.PatienceBack * deltaTime);
             Watch(deltaTime, players);
+            if (!HasBells)
+            {
+                _warded = Stage;
+            }
+
             if (_warded < Stage)
             {
                 Chain.End(); // whatever she is in the middle of is the last before her ward
@@ -899,14 +907,16 @@ namespace Echo.Bosses
 
         /// <summary>
         /// The next living player in turn, so neither partner is left in peace. Of two, whoever has just cut at her most comes
-        /// first, but no more than twice running. While only one of them fights, that one seldom has her back.
+        /// first, but no more than twice running. While only one of them fights, that one seldom has her back. Of three or four it is
+        /// whoever she has left alone longest, and her grudge has to wait once that is too long.
         /// </summary>
         void PickTarget(IReadOnlyList<BossTarget> players)
         {
             _targetId = -1;
             float worst = _config.Grudge;
-            int angry = -1;
-            for (int i = 0; Together && i < players.Count; i++)
+            int angry = -1, lonely = Living > 2 ? LeftLongest(players, false) : -1;
+            bool overdue = lonely >= 0 && FoeOf(players[lonely].Id).LeftAlone >= _config.LeftAlone;
+            for (int i = 0; Together && !overdue && i < players.Count; i++)
             {
                 if (players[i].Alive && _grudge.TryGetValue(players[i].Id, out float done) && done >= worst && (players[i].Id != _lastTarget || _targetInARow < 2))
                 {
@@ -916,6 +926,13 @@ namespace Echo.Bosses
             }
 
             _grudge.Clear();
+            if (angry < 0 && lonely >= 0)
+            {
+                int fighting = LeftLongest(players, true);
+                bool idle = fighting >= 0 && FoeOf(players[lonely].Id).SinceStruck > _config.IdleAfter;
+                angry = idle && ++_overlooked % 4 != 0 ? fighting : lonely;
+            }
+
             if (angry >= 0)
             {
                 Aimed(players[angry].Id);
@@ -941,20 +958,19 @@ namespace Echo.Bosses
             _targetId = _lastTarget = id;
         }
 
-        /// <summary>Somebody else who still stands.</summary>
+        /// <summary>Somebody else who still stands: of several whoever she has left alone longest.</summary>
         bool Partner(IReadOnlyList<BossTarget> players, out int id)
         {
+            id = -1;
             foreach (BossTarget player in players)
             {
-                if (player.Alive && player.Id != _targetId)
+                if (player.Alive && player.Id != _targetId && (id < 0 || LeftLonger(player.Id, id)))
                 {
                     id = player.Id;
-                    return true;
                 }
             }
 
-            id = -1;
-            return false;
+            return id >= 0;
         }
 
         bool Find(IReadOnlyList<BossTarget> players, int id, out Vector2 offset)

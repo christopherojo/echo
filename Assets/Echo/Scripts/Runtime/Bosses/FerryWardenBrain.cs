@@ -139,7 +139,7 @@ namespace Echo.Bosses
     /// herself, but in the middle of a big blow a deck that is too steep takes her down it, into a rail, the mast or a load, and she
     /// is wide open. Engine-free for tests; <see cref="FerryBoat"/> puts her, the lean and the loads together, and the scene side is <see cref="FerryWarden"/>.
     /// </summary>
-    public sealed class FerryWardenBrain
+    public sealed partial class FerryWardenBrain
     {
         // A player's own half width (m), and how long a run or a slide spares whom it has struck (s).
         const float BodyWide = 0.35f, Again = 0.75f;
@@ -171,7 +171,7 @@ namespace Echo.Bosses
         FerryPhase _last, _before;
         FerryLoad _toShove;
         Vector2 _from, _to, _bow, _speed;
-        float _pause, _patience, _slipping, _sinceLance, _sinceRock, _ran, _ranOut, _openFor, _chase, _flat, _stepped, _wary, _caught;
+        float _pause, _slipping, _sinceLance, _sinceRock, _ran, _ranOut, _openFor, _chase, _flat, _stepped, _wary, _caught;
         int _target = -1, _sideTimes, _lastSide = -1, _leaps, _swing;
         bool _landed, _done, _away, _stopped, _mastCrash, _shows;
 
@@ -186,6 +186,7 @@ namespace Echo.Bosses
             _strikes = strikes;
             _events = events;
             _dice = new System.Random(seed);
+            _rowDice = new System.Random(seed + 1);
             Reset();
         }
 
@@ -230,6 +231,8 @@ namespace Echo.Bosses
                     case FerryPhase.Leap:
                     case FerryPhase.Lance:
                         return _landed || _stopped;
+                    case FerryPhase.Stalk:
+                        return IsWinded;
                     default:
                         return TryMove(out FerryMove move) && PhaseTime > move.Tell + 0.05f;
                 }
@@ -309,6 +312,7 @@ namespace Echo.Bosses
                     case FerryPhase.ToMast when !HasYoke:
                         return float.MaxValue; // to fetch the ballast she goes with the oar set down at every step
                     case FerryPhase.Stalk:
+                        return IsWinded ? unset : _config.GripSet;
                     case FerryPhase.ToMast:
                         return _config.GripSet;
                     case FerryPhase.Chop:
@@ -351,7 +355,8 @@ namespace Echo.Bosses
             Stage = 0;
             HasYoke = false;
             HealthLeft = 1f;
-            _pause = _patience = _slipping = _chase = 0f;
+            _pause = _slipping = _chase = 0f;
+            _patience.Clear();
             _wary = _caught = 0f;
             _sinceLance = 3f;
             _sinceRock = 99f;
@@ -364,6 +369,8 @@ namespace Echo.Bosses
             _charging.Clear();
             _stays.Clear();
             _stayed.Clear();
+            _meantAt.Clear();
+            Chain.End();
             Enter(FerryPhase.Waiting);
         }
 
@@ -377,6 +384,7 @@ namespace Echo.Bosses
 
         public void Beat()
         {
+            Chain.End();
             Height = 0f;
             Push = Vector2.zero;
             Enter(FerryPhase.Beaten);
@@ -403,11 +411,12 @@ namespace Echo.Bosses
         public void Charging(int id, float seconds) => _charging[id] = seconds;
 
         /// <summary>She was struck, for so much after her reeds took their share.</summary>
-        public void Hurt(float damage)
+        /// <param name="by">Who it was; -1 if nobody knows.</param>
+        public void Hurt(float damage, int by = -1)
         {
             if (!IsOpen && !IsBare)
             {
-                _patience += damage;
+                _patience.Add(by, damage);
             }
         }
 
@@ -437,7 +446,7 @@ namespace Echo.Bosses
         internal bool Fell(FerryLoad load)
         {
             Vector2 way = load.Velocity;
-            if (Phase == FerryPhase.Stalk && _caught <= 0f && Vector2.Dot(Facing, -way.normalized) > 0.35f)
+            if (Phase == FerryPhase.Stalk && !IsWinded && _caught <= 0f && Vector2.Dot(Facing, -way.normalized) > 0.35f)
             {
                 _caught = _config.CatchEvery;
                 load.Velocity = Vector2.zero;
@@ -499,13 +508,15 @@ namespace Echo.Bosses
         internal void Tick(float dt, IReadOnlyList<BossTarget> targets)
         {
             _targets = targets;
+            _time += dt;
             PhaseTime += dt;
             Walking = Vector2.zero;
             _wary -= dt;
             _caught -= dt;
             _sinceLance += dt;
             _sinceRock += dt;
-            _patience = Mathf.Max(0f, _patience - _config.PatienceBack * dt);
+            _patience.Standing = Standing;
+            _patience.Tick(_config.PatienceBack * dt, false);
             Spare(dt);
             Watch(dt);
             switch (Phase)
@@ -571,6 +582,7 @@ namespace Echo.Bosses
 
             _slipping = 0f;
             Push = Vector2.zero;
+            Chain.End();
             int side = SideBelow(Position, _lean.Downhill);
             if (side == _lastSide && _sideTimes >= _config.BracesAfter)
             {
@@ -670,8 +682,11 @@ namespace Echo.Bosses
 
         void Open(FerryPhase phase, float time)
         {
-            _openFor = time;
-            _patience = 0f;
+            // It ends the row. The longer that was, the longer she is open.
+            _openFor = time * Chain.OpenShare;
+            Chain.End();
+            _leaps = 0;
+            _patience.Clear();
             Height = 0f;
             Enter(phase);
         }
@@ -727,8 +742,9 @@ namespace Echo.Bosses
         {
             if (Stage < 2 && HealthLeft <= Threshold(Stage))
             {
+                Chain.End();
                 Stage++;
-                _patience = 0f;
+                _patience.Clear();
                 _shows = Stage == 1;
                 Enter(FerryPhase.ToMast); // from the middle the deck lies nearly level, and the loads stay where they are
                 return;
@@ -739,11 +755,17 @@ namespace Echo.Bosses
                 return;
             }
 
+            if (IsWinded)
+            {
+                GetsBreath(dt);
+                return;
+            }
+
             _pause -= dt;
             _chase += dt;
-            if (_patience > _config.Patience)
+            if (_patience.IsOver(_config.Patience))
             {
-                _patience = 0f;
+                _patience.Clear();
                 Start(FerryPhase.Stamp);
                 return;
             }
@@ -759,12 +781,18 @@ namespace Echo.Bosses
             Turn(to, _config.TurnSpeed, dt);
             if (gap > _config.Near)
             {
-                Go(to.normalized, gap > _config.Far ? _config.HurrySpeed : _config.WalkSpeed, dt);
+                Go(to.normalized, gap > _config.Far || Chain.IsRunning ? _config.HurrySpeed : _config.WalkSpeed, dt);
             }
 
             if (_pause <= 0f)
             {
                 Choose(target, gap);
+            }
+
+            if (Phase == FerryPhase.Stalk && _toShove == null && Chain.IsRunning && PhaseTime > _config.RowWaits)
+            {
+                // Nothing she could go on with.
+                Over();
             }
         }
 
@@ -784,14 +812,14 @@ namespace Echo.Bosses
             }
 
             // Whoever stays put, or holds a charged blow, is run down.
-            if (_sinceLance > _config.LanceEvery && TryCamper(out BossTarget camper) && LaneClear(Flat(camper) - Position))
+            if (_sinceLance > LanceEvery && TryCamper(out BossTarget camper) && LaneClear(Flat(camper) - Position))
             {
                 _target = camper.Id;
                 Start(FerryPhase.Lance);
                 return;
             }
 
-            if (Stage == 2 && _sinceRock > _config.RockEvery)
+            if (Stage == 2 && _sinceRock > _config.RockEvery && !Chain.IsRunning)
             {
                 Enter(FerryPhase.ToMast);
                 return;
@@ -820,7 +848,7 @@ namespace Echo.Bosses
                 Maybe(FerryPhase.Scoop, 2.2f);
                 Maybe(FerryPhase.Stamp, near > 1 ? 3.2f : 1.4f);
             }
-            else if (gap > _config.Far || _chase > 2.2f)
+            else if (gap > _config.Far || _chase > (Chain.IsRunning ? 0.6f : 2.2f))
             {
                 Maybe(FerryPhase.Leap, 3f);
                 if (LaneClear(Flat(target) - Position))
@@ -834,9 +862,9 @@ namespace Echo.Bosses
                 }
             }
 
-            if (loose != null)
+            if (loose != null && (!Chain.IsRunning || Vector2.Distance(Behind(loose, target), Position) < _config.RowGoes))
             {
-                Maybe(FerryPhase.Shove, 4f);
+                Maybe(FerryPhase.Shove, 4f * Tricks);
                 _toShove = loose;
             }
 
@@ -871,7 +899,7 @@ namespace Echo.Bosses
 
         void Maybe(FerryPhase move, float odds)
         {
-            if (move == _last || move == FerryPhase.Lance && _sinceLance < _config.LanceEvery)
+            if (move == _last || move == FerryPhase.Lance && _sinceLance < LanceEvery)
             {
                 return;
             }
@@ -929,8 +957,10 @@ namespace Echo.Bosses
             return best;
         }
 
-        void Start(FerryPhase phase, bool away = false)
+        /// <param name="again">It is the end of the same move, not one more.</param>
+        void Start(FerryPhase phase, bool away = false, bool again = false)
         {
+            Count(phase, again);
             _before = _last;
             _last = phase;
             _toShove = null;
@@ -975,7 +1005,7 @@ namespace Echo.Bosses
                 StrikeBefore(blow, reach, high);
             }
 
-            if (Phase == FerryPhase.Butt && !_stopped && Stage > 0 && PhaseTime >= move.Tell + 0.2f && TryTarget(out BossTarget target) && Vector2.Distance(Flat(target), Position) < _config.ButtReach.x + 1.6f)
+            if (Phase == FerryPhase.Butt && !_stopped && Stage > 0 && !InRow && PhaseTime >= move.Tell + 0.2f && TryTarget(out BossTarget target) && Vector2.Distance(Flat(target), Position) < _config.ButtReach.x + 1.6f)
             {
                 Enter(FerryPhase.ButtAgain);
                 return;
@@ -983,7 +1013,7 @@ namespace Echo.Bosses
 
             if (PhaseTime >= move.Ends)
             {
-                Rest(_config.Pause(Stage));
+                Over();
             }
         }
 
@@ -1028,7 +1058,7 @@ namespace Echo.Bosses
 
             if (PhaseTime >= move.Ends)
             {
-                Rest(_config.Pause(Stage));
+                Over();
             }
         }
 
@@ -1047,7 +1077,7 @@ namespace Echo.Bosses
 
             if (PhaseTime >= move.Ends)
             {
-                Rest(_config.Pause(Stage));
+                Over();
             }
         }
 
@@ -1116,19 +1146,20 @@ namespace Echo.Bosses
             if (SinceEnd >= move.Ends)
             {
                 // From the second stage on she may be off again at once.
-                bool again = Stage > 0 && _leaps == 0 && !_away && _dice.NextDouble() < 0.4 && Furthest(out BossTarget next) > LeapLeast;
+                int leaps = _leaps;
+                bool again = Stage > 0 && leaps <= Pressure && !_away && !InRow && _dice.NextDouble() < 0.4 * Tricks && Elsewhere(out BossTarget next) > LeapLeast;
                 _away = false;
                 if (again)
                 {
-                    Furthest(out next);
+                    Elsewhere(out next);
                     _target = next.Id;
-                    Start(FerryPhase.Leap);
-                    _leaps = 1;
+                    Start(FerryPhase.Leap, again: true);
+                    _leaps = leaps + 1;
                 }
                 else
                 {
                     _leaps = 0;
-                    Rest(_config.Pause(Stage));
+                    Over();
                 }
             }
         }
@@ -1231,7 +1262,7 @@ namespace Echo.Bosses
             Position = _deck.Keep(Position, _config.EdgeSelf, _config.BodyRadius);
             if (_stopped && SinceEnd >= move.Ends)
             {
-                Rest(_config.Pause(Stage));
+                Over();
             }
         }
 
@@ -1281,7 +1312,7 @@ namespace Echo.Bosses
             if (PhaseTime >= move.Ends)
             {
                 _toShove = null;
-                Rest(_config.Pause(Stage));
+                Over();
             }
         }
 
@@ -1482,6 +1513,12 @@ namespace Echo.Bosses
             target = default;
             float least = float.MaxValue;
             bool any = false, other = _dice.Next(3) == 0;
+            if (TryWaiting(other, out target))
+            {
+                _target = target.Id;
+                return true;
+            }
+
             foreach (BossTarget one in _targets)
             {
                 float far = Vector2.Distance(Flat(one), Position) * (other ? -1f : 1f);
@@ -1499,18 +1536,20 @@ namespace Echo.Bosses
 
         bool TryCamper(out BossTarget camper)
         {
+            bool any = false, several = Standing > 2;
+            camper = default;
             foreach (BossTarget one in _targets)
             {
                 bool charges = _charging.TryGetValue(one.Id, out float held) && held >= _config.ChargeTime;
-                if (one.Alive && (charges || _stays.TryGetValue(one.Id, out float time) && time >= _config.CampTime) && Vector2.Distance(Flat(one), Position) > 3f)
+                if (one.Alive && (charges || _stays.TryGetValue(one.Id, out float time) && time >= _config.CampTime) && Vector2.Distance(Flat(one), Position) > 3f
+                    && (!any || several && Waits(one.Id) > Waits(camper.Id)))
                 {
                     camper = one;
-                    return true;
+                    any = true;
                 }
             }
 
-            camper = default;
-            return false;
+            return any;
         }
 
         /// <summary>How long everybody has stayed about where they are.</summary>
@@ -1596,7 +1635,7 @@ namespace Echo.Bosses
             Phase = phase;
             PhaseTime = SwingTime = 0f;
             _landed = _done = _stopped = false;
-            _ran = _ranOut = _stepped = 0f;
+            _ran = _ranOut = _stepped = _winded = 0f;
             _swing = 0;
             _struck.Clear();
             if (phase == FerryPhase.Stalk)

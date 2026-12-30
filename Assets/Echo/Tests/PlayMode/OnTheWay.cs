@@ -14,6 +14,9 @@ namespace Echo.Tests.PlayMode
     /// </summary>
     internal static class OnTheWay
     {
+        static StageTravel.Part _before;
+        static int _letGo;
+
         /// <summary>Everybody readies up on the comparison and holds their button through the story and the credits, until <paramref name="there"/>.</summary>
         /// <param name="hands">One device for each player; one that is pulled out presses nothing.</param>
         public static IEnumerator GoOn(Func<bool> there, float maxSeconds, string what, params InputDevice[] hands)
@@ -38,11 +41,20 @@ namespace Echo.Tests.PlayMode
 
         static void ReadyAll(InputDevice[] hands, bool down)
         {
+            // What was held on one page doesn't leave the next: only a press made there does.
+            if (StageTravel.Showing != _before)
+            {
+                _before = StageTravel.Showing;
+                _letGo = 4;
+            }
+
+            // Let go now and then: whoever skipped one page with it has to press anew for the next.
+            bool holds = --_letGo < 0 && Time.realtimeSinceStartup % 3f < 2.7f;
             for (int i = 0; i < hands.Length; i++)
             {
                 bool asks = StageTravel.Ready != null;
                 bool seated = asks && i < StageTravel.Ready.Seats && !StageTravel.Ready.IsReady(i);
-                Set(hands[i], asks ? seated && down : StageTravel.Showing == StageTravel.Part.Story || StageTravel.Showing == StageTravel.Part.Credits);
+                Set(hands[i], asks ? seated && down : holds && (StageTravel.Showing == StageTravel.Part.Story || StageTravel.Showing == StageTravel.Part.Credits));
             }
         }
 

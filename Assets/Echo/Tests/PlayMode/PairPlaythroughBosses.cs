@@ -170,14 +170,14 @@ namespace Echo.Tests.PlayMode
     sealed class PairPlaythroughLord : PairFight
     {
         static readonly Vector2 Middle = new Vector2(24.5f, 434f);
-        static readonly Vector2[] BesideBell = { new Vector2(15.95f, 439.8f), new Vector2(33.05f, 439.8f) };
-        static readonly Vector2[] Bell = { new Vector2(14.3f, 440.2f), new Vector2(34.7f, 440.2f) };
+        static readonly Vector2[] BesideBell = { new Vector2(15.95f, 439.8f), new Vector2(33.05f, 439.8f), new Vector2(28.35f, 424.3f), new Vector2(20.65f, 424.3f) };
+        static readonly Vector2[] Bell = { new Vector2(14.3f, 440.2f), new Vector2(34.7f, 440.2f), new Vector2(30f, 423.9f), new Vector2(19f, 423.9f) };
         const float Ground = 9f;
 
         /// <summary>How fast she runs past somebody (m/s).</summary>
         const float DashSpeed = 20f;
         readonly GuardLordCourt _court = Object.FindAnyObjectByType<GuardLordCourt>();
-        readonly bool[] _ready = new bool[2];
+        readonly bool[] _ready = new bool[4];
         float _struck = -9f;
 
         GuardLord Lord => _court.Lord;
@@ -216,7 +216,7 @@ namespace Echo.Tests.PlayMode
 
             if (Lord.IsWarded)
             {
-                AtTheBell(h, me, who, players);
+                AtTheBell(h, me, who);
                 return;
             }
 
@@ -261,10 +261,16 @@ namespace Echo.Tests.PlayMode
             Go(h, me, goal);
         }
 
-        /// <summary>Each at a bell, and both strike at the same moment.</summary>
-        void AtTheBell(TestControls h, Vector2 me, int who, int players)
+        /// <summary>Each at their own bell, and all strike at the same moment.</summary>
+        void AtTheBell(TestControls h, Vector2 me, int who)
         {
-            Vector2 to = BesideBell[who] - me;
+            int bell = _court.Bells.BellOf(who);
+            if (bell < 0)
+            {
+                return; // Struck: waits for the others.
+            }
+
+            Vector2 to = BesideBell[bell] - me;
             if (to.magnitude > 0.5f)
             {
                 h.Stick = to.normalized;
@@ -272,8 +278,9 @@ namespace Echo.Tests.PlayMode
             }
 
             _ready[who] = true;
-            h.Stick = (Bell[who] - me).normalized;
-            if (_ready[0] && (_ready[1] || players < 2) && Time.time - _struck > 1.3f)
+            h.Stick = (Bell[bell] - me).normalized;
+            int ready = System.Array.FindAll(_ready, one => one).Length;
+            if (ready >= _court.Bells.Hands && _court.Bells.RestLeft <= 0f && Time.time - _struck > 1.3f)
             {
                 _struck = Time.time;
             }

@@ -55,6 +55,9 @@ namespace Echo.Valley
         /// <summary>It is where it belongs, and nobody takes it up any more.</summary>
         public bool IsHome { get; private set; }
 
+        /// <summary>Something lies on it: nobody gets hold of it like this.</summary>
+        public bool IsStuck { get; set; }
+
         /// <summary>It was left somewhere and is on its way back to where it was found.</summary>
         public bool GoesBack => _back.IsUnderWay;
 
@@ -78,7 +81,7 @@ namespace Echo.Valley
         public void Tick(float dt, IReadOnlyList<PlayerController> players)
         {
             _back.Tick(dt);
-            _ring.Tick(dt, Bearer == null && !IsHome && !_back.IsUnderWay, _model.position, _taking.Share);
+            _ring.Tick(dt, Bearer == null && !IsHome && !_back.IsUnderWay && !IsStuck, _model.position, _taking.Share);
             if (IsHome)
             {
                 return;
@@ -101,7 +104,7 @@ namespace Echo.Valley
                 GoBack(at);
             }
 
-            PlayerController near = _back.IsUnderWay ? null : _hands.Nearest(players, _model.position, _config.TakeReach);
+            PlayerController near = _back.IsUnderWay || IsStuck ? null : _hands.Nearest(players, _model.position, _config.TakeReach);
             if (!_taking.Tick(dt, near != null, _config.TakeTime))
             {
                 return;

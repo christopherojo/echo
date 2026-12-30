@@ -81,6 +81,9 @@ namespace Echo.Bosses
         [Tooltip("After its last run it stands and sways this long.")]
         [Min(0f)] public float SkidOpen = 2.1f;
 
+        [Tooltip("With three or four on their feet it stands there so many times as long: the last of them has a way to come.")]
+        [Min(1f)] public float ManyOpen = 1.2f;
+
         [Header("Several attacks in a row; how many, the difficulty says (BossChains)")]
         [Tooltip("Between two of them it comes at its target this fast.")]
         [Min(0f)] public float RowSpeed = 10f;
@@ -142,7 +145,8 @@ namespace Echo.Bosses
         [Min(0f)] public float RingKnockback = 8f;
 
         [Header("Rocks its hooves shake loose. Their shade shows where they will land")]
-        [Tooltip("With each stamp, and one more after each avalanche. Every other one falls near somebody.")]
+        [Tooltip("With each stamp, and one more after each avalanche. Every other one falls near somebody. With three or four on their feet one more " +
+            "for each beyond two, and one near each of those it is not after.")]
         [Min(0)] public int RocksPerStamp = 2;
         [Min(0.1f)] public float RockTime = 1.25f;
         [Min(0f)] public float RockEvery = 0.28f;

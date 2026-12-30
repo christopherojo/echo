@@ -1042,12 +1042,11 @@ SIGNS = {
     ";": [[(30, 78), (27, 92), (17, 104)]], "*": [[(32, 14), (32, 74)], [(8, 28), (56, 60)], [(56, 28), (8, 60)]],
 }
 
-def keycap(words):
-    """A key with its letter, its sign or a short word on it, in the game's own handwriting."""
-    s = key()
+def write_on(s, words, x, y, tall, wide, ink=True, bold=0):
+    """A letter, a sign or a short word in the game's own handwriting, its middle at (x, y); without ink it is cut out."""
     high = 512
     line = Image.new("L", (high * len(words), round(high * 1.12)), 0)
-    x = 0
+    at = 0
     for c in words:
         if c in SIGNS:
             sheet = Sheet(110, 110, high)
@@ -1059,15 +1058,20 @@ def keycap(words):
         else:
             im = letter(c.upper(), high)
         box = im.getbbox()
-        line.paste(im.crop((box[0], 0, box[2], im.size[1])), (x, 0))
-        x += box[2] - box[0] + round(high * .07)
+        line.paste(im.crop((box[0], 0, box[2], im.size[1])), (at, 0))
+        at += box[2] - box[0] + round(high * .07)
     top, low = round(high * .1), round(high * .94)
-    line = line.crop((0, top, max(1, x - round(high * .07)), low))
-    tall = 46. if len(words) == 1 else 30. if len(words) == 2 else 24.
-    scale = min(tall * s.k / line.size[1], (46. if len(words) == 1 else 62.) * s.k / line.size[0])
+    line = line.crop((0, top, max(1, at - round(high * .07)), low))
+    if bold:
+        line = grown(line, bold)
+    scale = min(tall * s.k / line.size[1], wide * s.k / line.size[0])
     line = line.resize((max(1, round(line.size[0] * scale)), max(1, round(line.size[1] * scale))), Image.LANCZOS)
-    s.im.paste(255, (round(50 * s.k - line.size[0] / 2), round(47.5 * s.k - line.size[1] / 2)), line)
+    s.im.paste(255 if ink else 0, (round(x * s.k - line.size[0] / 2), round(y * s.k - line.size[1] / 2)), line)
     return s
+
+def keycap(words):
+    """A key with its letter, its sign or a short word on it."""
+    return write_on(key(), words, 50, 47.5, 46. if len(words) == 1 else 30. if len(words) == 2 else 24., 46. if len(words) == 1 else 62.)
 
 def pad_stick(right):
     """A pad from the front with one of its sticks pressed down."""
@@ -1114,6 +1118,78 @@ def chosen_buttons():
     for name, x, y in (("upArrow", 86, 36), ("leftArrow", 0, 124), ("downArrow", 86, 124), ("rightArrow", 172, 124)):
         s.paste(small[name].resize((84, 84), Image.LANCZOS), (x, y))
     write("keys_arrows", s)
+
+
+# ---- the buttons of a PlayStation pad ----------------------------------------------------------------------------------------------------
+def ps_face(sign):
+    """One of the four round buttons, filled as every button that is to be pressed, its sign cut out of it with four strokes at most."""
+    s = Sheet()
+    s.shape([(50 + cos(a) * r, 50 + sin(a) * r) for a, r in zip(np.linspace(0, 2 * pi, 12, endpoint=False), (45, 44.4, 45.2, 44.8, 44.2, 45, 45.3, 44.6, 45, 44.5, 45.2, 44.6))])
+    cut = lambda points, press, smooth=False: s.brush(points, 10.5, ink=False, press=press, smooth=smooth)
+    if sign == "cross":
+        cut([(27.5, 28), (49, 48.5), (73, 71.5)], (.7, .55), True)
+        cut([(72.5, 27), (51, 50), (28, 73)], (.6, .5), True)
+    elif sign == "circle":
+        cut([(50 + cos(a) * 23.5, 50 + sin(a) * 23.5) for a in np.linspace(-2.1, -2.1 + 2 * pi * .99, 15)], (.6, .75), True)
+    elif sign == "square":
+        cut([(28.5, 30), (50, 28.6), (71.5, 29.5)], (.8, .9))
+        cut([(71, 29), (71.6, 50), (70.6, 71)], (.9, .8))
+        cut([(71.5, 70.6), (50, 71.4), (29, 70.4)], (.8, .9))
+        cut([(29.4, 71), (28.6, 50), (29.6, 29)], (.9, .7))
+    else:
+        cut([(49.5, 21.5), (62, 44), (75.5, 66.5)], (.7, .9))
+        cut([(75.5, 65.8), (50, 67), (25, 65.6)], (.9, .9))
+        cut([(24.5, 66.4), (38, 43), (50.5, 21)], (.9, .6))
+    return s
+
+def ps_shoulder(name):
+    """L1 is flat, L2 behind it is high; those on the right are the same in a mirror."""
+    x = lambda v: 50 + (-v if name[0] == "L" else v)
+    s = Sheet()
+    if name[1] == "1":
+        s.shape([(x(a), b) for a, b in ((-45, 27), (-20, 21), (12, 21), (34, 27), (44, 42), (46, 62), (40, 75), (10, 74), (-24, 76), (-44, 74), (-47, 50))])
+        return write_on(s, name, x(0), 48.5, 41, 68, ink=False, bold=9)
+    s.shape([(x(a), b) for a, b in ((-36, 16), (-14, 6), (12, 6), (30, 17), (39, 42), (43, 78), (38, 93), (6, 90), (-26, 94), (-38, 89), (-39, 52))])
+    return write_on(s, name, x(1), 53, 43, 64, ink=False, bold=9)
+
+def ps_stick(name):
+    """A stick from above, pressed down."""
+    s = Sheet().dot(50, 64, 34).dot(50, 64, 30.6, ink=False).dot(50, 64, 28)
+    write_on(s, name, 50, 64, 30, 42, ink=False, bold=9)
+    return s.under(Sheet().shape([(43.5, 1), (56.5, 1), (56.5, 12), (67, 12), (50, 27), (33, 12), (43.5, 12)], smooth=False), 2.4)
+
+def ps_middle(strokes):
+    """One of the two small buttons beside the middle, with the strokes over it that tell them apart."""
+    s = Sheet().shape([(50, 40), (61, 43), (65, 54), (65, 80), (61, 92), (50, 96), (39, 92), (35, 80), (35, 54), (39, 43)])
+    for a, b in strokes:
+        s.brush([a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - .8), b], 6.6, press=(.55, .7))
+    return s
+
+def ps_cross(lit):
+    """The four arms of the cross, each by itself, and one of them pressed."""
+    s = Sheet()
+    for name, turn in (("up", 0), ("right", 270), ("down", 180), ("left", 90)):
+        arm = Sheet()
+        if name == lit:
+            arm.shape([(33.5, 4), (66.5, 4), (67.6, 27.1), (50, 44.7), (32.4, 27.1)], smooth=False)
+        else:
+            arm.shape([(35, 6), (65, 6), (66, 27), (50, 43), (34, 27)], smooth=False).shape([(39.4, 10.4), (60.6, 10.4), (61.4, 25), (50, 36.6), (38.6, 25)], ink=False, smooth=False)
+        s.im = ImageChops.lighter(s.im, arm.turned(turn, (50, 50)).im)
+    return s
+
+@glyph
+def playstation_buttons():
+    """One picture for each button of a PlayStation pad, called ps_<the input system's name for it>, with _ where that has a /."""
+    for path, sign in (("buttonSouth", "cross"), ("buttonEast", "circle"), ("buttonWest", "square"), ("buttonNorth", "triangle")):
+        ps_face(sign).save(f"ps_{path}")
+    for path, name in (("leftShoulder", "L1"), ("rightShoulder", "R1"), ("leftTrigger", "L2"), ("rightTrigger", "R2")):
+        ps_shoulder(name).save(f"ps_{path}", .7)
+    ps_stick("L3").save("ps_leftStickPress", .6)
+    ps_stick("R3").save("ps_rightStickPress", .6)
+    ps_middle([((27, y), (73, y + .4)) for y in (6, 17.5, 29)]).save("ps_start")
+    ps_middle([((50, 29), (50, 5)), ((35, 32), (22, 13)), ((65, 32), (78, 13))]).save("ps_select")
+    for way in ("up", "down", "left", "right"):
+        ps_cross(way).save(f"ps_dpad_{way}")
 
 
 if __name__ == "__main__":

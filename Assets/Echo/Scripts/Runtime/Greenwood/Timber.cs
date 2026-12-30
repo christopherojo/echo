@@ -15,7 +15,7 @@ namespace Echo.Greenwood
     /// points while he is after somebody. The party has to stand so that he swings through it, and two of them have to bring him, or
     /// both of him, to either side of it (<see cref="TimberCuts"/>). What was cut stays cut, also after a wipe.
     /// </summary>
-    public sealed class Timber : MonoBehaviour, IStageWork
+    public sealed class Timber : MonoBehaviour, IStageWork, IRiddle
     {
         static readonly Color Pale = new Color(0.98f, 0.9f, 0.74f), Heart = new Color(0.86f, 0.62f, 0.4f), Brass = new Color(1f, 0.8f, 0.36f);
 
@@ -78,6 +78,31 @@ namespace Echo.Greenwood
             }
         }
 
+        public bool IsSolved => IsFelled;
+        public Vector3 Place => transform.position;
+
+        /// <summary>Every cut it still wants goes in at once, on whichever half it is missing.</summary>
+        public void Solve()
+        {
+            if (IsFelled)
+            {
+                return;
+            }
+
+            while (!_cuts.IsThrough(Needed, BothSides))
+            {
+                Notch(_cuts.Take(_cuts.On(0) <= _cuts.On(1) ? -1f : 1f, Needed, BothSides));
+            }
+
+            foreach (Vector3 point in _points)
+            {
+                ShardBurst.Spawn(_debrisMaterial, point, Vector3.up, Heart, Pale, 22, 6f, 0.19f);
+            }
+
+            CameraShake.Add(0.35f);
+            Fell(transform.position);
+        }
+
         void Awake()
         {
             foreach (GameObject notch in _notches)
@@ -125,22 +150,33 @@ namespace Echo.Greenwood
                 return;
             }
 
+            Notch(side);
+            CameraShake.Add(0.35f);
+            if (_cuts.IsThrough(Needed, BothSides))
+            {
+                Fell(at);
+                return;
+            }
+
+            Cut?.Invoke();
+        }
+
+        /// <summary>The cut that has just gone into this half shows.</summary>
+        void Notch(int side)
+        {
             int notch = side + 2 * (_cuts.On(side) - 1);
             if (notch < _notches.Length)
             {
                 _notches[notch].SetActive(true);
             }
+        }
 
-            CameraShake.Add(0.35f);
-            if (_cuts.IsThrough(Needed, BothSides))
-            {
-                IsFelled = true;
-                SoundPlayer.PlayCue(lib => lib.RootTear, volume: 1f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: at);
-                Felled?.Invoke();
-                return;
-            }
-
-            Cut?.Invoke();
+        void Fell(Vector3 at)
+        {
+            IsFelled = true;
+            SoundPlayer.PlayCue(lib => lib.RootTear, volume: 1f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: at);
+            GreenCore.Spill(_debrisMaterial, at, Vector3.up, 5, 6f, 0.17f);
+            Felled?.Invoke();
         }
 
         /// <summary>A sword on it: it rings, sparks fly off its bands, and somewhere an axe answers.</summary>

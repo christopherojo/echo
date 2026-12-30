@@ -7,6 +7,9 @@ namespace Echo.Capital
         None,
         HoldOn,
         LetGo,
+
+        /// <summary>Neither of the two: they have thought it over for too long (<see cref="LongWait"/>). Nobody can choose this.</summary>
+        Neither,
     }
 
     /// <summary>What a press has come to in the last choice.</summary>
@@ -19,7 +22,9 @@ namespace Echo.Capital
 
     /// <summary>
     /// Hold on, or let go. Standing somewhere decides nothing: whoever stands in a place and holds the button sets their sign there, and a
-    /// second press takes it back. Only when everybody has set theirs is it made, and it is seen for a moment before anything comes of it.
+    /// second press takes it back. Only when everybody has set theirs is it made, and it is seen for a moment before anything comes of it. If
+    /// they want different things, all who want the one fight all who want the other (<see cref="DuelBout"/>). If they never come to it the time
+    /// decides (<see cref="Miss"/>).
     /// </summary>
     public sealed class LastChoice
     {
@@ -47,7 +52,27 @@ namespace Echo.Capital
         /// <summary>It is made, and everybody has had the time to see it.</summary>
         public bool IsSeen => IsMade && _seen >= _config.ChoiceSeen;
 
-        /// <summary>They want different things, so one of the two has to win first.</summary>
+        /// <summary>Nobody has made it: the time for it is over.</summary>
+        public bool IsMissed => Ending == Side.Neither;
+
+        /// <summary>Somebody is just holding the button for their sign. Nobody takes the choice out of their hands then.</summary>
+        public bool IsBeingSigned
+        {
+            get
+            {
+                foreach (bool holding in _holding)
+                {
+                    if (holding)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>They want different things, so one of the two sides has to win first.</summary>
         public bool Divides { get; private set; }
 
         /// <summary>What it will be. None until it is settled.</summary>
@@ -123,6 +148,24 @@ namespace Echo.Capital
             Ending = Divides ? Side.None : _sign[0];
         }
 
+        /// <summary>The time is over: it is decided without them. What some have already set counts no more.</summary>
+        public void Miss()
+        {
+            if (IsMade)
+            {
+                return;
+            }
+
+            IsMade = true;
+            Ending = Side.Neither;
+            for (int i = 0; i < Players; i++)
+            {
+                _at[i] = _sign[i] = Side.None;
+                _holding[i] = false;
+                _held[i] = 0f;
+            }
+        }
+
         /// <summary>Once it is made: the moment in which everybody sees it.</summary>
         public void See(float dt)
         {
@@ -132,12 +175,26 @@ namespace Echo.Capital
             }
         }
 
-        /// <summary>The duel is over.</summary>
-        public void Win(int player)
+        /// <summary>What the first so many players all want; None if they don't agree. Once it is made somebody may still leave.</summary>
+        public Side SharedBy(int players)
+        {
+            for (int i = 1; i < players; i++)
+            {
+                if (_sign[i] != _sign[0])
+                {
+                    return Side.None;
+                }
+            }
+
+            return _sign[0];
+        }
+
+        /// <summary>The duel is over, or whoever wanted the other thing has left.</summary>
+        public void Win(Side side)
         {
             if (Divides && Ending == Side.None)
             {
-                Ending = _sign[player];
+                Ending = side;
             }
         }
     }

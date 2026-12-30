@@ -16,6 +16,9 @@ namespace Echo.UI
         /// <summary>No picture stays longer than this (s).</summary>
         public const float LongestStay = 5.4f;
 
+        /// <summary>From one picture to the next where they are spread anew (s), as in the music.</summary>
+        const float Apart = 3.2f;
+
         /// <summary>Between a picture that goes and the next one on its side (s).</summary>
         const float Breath = 0.08f;
 
@@ -27,7 +30,8 @@ namespace Echo.UI
 
         /// <param name="ending">The story page that ended the journey: pictures of another ending are left out.</param>
         /// <param name="until">When the thanks stand there: from then on none comes.</param>
-        public CreditsReel(IEnumerable<ReelPicture> pictures, string ending, float until)
+        /// <param name="from">If they only begin later: from here on (s) come as many as there is time for, evenly from the whole story. 0: each at its own time.</param>
+        public CreditsReel(IEnumerable<ReelPicture> pictures, string ending, float until, float from = 0f)
         {
             foreach (ReelPicture picture in pictures)
             {
@@ -38,6 +42,31 @@ namespace Echo.UI
             }
 
             _until = until;
+            if (from > 0f)
+            {
+                Spread(from);
+            }
+        }
+
+        /// <summary>The ending's own pictures keep their time; before them the way there is told in fewer.</summary>
+        void Spread(float from)
+        {
+            int own = _pictures.FindIndex(picture => !string.IsNullOrEmpty(picture.Ending));
+            int common = own >= 0 ? own : _pictures.Count;
+            float to = (own >= 0 ? _pictures[own].At : _until - LongestStay) - Apart;
+            int room = Math.Min(common, 1 + (int)Math.Floor(Math.Max(0f, to - from) / Apart));
+            var some = new List<ReelPicture>();
+            for (int i = 0; i < room; i++)
+            {
+                float share = room > 1 ? (float)i / (room - 1) : 0f;
+                ReelPicture picture = _pictures[(int)Math.Round(share * (common - 1))];
+                picture.At = from + share * (to - from);
+                some.Add(picture);
+            }
+
+            some.AddRange(_pictures.GetRange(common, _pictures.Count - common));
+            _pictures.Clear();
+            _pictures.AddRange(some);
         }
 
         public IReadOnlyList<ReelPicture> Pictures => _pictures;

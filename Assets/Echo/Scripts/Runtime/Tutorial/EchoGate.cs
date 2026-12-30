@@ -15,7 +15,7 @@ namespace Echo.Tutorial
     /// that takes its blow rings and lights its eye in the grate in the striker's colour, then slowly goes out. Whoever makes
     /// both ring at once sees their own bolt fall; with the last bolt the grate sinks.
     /// </summary>
-    public sealed class EchoGate : MonoBehaviour, IStageWork
+    public sealed class EchoGate : MonoBehaviour, IStageWork, IRiddle
     {
         const float SinkTime = 1.1f;
         const float SinkDepth = 2.5f;
@@ -72,6 +72,19 @@ namespace Echo.Tutorial
             if (_bolts != null)
             {
                 _bolts.BeGone();
+            }
+        }
+
+        public bool IsSolved => IsOpen;
+        public Vector3 Place => transform.position;
+
+        /// <summary>Both eyes light up, and the grate sinks.</summary>
+        public void Solve()
+        {
+            if (!IsOpen)
+            {
+                State.Finish();
+                Open();
             }
         }
 

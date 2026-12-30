@@ -448,7 +448,7 @@ namespace Echo.UI
                     return;
                 }
 
-                bool pad = HudCorner.OnPad(player.InputSource);
+                PadInHand pad = HudCorner.InHand(player.InputSource);
                 int waiting = progress.PendingCountFor(index);
                 float breath = 0.5f + 0.5f * Mathf.Sin(_time * 3.4f);
                 _blossom.Open(_here);
@@ -456,7 +456,7 @@ namespace Echo.UI
                 InkUi.Fade(_light, _here * Mathf.Lerp(0.3f + 0.35f * breath, 0.7f + 0.3f * breath, _glow));
                 _light.transform.localScale = Vector3.one * (1f + _glow * (1.4f + 0.4f * breath));
                 float flash = first ? Mathf.Pow(0.5f + 0.5f * Mathf.Cos(_time * Flashes * Mathf.PI * 2f), 2f) : 0f;
-                Put(_button, pad ? _glyphs.CrossDown : _glyphs.KeyTab, _here * (0.75f + 0.25f * breath));
+                Put(_button, pad ? _glyphs.PictureOf("<Gamepad>/dpad/down", pad.Make) : _glyphs.KeyTab, _here * (0.75f + 0.25f * breath));
                 Flash(_button, open ? 0f : flash);
                 InkUi.Fade(_spot, first && !open ? _here * 0.85f : 0f);
                 _count.enabled = waiting > 1;
@@ -470,7 +470,7 @@ namespace Echo.UI
                 {
                     bool there = i < offer.Count;
                     Sprite button = pad
-                        ? i == 0 ? _glyphs.CrossLeft : i == 1 ? _glyphs.CrossUp : _glyphs.CrossRight
+                        ? _glyphs.PictureOf(i == 0 ? "<Gamepad>/dpad/left" : i == 1 ? "<Gamepad>/dpad/up" : "<Gamepad>/dpad/right", pad.Make)
                         : i < _glyphs.KeyNumbers.Length ? _glyphs.KeyNumbers[i] : null;
                     _choices[i].Show(there, there ? offer[i] : default, there ? _glyphs.GainOf(offer[i]) : null, button, there ? progress.UpgradesFor(index).CountOf(offer[i]) : 0,
                         player.Color, InkUi.Part(_open, i * 0.16f, 0.6f), first, flash, _glow * (0.65f + 0.35f * breath));

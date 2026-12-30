@@ -157,6 +157,23 @@ namespace Echo.Bosses
         [Tooltip("From here on somebody is far away (m).")]
         [Min(0f)] public float Far = 6.5f;
 
+        [Header("Her blows in rows (how long they are: BossChains)")]
+        [Tooltip("With nothing to go on with for so long the row is over (s).")]
+        [Min(0f)] public float RowWaits = 1.6f;
+
+        [Tooltip("Within a row she goes to a load only when it is this near (m).")]
+        [Min(0f)] public float RowGoes = 3f;
+
+        [Tooltip("After a row of several she is out of breath for so long, longer after a longer one: every blow counts whole, and her feet aren't set, so that a deck that leans takes her along (s).")]
+        [Min(0f)] public float WindedTime = 1.6f;
+
+        [Header("Three and four, and the hardest difficulties")]
+        [Tooltip("Of three and four, whoever she hasn't gone for in so long is next (s).")]
+        [Min(0f)] public float LeftAlone = 10f;
+
+        [Tooltip("On the two hardest difficulties she runs across the deck sooner by this share, and by twice as much on the last.")]
+        [Range(0f, 0.45f)] public float LanceSooner = 0.2f;
+
         [Header("Chop: the blade comes down before her. Can be parried, and that opens her; missed, it sticks.")]
         public FerryMove Chop = new FerryMove { Tell = 0.933f, Lock = 0.76f, TurnSpeed = 220f, UnsetUntil = 1.87f, Ends = 2.4f, Step = 1.1f, Damage = 24f, Knockback = 11f };
         public Vector2 ChopReach = new Vector2(4.1f, 0.85f);

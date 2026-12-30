@@ -44,6 +44,7 @@ MonoBehaviour:
   MoreStrikesAlone: 1
   ParryCueTime: 0.5
   Misses: 1
+  SpareMany: 1
   StuckTime: 2.9
   StuckBriefly: 1.4
   RepeatDelay: 0.9
@@ -74,6 +75,7 @@ MonoBehaviour:
   RowSpear: 0.5
   RowSkim: 0.3
   RowBuffet: 0.6
+  RowStrikes: 2
   Seen:
   - 0
   - 0.2

@@ -101,7 +101,7 @@ namespace Echo.Audio
 
         /// <summary>
         /// Maps a scene name (case-insensitive) to its bespoke living biome ambient bed.
-        /// Returns <see cref="BiomeAmbienceKind.None"/> for MainMenu, Arena, Training, and unknown scenes.
+        /// Returns <see cref="BiomeAmbienceKind.None"/> for MainMenu, the two old test rooms (Arena, Training), and unknown scenes.
         /// </summary>
         public static BiomeAmbienceKind ForScene(string sceneName)
         {
@@ -114,7 +114,9 @@ namespace Echo.Audio
 
             if (EqualsIgnoreCase(key, SceneNames.Awakening)
                 || EqualsIgnoreCase(key, SceneNames.Greenwood)
-                || EqualsIgnoreCase(key, SceneNames.LostValley))
+                || EqualsIgnoreCase(key, SceneNames.LostValley)
+                || EqualsIgnoreCase(key, SceneNames.CombatArena)
+                || EqualsIgnoreCase(key, SceneNames.TrainingGround))
             {
                 return BiomeAmbienceKind.MeadowWind;
             }
@@ -126,7 +128,7 @@ namespace Echo.Audio
                 return BiomeAmbienceKind.CoastSurf;
             }
 
-            if (EqualsIgnoreCase(key, SceneNames.Highmarch) || EqualsIgnoreCase(key, SceneNames.BuriedPass) || EqualsIgnoreCase(key, "MusterGround"))
+            if (EqualsIgnoreCase(key, SceneNames.Highmarch) || EqualsIgnoreCase(key, SceneNames.BuriedPass) || EqualsIgnoreCase(key, SceneNames.MusterGround))
             {
                 return BiomeAmbienceKind.AlpineWind;
             }
@@ -141,7 +143,7 @@ namespace Echo.Audio
                 return BiomeAmbienceKind.ForgeEmbers;
             }
 
-            if (EqualsIgnoreCase(key, SceneNames.Fenlight) || EqualsIgnoreCase(key, SceneNames.OldCapital))
+            if (EqualsIgnoreCase(key, SceneNames.Fenlight) || EqualsIgnoreCase(key, SceneNames.FenFerry) || EqualsIgnoreCase(key, SceneNames.OldCapital))
             {
                 return BiomeAmbienceKind.MarshNight;
             }

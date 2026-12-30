@@ -65,8 +65,15 @@ namespace Echo.World
             return at + Vector3.Cross(Vector3.up, way) * ball.Aside + Vector3.up * (ball.Height + _config.SnowballRadius);
         }
 
+        /// <summary>How many break loose together: with three and four some have nothing else to do than to keep them off the wagon.</summary>
+        public int Together(int players)
+        {
+            int balls = _road.Share >= _config.SnowballPairsFrom || players > 2 ? 2 : 1;
+            return players > 3 && _road.Share >= _config.SnowballThreesFrom ? 3 : balls;
+        }
+
         /// <param name="wanted">New ones may break loose; those on their way go on in any case.</param>
-        public void Tick(float dt, bool wanted)
+        public void Tick(float dt, bool wanted, int players = 2)
         {
             for (int i = _balls.Count - 1; i >= 0; i--)
             {
@@ -97,9 +104,12 @@ namespace Echo.World
             // Anywhere from the end of the lee to a little ahead of the wagon, so staying behind it is no answer.
             float at = _road.Wagon + Between(-_config.HalfLength - _config.LeeLength, 4.5f);
             Loosen(at, 0f);
-            if (_road.Share >= _config.SnowballPairsFrom)
+            int more = Together(players) - 1;
+            float side = more > 0 && _random.Next(2) == 0 ? -1f : 1f;
+            for (int i = 1; i <= more; i++)
             {
-                Loosen(at + (_random.Next(2) == 0 ? -1f : 1f) * Between(3f, 4.5f), Between(0.35f, 0.8f));
+                // One to each side of the first, one after the other.
+                Loosen(at + (i % 2 == 1 ? side : -side) * Between(3f, 4.5f), Between(0.35f, 0.8f) * i);
             }
         }
 

@@ -246,6 +246,16 @@ namespace Echo.Editor
                 scenes.Add(new EditorBuildSettingsScene(LastSpanSceneBuilder.ScenePath, true));
             }
 
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(MusterGroundSceneBuilder.ScenePath) != null)
+            {
+                scenes.Add(new EditorBuildSettingsScene(MusterGroundSceneBuilder.ScenePath, true));
+            }
+
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(FenFerrySceneBuilder.ScenePath) != null)
+            {
+                scenes.Add(new EditorBuildSettingsScene(FenFerrySceneBuilder.ScenePath, true));
+            }
+
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 

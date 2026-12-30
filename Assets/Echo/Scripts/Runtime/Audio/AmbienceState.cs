@@ -86,12 +86,16 @@ namespace Echo.Audio
                     return AmbienceBed.Harbour;
                 case SceneNames.Awakening:
                 case SceneNames.Fenlight:
+                case SceneNames.FenFerry:
                     return AmbienceBed.UnderSalt;
                 case SceneNames.Highmarch:
+                case SceneNames.MusterGround:
                 case SceneNames.BuriedPass:
                 case SceneNames.Ashforge:
                 case SceneNames.Greenwood:
                 case SceneNames.LastSpan:
+                case SceneNames.CombatArena:
+                case SceneNames.TrainingGround:
                     return AmbienceBed.HighWind;
                 default:
                     return AmbienceBed.None;

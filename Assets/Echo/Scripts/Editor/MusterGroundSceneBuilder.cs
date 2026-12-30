@@ -18,7 +18,7 @@ namespace Echo.Editor
 {
     /// <summary>
     /// Generates the Muster Ground (docs/gameplay/guard-boss-drum/DESIGN.md): the round ground under a pass of Highmarch where the
-    /// Drum Captain still calls her company. A draft of the fight alone: no way there, and not yet part of the journey or the build.
+    /// Drum Captain still calls her company. A stage that is only its guard, between Highmarch's road and the buried pass.
     /// The land is Art/Blender/Claude/MusterGroundLand, at Unity's own coordinates.
     /// Run with -executeMethod Echo.Editor.MusterGroundSceneBuilder.Build.
     /// </summary>
@@ -64,15 +64,12 @@ namespace Echo.Editor
             View("Gate", joinManager, SpawnPosition, 14f, 22f, 0.5f, "MusterGround");
             WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Muster Ground Checkpoint", Land(0f, -23f), 1);
 
-            // On through the pass, and back to the title: where the journey would lead from here is not decided.
-            StageExit exit = WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-4f, 25f, 4f, 34f), "", null);
-            CaveWay.WalkOn(exit);
-
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Muster Ground Message", 1f, -225f);
             Transform court = new GameObject("Muster Ground Court").transform;
             GameObject back = SaltcoastUpperBuilder.Barrier("Way Back", court, Land(0f, -15.6f), 6.4f, 0f, MistGateBuilder.Snow, low: true);
             GameObject on = SaltcoastUpperBuilder.Barrier("Way On", court, Land(0f, 17.4f), 7f, 0f, MistGateBuilder.Snow);
             DrumCaptainBuilder.Build(court, Middle, Radius, Post, cloth, joinManager, hud, words, back, on, "Gate Overlook");
+            WayOut(joinManager, hud);
 
             hud.AddComponent<SceneFadeIn>();
             AtmosphereBuilder.ApplyPeaks();
@@ -92,6 +89,16 @@ namespace Echo.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] The Muster Ground written to {ScenePath}");
+        }
+
+        /// <summary>
+        /// On through the pass her company marched into. They come up the ramp in the south, where the first fire burns; the land's
+        /// unseen rail runs round all of it, ramp and pass too, so there is no other way off it.
+        /// </summary>
+        static void WayOut(PlayerJoinManager joinManager, GameObject hud)
+        {
+            JourneyBuilder.WayPastAGuard(Echo.Menus.SceneNames.MusterGround, Object.FindAnyObjectByType<BossGround>(), joinManager, hud,
+                Rect.MinMaxRect(-4f, 25f, 4f, 34f), Land(0.4f, 27f), new Vector2(0f, 0.55f));
         }
 
         static void OptimizeScene(Scene scene, params Transform[] moving)

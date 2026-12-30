@@ -56,6 +56,13 @@ namespace Echo.World
                 new FindSpot(21.8f, 5.02f, 75.3f),
                 new FindSpot(-39.6f, 1.24f, 68f),
                 new FindSpot(17.6f, 1.25f, 28f)),
+            new StageCollectibleInfo(SceneNames.Greenwood, "Greenwood", "Wooden owls",
+                new FindSpot(-10.5f, 6.96f, -10.5f),
+                new FindSpot(18f, 2.5f, 32f),
+                new FindSpot(-11.5f, 3.3f, 37f),                        // behind the lodge
+                new FindSpot(-21.5f, 7f, 113f, FindKind.Boxed),
+                new FindSpot(12.4f, 13.5f, 136f),                       // up in the treetops
+                new FindSpot(57f, 15.9f, 196f)),
             new StageCollectibleInfo(SceneNames.Highmarch, "Highmarch's Road", "Lost parcels",
                 new FindSpot(18.8f, -6.59f, -24f),
                 new FindSpot(51.8f, 12.5f, 61.4f),
@@ -63,6 +70,7 @@ namespace Echo.World
                 new FindSpot(-12.4f, 12.4f, 80.4f),
                 new FindSpot(0.9f, 15.06f, 101.4f),
                 new FindSpot(22.8f, 25.5f, 128f)),
+            new StageCollectibleInfo(SceneNames.MusterGround, "The Muster Ground", null),     // only a fight: nothing to look for
             new StageCollectibleInfo(SceneNames.BuriedPass, "The Buried Pass", "Flock bells",
                 new FindSpot(-5.6f, 0.1f, 6f),                          // behind them as they come in
                 new FindSpot(27.5f, -1.6f, 35.5f),
@@ -75,19 +83,19 @@ namespace Echo.World
                 new FindSpot(18f, 7.4f, 87f),
                 new FindSpot(-5f, 7.6f, 103f),
                 new FindSpot(55f, 1.4f, 29.8f, FindKind.Sealed)),       // the bottom main's secret
+            new StageCollectibleInfo(SceneNames.LastSpan, "The Last Span", "Little pulleys",
+                new FindSpot(-17.4f, 14.2f, -109f),                     // on the first bend, in sight: this is what they look like
+                new FindSpot(32.6f, 15.6f, -71.6f, FindKind.Boxed),     // the lookout's far edge
+                new FindSpot(16.8f, 3.6f, -18.8f),                      // down the side way, at the cut bridge
+                new FindSpot(-22.2f, 9f, 3.2f),                         // beside the old wheel
+                new FindSpot(-2.6f, 9.4f, 88.6f)),                      // behind the last shelf, before the bridgehead
             new StageCollectibleInfo(SceneNames.Fenlight, "Fenlight", "Firefly jars",
                 new FindSpot(-9.2f, 1f, 39.5f),                         // the end of the broken jetty
                 new FindSpot(-22.5f, 1f, 13f),
                 new FindSpot(-34f, -2.1f, 85.5f),                       // up the dry river
                 new FindSpot(20.5f, 1.05f, 92f, FindKind.Boxed),
                 new FindSpot(37f, 1f, 96.5f)),
-            new StageCollectibleInfo(SceneNames.Greenwood, "Greenwood", "Wooden owls",
-                new FindSpot(-10.5f, 6.96f, -10.5f),
-                new FindSpot(18f, 2.5f, 32f),
-                new FindSpot(-11.5f, 3.3f, 37f),                        // behind the lodge
-                new FindSpot(-21.5f, 7f, 113f, FindKind.Boxed),
-                new FindSpot(12.4f, 13.5f, 136f),                       // up in the treetops
-                new FindSpot(57f, 15.9f, 196f)),
+            new StageCollectibleInfo(SceneNames.FenFerry, "The Fen Ferry", null),             // only a fight: nothing to look for
             new StageCollectibleInfo(SceneNames.LostValley, "The Lost Valley", "Paper kites",
                 new FindSpot(-5.8f, 16.6f, -7.3f, FindKind.Given),      // the kite maker beside the pear road
                 new FindSpot(8.6f, 12f, 31f),
@@ -107,15 +115,9 @@ namespace Echo.World
             new StageCollectibleInfo(SceneNames.Arena, "Combat Arena", null),
             new StageCollectibleInfo(SceneNames.Training, "Training Ground", null),
             new StageCollectibleInfo(SceneNames.TideLock, "Twin Bells", null),
-            new StageCollectibleInfo(SceneNames.LastSpan, "The Last Span", "Little pulleys",
-                new FindSpot(-17.4f, 14.2f, -109f),                     // on the first bend, in sight: this is what they look like
-                new FindSpot(32.6f, 15.6f, -71.6f, FindKind.Boxed),     // the lookout's far edge
-                new FindSpot(16.8f, 3.6f, -18.8f),                      // down the side way, at the cut bridge
-                new FindSpot(-22.2f, 9f, 3.2f),                         // beside the old wheel
-                new FindSpot(-2.6f, 9.4f, 88.6f)),                      // behind the last shelf, before the bridgehead
         };
 
-        /// <summary>All 10 campaign stages in campaign journey order.</summary>
+        /// <summary>All stages of the journey. Not every one has something to find (<see cref="StageCollectibleInfo.HasCollectibles"/>).</summary>
         public static IReadOnlyList<StageCollectibleInfo> CampaignStages => CampaignEntries;
 
         /// <summary>Looks up collectible metadata for <paramref name="sceneName"/>.</summary>
@@ -145,7 +147,7 @@ namespace Echo.World
             return new StageCollectibleInfo(sceneName, sceneName, DefaultCollectibleName);
         }
 
-        /// <summary>True when <paramref name="sceneName"/> is one of the 10 campaign stages.</summary>
+        /// <summary>True when <paramref name="sceneName"/> is a stage of the journey.</summary>
         public static bool IsCampaignStage(string sceneName)
         {
             if (string.IsNullOrEmpty(sceneName))

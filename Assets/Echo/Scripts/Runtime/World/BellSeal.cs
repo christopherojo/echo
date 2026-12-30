@@ -1,8 +1,11 @@
+using System.Collections.Generic;
 using Echo.Audio;
 using Echo.Bosses;
 using Echo.CameraRig;
+using Echo.Combat;
 using Echo.Enemies;
 using Echo.Level;
+using Echo.Player;
 using Echo.Session;
 using UnityEngine;
 
@@ -11,9 +14,11 @@ namespace Echo.World
     /// <summary>
     /// The wreck's bell has to be rung out. Every toll calls another boarding party; whoever is quick may ring again before
     /// the last one is beaten. After a lost try it has to be rung from the first toll again, and they all come again. A light in the bell says that it hangs still and may be struck, and of the teeth round it one
-    /// comes up with each toll that counted.
+    /// comes up with each toll that counted. From three players on they take turns at it, so that everybody has to get through to the
+    /// bell once while the others keep the boarders off them: over it hangs a light for each in the colour of their cloak, small and
+    /// breathing while their toll is awaited, large once they have rung (<see cref="HandLight"/>).
     /// </summary>
-    public sealed class BellSeal : Seal, IStageWork
+    public sealed class BellSeal : Seal, IStageWork, IRiddle
     {
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] SaltPansConfig _config;
@@ -33,6 +38,11 @@ namespace Echo.World
         [SerializeField] Material _glow;
         [SerializeField] Material _sparks;
 
+        const float LightsHigh = 0.8f, LightsApart = 0.55f;
+
+        readonly List<int> _able = new List<int>();
+        readonly List<PlayerController> _turns = new List<PlayerController>();
+        HandLight[] _hands;
         CallLight _light;
         ToothRing _ring;
         float _up;
@@ -51,6 +61,11 @@ namespace Echo.World
             Work = new TollWork(_config);
             _bell.Struck += OnStruck;
             _light = new CallLight(transform, _glow, _sparks, 0.95f);
+            _hands = new HandLight[PlayerDeviceRoster.MaxPlayers];
+            for (int i = 0; i < _hands.Length; i++)
+            {
+                _hands[i] = new HandLight(transform, 0.36f);
+            }
         }
 
         /// <summary>As many tolls as it took, and this much more: it is rung out. Half rung is not rung.</summary>
@@ -64,6 +79,20 @@ namespace Echo.World
             _up = IsDone ? Work.Needed(Together) : Work.Tolls;
         }
 
+        public bool IsSolved => IsDone;
+        public Vector3 Place => Heart;
+
+        /// <summary>It is rung out with one toll, and nobody more comes aboard.</summary>
+        public void Solve()
+        {
+            if (!IsDone)
+            {
+                Work.Restore(Work.Needed(Together), all: true);
+                CameraShake.Add(0.5f);
+                SoundPlayer.PlayCue(lib => lib.BellWest, volume: 0.95f, pitchJitter: 0f, cooldown: 0.04f, worldPos: _bell.transform.position, duckAmbience: true);
+            }
+        }
+
         void OnDestroy()
         {
             _ring?.Destroy();
@@ -73,10 +102,39 @@ namespace Echo.World
             }
         }
 
+        /// <summary>From three on: those on their feet, a controller in their hands. Nobody else is waited for.</summary>
+        void TakeTurns()
+        {
+            _able.Clear();
+            _turns.Clear();
+            IReadOnlyList<PlayerController> players = _joinManager.Players;
+            for (int i = 0; players.Count > 2 && i < players.Count; i++)
+            {
+                if (!players[i].IsDead && players[i].InputSource.Devices.Count > 0)
+                {
+                    _able.Add(players[i].PlayerIndex);
+                    _turns.Add(players[i]);
+                }
+            }
+
+            Work.TakeTurns(_able);
+        }
+
         void OnStruck(StrikeBell bell)
         {
-            if (!Work.Strike(Together))
+            TakeTurns();
+            bool isStill = !IsDone && Work.IsStill;
+            if (!Work.Strike(Together, bell.LastStriker))
             {
+                // It hung still, and yet it didn't count: somebody else's turn. Their lights throw sparks.
+                for (int i = 0; isStill && i < _turns.Count; i++)
+                {
+                    if (Work.MayRing(_turns[i].PlayerIndex))
+                    {
+                        ShardBurst.Spawn(ShardBurst.DefaultMaterial, LightAt(i), Vector3.up, _turns[i].Color, Color.white, 9, 2.4f, 0.09f);
+                    }
+                }
+
                 return;
             }
 
@@ -96,6 +154,7 @@ namespace Echo.World
             }
 
             Work.Tick(Time.deltaTime);
+            TakeTurns();
             if (PartyFight.EveryoneDown(_joinManager.Players))
             {
                 _wiped = true;
@@ -129,6 +188,14 @@ namespace Echo.World
             _ring.Show(_up);
             bool near = PartyFight.Anyone(_joinManager.Players, at => (at - transform.position).sqrMagnitude < _config.CallRange * _config.CallRange);
             _light.Tick(deltaTime, near && !IsDone && Work.IsStill, _mouth.position);
+            for (int i = 0; i < _hands.Length; i++)
+            {
+                bool shows = near && !IsDone && i < _turns.Count;
+                Color? cloak = shows ? _turns[i].Color : (Color?)null;
+                _hands[i].Tick(deltaTime, shows, LightAt(i), shows && !Work.MayRing(_turns[i].PlayerIndex) ? cloak : null, cloak);
+            }
         }
+
+        Vector3 LightAt(int turn) => HandLight.InRow(_bell.transform.position + Vector3.up * LightsHigh, turn, Mathf.Max(1, _turns.Count), LightsApart);
     }
 }

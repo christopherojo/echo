@@ -83,7 +83,7 @@ namespace Echo.Tests.PlayMode
         {
             ["StagArena"] = 2, ["RamArena"] = 2, ["KilnArena"] = 2, ["HeronArena"] = 2, ["RayPool"] = 2, ["HoundsCourt"] = 2, ["GuardLordCourt"] = 2, ["MillHareArena"] = 2,
             ["ExpandedMechanicsTrials"] = 3, ["PartyLift"] = 2, ["Winch"] = 2, ["HighmarchInnerDoor"] = 2, ["SlagField"] = 2, ["Hoist"] = 7, ["SealedGate"] = 7,
-            ["BellSeal"] = 104, ["Timber"] = 1 << 8 | 1 << 9 | 3, ["ValleyMorning"] = 0x321,
+            ["BellSeal"] = 104, ["Timber"] = 1 << 8 | 1 << 9 | 3, ["ValleyMorning"] = 0x321, ["BridgeWinch"] = 3,
         };
 
         /// <summary>These go on by themselves where the party stands: what was done must still be, and more may be.</summary>
@@ -274,6 +274,11 @@ namespace Echo.Tests.PlayMode
                 case WayBarrier barrier:
                     IsFree(here, barrier.transform);
                     break;
+                case BridgeWinch bridge:
+                    Assert.That(bridge.IsOut, Is.True, $"{here}: the planks lie there.");
+                    Assert.That(bridge.Lever.Glows, Is.False, $"{here}: nothing is left to strike.");
+                    IsFree(here, bridge.transform);
+                    break;
             }
         }
 
@@ -323,10 +328,10 @@ namespace Echo.Tests.PlayMode
             yield return Go(SceneNames.Awakening,
                 new At(0, "AwakeningDirector"),
                 new At(1, "AwakeningDirector", "TutorialDirector", "WayBarrier|Thorns").With("TutorialDirector", Pursuit | Combo | Reached),
-                new At(2, "AwakeningDirector", "TutorialDirector", "WayBarrier|Thorns").With("TutorialDirector", All | 2 * Reached),
-                new At(3, "AwakeningDirector", "TutorialDirector", "WayBarrier", "EchoGate", "BridgeRelicPickup", "ExpandedMechanicsTrials", "Lamplighter").With("TutorialDirector", All | 3 * Reached),
-                new At(4, "AwakeningDirector", "TutorialDirector", "WayBarrier", "EchoGate", "FirstUpgrade", "WaveArena", "Lamplighter").With("TutorialDirector", All | 4 * Reached),
-                new At(5, "AwakeningDirector", "TutorialDirector", "WayBarrier", "EchoGate", "FirstUpgrade", "WaveArena", "MillHareArena", "Lamplighter").With("TutorialDirector", All | 5 * Reached));
+                new At(2, "AwakeningDirector", "TutorialDirector", "WayBarrier|Thorns", "BridgeWinch").With("TutorialDirector", All | 2 * Reached),
+                new At(3, "AwakeningDirector", "TutorialDirector", "WayBarrier", "BridgeWinch", "EchoGate", "BridgeRelicPickup", "ExpandedMechanicsTrials", "Lamplighter").With("TutorialDirector", All | 3 * Reached),
+                new At(4, "AwakeningDirector", "TutorialDirector", "WayBarrier", "BridgeWinch", "EchoGate", "FirstUpgrade", "WaveArena", "Lamplighter").With("TutorialDirector", All | 4 * Reached),
+                new At(5, "AwakeningDirector", "TutorialDirector", "WayBarrier", "BridgeWinch", "EchoGate", "FirstUpgrade", "WaveArena", "MillHareArena", "Lamplighter").With("TutorialDirector", All | 5 * Reached));
         }
 
         [UnityTest, Timeout(600000)]

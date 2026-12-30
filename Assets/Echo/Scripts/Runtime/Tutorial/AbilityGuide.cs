@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Echo.Awakening;
 using Echo.Bosses;
 using Echo.Combat;
 using Echo.Echoes;
@@ -80,7 +79,7 @@ namespace Echo.Tutorial
             float leadZ = float.NegativeInfinity;
             bool hasEchoCharge = false;
             bool anyKeyboard = false;
-            bool anyGamepad = false;
+            PadInHand anyGamepad = default;
 
             for (int i = 0; i < players.Count; i++)
             {
@@ -95,13 +94,16 @@ namespace Echo.Tutorial
                     leadZ = player.transform.position.z;
                 }
 
-                bool pad = AwakeningDirector.UsesGamepad(player);
-                if (pad && !anyGamepad && _sign != null)
+                PadInHand pad = HudCorner.InHand(player.InputSource);
+                if (pad && !anyGamepad)
                 {
-                    _sign.PadOf = player.PlayerIndex;
+                    anyGamepad = pad;
+                    if (_sign != null)
+                    {
+                        _sign.PadOf = player.PlayerIndex;
+                    }
                 }
 
-                anyGamepad |= pad;
                 anyKeyboard |= !pad;
 
                 ObservePlayer(player, ref hasEchoCharge);

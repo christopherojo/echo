@@ -58,6 +58,12 @@ MonoBehaviour:
   SideReach: 3.6
   TurnSpeed: 230
   Pauses: 030000000200000001000000
+  RowWaits: 3
+  BreathBeats: 4
+  NotesForEach: 1
+  CompanyTrips: 3
+  LeftAlone: 9
+  CallSooner: 0.2
   Lock: 0.28
   Active: 0.08
   Strokes: 020000000300000004000000

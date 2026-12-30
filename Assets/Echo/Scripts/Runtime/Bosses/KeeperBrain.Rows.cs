@@ -83,7 +83,7 @@ namespace Echo.Bosses
         void GoesOn()
         {
             int before = TargetId;
-            bool called = _cutter >= 0 || ClosestToALamp() >= 0;
+            bool called = _cutter >= 0 || _helper >= 0 || ClosestToALamp() >= 0;
             ChooseTarget();
             if (Pair && !called && Wanted == null && Roll() < _config.TurnsOnOther)
             {

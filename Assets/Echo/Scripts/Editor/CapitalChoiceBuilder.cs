@@ -17,12 +17,13 @@ namespace Echo.Editor
 {
     /// <summary>
     /// What is told and decided on the crown's isle: the friend who turns out to be the one, the two places before the throne and the tree,
-    /// what would come of each, and the fight between the two players. <see cref="OldCapitalSceneBuilder"/> calls it; it has no scene of its own.
+    /// what one sees of each beforehand, the fight for it, and what the hall shows while nobody decides. <see cref="OldCapitalSceneBuilder"/> calls
+    /// it; it has no scene of its own.
     /// </summary>
     static class CapitalChoiceBuilder
     {
         const string Folder = "Assets/Echo/Art/Environments/OldCapitalLand";
-        const string Residents = "Assets/Echo/Art/Characters/Residents", Valley = "Assets/Echo/Art/Characters/ValleyPeople";
+        const string Valley = "Assets/Echo/Art/Characters/ValleyPeople", ValleyLand = "Assets/Echo/Art/Environments/LostValleyLand";
 
         /// <summary>The floor before the throne, and how far in front of the things themselves one stands (m).</summary>
         const float Floor = 2.2f, Before = 2.5f;
@@ -52,10 +53,16 @@ namespace Echo.Editor
                 ("_echo", OldCapitalSceneBuilder.Memory("OC_fallen", new Color(0.3f, 0.14f, 0.7f), new Color(0.72f, 0.52f, 1f), 0.75f)), ("_middle", arena), ("_crownFrom", new Vector3(0f, 5.5f, 219f)),
                 ("_twoFrom", arena + new Vector3(0f, 2.4f, -9f)), ("_twoAt", arena + new Vector3(0f, 2f, 7f)));
 
+            var years = Child("Passing Years", root.transform, crownAt).AddComponent<PassingYears>();
+            Mesh moss = Saved(Moss(), "OC_Moss");
+            Set(years, ("_sun", AtmosphereBuilder.Sun()), ("_camera", GameObject.FindWithTag("MainCamera").GetComponent<Camera>()),
+                ("_crown", crown.GetComponentsInChildren<MeshRenderer>().Cast<Object>().ToArray()),
+                ("_moss", Enumerable.Range(0, PlayerDeviceRoster.MaxPlayers).Select(_ => (Object)Painted("Moss", years.transform, moss).transform).ToArray()));
+
             var choice = root.AddComponent<CapitalChoice>();
-            Set(choice, ("_joinManager", joinManager), ("_config", config), ("_travel", JourneyBuilder.TravelTo(Echo.Menus.SceneNames.OldCapital)), ("_scene", scene), ("_duel", duel),
-                ("_spots", new Object[] { throne, tree }), ("_visions", new Object[] { Throne(root.transform, light), Tree(root.transform, light) }),
-                ("_visionFrom", new[] { new Vector3(-10f, 8f, 215f), new Vector3(10f, 8f, 215f) }), ("_visionAt", new[] { new Vector3(-12.5f, 3.6f, 229f), new Vector3(12.5f, 3.6f, 229f) }));
+            Set(choice, ("_joinManager", joinManager), ("_config", config), ("_travel", JourneyBuilder.TravelTo(Echo.Menus.SceneNames.OldCapital)), ("_scene", scene), ("_duel", duel), ("_years", years),
+                ("_spots", new Object[] { throne, tree }), ("_visions", new Object[] { Throne(root.transform, joinManager, light), Tree(root.transform, joinManager, light, crown) }),
+                ("_visionFrom", new[] { new Vector3(-11.6f, 7.2f, 215.4f), new Vector3(11.8f, 7f, 216.2f) }), ("_visionAt", new[] { new Vector3(-12.9f, 3.4f, 227.4f), new Vector3(12.5f, 3.1f, 228.4f) }));
             return choice;
         }
 
@@ -224,144 +231,356 @@ namespace Echo.Editor
             return saved;
         }
 
-        // ---- What would come of it ------------------------------------------------------------------------------------------
+        // ---- What one sees beforehand ---------------------------------------------------------------------------------------
 
-        /// <summary>Where people stand, seen from a place: outside its ring.</summary>
-        static readonly Vector3[] Stand = { new Vector3(-4.1f, 0f, 0.8f), new Vector3(-3.2f, 0f, -2.6f), new Vector3(3.3f, 0f, -2.4f), new Vector3(4.2f, 0f, 0.9f), new Vector3(-5.4f, 0f, -1.1f) };
-
-        static ChoiceVision Throne(Transform parent, Material light)
+        /// <summary>
+        /// West of the place the small land in the air, with the violet over it, and east of it the friend they have lost, in the colours he had: red
+        /// coat, dark curls, the kite in his hand. He looks at the land.
+        /// </summary>
+        static ChoiceVision Throne(Transform parent, PlayerJoinManager joinManager, Material light)
         {
-            var middle = new Vector3(-12.5f, Floor, 226f);
-            var roots = new List<Vector3>();
-            foreach (Vector3 stand in Stand)
+            const float radius = 1.35f;
+            Vector3 middle = new Vector3(-12.5f, Floor, 226f), landAt = new Vector3(-16.5f, Floor + 0.95f, 226.6f), friendAt = new Vector3(-9.3f, Floor, 224.7f);
+            GameObject root = Child("What He Shows", parent, middle);
+            MeshRenderer land = Painted("Small Land", root.transform, Saved(Land(radius), "OC_SmallLand"));
+            land.transform.position = landAt;
+            Mesh tangle = Saved(Tangle(), "OC_SmallTangle");
+            var violet = new List<Object>();
+            for (int i = 0; i < 11; i++)
             {
-                roots.Add(new Vector3(-12.5f + Mathf.Clamp(stand.x * 0.5f, -2.2f, 2.2f), Floor + 0.06f, 228.4f));
-                roots.Add(middle + stand + Vector3.up * 0.06f);
+                // Over all of the land; the ring will push each straight outwards.
+                float turn = i * 137.5f, far = radius * (0.24f + 0.72f * Mathf.Sqrt((i + 0.5f) / 11f));
+                MeshRenderer piece = Painted("Violet", root.transform, tangle);
+                piece.transform.SetPositionAndRotation(landAt + Quaternion.Euler(0f, turn, 0f) * new Vector3(0f, 0f, far) + Vector3.up * 0.16f, Quaternion.Euler(0f, i * 71f, 0f));
+                piece.transform.localScale = Vector3.one * (0.85f + 0.13f * (i % 4));
+                violet.Add(piece.transform);
             }
 
-            return Vision("What Stays", Side.HoldOn, parent, middle, light, roots.ToArray(), Array.Empty<Object>(), null);
-        }
+            GameObject holder = Child("The Friend They Lost", root.transform, friendAt, Quaternion.LookRotation(new Vector3(landAt.x - friendAt.x, 0f, 3f)));
+            string clips = $"{Valley}/People_Animations.fbx";
+            AnimationClip stands = WarFrontSceneBuilder.Clip(clips, "KiteMaker_Stand"), offers = WarFrontSceneBuilder.Clip(clips, "KiteMaker_HoldOut");
+            Animator animator = WarFrontSceneBuilder.PlacePerson(Valley, "KiteMaker", holder.transform, Vector3.zero, false, stands);
+            Transform hand = animator.GetComponentsInChildren<Transform>().First(one => one.name == "hold_l");
+            GameObject kite = Child("Kite", hand, hand.position);
+            HighmarchSceneBuilder.Model("LV_Kite", kite.transform, ValleyLand);
+            kite.transform.localRotation = Quaternion.identity;
+            kite.transform.localScale = Vector3.one * (0.22f / hand.lossyScale.x);
 
-        static ChoiceVision Tree(Transform parent, Material light)
-        {
-            var middle = new Vector3(12.5f, Floor, 226f);
-            Transform meadow = Child("Meadow", parent, middle).transform;
-            Mesh sprout = Saved(Sprout(), "OC_Sprout");
-            var paint = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/OC_painted.mat");
-            var random = new System.Random(7);
-            float Between(float from, float to) => Mathf.Lerp(from, to, (float)random.NextDouble());
-            var green = new List<Object>();
-            foreach (Vector3 stand in Stand)
+            // He is there, not a violet echo of himself: the painted colours, a little warmer, and mist only at his edges.
+            Material look = MillToSaltcoastBuilder.ModelMaterial("OC_lost_friend", "Echo/Remembered", Folder);
+            look.SetColor("_Deep", new Color(0.16f, 0.07f, 0.08f));
+            look.SetColor("_Bright", new Color(1f, 0.82f, 0.7f));
+            look.SetColor("_Rim", new Color(1f, 0.78f, 0.4f));
+            look.SetFloat("_RimStrength", 0.35f);
+            look.SetFloat("_Paint", 1f);
+            look.SetFloat("_Shimmer", 0.15f);
+            EditorUtility.SetDirty(look);
+            foreach (Renderer part in animator.GetComponentsInChildren<Renderer>(true))
             {
-                for (int i = 0; i < 6; i++)
-                {
-                    MeshRenderer tuft = Shown("Sprout", meadow, sprout);
-                    tuft.sharedMaterial = paint;
-                    tuft.transform.SetPositionAndRotation(middle + stand + new Vector3(Between(-1f, 1f), 0f, Between(-0.9f, 0.9f)), Quaternion.Euler(0f, Between(0f, 360f), 0f));
-                    tuft.transform.localScale = Vector3.one * Between(0.75f, 1.35f);
-                    green.Add(tuft.transform);
-                }
+                part.sharedMaterials = Enumerable.Repeat(look, part.sharedMaterials.Length).ToArray();
+                part.shadowCastingMode = ShadowCastingMode.Off;
+
+                // The light in his mask is that of an echo.
+                part.gameObject.SetActive(!part.name.EndsWith("_Light"));
             }
 
-            ParticleSystem petals = Flakes("Petals", meadow, 0f, new ParticleSystem.MinMaxCurve(0.1f, 0.2f), new ParticleSystem.MinMaxCurve(0.2f, 0.9f), new ParticleSystem.MinMaxCurve(0.7f, 1.8f));
-            petals.transform.localPosition = new Vector3(0f, 1f, -0.8f);
-            ParticleSystem.MainModule main = petals.main;
-            main.prewarm = false;
-            main.startLifetime = 3f;
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.78f, 0.6f, 1f), new Color(1f, 0.86f, 0.95f));
-            ParticleSystem.ShapeModule shape = petals.shape;
-            shape.scale = new Vector3(11f, 1.8f, 4.4f);
-            var renderer = petals.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = TutorialStretchBuilder.PetalMaterial();
-            renderer.maxParticleSize = 0.02f;
-            return Vision("What Goes", Side.LetGo, parent, middle, light, Array.Empty<Vector3>(), green.ToArray(), petals);
-        }
-
-        static ChoiceVision Vision(string name, Side side, Transform parent, Vector3 middle, Material light, Vector3[] roots, Object[] green, ParticleSystem petals)
-        {
-            GameObject root = Child(name, parent, middle);
-            Material violet = MillToSaltcoastBuilder.ModelMaterial("OC_violet_town", "Echo/Memory", Folder);
-            violet.SetColor("_Deep", new Color(0.3f, 0.16f, 0.6f));
-            violet.SetColor("_Bright", new Color(0.74f, 0.55f, 1f));
-            violet.SetColor("_Rim", new Color(0.9f, 0.78f, 1f));
-            violet.SetFloat("_Alpha", 0.8f);
-            violet.SetFloat("_RimStrength", 1.1f);
-            EditorUtility.SetDirty(violet);
-
-            string residents = $"{Residents}/Resident_Animations.fbx", valley = $"{Valley}/People_Animations.fbx";
-            (string folder, string who, string clips, string clip)[] all =
-            {
-                (Residents, "Porter", residents, "PorterHail"), (Residents, "Fishmonger", residents, "FishServe"), (Valley, "Baker", valley, "Baker_Give"),
-                (Valley, "KiteMaker", valley, "KiteMaker_LookUp"), (Residents, "Customer", residents, "ShopIdle"),
-            };
-            var people = new List<Object>();
-            var clips = new List<Object>();
-            for (int i = 0; i < Stand.Length; i++)
-            {
-                // They look at each other, as people do in a street.
-                Vector3 at = middle + Stand[i], looks = middle + new Vector3(0f, 0f, -2f) - at;
-                GameObject holder = Child(all[i].who, root.transform, at, Quaternion.LookRotation(looks));
-                AnimationClip clip = WarFrontSceneBuilder.Clip(all[i].clips, all[i].clip);
-                Animator animator = WarFrontSceneBuilder.PlacePerson(all[i].folder, all[i].who, holder.transform, Vector3.zero, false, clip);
-                foreach (Renderer part in animator.GetComponentsInChildren<Renderer>())
-                {
-                    part.sharedMaterials = Enumerable.Repeat(violet, part.sharedMaterials.Length).ToArray();
-                }
-
-                var figure = holder.AddComponent<NightFigure>();
-                Set(figure, ("_animator", animator), ("_alpha", 0.8f));
-                people.Add(figure);
-                clips.Add(clip);
-            }
-
+            var friend = holder.AddComponent<NightFigure>();
+            Set(friend, ("_animator", animator), ("_alpha", 0.98f));
             var vision = root.AddComponent<ChoiceVision>();
-            Set(vision, ("_side", (int)side), ("_people", people.ToArray()), ("_clips", clips.ToArray()), ("_light", light), ("_roots", roots), ("_green", green));
-            if (petals != null)
-            {
-                Set(vision, ("_petals", petals));
-            }
-
+            Set(vision, ("_side", (int)Side.HoldOn), ("_light", light), ("_joinManager", joinManager), ("_land", land.transform), ("_landRadius", radius), ("_violet", violet.ToArray()),
+                ("_friend", friend), ("_stands", stands), ("_offers", offers));
             return vision;
         }
 
-        /// <summary>A tuft of young grass with two small flowers in it.</summary>
-        static Mesh Sprout()
+        /// <summary>Between the place and the tree's root: dark earth, and an image of the crown that sinks into it.</summary>
+        static ChoiceVision Tree(Transform parent, PlayerJoinManager joinManager, Material light, Transform crown)
         {
-            var points = new List<Vector3>();
-            var colors = new List<Color>();
-            void Face(Vector3 a, Vector3 b, Vector3 c, Color low, Color high)
+            var at = new Vector3(12.5f, Floor, 228.5f);
+            GameObject root = Child("What Nobody Knows", parent, at);
+            MeshRenderer earth = Painted("Dark Earth", root.transform, Saved(Earth(), "OC_DarkEarth"));
+            earth.transform.position = at;
+            GameObject picture = Object.Instantiate(crown.gameObject, root.transform);
+            picture.name = "Crown That Sinks";
+            picture.transform.SetPositionAndRotation(at, crown.rotation);
+            picture.transform.localScale *= 0.85f;
+            foreach (Collider body in picture.GetComponentsInChildren<Collider>(true))
             {
-                // From both sides.
-                points.AddRange(new[] { a, b, c, a, c, b });
-                colors.AddRange(new[] { low, low, high, low, high, low });
+                Object.DestroyImmediate(body);
             }
 
-            Color dark = new Color(0.2f, 0.44f, 0.16f), fresh = new Color(0.56f, 0.82f, 0.3f), white = new Color(1f, 0.93f, 0.96f), heart = new Color(1f, 0.78f, 0.35f);
-            for (int i = 0; i < 9; i++)
+            Material memory = OldCapitalSceneBuilder.Memory("OC_crown_memory", new Color(0.62f, 0.32f, 0.06f), new Color(1f, 0.8f, 0.34f), 0.94f);
+            foreach (Renderer part in picture.GetComponentsInChildren<Renderer>(true))
             {
-                Quaternion turn = Quaternion.Euler(0f, i * 137f, 0f);
-                float high = 0.34f + 0.05f * (i * 7 % 5), aside = 0.1f + 0.03f * (i % 4);
-                Vector3 foot = turn * new Vector3(0f, 0f, 0.05f);
-                Face(foot + turn * Vector3.left * 0.035f, foot + turn * Vector3.right * 0.035f, turn * new Vector3(0f, high, 0.05f + aside), dark, fresh);
+                part.sharedMaterials = Enumerable.Repeat(memory, part.sharedMaterials.Length).ToArray();
+                part.shadowCastingMode = ShadowCastingMode.Off;
             }
 
-            foreach (Vector3 top in new[] { new Vector3(0.09f, 0.44f, 0.05f), new Vector3(-0.1f, 0.36f, -0.06f) })
+            var lamp = Child("Its Light", root.transform, at + Vector3.up).AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.range = 7f;
+            lamp.color = Gold;
+            lamp.intensity = 5f;
+            var vision = root.AddComponent<ChoiceVision>();
+            Set(vision, ("_side", (int)Side.LetGo), ("_light", light), ("_joinManager", joinManager), ("_crown", picture.transform), ("_earth", earth.transform), ("_lamp", lamp));
+            return vision;
+        }
+
+        /// <summary>One of the meshes below, in their own painted colours.</summary>
+        static MeshRenderer Painted(string name, Transform parent, Mesh mesh)
+        {
+            MeshRenderer shown = Shown(name, parent, mesh);
+            shown.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/OC_painted.mat");
+            return shown;
+        }
+
+        /// <summary>Flat faces with a colour for each: what the small things here are made of.</summary>
+        sealed class Facets
+        {
+            readonly List<Vector3> _points = new List<Vector3>();
+            readonly List<Color> _colors = new List<Color>();
+
+            public void Face(Vector3 a, Vector3 b, Vector3 c, Color color)
             {
-                Face(new Vector3(-0.01f, 0f, 0f), new Vector3(0.01f, 0f, 0f), top, dark, fresh);
-                for (int i = 0; i < 5; i++)
+                _points.AddRange(new[] { a, b, c });
+                _colors.AddRange(new[] { color, color, color });
+            }
+
+            public void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color)
+            {
+                Face(a, b, c, color);
+                Face(a, c, d, color);
+            }
+
+            /// <summary>Round a foot up to a tip, or to a smaller ring at the top.</summary>
+            public void Cone(Vector3 foot, float wide, float high, int sides, Color color, float top = 0f, float turned = 0f)
+            {
+                Vector3 At(int i, float r, float y) => foot + new Vector3(Mathf.Sin(turned + i * 2f * Mathf.PI / sides) * r, y, Mathf.Cos(turned + i * 2f * Mathf.PI / sides) * r);
+                for (int i = 0; i < sides; i++)
                 {
-                    Quaternion turn = Quaternion.Euler(0f, i * 72f, 0f), next = Quaternion.Euler(0f, i * 72f + 50f, 0f);
-                    Face(top + turn * new Vector3(0f, 0.025f, 0.075f), top + next * new Vector3(0f, 0.025f, 0.075f), top, white, heart);
+                    Color shade = Color.Lerp(color, Color.black, 0.08f * (i % 3));
+                    if (top > 0f)
+                    {
+                        Face(At(i, wide, 0f), At(i + 1, wide, 0f), At(i + 1, top, high), At(i, top, high), shade);
+                        Face(At(i, top, high), At(i + 1, top, high), foot + Vector3.up * high * 1.25f, Color.Lerp(shade, Color.white, 0.12f));
+                    }
+                    else
+                    {
+                        Face(At(i, wide, 0f), At(i + 1, wide, 0f), foot + Vector3.up * high, shade);
+                    }
                 }
             }
 
-            var mesh = new Mesh();
-            mesh.SetVertices(points);
-            mesh.SetColors(colors);
-            mesh.SetTriangles(Enumerable.Range(0, points.Count).ToArray(), 0);
-            mesh.RecalculateNormals();
-            return mesh;
+            public Mesh Made()
+            {
+                var mesh = new Mesh();
+                mesh.SetVertices(_points);
+                mesh.SetColors(_colors);
+                mesh.SetTriangles(Enumerable.Range(0, _points.Count).ToArray(), 0);
+                mesh.RecalculateNormals();
+                return mesh;
+            }
+        }
+
+        /// <summary>
+        /// A small image of the land in the air: hills and a mountain with snow, a river from it to the edge, woods, a village, and in the middle the white
+        /// tower with its golden roof. Below it is rock.
+        /// </summary>
+        static Mesh Land(float radius)
+        {
+            const int rings = 9, around = 30;
+            var made = new Facets();
+            var random = new System.Random(11);
+            float Between(float from, float to) => Mathf.Lerp(from, to, (float)random.NextDouble());
+            float Hill(float x, float z, float at, float to, float high, float wide) => high * Mathf.Exp(-((x - at) * (x - at) + (z - to) * (z - to)) / (wide * wide));
+
+            // In shares of its radius.
+            float High(float x, float z) => 0.04f + Hill(x, z, -0.5f, 0.45f, 0.5f, 0.24f) + Hill(x, z, -0.2f, 0.66f, 0.26f, 0.2f) + Hill(x, z, 0.55f, 0.5f, 0.17f, 0.28f) + Hill(x, z, 0.62f, -0.35f, 0.1f, 0.25f)
+                + 0.012f * Mathf.Sin(x * 17f + z * 9f) - 0.04f * Mathf.Max(0f, x * x + z * z - 0.7f);
+            float River(float x, float z) => z < 0.3f ? Mathf.Abs(x + 0.32f - 0.3f * Mathf.Sin((0.4f - z) * 2.6f)) : 1f;
+            Vector3 On(float x, float z) => new Vector3(x, High(x, z), z) * radius;
+            Vector3 At(int ring, int i)
+            {
+                i %= around;
+                float turn = i * 2f * Mathf.PI / around + ring * 0.09f, far = ring / (float)rings * (ring == rings ? 0.97f + 0.05f * Mathf.Sin(i * 2.7f) : 1f);
+                return On(Mathf.Sin(turn) * far, Mathf.Cos(turn) * far);
+            }
+
+            Color ColorOf(Vector3 a, Vector3 b, Vector3 c)
+            {
+                Vector3 at = (a + b + c) / (3f * radius);
+                float patch = Mathf.PerlinNoise(at.x * 5f + 7f, at.z * 5f + 3f);
+                if (River(at.x, at.z) < 0.05f)
+                {
+                    return new Color(0.3f, 0.62f, 0.86f);
+                }
+
+                return at.y > 0.36f ? new Color(0.95f, 0.96f, 1f) : at.y > 0.21f ? Color.Lerp(new Color(0.5f, 0.47f, 0.46f), new Color(0.64f, 0.6f, 0.56f), patch)
+                    : Color.Lerp(new Color(0.33f, 0.58f, 0.24f), new Color(0.68f, 0.78f, 0.34f), patch);
+            }
+
+            for (int ring = 0; ring < rings; ring++)
+            {
+                for (int i = 0; i < around; i++)
+                {
+                    Vector3 a = At(ring, i), b = At(ring, i + 1), c = At(ring + 1, i + 1), d = At(ring + 1, i);
+                    made.Face(a, d, c, ColorOf(a, d, c));
+                    if (ring > 0)
+                    {
+                        made.Face(a, c, b, ColorOf(a, c, b));
+                    }
+                }
+            }
+
+            // Rock, down to a point.
+            (float far, float down)[] below = { (1f, 0f), (0.86f, 0.16f), (0.55f, 0.4f), (0.2f, 0.6f), (0f, 0.68f) };
+            Vector3 Under(int step, int i)
+            {
+                i = (i % around + around) % around;
+                if (step == 0)
+                {
+                    return At(rings, i);
+                }
+
+                float turn = i * 2f * Mathf.PI / around + rings * 0.09f, far = below[step].far * (1f + 0.12f * Mathf.Sin(i * 1.9f + step * 2f));
+                return new Vector3(Mathf.Sin(turn) * far, -below[step].down * (1f + 0.1f * Mathf.Sin(i * 2.7f + step)), Mathf.Cos(turn) * far) * radius;
+            }
+
+            for (int step = 0; step + 1 < below.Length; step++)
+            {
+                for (int i = 0; i < around; i++)
+                {
+                    Color rock = Color.Lerp(new Color(0.46f, 0.34f, 0.26f), new Color(0.27f, 0.21f, 0.23f), (step + 0.5f * (i % 2)) / 4f);
+                    made.Face(Under(step, i), Under(step + 1, i), Under(step + 1, i + 1), Under(step, i + 1), rock);
+                }
+            }
+
+            var middle = new Vector2(0.15f, 0.04f);
+            for (int i = 0; i < 46; i++)
+            {
+                // Two woods, and a tree here and there.
+                float wood = i % 5 == 0 ? 0.75f : 0.24f;
+                Vector2 heart = i % 2 == 0 ? new Vector2(0.52f, 0.3f) : new Vector2(-0.62f, -0.2f);
+                float x = heart.x + Between(-wood, wood), z = heart.y + Between(-wood, wood);
+                if (x * x + z * z > 0.82f || River(x, z) < 0.09f || High(x, z) > 0.2f || (new Vector2(x, z) - middle).magnitude < 0.2f || (new Vector2(x, z) - new Vector2(0.26f, -0.46f)).magnitude < 0.2f)
+                {
+                    continue;
+                }
+
+                made.Cone(On(x, z) + Vector3.down * 0.01f, Between(0.045f, 0.065f), Between(0.13f, 0.2f), 5, Color.Lerp(new Color(0.16f, 0.4f, 0.2f), new Color(0.3f, 0.52f, 0.2f), Between(0f, 1f)), turned: Between(0f, 2f));
+            }
+
+            foreach ((float x, float z, float turn) in new[] { (0.2f, -0.42f, 20f), (0.32f, -0.5f, 75f), (0.22f, -0.58f, -30f), (0.36f, -0.36f, 110f), (0.12f, -0.52f, 50f), (0.32f, -0.63f, 10f) })
+            {
+                House(made, On(x, z), Quaternion.Euler(0f, turn, 0f), 0.055f * radius);
+            }
+
+            Vector3 tower = On(middle.x, middle.y);
+            made.Cone(tower, 0.1f, 0.05f, 8, new Color(0.8f, 0.76f, 0.7f), 0.095f);
+            made.Cone(tower, 0.055f, 0.3f, 8, new Color(0.95f, 0.92f, 0.86f), 0.045f);
+            made.Cone(tower + Vector3.up * 0.3f, 0.07f, 0.13f, 8, new Color(1f, 0.76f, 0.26f));
+            return made.Made();
+        }
+
+        /// <summary>White walls and a red roof.</summary>
+        static void House(Facets made, Vector3 at, Quaternion turn, float size)
+        {
+            Vector3 P(float x, float y, float z) => at + turn * new Vector3(x, y, z) * size;
+            Color wall = new Color(0.95f, 0.89f, 0.78f), roof = new Color(0.86f, 0.4f, 0.24f);
+            made.Face(P(-0.8f, -0.2f, -0.55f), P(-0.8f, 0.8f, -0.55f), P(0.8f, 0.8f, -0.55f), P(0.8f, -0.2f, -0.55f), wall);
+            made.Face(P(0.8f, -0.2f, 0.55f), P(0.8f, 0.8f, 0.55f), P(-0.8f, 0.8f, 0.55f), P(-0.8f, -0.2f, 0.55f), wall);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Vector3 a = P(side * 0.8f, -0.2f, side * -0.55f), b = P(side * 0.8f, 0.8f, side * -0.55f), c = P(side * 0.8f, 0.8f, side * 0.55f), d = P(side * 0.8f, -0.2f, side * 0.55f);
+                made.Face(a, b, c, d, wall);
+                made.Face(b, P(side * 0.8f, 1.5f, 0f), c, wall);
+            }
+
+            made.Face(P(-0.95f, 0.68f, -0.72f), P(-0.95f, 1.55f, 0f), P(0.95f, 1.55f, 0f), P(0.95f, 0.68f, -0.72f), roof);
+            made.Face(P(0.95f, 0.68f, 0.72f), P(0.95f, 1.55f, 0f), P(-0.95f, 1.55f, 0f), P(-0.95f, 0.68f, 0.72f), Color.Lerp(roof, Color.black, 0.12f));
+        }
+
+        /// <summary>A piece of the violet tangle: a few roots in a knot, half a metre across.</summary>
+        static Mesh Tangle()
+        {
+            const int steps = 9, sides = 4;
+            var made = new Facets();
+            for (int root = 0; root < 6; root++)
+            {
+                Quaternion turn = Quaternion.Euler(0f, root * 61f, 0f) * Quaternion.Euler(root % 3 * 17f - 14f, 0f, 0f);
+                float wide = 0.17f + 0.04f * (root % 3), high = 0.1f + 0.06f * (root % 2);
+                Vector3 At(float t) => turn * new Vector3((t - 0.5f) * 2f * wide, high * Mathf.Sin(t * Mathf.PI) + 0.03f * Mathf.Sin(t * 11f + root), 0.07f * Mathf.Sin(t * 6f + root * 1.4f));
+                for (int i = 0; i < steps; i++)
+                {
+                    float t = i / (float)steps, next = (i + 1f) / steps;
+                    Vector3 a = At(t), b = At(next);
+                    Quaternion along = Quaternion.LookRotation(b - a);
+                    float thick = 0.032f * (1f - 0.75f * Mathf.Abs(2f * t - 1f)), thickNext = 0.032f * (1f - 0.75f * Mathf.Abs(2f * next - 1f));
+                    Color color = Color.Lerp(new Color(0.24f, 0.1f, 0.42f), new Color(0.66f, 0.4f, 1f), 0.25f + 0.6f * Mathf.Sin(t * Mathf.PI) * (0.6f + 0.1f * (root % 4)));
+                    for (int k = 0; k < sides; k++)
+                    {
+                        Vector3 one = along * (Quaternion.Euler(0f, 0f, k * 360f / sides) * Vector3.up), two = along * (Quaternion.Euler(0f, 0f, (k + 1) * 360f / sides) * Vector3.up);
+                        made.Face(a + one * thick, a + two * thick, b + two * thickNext, b + one * thickNext, color);
+                    }
+                }
+            }
+
+            return made.Made();
+        }
+
+        /// <summary>A patch of dark earth with clods in it, ragged at the edge.</summary>
+        static Mesh Earth()
+        {
+            const int around = 26;
+            var made = new Facets();
+            Color deep = new Color(0.1f, 0.065f, 0.055f), dry = new Color(0.23f, 0.16f, 0.12f);
+            Vector3 At(int ring, int i)
+            {
+                i %= around;
+                float turn = i * 2f * Mathf.PI / around, ragged = 1f + (ring == 3 ? 0.14f * Mathf.Sin(i * 2.4f) + 0.08f * Mathf.Sin(i * 5.3f) : 0f);
+                float far = new[] { 0f, 0.6f, 1.25f, 1.75f }[ring] * ragged, high = ring == 3 ? 0.005f : ring == 0 ? 0.05f : 0.06f + 0.045f * Mathf.Sin(i * 1.7f + ring * 2.2f);
+                return new Vector3(Mathf.Sin(turn) * far, high, Mathf.Cos(turn) * far);
+            }
+
+            for (int ring = 0; ring < 3; ring++)
+            {
+                for (int i = 0; i < around; i++)
+                {
+                    Color color = Color.Lerp(deep, dry, ring * 0.3f + 0.12f * (i % 3));
+                    made.Face(At(ring, i), At(ring + 1, i), At(ring + 1, i + 1), color);
+                    if (ring > 0)
+                    {
+                        made.Face(At(ring, i), At(ring + 1, i + 1), At(ring, i + 1), Color.Lerp(color, deep, 0.3f));
+                    }
+                }
+            }
+
+            for (int i = 0; i < 17; i++)
+            {
+                float turn = i * 137.5f * Mathf.Deg2Rad, far = 0.5f + 1.15f * Mathf.Sqrt(i / 17f), size = 0.07f + 0.025f * (i * 7 % 4);
+                made.Cone(new Vector3(Mathf.Sin(turn) * far, 0.02f, Mathf.Cos(turn) * far), size, size * 0.8f, 5, Color.Lerp(deep, dry, 0.3f + 0.2f * (i % 4)), size * 0.6f, i);
+            }
+
+            return made.Made();
+        }
+
+        /// <summary>Cushions of moss round somebody's feet, with a few stalks in them.</summary>
+        static Mesh Moss()
+        {
+            var made = new Facets();
+            Color dark = new Color(0.12f, 0.38f, 0.08f), fresh = new Color(0.46f, 0.86f, 0.14f);
+            for (int i = 0; i < 27; i++)
+            {
+                float turn = i * 137.5f * Mathf.Deg2Rad, far = 0.2f + 0.48f * Mathf.Sqrt((i + 0.5f) / 27f), size = 0.17f - 0.09f * (far - 0.2f) + 0.02f * (i % 3);
+                var at = new Vector3(Mathf.Sin(turn) * far, -0.01f, Mathf.Cos(turn) * far);
+                made.Cone(at, size, size * 0.42f, 7, Color.Lerp(dark, fresh, 0.2f + 0.18f * (i % 4)), size * 0.62f, i);
+                if (i % 4 == 1)
+                {
+                    made.Cone(at + Vector3.up * size * 0.4f, 0.007f, 0.11f, 3, new Color(0.55f, 0.4f, 0.2f));
+                    made.Cone(at + Vector3.up * (size * 0.4f + 0.1f), 0.014f, 0.035f, 4, new Color(0.86f, 0.52f, 0.2f));
+                }
+            }
+
+            return made.Made();
         }
 
         // ---- The friend -----------------------------------------------------------------------------------------------------

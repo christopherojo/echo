@@ -129,6 +129,9 @@ namespace Echo.UI
         [Tooltip("The end: the last note has died away.")]
         [Min(10f)] public float Length = 124f;
 
+        [Tooltip("After an ending that begins its credits in the dark: where the page rests (s of the page, about the middle of the names) and a green shoot breaks through the name in its middle. Before it there is no music.")]
+        [Min(5f)] public float ShootAt = 50.5f;
+
         [Header("Pictures")]
         [Tooltip("In the story's order; the first stands left, the next right.")]
         public ReelPicture[] Reel = Array.Empty<ReelPicture>();

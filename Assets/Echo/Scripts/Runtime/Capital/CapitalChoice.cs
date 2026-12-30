@@ -4,6 +4,7 @@ using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Player;
 using Echo.Session;
+using Echo.Story;
 using Echo.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -12,8 +13,10 @@ namespace Echo.Capital
 {
     /// <summary>
     /// The last thing they do (<see cref="LastChoice"/>): a place before the throne and one before the young tree. Each lights up, and the
-    /// thing behind it, in the colour of whoever stands there; holding the button sets their sign. If the two want different things, they fight
-    /// for it (<see cref="LastDuel"/>). Before the players' own update: a button held in a place is no jump and no blow.
+    /// thing behind it, in the colour of whoever stands there; holding the button sets their sign. If they want different things, all who want the
+    /// one fight all who want the other (<see cref="LastDuel"/>), and if several are left who want the throne they fight each other, for only one can
+    /// be king. If they never come to a decision it is made without them (<see cref="LongWait"/>).
+    /// Before the players' own update: a button held in a place is no jump and no blow.
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public sealed class CapitalChoice : MonoBehaviour
@@ -21,11 +24,15 @@ namespace Echo.Capital
         /// <summary>The camera needs so long to each of the two (s).</summary>
         const float Getting = 0.8f;
 
+        /// <summary>Somebody has to be so near to the two places, or nobody thinks about anything (m).</summary>
+        const float Nearby = 45f;
+
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] CapitalConfig _config;
         [SerializeField] StageTravelConfig _travel;
         [SerializeField] ToldScene _scene;
         [SerializeField] LastDuel _duel;
+        [SerializeField] PassingYears _years;
 
         [Tooltip("Hold on, let go.")]
         [SerializeField] ChoiceSpot[] _spots = Array.Empty<ChoiceSpot>();
@@ -38,9 +45,12 @@ namespace Echo.Capital
         readonly List<ConfirmButton> _buttons = new List<ConfirmButton>();
         readonly List<PlayerController> _held = new List<PlayerController>();
         readonly List<Color> _who = new List<Color>();
-        readonly List<bool> _signed = new List<bool>(), _onPad = new List<bool>();
+        readonly List<bool> _signed = new List<bool>();
+        readonly List<PadInHand> _onPad = new List<PadInHand>();
         readonly List<float> _share = new List<float>();
+        readonly List<Side> _sides = new List<Side>();
         LastChoice _choice;
+        LongWait _wait;
         ChoiceSigns _signs;
         float _shown = -1f;
         float _there;
@@ -51,17 +61,21 @@ namespace Echo.Capital
         public LastChoice Choice => _choice;
         public LastDuel Duel => _duel;
 
-        /// <summary>From the crown's rising until one of the two has won.</summary>
-        public bool IsDuel => _duel.Now == LastDuel.Part.Rises || _duel.Now == LastDuel.Part.Fights;
+        /// <summary>For how long they have not decided. Null until it is open.</summary>
+        public LongWait Waited => _wait;
+        public PassingYears Years => _years;
+
+        /// <summary>From the crown's rising until one of the two sides has won, and the same when it goes for the crown itself.</summary>
+        public bool IsDuel => _duel.Now == LastDuel.Part.Rises || _duel.Now == LastDuel.Part.Sinks || _duel.Now == LastDuel.Part.Fights;
         public Vector3 PlaceOf(Side side) => _spots[(int)side - 1].transform.position;
         public ChoiceSpot SpotOf(Side side) => _spots[(int)side - 1];
         public ChoiceVision VisionOf(Side side) => _visions[(int)side - 1];
         public ChoiceSigns Signs => _signs;
 
         /// <summary>Which story page tells an ending.</summary>
-        public static string PageOf(Side ending) => ending == Side.HoldOn ? "EndHoldOn" : "EndLetGo";
+        public static string PageOf(Side ending) => ending == Side.HoldOn ? Endings.HoldOn : ending == Side.LetGo ? Endings.LetGo : Endings.Stone;
 
-        /// <summary>The camera shows what each of the two would become. When it is back with the players they can choose.</summary>
+        /// <summary>The camera shows what one sees of each of the two beforehand. When it is back with the players they can choose.</summary>
         public void Introduce()
         {
             if (_shown >= 0f || _choice != null)
@@ -102,6 +116,7 @@ namespace Echo.Capital
         void Again()
         {
             _choice = new LastChoice(_config, _joinManager.Players.Count);
+            _wait = new LongWait(_config);
             if (_signs != null)
             {
                 Destroy(_signs.gameObject);
@@ -136,6 +151,7 @@ namespace Echo.Capital
             if (!_choice.IsMade)
             {
                 Choose(players, dt);
+                Wait(players, dt);
             }
             else
             {
@@ -143,6 +159,10 @@ namespace Echo.Capital
             }
 
             Present(players, dt);
+            if (_years != null)
+            {
+                _years.Show(_wait, !_choice.IsMade || _choice.IsMissed, _duel.Now == LastDuel.Part.Sinks, players, dt);
+            }
         }
 
         /// <summary>Each vision begins once the camera is there.</summary>
@@ -192,8 +212,7 @@ namespace Echo.Capital
             {
                 PlayerController player = players[i];
 
-                // Somebody else leads them: a story, the camera.
-                bool led = player.InputSource.Scripted != null && !_held.Contains(player);
+                bool led = IsLed(player);
                 Side at = player.IsDead ? Side.None : SideAt(player.transform.position), was = _choice.At(i);
                 bool pressed = !led && at != Side.None && _buttons[i].PressedThisFrame, holds = !led && _buttons[i].Held;
                 SignChange change = _choice.Tick(i, at, pressed, holds, dt);
@@ -230,6 +249,40 @@ namespace Echo.Capital
             }
         }
 
+        /// <summary>Somebody else leads them: a story, the camera.</summary>
+        bool IsLed(PlayerController player) => player.InputSource.Scripted != null && !_held.Contains(player);
+
+        /// <summary>The time in which nobody decides. It runs only while they really could; signs that some have set don't stop it.</summary>
+        void Wait(IReadOnlyList<PlayerController> players, float dt)
+        {
+            if (_choice.IsMade)
+            {
+                return;
+            }
+
+            bool free = !_scene.Holds, here = false;
+            Vector3 middle = (_spots[0].transform.position + _spots[1].transform.position) * 0.5f;
+            foreach (PlayerController player in players)
+            {
+                free &= !IsLed(player);
+                here |= (player.transform.position - middle).sqrMagnitude < Nearby * Nearby;
+            }
+
+            if (free && here)
+            {
+                _wait.Tick(dt, _choice.IsBeingSigned);
+            }
+
+            if (_wait.IsOver)
+            {
+                _choice.Miss();
+                _since = 0f;
+                EndVisions();
+                HoldAll(players);
+                SoundPlayer.PlayCue(lib => lib.StoneGrind, volume: 0.9f, pitchJitter: 0f, cooldown: 0.1f);
+            }
+        }
+
         static void Sound(Side side, float volume, PlayerController player) =>
             SoundPlayer.PlayCue(lib => side == Side.HoldOn ? lib.BellWest : lib.BellEast, volume: volume, pitchJitter: 0f, cooldown: 0f, worldPos: player.transform.position);
 
@@ -259,8 +312,20 @@ namespace Echo.Capital
                 return;
             }
 
+            if (IsDuel)
+            {
+                // The throne has won, and now it goes for the crown.
+                _since = 0f;
+                return;
+            }
+
             // They stand and see it: nothing can go wrong any more.
             HoldAll(players);
+            if (_choice.IsMissed)
+            {
+                _wait.Tick(dt);
+            }
+
             bool fought = _duel.Now != LastDuel.Part.None;
             if (!_choice.IsSeen || fought && _duel.Now != LastDuel.Part.Over)
             {
@@ -268,7 +333,16 @@ namespace Echo.Capital
                 return;
             }
 
-            if (_since > (fought ? _config.EndAfter : 0f))
+            if (!fought && _choice.Ending == Side.HoldOn && players.Count > 1)
+            {
+                // All of them want the throne, and only one can be king.
+                ReleaseAll();
+                EndVisions();
+                _duel.BeginForCrown();
+                return;
+            }
+
+            if (_since > (fought ? _config.EndAfter : _choice.IsMissed ? _config.UndecidedSeen : 0f))
             {
                 _gone = true;
                 StageTravel.Begin(_travel, _joinManager, Menus.SceneNames.MainMenu, PartyHandoff.Current?.Shards ?? 0, ending: PageOf(_choice.Ending));
@@ -279,7 +353,7 @@ namespace Echo.Capital
         {
             if (_duel.Now != LastDuel.Part.None)
             {
-                if (_duel.Winner >= 0)
+                if (_duel.Winner != Side.None)
                 {
                     _choice.Win(_duel.Winner);
                     _spots[(int)_choice.Ending - 1].Flash();
@@ -288,10 +362,11 @@ namespace Echo.Capital
                 return;
             }
 
-            if (players.Count < 2)
+            int here = Mathf.Min(players.Count, _choice.Players);
+            if (_choice.SharedBy(here) != Side.None)
             {
                 // Whoever wanted the other thing has left.
-                _choice.Win(0);
+                _choice.Win(_choice.SharedBy(here));
                 return;
             }
 
@@ -302,12 +377,22 @@ namespace Echo.Capital
             }
 
             ReleaseAll();
+            EndVisions();
+            _sides.Clear();
+            for (int i = 0; i < here; i++)
+            {
+                _sides.Add(_choice.Sign(i));
+            }
+
+            _duel.Begin(_sides);
+        }
+
+        void EndVisions()
+        {
             foreach (ChoiceVision vision in _visions)
             {
                 vision.End();
             }
-
-            _duel.Begin(_choice.Sign(0) == Side.HoldOn ? 0 : 1);
         }
 
         // ---- What one sees --------------------------------------------------------------------------------------------------
@@ -315,7 +400,10 @@ namespace Echo.Capital
         void Present(IReadOnlyList<PlayerController> players, float dt)
         {
             _there = Mathf.MoveTowards(_there, 1f, dt / 0.8f);
-            int count = Mathf.Min(players.Count, _choice.Players);
+            int count = Mathf.Min(players.Count, _choice.Players), king = _duel.King;
+
+            // It goes for the crown: nobody is on anybody's side any more. Whoever has won it has the throne for themselves.
+            bool crown = _duel.Bout != null && _duel.Bout.EachForThemselves || king >= 0;
             for (int s = 0; s < _spots.Length; s++)
             {
                 var side = (Side)(s + 1);
@@ -324,7 +412,7 @@ namespace Echo.Capital
                 _share.Clear();
                 for (int i = 0; i < count; i++)
                 {
-                    bool signed = _choice.Sign(i) == side, stands = !_choice.IsMade && _choice.At(i) == side;
+                    bool signed = _choice.Sign(i) == side && (!crown || i == king), stands = !_choice.IsMade && _choice.At(i) == side;
                     if (signed || stands)
                     {
                         _who.Add(players[i].Color);
@@ -333,13 +421,13 @@ namespace Echo.Capital
                     }
                 }
 
-                // The side that has lost goes out.
-                bool lost = _choice.Ending != Side.None && _choice.Ending != side;
+                // The side that has lost goes out, and both while they fight for the crown.
+                bool lost = _choice.Ending != Side.None && _choice.Ending != side || crown && king < 0;
                 _spots[s].Show(lost ? 0f : _there, _config.PlaceRadius, _who, _signed, _share, dt);
             }
 
             // The pictures over the places make room for the duel.
-            _signs.Show(_choice, _spots, _onPad, _there, _duel.Now == LastDuel.Part.None && !_scene.Holds, dt);
+            _signs.Show(_choice, _spots, _onPad, _there, _duel.Now == LastDuel.Part.None && !_scene.Holds && !_choice.IsMissed, crown, king, dt);
         }
 
         void HoldAll(IReadOnlyList<PlayerController> players)

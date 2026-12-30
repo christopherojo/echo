@@ -150,6 +150,7 @@ namespace Echo.Editor
             Set(director, "_waking", BuildWaking(config, joinManager));
             TutorialStretchBuilder.Build(assets, joinManager, director, hud,
                 AssetDatabase.LoadAssetAtPath<Material>(GuideMaterialPath), houses);
+            BridgeWinchBuilder.Build(joinManager);
             BuildTangleAtmosphere();
             hud.AddComponent<Echo.UI.SceneFadeIn>();
             AtmosphereBuilder.Apply();
@@ -181,6 +182,11 @@ namespace Echo.Editor
             {
                 // What breaks, sways and sinks must not become part of the still scenery.
                 dynamicRoots.Add(lessons.transform);
+            }
+
+            foreach (BridgeWinch winch in Object.FindObjectsByType<BridgeWinch>(FindObjectsSortMode.None))
+            {
+                dynamicRoots.Add(winch.transform);
             }
 
             int batched = 0;

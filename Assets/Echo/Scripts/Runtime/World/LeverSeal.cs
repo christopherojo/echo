@@ -7,8 +7,8 @@ using UnityEngine;
 
 namespace Echo.World
 {
-    /// <summary>One lever, struck once. Getting to it is the work. Its knob shines until then.</summary>
-    public sealed class LeverSeal : Seal, IStageWork
+    /// <summary>One lever, struck once. Getting to it is the work. It glows yellow until then, as whatever wants striking does.</summary>
+    public sealed class LeverSeal : Seal, IStageWork, IRiddle
     {
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] SaltPansConfig _config;
@@ -16,27 +16,24 @@ namespace Echo.World
 
         [Tooltip("The end of its arm, which shines.")]
         [SerializeField] Transform _knob;
-        [SerializeField] Material _glow;
-        [SerializeField] Material _sparks;
 
-        CallLight _light;
         bool _done;
 
         public override bool IsDone => _done;
         public override Vector3 Heart => _knob.position;
 
         /// <summary>It shines: somebody is near enough to see it, and it is still up.</summary>
-        public bool Calls => _light.IsOn;
+        public bool Calls => _lever.Glows;
 
-        void Awake()
-        {
-            _lever.Struck += OnStruck;
-            _light = new CallLight(transform, _glow, _sparks, 0.62f);
-        }
+        void Awake() => _lever.Struck += OnStruck;
 
         public int Done => _done ? 1 : 0;
 
         public void SetDone(int done) => _done = _lever.IsDown = true;
+
+        public bool IsSolved => _done;
+        public Vector3 Place => Heart;
+        public void Solve() => OnStruck(_lever);
 
         void OnDestroy()
         {
@@ -55,8 +52,8 @@ namespace Echo.World
 
             _done = true;
             lever.IsDown = true;
+            lever.PutOut(null);
             SoundPlayer.PlayCue(lib => lib.GateLatch, volume: 0.9f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position);
-            ShardBurst.Spawn(_sparks, _knob.position, Vector3.up, new Color(1f, 0.86f, 0.42f), Color.white, 18, 6f, 0.18f);
         }
 
         void Update()
@@ -64,7 +61,7 @@ namespace Echo.World
             if (!GamePause.IsPaused)
             {
                 bool near = PartyFight.Anyone(_joinManager.Players, at => (at - transform.position).sqrMagnitude < _config.CallRange * _config.CallRange);
-                _light.Tick(Time.deltaTime, near && !_done, _knob.position);
+                _lever.Glows = near && !_done;
             }
         }
     }

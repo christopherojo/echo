@@ -1,9 +1,9 @@
 """A small inked picture of every stage's boss, for the page between the stages: whoever gave the last blow has it with a cross over it.
 
-  blender -b --python-exit-code 1 -P portraits.py                         all of them: <boss>.png
+  blender -b --python-exit-code 1 -P portraits.py [-- name ...]           all of them, or these: <boss>.png
   blender -b --python-exit-code 1 -P portraits.py -- test <folder> [name ...]   whole figures, to choose VIEWS by
 
-From the models the game gets (their FBX and materials.json), in two bands of light with a thick line round them, for it is seen small,
+From the models the game gets (their FBX and materials.json; the later guards from their .blend, in a pose of one of their takes), in two bands of light with a thick line round them, for it is seen small,
 and cut round. cross.py draws the cross.
 """
 import bpy, json, sys
@@ -15,9 +15,10 @@ from mathutils import Vector as V
 ROOT = Path(__file__).resolve().parent
 CLAUDE = ROOT.parent
 TEST = Path(sys.argv[sys.argv.index("test") + 1]) if "test" in sys.argv else None
-ONLY = sys.argv[sys.argv.index("test") + 2:] if TEST else []
+ONLY = sys.argv[sys.argv.index("test") + 2:] if TEST else sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 GUARD_LORD = dict(bark="4c3330", brass="dca956", bright="ffe097", bronze="905a33", chalk="c3ada4", ink="48384c", lime="f4d8ac", navy="2b4a86", pearl="efe2cd", skin="ad6d47", turquoise="238e99", wood="744636", vein="d3a1ff")
-# file, which way we look at it (degrees round, up), how much there is to see (m), and what we take of that: middle from left and top, and size, as shares
+# file, which way we look at it (degrees round, up), how much there is to see (m), and what we take of that: middle from left and top, and size, as shares;
+# then, for somebody who stands with hanging arms in the FBX, a take and how far into it, and what of the model is not to be seen
 VIEWS = {
     "MillHare": ("MillHare/MillHare", 30, 8, 4., (.37, .42, .78)),
     "GuardLord": ("GuardLord/GuardLord", 30, 8, 3., (.70, .27, .44)),
@@ -28,6 +29,9 @@ VIEWS = {
     "LanternHeron": ("LanternHeron/LanternHeron", 210, 8, 15., (.45, .31, .36)),
     "ValleyHounds": ("ValleyHounds/HoundDawn", 210, 8, 3.4, (.39, .42, .44)),
     "LanternKeeper": ("LanternKeeper/LanternKeeper", 210, 8, 3., (.545, .235, .42)),
+    "DrumCaptain": ("DrumCaptain/DrumCaptain", 205, 8, 4.4, (.50, .47, .55), "StrokeR", .42, ()),
+    "Cablewright": ("Cablewright/Cablewright", 210, 8, 3.6, (.53, .33, .45), "Guard", .5, ()),
+    "FerryWarden": ("FerryWarden/FerryWarden", 200, 8, 4., (.47, .43, .60), "Guard", .5, ("FW_Yoke",)),
 }
 
 
@@ -69,12 +73,31 @@ def toon(m, colour, painted):
         nt.links.new(a, b)
 
 
-for name, (file, turn, up, tall, (across, down, share)) in VIEWS.items():
+def posed(file, take, share, without):
+    """The model out of its .blend, in one moment of a take."""
+    with bpy.data.libraries.load(str(CLAUDE / f"{file}.blend")) as (there, here):
+        here.objects, here.actions = list(there.objects), [take]
+    parts = [o for o in here.objects if o.type == "ARMATURE" or o.parent and not o.name.startswith(without)]
+    for o in parts:
+        bpy.context.scene.collection.objects.link(o)
+        o.hide_render = o.hide_viewport = False
+        if o.type == "MESH":
+            o.data.color_attributes.render_color_index = o.data.color_attributes.find("Shade")
+    rig, take = next(o for o in parts if o.type == "ARMATURE"), here.actions[0]
+    rig.animation_data_create().action = take
+    a, b = take.frame_range
+    bpy.context.scene.frame_set(round(a + (b - a) * share))
+
+
+for name, (file, turn, up, tall, (across, down, share), *pose) in VIEWS.items():
     if ONLY and name not in ONLY:
         continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    bpy.ops.import_scene.fbx(filepath=str(CLAUDE / f"{file}.fbx"), colors_type="LINEAR", use_anim=False)
+    if pose:
+        posed(file, *pose)
+    else:
+        bpy.ops.import_scene.fbx(filepath=str(CLAUDE / f"{file}.fbx"), colors_type="LINEAR", use_anim=False)
     meshes = [o for o in scene.objects if o.type == "MESH"]
     paints = CLAUDE / f"{file}.materials.json"
     paints = json.loads(paints.read_text()) if paints.exists() else None

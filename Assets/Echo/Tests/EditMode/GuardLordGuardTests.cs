@@ -320,5 +320,101 @@ namespace Echo.Tests.EditMode
             Assert.That(targets[1], Is.GreaterThan(targets[0] * 2), $"{targets[0]} and {targets[1]}");
             Assert.That(targets[0], Is.GreaterThan(0), "But nobody is quite safe.");
         }
+
+        // ---- Three and four ------------------------------------------------------------------------------------------------
+
+        static readonly Vector2[] Round = { new Vector2(4f, -4f), new Vector2(-4f, -4f), new Vector2(4f, 1f), new Vector2(-4f, 1f) };
+
+        static List<BossTarget> OfFour(int count) => Players(new List<Vector2>(Round).GetRange(0, count).ToArray());
+
+        /// <summary>Whom she goes for, one attack after the other. A second swing belongs to the first.</summary>
+        List<int> Targets(float seconds, List<BossTarget> players, System.Action onEach = null)
+        {
+            var targets = new List<int>();
+            LordPhase last = _brain.Phase;
+            for (float t = 0f; t < seconds; t += Step)
+            {
+                _brain.Tick(Step, players);
+                if (_brain.Phase != last && _brain.Attacking && _brain.Phase != LordPhase.ReapBack)
+                {
+                    targets.Add(_brain.TargetId);
+                    onEach?.Invoke();
+                }
+
+                last = _brain.Phase;
+            }
+
+            return targets;
+        }
+
+        [TestCase(3)]
+        [TestCase(4)]
+        public void AgainstThreeAndFour_EverybodyGetsAsMuchOfHer(int count)
+        {
+            _config.HeelNotice = 99f;
+            _brain.Together = true;
+            List<int> targets = Targets(60f, OfFour(count));
+            string all = string.Join("", targets);
+            for (int i = count; i <= targets.Count; i++)
+            {
+                Assert.That(new HashSet<int>(targets.GetRange(i - count, count)).Count, Is.EqualTo(count), $"Of so many attacks one for each: {all}");
+            }
+
+            Assert.That(targets.Count, Is.GreaterThan(count * 3), all);
+        }
+
+        [Test]
+        public void AgainstFour_TheWayBackOfADashIsForWhoeverSheHasLeftAloneLongest()
+        {
+            _config.HeelNotice = 99f;
+            _brain.Together = true;
+            List<BossTarget> players = Players(new Vector2(6f, -5.5f), new Vector2(-6f, -5.5f), new Vector2(7f, 3f), new Vector2(-7f, 3f));
+            var since = new float[4];
+            int checks = 0;
+            LordPhase last = _brain.Phase;
+            for (float t = 0f; t < 60f; t += Step)
+            {
+                _brain.Tick(Step, players);
+                if (_brain.Phase == LordPhase.DashBack && last != LordPhase.DashBack)
+                {
+                    checks++;
+                    for (int i = 0; i < since.Length; i++)
+                    {
+                        Assert.That(since[_brain.TargetId], Is.GreaterThanOrEqualTo(since[i] - 2f * Step), $"{i} has waited for longer than {_brain.TargetId}.");
+                    }
+                }
+
+                for (int i = 0; i < since.Length; i++)
+                {
+                    since[i] = _brain.Attacking && _brain.TargetId == i ? 0f : since[i] + Step;
+                }
+
+                last = _brain.Phase;
+            }
+
+            Assert.That(checks, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void AgainstFour_WhoeverCutsAtHerHasMoreOfHer_ButNobodyIsForgotten()
+        {
+            _config.HeelNotice = 99f;
+            _brain.Together = true;
+            List<int> targets = Targets(90f, OfFour(4), () => _brain.Hurt(_config.Grudge, 1));
+            string all = string.Join("", targets);
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.That(targets.FindAll(one => one == i).Count, Is.GreaterThanOrEqualTo(i == 1 ? targets.Count / 4 : 2), $"{i} in {all}");
+            }
+
+            int longest = 0, waited = 0;
+            foreach (int one in targets)
+            {
+                waited = one == 1 ? waited + 1 : 0;
+                longest = Mathf.Max(longest, waited);
+            }
+
+            Assert.That(longest, Is.LessThanOrEqualTo(2), all);
+        }
     }
 }

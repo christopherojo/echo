@@ -1,9 +1,11 @@
 using System;
 using System.Linq;
+using Echo.Level;
 using Echo.Player;
 using Echo.Progression;
 using Echo.Session;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Echo.Menus
 {
@@ -11,11 +13,15 @@ namespace Echo.Menus
     /// The tucked-away Testing page. First whose switches the rows below it change, one player's or everybody's; then what counts
     /// for everybody, how hard it is and what is found (these three are saved with the settings), and what is done at once: heal, levels,
     /// everything as usual again. At its top the way to every
-    /// boss (<see cref="BossesPanel"/>), and in a stage to the level list as well (<see cref="LevelsPanel"/>; the title has it in plain sight).
+    /// boss (<see cref="BossesPanel"/>), and in a stage to the level list as well (<see cref="LevelsPanel"/>; the title has it in plain sight),
+    /// and there the next puzzle is done for a party that is stuck, who play on from where they stand (N376).
     /// </summary>
     public static class TestingPanel
     {
         public const string Name = "Testing";
+
+        public const string ClearPuzzleLabel = "Clear next puzzle";
+        public const string NoPuzzleLabel = "No puzzle left here";
 
         public const string WhoRow = "Whose";
         public const string InvincibleRow = "Invincible";
@@ -58,6 +64,10 @@ namespace Echo.Menus
             }
 
             panel.AddButton(BossesPanel.Name, () => openBosses());
+            if (joinManager != null)
+            {
+                AddClearPuzzle(panel, canvas, joinManager);
+            }
 
             // The players, and after the last of them all together.
             int who = PlayerDeviceRoster.MaxPlayers;
@@ -170,6 +180,26 @@ namespace Echo.Menus
                     float value = get(First());
                     Change(one => set(one, value));
                 });
+        }
+
+        /// <summary>One of the two stands there, whichever is true when the page opens.</summary>
+        static void AddClearPuzzle(MenuPanel panel, Transform canvas, PlayerJoinManager joinManager)
+        {
+            Button clear = panel.AddButton(ClearPuzzleLabel, () =>
+            {
+                // Nothing moves behind an open menu, and they have to see what happens.
+                PauseMenu menu = canvas.GetComponentInParent<PauseMenu>();
+                if (menu != null)
+                {
+                    menu.Close();
+                }
+
+                Riddles.Of(joinManager).SolveNext();
+            });
+            Button none = panel.AddButton(NoPuzzleLabel, () => { });
+            none.interactable = false;
+            panel.OnlyWhile(clear, () => Riddles.Of(joinManager).Next() != null);
+            panel.OnlyWhile(none, () => Riddles.Of(joinManager).Next() == null);
         }
 
         static string OnOff(bool on) => on ? "On" : "Off";

@@ -660,11 +660,90 @@ namespace Echo.Tests.EditMode
                 for (int i = 0; i < 6; i++)
                 {
                     int last = side;
-                    side = ParrySides.Next(side, Vector3.zero, partner, _config.ParryDistance);
+                    side = ParrySides.Next(side, Vector3.zero, new[] { partner }, _config.ParryDistance);
                     Assert.That(side, Is.Not.EqualTo(last), "Another side each time.");
                     Assert.That(Vector3.Distance(partner, ParrySides.Toward(side) * _config.ParryDistance), Is.GreaterThan(1.2f), $"Partner at {partner}, side {side}.");
                 }
             }
+        }
+
+        [Test]
+        public void ParrySides_WithFour_AreFreeOfAllTheOthers_AndIfNoneIs_ThereIsMostRoom()
+        {
+            Vector3 On(int side) => ParrySides.Toward(side) * _config.ParryDistance;
+            var two = new[] { On(0), On(1) };
+            Assert.That(ParrySides.Next(-1, Vector3.zero, two, _config.ParryDistance), Is.EqualTo(2), "The only one with nobody in it.");
+            Assert.That(ParrySides.Next(0, Vector3.zero, two, _config.ParryDistance), Is.EqualTo(2));
+
+            var three = new[] { On(0), On(1), On(2) + Vector3.back * 0.9f };
+            Assert.That(ParrySides.Next(0, Vector3.zero, three, _config.ParryDistance), Is.EqualTo(2), "The one with the most room.");
+            Assert.That(ParrySides.Next(2, Vector3.zero, three, _config.ParryDistance), Is.Not.EqualTo(2), "But never the same again.");
+        }
+
+        [Test]
+        public void WithThree_TheMemoryOfWhoeverKeepsMissing_IsTheirOwn_AndTheOthersGoOn([Values(Lesson.Dodge, Lesson.Parry)] Lesson lesson)
+        {
+            float z = lesson == Lesson.Dodge ? 51f : 70f;
+            TutorialPlayer[] all = { At(1, z), At(2, z), At(3, z) };
+            Walk(30f, z, all[1], all[2]);
+            _progress.HoldReplays = true;
+            Run(30f, all);
+            Assert.That(_progress.Demo, Is.Null);
+            _progress.ReportMiss(lesson, 3);
+            _progress.ReportMiss(lesson, 3);
+            for (int miss = 0; miss < 3; miss++)
+            {
+                _progress.ReportMiss(lesson, 2);
+            }
+
+            Tick(all);
+            Assert.That(_progress.Demo, Is.EqualTo(lesson));
+            Assert.That(_progress.DemoSpeed, Is.LessThan(1f));
+            Assert.That(_progress.IsOwnMemory, Is.True);
+            Assert.That(_progress.IsShownTo(lesson, 2), Is.True);
+            Assert.That(_progress.IsShownTo(lesson, 1) || _progress.IsShownTo(lesson, 3), Is.False, "Their drills go on.");
+            Run(30f, all);
+            Assert.That(_progress.Demo, Is.Null);
+            _progress.ReportMiss(lesson, 3);
+            Tick(all);
+            Assert.That(_progress.IsShownTo(lesson, 3), Is.True, "What the third had missed before still counts.");
+            Assert.That(_progress.IsShownTo(lesson, 2), Is.False);
+        }
+
+        [Test]
+        public void WithTwo_TheMemoryStillStopsBoth_AndForThree_TheFirstShowingIsForAll()
+        {
+            Walk(30f, 50.5f, At(2, 50.5f), At(3, 50.5f));
+            Run(1f, At(1, 50.5f), At(2, 50.5f), At(3, 50.5f));
+            Assert.That(_progress.Demo, Is.Not.Null);
+            Assert.That(_progress.IsOwnMemory, Is.False);
+            TutorialPlayer[] two = { At(1, 51f), At(2, 51f) };
+            _progress.HoldReplays = true;
+            Run(30f, two);
+            for (int miss = 0; miss < 3; miss++)
+            {
+                _progress.ReportMiss(Lesson.Dodge, 2);
+            }
+
+            Tick(two);
+            Assert.That(_progress.IsShownTo(Lesson.Dodge, 1) && _progress.IsShownTo(Lesson.Dodge, 2), Is.True);
+        }
+
+        [Test]
+        public void AMemoryDueForSomebodyWhoLeaves_DoesNotCome()
+        {
+            TutorialPlayer[] all = { At(1, 51f), At(2, 51f), At(3, 51f) };
+            Walk(30f, 51f, all[1], all[2]);
+            _progress.HoldReplays = true;
+            Run(30f, all);
+            int shown = _progress.DemoCount(Lesson.Dodge);
+            for (int miss = 0; miss < 3; miss++)
+            {
+                _progress.ReportMiss(Lesson.Dodge, 3);
+            }
+
+            Run(3f, At(1, 51f), At(2, 51f));
+            Assert.That(_progress.DemoCount(Lesson.Dodge), Is.EqualTo(shown));
         }
 
         [Test]

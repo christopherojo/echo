@@ -60,6 +60,9 @@ namespace Echo.UI
         [Tooltip("Every other key and button that can be chosen.")]
         public ButtonPicture[] Pressed = Array.Empty<ButtonPicture>();
 
+        [Tooltip("The buttons of a PlayStation pad. What is missing here looks as on every other pad.")]
+        public ButtonPicture[] PlayStation = Array.Empty<ButtonPicture>();
+
         [Header("What a player carries")]
         public Sprite Flask;
         [Tooltip("What is in the flask, alone, in the same frame.")]
@@ -97,10 +100,29 @@ namespace Echo.UI
 
         static EchoGlyphs _loaded;
 
-        /// <summary>The key or button that does this now for that player, as they have chosen it (<see cref="OwnButtons"/>): each has their own on a pad.</summary>
-        public Sprite ButtonOf(GameButton button, bool pad, int player = 0) => PictureOf(OwnButtons.Current.At(ButtonPlan.ColumnOf(player, pad), button));
+        /// <summary>The key or button that does this now for that player, as they have chosen it (<see cref="OwnButtons"/>): each has their own on a pad, and it looks as on that pad.</summary>
+        public Sprite ButtonOf(GameButton button, PadInHand pad, int player = 0) => PictureOf(OwnButtons.Current.At(ButtonPlan.ColumnOf(player, pad), button), pad.Make);
 
-        /// <summary>The picture of a key or a button of a pad, by its input path; null if there is none.</summary>
+        /// <summary>What says yes on every page: the lowest button of their pad, or the space bar.</summary>
+        public Sprite YesOf(PadInHand pad) => pad ? PictureOf("<Gamepad>/buttonSouth", pad.Make) : KeySpace;
+
+        /// <summary>The picture of a key or a button of a pad, by its input path, as it looks on a pad of that make; null if there is none.</summary>
+        public Sprite PictureOf(string path, PadMake make)
+        {
+            const string pad = "<Gamepad>/";
+            for (int i = 0; make == PadMake.PlayStation && path.StartsWith(pad, StringComparison.Ordinal) && i < PlayStation.Length; i++)
+            {
+                string name = PlayStation[i].Name;
+                if (PlayStation[i].Picture != null && path.Length == pad.Length + name.Length && path.EndsWith(name, StringComparison.Ordinal))
+                {
+                    return PlayStation[i].Picture;
+                }
+            }
+
+            return PictureOf(path);
+        }
+
+        /// <summary>The same as it looks on most pads.</summary>
         public Sprite PictureOf(string path)
         {
             switch (path)

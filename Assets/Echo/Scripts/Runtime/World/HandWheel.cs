@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Echo.World
 {
     /// <summary>A hand wheel off the way: staying at it for a moment turns it, once and for all, and makes something ahead easier.</summary>
-    public sealed class HandWheel : MonoBehaviour, IStageWork
+    public sealed class HandWheel : MonoBehaviour, IStageWork, IRiddle
     {
         /// <summary>Left alone it runs back at this share of the speed.</summary>
         const float Slack = 0.5f;
@@ -49,6 +49,23 @@ namespace Echo.World
             }
         }
 
+        /// <summary>Without it nobody gets on. Most only make something easier.</summary>
+        public bool IsNeeded { get; set; }
+
+        public bool IsSolved => IsDone || !IsNeeded;
+        public Vector3 Place => _wheel.position;
+
+        /// <summary>It spins open by itself.</summary>
+        public void Solve()
+        {
+            if (!IsDone)
+            {
+                Turned = 1f;
+                _wheel.localRotation = Quaternion.Euler(0f, 800f, 0f);
+                Open();
+            }
+        }
+
         void Update()
         {
             if (GamePause.IsPaused || IsDone)
@@ -61,21 +78,26 @@ namespace Echo.World
             _wheel.localRotation = Quaternion.Euler(0f, Turned * 800f, 0f);
             if (Turned >= 1f)
             {
-                IsDone = true;
-                CameraShake.Add(0.25f);
-                ShardBurst.Spawn(_debrisMaterial, _wheel.position, Vector3.up, new Color(0.62f, 0.9f, 1f), Color.white, 24, 5f, 0.14f);
-                if (_run != null)
-                {
-                    _run.Wave.Start();
-                }
-
-                if (_hasFocusTarget)
-                {
-                    MechanismCameraFocus.Play(this, _focusTarget, _focusDuration, focusWeight: 8.5f, initialShake: 0.25f);
-                }
-
-                Opened?.Invoke();
+                Open();
             }
+        }
+
+        void Open()
+        {
+            IsDone = true;
+            CameraShake.Add(0.25f);
+            ShardBurst.Spawn(_debrisMaterial, _wheel.position, Vector3.up, new Color(0.62f, 0.9f, 1f), Color.white, 24, 5f, 0.14f);
+            if (_run != null)
+            {
+                _run.Wave.Start();
+            }
+
+            if (_hasFocusTarget)
+            {
+                MechanismCameraFocus.Play(this, _focusTarget, _focusDuration, focusWeight: 8.5f, initialShake: 0.25f);
+            }
+
+            Opened?.Invoke();
         }
     }
 }

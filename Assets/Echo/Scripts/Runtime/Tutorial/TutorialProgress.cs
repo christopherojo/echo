@@ -58,6 +58,12 @@ namespace Echo.Tutorial
 
             /// <summary>The replay is for somebody who failed several times running: it doesn't wait for their drill, and is slower.</summary>
             public bool Urgent;
+
+            /// <summary>Everybody is to see it again. It may still have to wait while somebody gets to see their own.</summary>
+            public bool ForAll;
+
+            /// <summary>From three players on: whose own the urgent replay will be. The others' drills go on.</summary>
+            public readonly HashSet<int> Learners = new HashSet<int>();
             public readonly HashSet<int> Watched = new HashSet<int>();
             public readonly HashSet<int> Passed = new HashSet<int>();
             public readonly Dictionary<int, int> Misses = new Dictionary<int, int>();
@@ -69,6 +75,12 @@ namespace Echo.Tutorial
         readonly State[] _states;
         readonly Dictionary<int, Vector3> _last = new Dictionary<int, Vector3>();
         readonly List<int> _gone = new List<int>();
+
+        /// <summary>Up to so many, a memory that comes back stops everybody's drill.</summary>
+        const int Pair = 2;
+
+        /// <summary>Whose own the playing memory is; nobody in it: it is for all.</summary>
+        readonly HashSet<int> _learners = new HashSet<int>();
         readonly List<int> _reachedThisTick = new List<int>();
         float _demoTime;
         float _previousDemoFrame = -1f;
@@ -88,6 +100,12 @@ namespace Echo.Tutorial
 
         /// <summary>The memory playing now, or null.</summary>
         public Lesson? Demo { get; private set; }
+
+        /// <summary>The playing memory came back for some of them only: the others go on with their drills beside it.</summary>
+        public bool IsOwnMemory => Demo != null && _learners.Count > 0;
+
+        /// <summary>This lesson's memory plays now, and for this one of them: their drill waits for it.</summary>
+        public bool IsShownTo(Lesson lesson, int id) => Demo == lesson && (_learners.Count == 0 || _learners.Contains(id));
 
         /// <summary>Local time of the playing memory (s).</summary>
         public float DemoTime => _demoTime;
@@ -253,7 +271,7 @@ namespace Echo.Tutorial
                 else if (state.Phase != LessonPhase.Queued && Demo != lesson && !state.Watched.Contains(id) && !state.Replay && !IsOver(lesson))
                 {
                     // Someone sprinted ahead: replay for the slower player when they arrive.
-                    state.Replay = true;
+                    state.Replay = state.ForAll = true;
                 }
             }
 
@@ -303,6 +321,11 @@ namespace Echo.Tutorial
                     state.Misses.Remove(id);
                     state.Running.Remove(id);
                     state.Passed.Remove(id);
+                    if (state.Learners.Remove(id) && state.Learners.Count == 0)
+                    {
+                        state.Urgent = false;
+                        state.Replay = state.ForAll;
+                    }
                 }
             }
 
@@ -377,7 +400,18 @@ namespace Echo.Tutorial
                 }
 
                 float speed = state.Urgent && !wantsFirst ? 1f / _config.ReplaySlowFactor : 1f;
-                state.Replay = state.Urgent = false;
+                bool own = state.Urgent && !wantsFirst && state.Learners.Count > 0;
+                _learners.Clear();
+                if (own)
+                {
+                    _learners.UnionWith(state.Learners);
+                }
+
+                // Somebody's own doesn't stand for a reminder that waits for everybody.
+                state.ForAll &= own;
+                state.Replay = state.ForAll;
+                state.Urgent = false;
+                state.Learners.Clear();
                 state.QueuedTime = 0f;
                 if (wantsFirst)
                 {
@@ -439,7 +473,7 @@ namespace Echo.Tutorial
                 }
 
                 state.IdleTime = 0f;
-                state.Replay = true;
+                state.Replay = state.ForAll = true;
                 if (state.Demos >= 2)
                 {
                     state.Hint = true;
@@ -534,6 +568,13 @@ namespace Echo.Tutorial
             return false;
         }
 
+        /// <summary>It is passed by everybody who plays, whatever they had managed of it, also if it hasn't begun yet (N376).</summary>
+        public void Pass(Lesson lesson)
+        {
+            _states[(int)lesson].Passed.UnionWith(_last.Keys);
+            Complete(lesson);
+        }
+
         bool AllActivePlayersPassed(Lesson lesson)
         {
             State state = _states[(int)lesson];
@@ -555,7 +596,8 @@ namespace Echo.Tutorial
 
         /// <summary>
         /// A player missed. After enough misses they get a helpful binding-aware hint. Whoever fails a dodge or a parry
-        /// <see cref="TutorialConfig.MissesForReplay"/> times in a row is shown its memory again, slower, every time (N274). The seam stays closed until every active player actually passes the lesson (PT-15).
+        /// <see cref="TutorialConfig.MissesForReplay"/> times in a row is shown its memory again, slower, every time (N274). For one and two that stops the drill for both;
+        /// from three on it is that player's own (<see cref="IsShownTo"/>), or with four somebody's misses would stop everybody all the time. The seam stays closed until every active player actually passes the lesson (PT-15).
         /// Returns true when this miss showed the hint.
         /// </summary>
         public bool ReportMiss(Lesson lesson, int id)
@@ -569,7 +611,17 @@ namespace Echo.Tutorial
                 state.Running[id] = ++running;
                 if (running >= _config.MissesForReplay && Demo == null)
                 {
-                    state.Running.Clear();
+                    if (_last.Count > Pair)
+                    {
+                        state.Running.Remove(id);
+                        state.Learners.Add(id);
+                    }
+                    else
+                    {
+                        state.Running.Clear();
+                        state.ForAll = true;
+                    }
+
                     state.Replay = state.Urgent = true;
                 }
             }
@@ -588,7 +640,7 @@ namespace Echo.Tutorial
         {
             if (IsTriggered(lesson) && Demo == null)
             {
-                _states[(int)lesson].Replay = true;
+                _states[(int)lesson].Replay = _states[(int)lesson].ForAll = true;
             }
         }
 
@@ -606,7 +658,8 @@ namespace Echo.Tutorial
             state.Hint = false;
             if (IsOver(lesson))
             {
-                state.Replay = state.Urgent = false;
+                state.Replay = state.Urgent = state.ForAll = false;
+                state.Learners.Clear();
             }
         }
     }

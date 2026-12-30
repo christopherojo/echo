@@ -56,6 +56,12 @@ namespace Echo.World
         [Tooltip("Someone within this of its middle holds a valve, also in the air (m).")]
         [Min(0.1f)] public float ValveRadius = 1.7f;
 
+        [Tooltip("While more than two stand on their feet, turning both tires whoever holds them: after so long their hands slip off (s).")]
+        [Min(0.1f)] public float ValveGrip = 7f;
+
+        [Tooltip("... and so long they rest until they can hold again (s). Whoever is relieved in time needs less.")]
+        [Min(0.1f)] public float ValveGripBack = 4f;
+
         [Header("The ropeway")]
         [Tooltip("The baskets never stop. Each is where the one ahead of it was after this time (s): so often one comes by.")]
         [Min(0.1f)] public float RopeTurn = 6.6f;

@@ -233,8 +233,9 @@ namespace Echo.Bosses
         /// <summary>Struck back, it is on its way through the metal.</summary>
         bool _dipped;
         float _grace;
-        float _beside;
-        float _temper;
+        readonly BossPatience _beside = new BossPatience();
+        readonly BossPatience _temper = new BossPatience();
+        int _standing;
         float _alight;
         float _sinceTrail;
         float _pourTime;
@@ -298,6 +299,12 @@ namespace Echo.Bosses
 
         /// <summary>Set by the owner as the fight begins: two play.</summary>
         public bool Together { get; set; }
+
+        /// <summary>
+        /// Set by the owner as the fight begins: how much denser it is than one for four (<see cref="Session.Difficulty.Pressure"/>). Three or four
+        /// then have its blades twice running from the start.
+        /// </summary>
+        public int Pressure { get; set; }
         public PangolinBlades Blades => _blades;
 
         /// <summary>How many attacks it strings together before it rests.</summary>
@@ -344,8 +351,11 @@ namespace Echo.Bosses
         /// <summary>How many blades its coat lacks.</summary>
         public int Missing => _blades.Broken + _blades.Out;
 
+        /// <summary>With so many blades gone it is bare: with three or four against it as many more as it throws more.</summary>
+        public int ToBare { get; private set; }
+
         /// <summary>What a blow on its coat counts for.</summary>
-        public float Coat => Mathf.Lerp(_config.CoatShare, _config.BareShare, (float)Missing / _config.BladesToBare);
+        public float Coat => Mathf.Lerp(_config.CoatShare, _config.BareShare, (float)Missing / ToBare);
 
         /// <summary>Its row goes on after the last roll: it only gets back on its feet, and isn't open.</summary>
         public bool Unrolls { get; private set; }
@@ -410,6 +420,7 @@ namespace Echo.Bosses
             Heading = 180f;
             HealthLeft = 1f;
             Returns = Cracks = 0;
+            ToBare = _config.BladesToBare;
             Pours = PourWarns = _settles = _whipped = _retreats = _brakes = _sent = _dipped = false;
             Chain.End();
             Unrolls = _follows = _rolled = false;
@@ -418,7 +429,9 @@ namespace Echo.Bosses
             _pace = _spinPick = 0;
             _targetId = -1;
             _cursor = _step = _legs = _throwsLeft = 0;
-            _speed = _dig = _spin = _wait = _air = _since = _grace = _beside = _temper = _alight = _sinceTrail = _pourTime = _bare = _grows = _growHurt = 0f;
+            _speed = _dig = _spin = _wait = _air = _since = _grace = _alight = _sinceTrail = _pourTime = _bare = _grows = _growHurt = 0f;
+            _beside.Clear();
+            _temper.Clear();
             Enter(PangolinPhase.Asleep);
         }
 
@@ -460,12 +473,13 @@ namespace Echo.Bosses
         }
 
         /// <summary>It lost so much health. On its guard, it puts up with only so much.</summary>
-        public void Hurt(float damage)
+        /// <param name="by">Whose blow it was; -1 if nobody knows.</param>
+        public void Hurt(float damage, int by = -1)
         {
             if (Phase == PangolinPhase.Regrow)
             {
                 _growHurt += damage;
-                if (_growHurt >= (Together ? _config.RegrowStop : _config.RegrowStopAlone))
+                if (_growHurt >= (Together ? _config.RegrowStop * Mathf.Max(1f, _standing * 0.5f) : _config.RegrowStopAlone))
                 {
                     _bare = _config.BareTime - _config.RegrowAgain;
                     _between.Add(new PangolinEvent(PangolinEventKind.GrowthStopped, Position, _blades.Broken));
@@ -474,7 +488,7 @@ namespace Echo.Bosses
             }
             else if (!IsOpen)
             {
-                _temper += damage;
+                _temper.Add(by, damage);
             }
         }
 
@@ -776,7 +790,8 @@ namespace Echo.Bosses
         /// <summary>Where everyone is going, and for how long somebody has stayed at its side or behind it.</summary>
         void Watch(float dt, IReadOnlyList<BossTarget> players)
         {
-            bool beside = false;
+            _standing = _beside.Standing = _temper.Standing = BossPrey.Standing(players);
+            ToBare = players.Count > 2 ? Mathf.RoundToInt((float)_config.BladesToBare * Mathf.Max(_config.Blades, _config.BladesEach * players.Count) / _config.Blades) : _config.BladesToBare;
             foreach (BossTarget player in players)
             {
                 Vector2 at = Flat(player.Position);
@@ -787,11 +802,10 @@ namespace Echo.Bosses
                 }
 
                 _lastSeen[player.Id] = at;
-                beside |= player.Alive && IsBeside(at);
+                _beside.See(player.Id, player.Alive && IsBeside(at));
             }
 
-            bool onGuard = Phase == PangolinPhase.Stalk;
-            _beside = beside && onGuard ? _beside + dt : Mathf.Max(0f, _beside - dt);
+            _beside.Tick(dt, Phase == PangolinPhase.Stalk);
         }
 
         bool IsBeside(Vector2 at)
@@ -871,10 +885,17 @@ namespace Echo.Bosses
             return false;
         }
 
-        /// <summary>Everyone living has their turn.</summary>
+        /// <summary>With three or four on their feet the last of them has a way to come: its short openings last longer.</summary>
+        float ForMany => _standing > 2 ? _config.ManyOpen : 1f;
+
+        /// <summary>Everyone living has their turn; of three or four whoever helps somebody up comes first.</summary>
         void Next(IReadOnlyList<BossTarget> players)
         {
-            _targetId = -1;
+            if (BossPrey.Helps(players, out _targetId))
+            {
+                return;
+            }
+
             for (int i = 0; i < players.Count; i++)
             {
                 int index = (_cursor + i) % players.Count;
@@ -911,7 +932,8 @@ namespace Echo.Bosses
 
         void Stalk(IReadOnlyList<BossTarget> players)
         {
-            _speed = _temper = 0f;
+            _speed = 0f;
+            _temper.Clear();
             _follows = false;
             Next(players);
             _retreats = _blades.Broken > 0 && _bare >= _config.BareTime;
@@ -937,7 +959,7 @@ namespace Echo.Bosses
             }
 
             // Whoever stays at its side meets its tail, but not twice running: then its next attack comes first.
-            if (_beside >= _config.CloseTime && !_whipped || _temper >= _config.Temper)
+            if (_beside.IsOver(_config.CloseTime) && !_whipped || _temper.IsOver(_config.Temper))
             {
                 Answer(players);
                 return;
@@ -1006,7 +1028,7 @@ namespace Echo.Bosses
             }
             else if (_inRow > 1)
             {
-                SitBack(_config.WindedOpen * Chain.OpenShare);
+                SitBack(_config.WindedOpen * Chain.OpenShare * ForMany);
             }
             else
             {
@@ -1105,7 +1127,7 @@ namespace Echo.Bosses
             else
             {
                 // Its row ended meanwhile: it sits there as long as it would have.
-                SitBack(_config.UncurlOpen * Chain.OpenShare);
+                SitBack(_config.UncurlOpen * Chain.OpenShare * ForMany);
             }
         }
 
@@ -1177,7 +1199,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            _temper = 0f;
+            _temper.Clear();
             Enter(PangolinPhase.Stalk);
         }
 
@@ -1211,21 +1233,22 @@ namespace Echo.Bosses
         /// <summary>It has had enough: its tail for whoever is near, but not twice running; otherwise it rolls itself up.</summary>
         void Answer(IReadOnlyList<BossTarget> players)
         {
-            _temper = 0f;
+            _temper.Clear();
             if (!_whipped && Near(players, _config.TailReach))
             {
                 Whip();
                 return;
             }
 
-            _beside = 0f;
+            _beside.Clear();
             Curl();
         }
 
         void Whip()
         {
             Begins(PangolinAttack.Whip);
-            _beside = _speed = 0f;
+            _beside.Clear();
+            _speed = 0f;
             _struck.Clear();
             Enter(PangolinPhase.Whip);
         }
@@ -1329,7 +1352,7 @@ namespace Echo.Bosses
         void Throw()
         {
             Begins(PangolinAttack.Throw);
-            _throwsLeft = Together && Stage > 0 || Stage > 1 ? 2 : 1;
+            _throwsLeft = Together && Stage > 0 || Stage > 1 || _standing > 2 && Pressure > 0 ? 2 : 1;
             _speed = 0f;
             Enter(PangolinPhase.Throw);
         }
@@ -1355,7 +1378,8 @@ namespace Echo.Bosses
 
                 if (_aims.Count > 0)
                 {
-                    _blades.Throw(Position + Forward * 1.2f, _aims, Together ? _config.Blades : _config.BladesAlone);
+                    int blades = Together ? _config.Blades : _config.BladesAlone;
+                    _blades.Throw(Position + Forward * 1.2f, _aims, _aims.Count > 2 ? Mathf.Max(blades, _config.BladesEach * _aims.Count) : blades);
                     _events.Add(new PangolinEvent(PangolinEventKind.Thrown, Position));
                 }
             }
@@ -1567,7 +1591,7 @@ namespace Echo.Bosses
                     _speed = _alight = 0f;
                     Position = _court.Inside(Position, _config.EdgeKeep);
                     Unrolls = Chain.GoesOn;
-                    SitsFor = _config.UncurlOpen * Chain.OpenShare;
+                    SitsFor = _config.UncurlOpen * Chain.OpenShare * ForMany;
                     Enter(PangolinPhase.Uncurl);
                     return;
                 }

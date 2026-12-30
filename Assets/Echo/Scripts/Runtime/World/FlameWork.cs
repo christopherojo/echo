@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Echo.World
 {
@@ -16,13 +17,20 @@ namespace Echo.World
         Out,
     }
 
-    /// <summary>Engine-independent rules of the one lantern the party has: who holds it, how it changes hands, and how long it lasts.</summary>
+    /// <summary>
+    /// Engine-independent rules of the one lantern the party has: who holds it, how it changes hands, and how long it lasts. Where three
+    /// or four carry it, it burns down in the same hands, and only somebody who hasn't had it yet makes it burn well again: once round,
+    /// and then anew.
+    /// </summary>
     public sealed class FlameWork
     {
         readonly FenlightConfig _config;
         int _last = -1;
         float _rest;
         float _sinceTouch = float.MaxValue;
+
+        /// <summary>Who has had it this round, and whose turn it can be at all: empty where it doesn't go round.</summary>
+        readonly List<int> _had = new List<int>(), _round = new List<int>();
 
         public FlameWork(FenlightConfig config)
         {
@@ -59,16 +67,46 @@ namespace Echo.World
         public int Full => Alone ? _config.TouchesAlone : _config.Touches;
         public float BurnTime => Alone ? _config.BurnTimeAlone : _config.BurnTime;
 
-        /// <summary>1 while it burns well, down to 0 as it dies on the ground.</summary>
-        public float Life => Phase == FlamePhase.Out ? 0f : Phase == FlamePhase.Lying ? Math.Max(0f, 1f - Elapsed / BurnTime) : 1f;
+        /// <summary>Three or four carry it in turns. Not in the middle of a fight.</summary>
+        public bool GoesRound => _round.Count > 2 && !Quick;
+
+        /// <summary>What is left of the time it burns in these hands, 1 to 0.</summary>
+        public float InHands { get; private set; } = 1f;
+
+        /// <summary>1 while it burns well, down to 0 as it dies on the ground, or in hands that have had it too long.</summary>
+        public float Life => Phase == FlamePhase.Out ? 0f : Phase == FlamePhase.Lying ? Math.Max(0f, 1f - Elapsed / BurnTime) : GoesRound ? InHands : 1f;
         public bool Burns => Phase != FlamePhase.Out;
 
         /// <summary>How often somebody caught it out of the air, and how often it went out.</summary>
         public int Catches { get; private set; }
         public int Losses { get; private set; }
 
+        /// <summary>Whoever has had it this round can carry it on, but makes it burn no better.</summary>
+        public bool HasHadIt(int who) => _had.Contains(who);
+
+        /// <summary>Tells it who stands on their feet. It goes round among them if they are more than two.</summary>
+        public void Among(IReadOnlyList<int> standing)
+        {
+            _round.Clear();
+            for (int i = 0; i < standing.Count; i++)
+            {
+                _round.Add(standing[i]);
+            }
+
+            CloseRound();
+        }
+
         public void Tick(float deltaTime)
         {
+            if (Phase == FlamePhase.Carried && GoesRound)
+            {
+                InHands = Math.Max(0f, InHands - deltaTime / Math.Max(0.01f, _config.HandTime));
+                if (InHands <= 0f)
+                {
+                    GoOut();
+                }
+            }
+
             Elapsed += deltaTime;
             _rest -= deltaTime;
             _sinceTouch += deltaTime;
@@ -184,21 +222,56 @@ namespace Echo.World
             return true;
         }
 
-        /// <summary>At a fire it burns as well as ever.</summary>
-        public void Kindle() => Strength = Full;
+        /// <summary>At a fire it burns as well as ever, and a new round begins.</summary>
+        public void Kindle()
+        {
+            Strength = Full;
+            NewRound();
+        }
 
         /// <summary>Gone without a loss, for a new try.</summary>
         public void Reset()
         {
             Bearer = -1;
             Strength = Full;
+            NewRound();
             Enter(FlamePhase.Home);
+        }
+
+        void NewRound()
+        {
+            InHands = 1f;
+            _had.Clear();
+            if (Bearer >= 0)
+            {
+                _had.Add(Bearer);
+            }
+        }
+
+        /// <summary>Everybody has had it: from whoever has it now it goes round once more.</summary>
+        void CloseRound()
+        {
+            if (_round.Count > 0 && _round.TrueForAll(_had.Contains))
+            {
+                _had.Clear();
+                if (Bearer >= 0)
+                {
+                    _had.Add(Bearer);
+                }
+            }
         }
 
         void Hold(int who)
         {
             Bearer = who;
             _last = who;
+            if (!_had.Contains(who))
+            {
+                _had.Add(who);
+                InHands = 1f;
+                CloseRound();
+            }
+
             Enter(FlamePhase.Carried);
         }
 
@@ -217,6 +290,7 @@ namespace Echo.World
                 LetGo();
             }
 
+            NewRound();
             Enter(FlamePhase.Out);
         }
 

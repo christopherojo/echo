@@ -105,6 +105,7 @@ namespace Echo.Bosses
         float _floor;
         float _sprayClock;
         float _phaseBefore;
+        float _tailBefore;
         float _shadowShown;
         bool _glanced;
         bool _relayStruck;
@@ -343,10 +344,15 @@ namespace Echo.Bosses
             float dt = BossNumbers.Clock(still, _brain.Tell);
             RayPhase phase = _brain.Phase;
             _phaseBefore = _brain.PhaseTime;
+            _tailBefore = _brain.TailTime;
             Wade(players, still);
             foreach (RayHit hit in _brain.Tick(dt, _targets))
             {
-                Strike(players[hit.Id], hit);
+                // A sword has just stopped its tail before it got to them.
+                if (hit.Blow != RayBlow.Tail || !_brain.TailMet)
+                {
+                    Strike(players[hit.Id], hit);
+                }
             }
 
             foreach (RaySplash splash in _brain.Splashes)
@@ -483,8 +489,13 @@ namespace Echo.Bosses
             _dips.Clear();
         }
 
-        /// <summary>That only takes the blow away.</summary>
-        void OnTailParried() => ShardBurst.Spawn(_debrisMaterial, _own.TailTip, Vector3.up, Gold, Color.white, 10, 5f, 0.14f);
+        /// <summary>That takes the blow away; with three or more who stand it guards those behind them as well.</summary>
+        void OnTailParried()
+        {
+            _brain.TailParried();
+            bool stopped = _brain.TailMet;
+            ShardBurst.Spawn(_debrisMaterial, _own.TailTip, Vector3.up, Gold, Color.white, stopped ? 20 : 10, stopped ? 7f : 5f, 0.14f);
+        }
 
         void OnEchoParried()
         {
@@ -584,6 +595,11 @@ namespace Echo.Bosses
                 Warn(under);
             }
 
+            if (_brain.TailTime >= 0f)
+            {
+                StirTail(under, ahead, right, puff, warns: !began && _tailBefore < 0f);
+            }
+
             switch (_brain.Phase)
             {
                 case RayPhase.Turn:
@@ -679,30 +695,6 @@ namespace Echo.Bosses
                     _spray.Gust(under, _config.BurstRadius, Mathf.Clamp01(t / _config.SwellTime), dt);
                     break;
 
-                case RayPhase.Lash:
-                    if (_brain.LashShare >= 0f && _brain.LashShare < 1f)
-                    {
-                        for (int i = 0; i < 3; i++)
-                        {
-                            float way = (_brain.TailAngle + Random.Range(-8f, 8f)) * Mathf.Deg2Rad;
-                            Vector3 out_ = right * Mathf.Sin(way) - ahead * Mathf.Cos(way);
-                            _spray.Throw(under + out_ * Random.Range(2f, 5f), under + out_ * (_config.LashReach * Random.Range(0.85f, 1f)) + Vector3.up * Random.Range(0.1f, 0.5f), 0.4f, 0.6f);
-                        }
-                    }
-                    else if (puff && _brain.LashShare < 0f)
-                    {
-                        Vector3 tip = _own.TailTip;
-                        _spray.Throw(tip, new Vector3(tip.x, _floor + 0.1f, tip.z), 0.24f, 0.45f);
-                    }
-
-                    if (Passed(_config.LashTell))
-                    {
-                        BossSounds.Do(lib => lib.RayLash, under);
-                        CameraShake.Add(0.15f);
-                    }
-
-                    break;
-
                 case RayPhase.Slap:
                     if (puff && t < _config.SlapTell)
                     {
@@ -752,6 +744,37 @@ namespace Echo.Bosses
             }
 
             StirEcho(puff, dt);
+        }
+
+        /// <summary>Its tail draws back, dripping, and then throws the water round behind it.</summary>
+        /// <param name="warns">It begins while the Ray lies open, which has no warning of its own.</param>
+        void StirTail(Vector3 under, Vector3 ahead, Vector3 right, bool puff, bool warns)
+        {
+            if (warns)
+            {
+                BossSounds.Warn(lib => lib.RayTell, under, 0.95f, 1.35f);
+            }
+
+            if (_brain.LashShare >= 0f && _brain.LashShare < 1f && !_brain.TailMet)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    float way = (_brain.TailAngle + Random.Range(-8f, 8f)) * Mathf.Deg2Rad;
+                    Vector3 out_ = right * Mathf.Sin(way) - ahead * Mathf.Cos(way);
+                    _spray.Throw(under + out_ * Random.Range(2f, 5f), under + out_ * (_config.LashReach * Random.Range(0.85f, 1f)) + Vector3.up * Random.Range(0.1f, 0.5f), 0.4f, 0.6f);
+                }
+            }
+            else if (puff && _brain.LashShare < 0f)
+            {
+                Vector3 tip = _own.TailTip;
+                _spray.Throw(tip, new Vector3(tip.x, _floor + 0.1f, tip.z), 0.24f, 0.45f);
+            }
+
+            if (_tailBefore < _config.LashTell && _brain.TailTime >= _config.LashTell)
+            {
+                BossSounds.Do(lib => lib.RayLash, under);
+                CameraShake.Add(0.15f);
+            }
         }
 
         void StirEcho(bool puff, float dt)
@@ -998,7 +1021,7 @@ namespace Echo.Bosses
         /// <summary>The gold sign on the wing or the tail just before that can be parried; the red one on its body before that comes down on somebody. Never both.</summary>
         void Cues()
         {
-            bool lashes = _brain.Phase == RayPhase.Lash;
+            bool lashes = _brain.TailTime >= 0f;
             Vector3 edge = lashes ? _own.TailTip : _own.WingEdge(_brain.Side > 0 ? 1 : 0);
             Cue(_glint, _heavy, edge, _body.position, lashes ? (System.Func<Vector3, float>)_brain.TimeToTail : _brain.TimeToWing, _brain.TimeToBody);
             Cue(_echoGlint, _echoHeavy, _echo.WingEdge(_brain.EchoFlight != null && _brain.EchoFlight.Side < 0 ? 0 : 1),

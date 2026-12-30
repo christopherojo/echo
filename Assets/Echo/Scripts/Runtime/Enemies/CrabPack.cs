@@ -83,25 +83,16 @@ namespace Echo.Enemies
             }
         }
 
-        /// <summary>The spitter aims at whoever the crabs aren't after, so nobody has three on them.</summary>
+        /// <summary>The spitters aim at whoever the pair isn't after (<see cref="CrabPackPlan.AimOf"/>).</summary>
         void LookAfterTheOther(IReadOnlyList<Enemy> alive)
         {
-            foreach (BossTarget player in _players)
+            int place = 0;
+            foreach (Enemy enemy in alive)
             {
-                if (!player.Alive || player.Id == _plan.Victim)
+                if (enemy != null && !enemy.IsDead && !enemy.IsShelled && _plan.AimOf(place++, _players) is int other)
                 {
-                    continue;
+                    enemy.Order(_joinManager.Players[other]);
                 }
-
-                foreach (Enemy enemy in alive)
-                {
-                    if (enemy != null && !enemy.IsDead && !enemy.IsShelled)
-                    {
-                        enemy.Order(_joinManager.Players[player.Id]);
-                    }
-                }
-
-                return;
             }
         }
 

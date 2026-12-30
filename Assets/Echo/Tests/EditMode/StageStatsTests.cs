@@ -117,7 +117,7 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void SummaryPanel_LongNumbers_StayClearOfTheBossesAndOfTheWinner([Values(9, 999, 99999, 999999)] int dealt, [Values] bool names)
+        public void SummaryPanel_LongNumbers_StayClearOfTheBossesAndOfTheWinner([Values(9, 999, 99999, 999999)] int dealt, [Values] bool names, [Values(9, 12)] int beaten)
         {
             var journey = new JourneyTally();
             string[] scenes = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(Echo.World.StageCollectiblesCatalog.CampaignStages, one => one.StageScene));
@@ -126,7 +126,7 @@ namespace Echo.Tests.EditMode
                 var stats = new StageStats();
                 for (int player = 0; player < 2; player++)
                 {
-                    stats.RecordDamageDone(player, i == 0 ? dealt : 0f, defeated: true, boss: i < 9);
+                    stats.RecordDamageDone(player, i == 0 ? dealt : 0f, defeated: true, boss: i < beaten);
                     stats.RecordCrownPiece(player);
                 }
 

@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Linq;
 using Echo.Audio;
+using Echo.Capital;
+using Echo.Session;
 using Echo.Story;
 using UnityEditor;
 using UnityEngine;
@@ -63,6 +65,7 @@ namespace Echo.Editor
                     Seconds = Mathf.Max(0.1f, panel.seconds),
                     Ink = panel.ink,
                     Shake = panel.shake,
+                    Asks = panel.asks,
                     Sound = Sound(sounds, stage, panel),
                     Layers = panel.layers.Select(layer => new StoryPageConfig.Layer
                     {
@@ -73,8 +76,10 @@ namespace Echo.Editor
                         Alpha = layer.alpha != null && layer.alpha.Length == 2 ? new Vector2(layer.alpha[0], layer.alpha[1]) : Vector2.one,
                         When = layer.when != null && layer.when.Length == 2 ? new Vector2(layer.when[0], layer.when[1]) : Vector2.zero,
                         Drawn = layer.drawn,
-                        Dye = Mathf.Clamp(layer.dye, 0, 2),
+                        Dye = Mathf.Clamp(layer.dye, 0, PlayerDeviceRoster.MaxPlayers),
                         Only = Mathf.Clamp(layer.only, 0, 5),
+                        Needs = Mathf.Clamp(layer.needs, 0, WhoIsLeft.Most - 1),
+                        Lacks = Mathf.Clamp(layer.lacks, 0, WhoIsLeft.Most - 1),
                     }).ToArray(),
                 }).ToArray(),
             }).ToArray();
@@ -217,6 +222,7 @@ namespace Echo.Editor
             public BookLayer[] layers = Array.Empty<BookLayer>();
             public float shake;
             public string sound = "";
+            public bool asks;
         }
 
         [Serializable]
@@ -231,6 +237,8 @@ namespace Echo.Editor
             public bool drawn;
             public int dye;
             public int only;
+            public int needs;
+            public int lacks;
         }
     }
 }

@@ -162,7 +162,7 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", place, ++order);
             }
 
-            CaveWay.WalkOn(WarFrontSceneBuilder.CreateExit(null, joinManager, hud, CaveWay.Leave(WayOut, 4.6f, 13f), Echo.Menus.SceneNames.BuriedPass, null));
+            CaveWay.WalkOn(WarFrontSceneBuilder.CreateExit(null, joinManager, hud, CaveWay.Leave(WayOut, 4.6f, 13f), Echo.Menus.SceneNames.MusterGround, null));
 
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Road Message", 1f, -225f);
             Transform parts = new GameObject("Highmarch Parts").transform;
@@ -809,19 +809,19 @@ namespace Echo.Editor
             GameObject wheel = Child("Wheel", root.transform, At(place.wheel));
             Model(Wheel, wheel.transform);
             var levers = new List<Object>();
-            var knobs = new List<Object>();
             foreach (CablePoint point in place.levers)
             {
                 GameObject lever = Child("Lever", root.transform, At(point.at));
                 GameObject arm = Child("Arm", lever.transform, lever.transform.position, Quaternion.Euler(-48f, 0f, 0f));
                 Model(Lever, arm.transform);
                 GameObject knob = Child("Knob", arm.transform, arm.transform.TransformPoint(Vector3.up * 1.6f));
-                knobs.Add(knob.transform);
                 var leverBox = lever.AddComponent<BoxCollider>();
                 leverBox.center = new Vector3(0f, 0.50f, -0.45f);
                 leverBox.size = new Vector3(0.80f, 1.80f, 1.60f);
                 var lone = new SerializedObject(lever.AddComponent<WinchLever>());
                 lone.FindProperty("_arm").objectReferenceValue = arm.transform;
+                lone.FindProperty("_knob").objectReferenceValue = knob.transform;
+                lone.FindProperty("_sparks").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
                 lone.ApplyModifiedPropertiesWithoutUndo();
                 levers.Add(lone.targetObject);
             }
@@ -861,13 +861,13 @@ namespace Echo.Editor
             serialized.FindProperty("_roomGuard").objectReferenceValue = roomGuard;
             serialized.FindProperty("_gateFocusPosition").vector3Value = new Vector3(32f, 28f, 120f);
             serialized.FindProperty("_ice").objectReferenceValue = cold.targetObject;
-            serialized.FindProperty("_show").objectReferenceValue = BuildWinchShow(root.transform, At(place.wheel), hall, knobs, gate);
+            serialized.FindProperty("_show").objectReferenceValue = BuildWinchShow(root.transform, At(place.wheel), hall, gate);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return winch;
         }
 
         /// <summary>Two weights on their chains either side of the wheel, and the snow on the beam over it. Heights as in winch.py.</summary>
-        static WinchShow BuildWinchShow(Transform winch, Vector3 axle, float hall, List<Object> knobs, HeavyGate gate)
+        static WinchShow BuildWinchShow(Transform winch, Vector3 axle, float hall, HeavyGate gate)
         {
             const float axleHeight = 2.7f;
             float floor = axle.y - axleHeight;
@@ -888,11 +888,9 @@ namespace Echo.Editor
             var show = new SerializedObject(root.AddComponent<WinchShow>());
             Fill(show.FindProperty("_weights"), weights);
             Fill(show.FindProperty("_loads"), loads);
-            Fill(show.FindProperty("_knobs"), knobs);
             var leaves = new SerializedObject(gate);
             Fill(show.FindProperty("_leaves"), new[] { "_left", "_right" }.Select(leaf => (Object)((Transform)leaves.FindProperty(leaf).objectReferenceValue).parent).ToList());
             show.FindProperty("_floor").floatValue = hall;
-            show.FindProperty("_glow").objectReferenceValue = TideLockSceneBuilder.Glow();
             show.FindProperty("_debrisMaterial").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
             show.ApplyModifiedPropertiesWithoutUndo();
             return (WinchShow)show.targetObject;

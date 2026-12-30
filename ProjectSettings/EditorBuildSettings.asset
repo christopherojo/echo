@@ -50,5 +50,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Echo/Scenes/LastSpan.unity
     guid: 53caaa10f18f68a42ab77b7ac679a8be
+  - enabled: 1
+    path: Assets/Echo/Scenes/MusterGround.unity
+    guid: 544e8370073f4904d9dee8f7ccca5d18
+  - enabled: 1
+    path: Assets/Echo/Scenes/FenFerry.unity
+    guid: a40a1d441f470ab438330978bf6029fe
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

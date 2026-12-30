@@ -9,6 +9,7 @@ namespace Echo.Greenwood
     [CreateAssetMenu(menuName = "Echo/Woodcutter Config", fileName = "Woodcutter")]
     public sealed class WoodcutterConfig : ScriptableObject
     {
+        [Tooltip("For one and two; a quarter more for each beyond them.")]
         [Min(1f)] public float MaxHealth = 110f;
 
         [Header("At work")]
@@ -42,6 +43,9 @@ namespace Echo.Greenwood
 
         [Tooltip("After a stroke he goes round them for this long (s) ...")]
         [Min(0f)] public float CircleTime = 1.1f;
+
+        [Tooltip("... or with three or four on their feet only this long: he goes on to the next of them (s) ...")]
+        [Min(0f)] public float CircleTimeMany = 0.5f;
 
         [Tooltip("... this far away (m) ...")]
         [Min(0f)] public float CircleRadius = 2.9f;

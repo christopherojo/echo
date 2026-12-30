@@ -23,6 +23,7 @@ MonoBehaviour:
   StalkSpeed: 3
   StrikeRange: 1.9
   CircleTime: 1.1
+  CircleTimeMany: 0.5
   CircleRadius: 2.9
   CircleSpeed: 2
   TurnRange: 6

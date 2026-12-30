@@ -57,10 +57,13 @@ namespace Echo.Tests.EditMode
         [TestCase("SaltPans", "memory")]
         [TestCase("Greenwood", "memory")]
         [TestCase("Highmarch", "memory")]
+        [TestCase("MusterGround", "won")]
         [TestCase("BuriedPass", "won")]
         [TestCase("Ashforge", "memory")]
-        [TestCase("Fenlight", "memory")]
-        [TestCase("LostValley", "memory")]
+        [TestCase("LastSpan", "memory")]
+        [TestCase("Fenlight", "won")]
+        [TestCase("FenFerry", "memory")]
+        [TestCase("LostValley", "won")]
         [TestCase("OldCapital", "memory")]
         public void EveryWay_ShowsWhatWas_ThenTheMap_TheLand_AndWhoWaits(string stage, string past)
         {
@@ -71,9 +74,12 @@ namespace Echo.Tests.EditMode
         }
 
         [TestCase("LastWatch", new[] { "remembered", "truly", "refused", "strikes", "made", "well", "splits", "gone", "now" })]
-        [TestCase("LastChoice", new[] { "out", "keep", "give" })]
-        [TestCase("EndHoldOn", new[] { "crowned", "back", "again1", "again2", "again3", "bound" })]
-        [TestCase("EndLetGo", new[] { "laid", "dark", "goes", "rest", "year1", "year2", "year3", "morning" })]
+        [TestCase("LastChoice", new[] { "keep", "give" })]
+        [TestCase("EndHoldOn", new[] { "king", "returns", "chip", "boy", "man", "old", "empty", "asks", "again", "lives", "faster", "bursts", "night", "stone", "eyes" })]
+        [TestCase("EndLetGo", new[] { "laid", "stirs", "rises", "fields", "city", "land", "black" })]
+        [TestCase("EndForest", new[] { "shoot", "seed", "grown", "land", "rest" })]
+        [TestCase("EndStone", new[] { "summer", "autumn", "winter", "spring", "web", "agree", "cant", "closes", "black" })]
+        [TestCase("EndTown", new[] { "land", "still", "tent", "huts", "square", "nest" })]
         public void TheEnd_TellsItselfInOrder(string page, string[] order)
         {
             StoryPageConfig story = Story(page);
@@ -122,19 +128,39 @@ namespace Echo.Tests.EditMode
             Assert.That(layer.IsFor(true, true), Is.EqualTo(both), "both");
         }
 
-        [TestCase("EndHoldOn", "crowned")]
-        [TestCase("EndHoldOn", "back")]
-        [TestCase("EndHoldOn", "bound")]
-        [TestCase("EndLetGo", "laid")]
-        public void TheEndings_ShowOnlyWhoIsLeft_InTheirOwnColour(string page, string name)
+        /// <summary>However many are left of however many, and whichever: those stand there, each in their own colour, and nobody else.</summary>
+        [TestCase("EndHoldOn", "king", 1)]
+        [TestCase("EndHoldOn", "returns", 1)]
+        [TestCase("EndHoldOn", "eyes", 1)]
+        [TestCase("EndLetGo", "laid", 4)]
+        [TestCase("EndLetGo", "rises", 4)]
+        [TestCase("EndForest", "rest", 4)]
+        [TestCase("EndStone", "summer", 4)]
+        [TestCase("EndStone", "web", 2)]
+        [TestCase("EndStone", "agree", 2)]
+        [TestCase("EndStone", "cant", 4)]
+        [TestCase("EndTown", "huts", 4)]
+        [TestCase("EndTown", "square", 4)]
+        public void TheEndings_ShowOnlyWhoIsLeft_InTheirOwnColour(string page, string name, int room)
         {
-            StoryPageConfig.Layer[] layers = Story(page).Pages.SelectMany(one => one.Panels).First(panel => panel.Name == name).Layers;
-            int[] first = layers.Where(layer => layer.IsFor(true, false)).Select(layer => layer.Dye).ToArray();
-            int[] second = layers.Where(layer => layer.IsFor(false, true)).Select(layer => layer.Dye).ToArray();
-            int[] both = layers.Where(layer => layer.IsFor(true, true)).Select(layer => layer.Dye).ToArray();
-            Assert.That(first, Has.Some.EqualTo(1).And.None.EqualTo(2), "the first alone");
-            Assert.That(second, Has.Some.EqualTo(2).And.None.EqualTo(1), "the second alone");
-            Assert.That(both, Has.Some.EqualTo(1).And.Some.EqualTo(2), "both");
+            StoryPageConfig.Panel panel = Story(page).Pages.SelectMany(one => one.Panels).First(one => one.Name == name);
+            for (int left = 1; left < 16; left++)
+            {
+                int[] stay = Enumerable.Range(0, 4).Where(seat => (left >> seat & 1) != 0).ToArray();
+                int[] cast = StoryCast.For(panel, left, 4);
+                int there = Enumerable.Range(0, cast.Length).Where(figure => cast[figure] >= 0).Sum(figure => 1 << figure);
+                int[] worn = panel.Layers.Where(layer => layer.IsFor(there) && layer.Dye > 0).Select(layer => cast[layer.Dye - 1]).Distinct().OrderBy(seat => seat).ToArray();
+                Assert.That(worn, Is.EqualTo(stay.Take(room)), $"{page}/{name}, left: {string.Join(", ", stay)}");
+            }
+        }
+
+        [Test]
+        public void OnlyTheDyingKing_WaitsForAPress()
+        {
+            foreach (string page in new[] { "LastWatch", "LastChoice", "EndHoldOn", "EndLetGo", "EndForest", "EndStone", "EndTown" })
+            {
+                Assert.That(Story(page).Pages.SelectMany(one => one.Panels).Where(panel => panel.Asks).Select(panel => panel.Name), Is.EqualTo(page == "EndHoldOn" ? new[] { "asks" } : new string[0]), page);
+            }
         }
 
         static StoryPageConfig Story(string page)

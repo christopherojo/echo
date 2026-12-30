@@ -24,6 +24,7 @@ namespace Echo.Bosses
         int _lampsLit;
         int _lampNumber;
         int _flames;
+        float _lampFeeds = 1f;
         bool _turnedBack;
 
         /// <summary>Where somebody is seen in the light.</summary>
@@ -126,7 +127,7 @@ namespace Echo.Bosses
 
         void StalkInTheAir(in BossTarget target, float dt)
         {
-            if (LongestAlone > _config.LeaveAlone && Wanted == null && !TakesHisTime)
+            if (LongestAlone > LeavesAlone && Wanted == null && !TakesHisTime)
             {
                 _pause = Mathf.Min(_pause, 0.25f);
             }
@@ -176,7 +177,7 @@ namespace Echo.Bosses
                     return;
                 case KeeperAct.Grasp:
                     way = Between() - Position;
-                    if (OthersWithin(_config.PullReach - 1f))
+                    if (EnoughWithin(_config.PullReach - 1f))
                     {
                         _graspRest = 11f;
                         _against.Clear();
@@ -238,7 +239,7 @@ namespace Echo.Bosses
 
             foreach (BossTarget player in _players)
             {
-                if (player.Alive && _alone[player.Id] > _config.LeaveAlone)
+                if (player.Alive && _helper < 0 && _alone[player.Id] > LeavesAlone)
                 {
                     TargetId = player.Id;
                     return KeeperAct.Flail;
@@ -258,9 +259,9 @@ namespace Echo.Bosses
         {
             // While one of them is down there is no lamp and there are no hands: both are meant for everybody. The lighthouse stands in the middle: there he goes first.
             float drifts = _config.DriftFast;
-            bool within = !Chain.IsRunning || OthersWithin(_config.PullReach - 1f);
+            bool within = !Chain.IsRunning || EnoughWithin(_config.PullReach - 1f);
             return Pick((KeeperAct.Flail, Gets(far, 2.9f + Size, drifts) ? 1.6f : 0f), (KeeperAct.Pounce, Gets(far, _config.PounceFar, drifts) ? 1.5f : 0f), (KeeperAct.Stomp, Gets(far, _config.Stomp.Reach - 2f, drifts) ? 1.1f : 0f),
-                (KeeperAct.Spin, Gets(far, SpinComes, drifts) ? SpinOften(0f) : 0f), (KeeperAct.BeamStart, !Chain.IsRunning && _beamRest <= 0f && _lamps.Count == 0 && LongestAlone < 4f ? 4f : 0f),
+                (KeeperAct.Spin, Gets(far, SpinComes, drifts) ? SpinOften(0f) : 0f), (KeeperAct.BeamStart, !Chain.IsRunning && _beamRest <= 0f && _lamps.Count == 0 && LongestAlone < LeavesForTheLight ? 4f : 0f),
                 (KeeperAct.LightLamp, !OneIsDown && _lampRest <= 0f && _lamps.Count == 0 ? Last(4f) : 0f), (KeeperAct.Grasp, !OneIsDown && within && _graspRest <= 0f && _lamps.Count == 0 ? Last(3f) : 0f));
         }
 
@@ -279,17 +280,16 @@ namespace Echo.Bosses
             }
         }
 
-        bool OthersWithin(float distance)
+        /// <summary>His hands get to all of them; of three or four to all but one, and after a while two are enough. Whoever is left out has his flames for themselves.</summary>
+        bool EnoughWithin(float distance)
         {
+            int within = 0;
             foreach (BossTarget player in _standing)
             {
-                if ((Flat(player) - Position).magnitude > distance)
-                {
-                    return false;
-                }
+                within += (Flat(player) - Position).magnitude <= distance ? 1 : 0;
             }
 
-            return true;
+            return within >= (Beyond == 0 ? _standing.Count : _chase > 2f ? 2 : _standing.Count - 1);
         }
 
         void TickCrown(float dt)
@@ -375,7 +375,7 @@ namespace Echo.Bosses
             Position = Vector2.zero;
             // It lights up beside them, never on them.
             Vector2 way = Between();
-            BeamHeading = HeadingOf(way.sqrMagnitude > 0.01f ? way : Vector2.down) + (Together ? 90f : 150f);
+            BeamHeading = Beyond > 0 ? BesideAll() : HeadingOf(way.sqrMagnitude > 0.01f ? way : Vector2.down) + (Together ? 90f : 150f);
             Heading = BeamHeading;
             _beamWay = Together ? _sideWay : -1f;
             BeamSpeed = 0f;
@@ -419,6 +419,8 @@ namespace Echo.Bosses
 
             if (Time >= _config.BeamTime)
             {
+                // That was for all of them.
+                TakesTurns(KeeperAct.BeamStart);
                 Do(KeeperAct.BeamEnd);
             }
         }
@@ -445,7 +447,7 @@ namespace Echo.Bosses
             _inBeam[player.Id] = left;
         }
 
-        void Kindle(int together, int alone) => _flames = FlamesLit = Together ? together : alone;
+        void Kindle(int together, int alone) => _flames = FlamesLit = Together ? ForAll(together) : alone;
 
         /// <summary>A blow on him while he uses his light: some of its flames go out, and with the last one all of it.</summary>
         bool PutOut(bool heavy)
@@ -487,8 +489,16 @@ namespace Echo.Bosses
             }
             else if (TryFind(TargetId, out BossTarget target) && target.Alive)
             {
+                // The first time only one, so that they see what it is; for three or four one more.
                 LightFor(target);
+                if (Beyond > 0)
+                {
+                    LightFor(OtherThan(target.Id));
+                }
             }
+
+            // However many burn, together they never give him more than two of them would.
+            _lampFeeds = Mathf.Min(1f, 2f / Mathf.Max(1, _lamps.Count));
         }
 
         /// <summary>It hangs far from whoever it burns for, and from the other lamp.</summary>
@@ -519,6 +529,7 @@ namespace Echo.Bosses
 
             var lit = new KeeperLampFor(_lampNumber++, player.Id, best, Together ? _config.LampTime : _config.LampTimeAlone, _config.LampFlames);
             _lamps.Add(lit);
+            IsNotLeftAlone(player.Id);
             Say(KeeperEventKind.LampLit, best, lit.Number);
         }
 
@@ -527,9 +538,9 @@ namespace Echo.Bosses
             for (int i = _lamps.Count - 1; i >= 0; i--)
             {
                 KeeperLampFor lamp = _lamps[i];
-                if (OneIsDown)
+                if (OneIsDown || _players.Count > 2 && !Stands(lamp.Owner))
                 {
-                    // He burns nobody's light while one of them is down.
+                    // He burns nobody's light while one of two is down, and never that of somebody who lies there.
                     _lamps.RemoveAt(i);
                     Say(KeeperEventKind.LampOut, lamp.At, lamp.Number);
                     continue;
@@ -553,7 +564,7 @@ namespace Echo.Bosses
                 if (lamp.Left <= 0f)
                 {
                     _lamps.RemoveAt(i);
-                    PieceLeft = Pieces > 0 ? Mathf.Min(1f, PieceLeft + _config.LampFeedsHim) : 0f;
+                    PieceLeft = Pieces > 0 ? Mathf.Min(1f, PieceLeft + _config.LampFeedsHim * _lampFeeds) : 0f;
                     Say(KeeperEventKind.LampBurnt, lamp.At, lamp.Number);
                 }
             }
@@ -805,7 +816,7 @@ namespace Echo.Bosses
             ClearCrown();
             ClearEcho();
             _givesWay = Vector2.zero;
-            _borne = 0f;
+            _temper.Clear();
             Do(KeeperAct.FalseEnd);
             Say(KeeperEventKind.SeemsOver);
         }

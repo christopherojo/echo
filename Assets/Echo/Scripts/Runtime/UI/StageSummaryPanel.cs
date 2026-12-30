@@ -39,6 +39,10 @@ namespace Echo.UI
         const int TrophiesInARow = 5;
         const float TrophyStep = 76f;
         const float TrophyMiddle = 449f;
+
+        /// <summary>From eleven on they hang in three rows, smaller again, in the room of two.</summary>
+        const float ManyTrophiesStep = 62f;
+        const float ManyTrophiesMiddle = 440f;
         const float FigureHeight = 800f;
         const float FigureTime = 0.6f;
         const float PlantRate = 15f;
@@ -277,17 +281,34 @@ namespace Echo.UI
             ShowWinner();
         }
 
-        /// <summary>The whole journey: every stage's things with its star or its count, and a wreath for whoever came out ahead.</summary>
+        /// <summary>
+        /// The whole journey: the things of every stage that has any, with its star or its count, and a wreath for whoever came out
+        /// ahead. A stage that is only a fight has its boss among the crossed ones and no place in the row.
+        /// </summary>
         public void ShowJourney(JourneyTally journey)
         {
-            const float Step = 90f;
-            IReadOnlyList<StageCollectibleInfo> stages = StageCollectiblesCatalog.CampaignStages;
-            float left = Middle - (stages.Count - 1) * Step * 0.5f;
+            const float Widest = 810f;
+            var stages = new List<StageCollectibleInfo>();
+            foreach (StageCollectibleInfo stage in StageCollectiblesCatalog.CampaignStages)
+            {
+                if (stage.HasCollectibles)
+                {
+                    stages.Add(stage);
+                }
+            }
+
+            float step = Mathf.Min(90f, Widest / Mathf.Max(1, stages.Count - 1));
+            float left = Middle - (stages.Count - 1) * step * 0.5f;
             int level = 0;
+            foreach (StageTally stage in journey.Stages)
+            {
+                level = Mathf.Max(level, stage.Level);
+            }
+
             for (int i = 0; i < stages.Count; i++)
             {
                 StageTally stage = journey.Of(stages[i].StageScene);
-                float x = left + i * Step;
+                float x = left + i * step;
                 bool complete = stage != null && stage.Complete;
                 Late(InkUi.Picture("Stage", _page, _kit.LookOf(stages[i].StageScene)?.Picture, complete ? InkUi.Gold : InkUi.Cream, x, FindsRow + 22f, 62f, 62f), stage != null ? 1f : 0.16f);
                 if (stage == null)
@@ -295,7 +316,6 @@ namespace Echo.UI
                     continue;
                 }
 
-                level = Mathf.Max(level, stage.Level);
                 if (complete)
                 {
                     Late(InkUi.Picture("Star", _page, _kit.StarFull, InkUi.Gold, x, FindsRow - 34f, 38f, 38f));
@@ -429,7 +449,7 @@ namespace Echo.UI
         void ShowTrophies(Side side, IReadOnlyList<string> bosses, int crownPieces)
         {
             int all = bosses.Count + (crownPieces > 0 ? 1 : 0);
-            float step = all <= 2 ? 112f : TrophyStep;
+            float step = StepOfTrophies(all);
             float size = step * 0.92f;
             int at = 0;
             foreach (string scene in bosses)
@@ -478,6 +498,8 @@ namespace Echo.UI
             return trophy;
         }
 
+        static float StepOfTrophies(int all) => all <= 2 ? 112f : all <= 2 * TrophiesInARow ? TrophyStep : ManyTrophiesStep;
+
         /// <summary>From the middle of the guard: one or two over the head, more in rows of five beside the numbers.</summary>
         static Vector2 PlaceOfTrophy(int number, int all, int hand, bool two)
         {
@@ -488,8 +510,9 @@ namespace Echo.UI
 
             int rows = (all - 1) / TrophiesInARow + 1, row = number / TrophiesInARow;
             int inRow = Mathf.Min(TrophiesInARow, all - row * TrophiesInARow);
-            return new Vector2((two ? hand * 64f : -170f) + (number % TrophiesInARow - (inRow - 1) * 0.5f) * TrophyStep,
-                TrophyMiddle + ((rows - 1) * 0.5f - row) * TrophyStep);
+            float step = StepOfTrophies(all);
+            return new Vector2((two ? hand * 64f : -170f) + (number % TrophiesInARow - (inRow - 1) * 0.5f) * step,
+                (rows > 2 ? ManyTrophiesMiddle : TrophyMiddle) + ((rows - 1) * 0.5f - row) * step);
         }
 
         /// <summary>That stage's own boss in a ring, and over it a cross in the colour of whoever beat it.</summary>
@@ -569,7 +592,7 @@ namespace Echo.UI
         }
 
         /// <summary>What that player's button does now; the guard follows it.</summary>
-        public void Show(int player, bool ready, bool here, bool onPad, float deltaTime)
+        public void Show(int player, bool ready, bool here, PadInHand onPad, float deltaTime)
         {
             _many?.Show(player, ready, here, onPad, deltaTime);
             foreach (Side side in _sides)

@@ -528,7 +528,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(page.rect.height, Is.EqualTo(1000f).Within(1f));
             Assert.That(((RectTransform)panel.Column).rect.height, Is.GreaterThan(1000f), "Otherwise this says nothing.");
             Seen(panel.TitleText.rectTransform);
-            foreach (Selectable item in panel.Items)
+            foreach (Selectable item in panel.Items.Where(item => item.gameObject.activeSelf))
             {
                 EventSystem.current.SetSelectedGameObject(item.gameObject);
                 yield return new WaitForSecondsRealtime(0.6f);

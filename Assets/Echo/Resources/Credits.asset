@@ -191,6 +191,7 @@ MonoBehaviour:
   Stand: 2.4
   ThanksAt: 107.1
   Length: 124
+  ShootAt: 50.5
   Reel:
   - Picture: friends
     At: 12.86
@@ -359,8 +360,18 @@ MonoBehaviour:
     Alone: 0
   - Picture: let_morning
     At: 98.57
-    Cloaks: 0
+    Cloaks: 1
     Ending: EndLetGo
+    Alone: 1
+  - Picture: stone_still
+    At: 94.29
+    Cloaks: 0
+    Ending: EndStone
+    Alone: 1
+  - Picture: stone_square
+    At: 98.57
+    Cloaks: 1
+    Ending: EndStone
     Alone: 1
   Two: two
   Paint: {fileID: 2100000, guid: 27c2259a5e749e947883fc7b15380241, type: 2}

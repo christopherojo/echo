@@ -16,15 +16,18 @@ from inkkit import F, HERE, bits, blur, crop, light, read, resize, rim, save, sm
 PAPER, BONE = "141022", "e9dcc3"
 OUT = Path(os.environ.get("ECHO_PAGES", HERE))      # where the finished pages go; somewhere else to try things out
 PAGE = (1920, 1080)
-WORN = (.95, .55, .20), (.20, .70, .85)     # CloakColours: what the first and the second player wear until they choose
+WORN = (.95, .55, .20), (.20, .70, .85), (.80, .88, .25), (.95, .45, .66)     # CloakColours: what the players wear until they choose
 CLOTH = .72         # how strongly the cloth takes the colour (StoryPagePlayer)
 REST = 1.14         # scale of every layer when its panel has come to rest
 
 
 class Panel:
-    def __init__(self, name, corners, view=None, enter="fade", seconds=3., ink=.007, shake=0., sound="", rest=REST, big=2048, dense=1.3):
+    needs = lacks = 0       # who has to be there, and who away, for the layers that come now, where up to four may be (Panel.who)
+
+    def __init__(self, name, corners, view=None, enter="fade", seconds=3., ink=.007, shake=0., sound="", rest=REST, big=2048, dense=1.3, asks=False):
         """corners: in a page of 1920 x 1080 from the top left, any turn. view: x, y (middle), width in the painting."""
         self.name, self.enter, self.seconds, self.ink, self.shake, self.sound, self.rest = name, enter, seconds, ink, shake, sound, rest
+        self.asks = asks                                    # the page goes on only after somebody has pressed
         c = [(x / PAGE[0], 1 - y / PAGE[1]) for x, y in corners]
         area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(c, c[1:] + c[:1]))
         self.shape = c if area > 0 else c[::-1]
@@ -67,13 +70,18 @@ class Panel:
         """
         come: where the layer starts (x, y as shares of the panel, right and up; scale against its rest). end: the same for the end.
         when: it comes from this to that share of the panel's seconds; drawn: along the panel's longer side, as with a brush.
-        dye: 1 or 2, the game gives it the colour the first or the second player wears.
+        dye: 1 to 4, the game gives it the colour that player wears.
         only: who has to be there for it. 0 nobody, 1 the first, 2 the second, 3 both, 4 the first alone, 5 the second alone.
         """
         # A light that starts so small or so far aside that its own edge is in sight ends softly before it.
         if add and max(abs(come[0]), abs(come[1])) > self.rest * come[2] / 2 - .5:
             a = rim(a, .14)
-        self.layers.append(dict(a=a, come=come, end=end, add=add, alpha=alpha, when=when, drawn=drawn, dye=dye, only=only))
+        self.layers.append(dict(a=a, come=come, end=end, add=add, alpha=alpha, when=when, drawn=drawn, dye=dye, only=only, needs=self.needs, lacks=self.lacks))
+        return self
+
+    def who(self, needs=0, lacks=0):
+        """The layers that come now are only there if all of `needs` are and none of `lacks`; sums of 1 the first figure, 2 the second, 4 the third, 8 the fourth."""
+        self.needs, self.lacks = needs, lacks
         return self
 
     def write(self, folder):
@@ -97,7 +105,11 @@ class Panel:
                 out[-1]["dye"] = l["dye"]
             if l["only"]:
                 out[-1]["only"] = l["only"]
-        return {"name": self.name, "shape": [[round(x, 4), round(y, 4)] for x, y in self.shape], "enter": self.enter, "seconds": self.seconds,
+            for k in ("needs", "lacks"):
+                if l[k]:
+                    out[-1][k] = l[k]
+        more = {"asks": True} if self.asks else {}
+        return {**more, "name": self.name, "shape": [[round(x, 4), round(y, 4)] for x, y in self.shape], "enter": self.enter, "seconds": self.seconds,
                 "ink": self.ink, "layers": out, "shake": self.shake, "sound": self.sound}
 
     def check(self, file, a, glow, frm, to):
@@ -122,6 +134,12 @@ class Panel:
 def shown(only, first=True, second=True):
     """As StoryPageConfig.Layer.Shown: whether a layer is there, by who of you two is."""
     return (True, first, second, first and second, first and not second, second and not first)[only]
+
+
+def asked(layer, there):
+    """As StoryPageConfig.Layer.IsFor, for pictures of up to four. there: for each figure whether it is there."""
+    are = sum(1 << i for i, yes in enumerate(there) if yes)
+    return are & layer.get("needs", 0) == layer.get("needs", 0) and not are & layer.get("lacks", 0)
 
 
 def ease(t):
@@ -194,7 +212,7 @@ class Player:
         k = ease(t / p["seconds"]) + max(0, t - p["seconds"]) * .01
         bw, bh = X1 - X0, Y1 - Y0
         for l in p["layers"]:
-            if not shown(l.get("only", 0), *self.THERE):
+            if not shown(l.get("only", 0), *self.THERE[:2]) or not asked(l, self.THERE):
                 continue
             a = self.layer(l["file"], bw, bh)
             x, y, s = (f + (g - f) * k for f, g in zip(l["from"], l["to"]))

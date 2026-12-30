@@ -124,6 +124,110 @@ namespace Echo.Tests.EditMode
             }
         }
 
+        // ---- three and four -------------------------------------------------------------------------------------------------------
+
+        /// <summary>As the scene builds it: two more pins, a quarter turn from the others.</summary>
+        void Cross() => _winch = new WinchRiddle(_config, new Vector2(-4.9f, -1.6f), new Vector2(4.9f, 1.6f), new Vector2(-1.6f, 4.9f), new Vector2(1.6f, -4.9f));
+
+        [TestCase(1, 2, 1)]
+        [TestCase(2, 2, 2)]
+        [TestCase(3, 4, 4)]
+        [TestCase(4, 4, 4)]
+        public void ForMoreThanTwo_ThereAreTwoMorePins_AndACrossOfLines(int players, int pins, int lines)
+        {
+            Cross();
+            Until(() => _winch.Grown(lines - 1) >= 1f, players);
+            Assert.That(_winch.PinsUp, Is.EqualTo(pins));
+            Assert.That(_winch.Lines, Is.EqualTo(lines));
+        }
+
+        [Test]
+        public void ForMoreThanTwo_AsManyPinsMustHold_AsThereArePlayers([Values(3, 4)] int players)
+        {
+            Cross();
+            Until(() => _winch.Grown(3) >= 1f && _winch.Speed >= _config.TurnSpeedCross, players);
+            for (int pin = 0; pin < players - 1; pin++)
+            {
+                Nail(pin);
+            }
+
+            Until(() => _winch.State == WinchState.Strains, players);
+            Assert.That(_winch.Caught.Count, Is.EqualTo(players - 1), "Every one of them has caught a line.");
+            for (int pin = 0; pin < players; pin++)
+            {
+                float place = WinchRiddle.AngleOf(_winch.Pins[pin].Position);
+                bool lies = false;
+                for (int line = 0; line < _winch.Lines; line++)
+                {
+                    lies |= Mathf.Abs(Mathf.DeltaAngle(place, _winch.LineAngle(line, 5f))) < 0.1f;
+                }
+
+                Assert.That(lies, Is.True, $"There is a line at pin {pin}.");
+            }
+
+            Nail(players - 1);
+            _winch.Tick(Step, players);
+            Assert.That(_winch.State, Is.EqualTo(WinchState.Held));
+        }
+
+        [Test]
+        public void OfFour_WithOneMissing_AllComeUpAgain()
+        {
+            Cross();
+            Until(() => _winch.Grown(3) >= 1f, 4);
+            Nail(0);
+            Nail(2);
+            Nail(3);
+            Until(() => _winch.State == WinchState.Strains, 4);
+            Until(() => _winch.State == WinchState.Spins, 4);
+            Assert.That(_winch.Torn, Is.EquivalentTo(new[] { 0, 2, 3 }));
+        }
+
+        [Test]
+        public void WhenOneOfFourIsDown_ThreePinsAreEnough_AndThePinsStay()
+        {
+            Cross();
+            Until(() => _winch.Grown(3) >= 1f, 4);
+            Nail(1);
+            Nail(2);
+            Nail(3);
+            Until(() => _winch.State == WinchState.Strains, 4);
+            _winch.Tick(Step, 3, 4);
+            Assert.That(_winch.State, Is.EqualTo(WinchState.Held));
+
+            Cross();
+            Until(() => _winch.Grown(3) >= 1f, 4);
+            _winch.Tick(Step, 2, 4);
+            Assert.That(_winch.Lines, Is.EqualTo(2));
+            Assert.That(_winch.PinsUp, Is.EqualTo(4), "Nobody's pin vanishes under their blade.");
+        }
+
+        [Test]
+        public void ForFour_ALineComesByAsOftenAsForTwo()
+        {
+            Assert.That(360f / (4 * _config.TurnSpeedCross), Is.EqualTo(360f / (2 * _config.TurnSpeed.y)).Within(0.4f));
+            Cross();
+            Until(() => _winch.Speed > 40f && _winch.Grown(3) >= 1f, 4);
+            int stood = 0;
+            for (float t = 0f; t < 720f / _config.TurnSpeedCross; t += Step)
+            {
+                _winch.Tick(Step, 4);
+                stood += _winch.Strikes(3, new Vector2(3f, 3f), 0f) ? 1 : 0;
+            }
+
+            Assert.That(stood, Is.EqualTo(8).Within(1));
+        }
+
+        [Test]
+        public void WithOnlyTwoPins_ThreeDoItAsTwo()
+        {
+            Until(() => _winch.Grown(1) >= 1f, 3);
+            Assert.That(_winch.Lines, Is.EqualTo(2));
+            Nail(0);
+            Nail(1);
+            Until(() => _winch.State == WinchState.Held, 3);
+        }
+
         [Test]
         public void Finished_ItIsHeldAtOnce()
         {

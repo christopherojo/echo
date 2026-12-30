@@ -20,12 +20,15 @@ namespace Echo.Tests.EditMode
         {
             string[] enabled = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
 
-            Assert.That(enabled, Is.EqualTo(new[] { MenuSceneBuilder.ScenePath, AwakeningSceneBuilder.ScenePath, WarFrontSceneBuilder.ScenePath, ArenaSceneBuilder.ScenePath, TrainingSceneBuilder.ScenePath, TideLockSceneBuilder.ScenePath, HighmarchSceneBuilder.ScenePath, SaltPansSceneBuilder.ScenePath, BuriedPassSceneBuilder.ScenePath, AshforgeSceneBuilder.ScenePath, FenlightSceneBuilder.ScenePath, GreenwoodSceneBuilder.ScenePath, LostValleySceneBuilder.ScenePath, OldCapitalSceneBuilder.ScenePath, LastSpanSceneBuilder.ScenePath }));
+            Assert.That(enabled, Is.EqualTo(new[] { MenuSceneBuilder.ScenePath, AwakeningSceneBuilder.ScenePath, WarFrontSceneBuilder.ScenePath, ArenaSceneBuilder.ScenePath, TrainingSceneBuilder.ScenePath, TideLockSceneBuilder.ScenePath, HighmarchSceneBuilder.ScenePath, SaltPansSceneBuilder.ScenePath, BuriedPassSceneBuilder.ScenePath, AshforgeSceneBuilder.ScenePath, FenlightSceneBuilder.ScenePath, GreenwoodSceneBuilder.ScenePath, LostValleySceneBuilder.ScenePath, OldCapitalSceneBuilder.ScenePath, LastSpanSceneBuilder.ScenePath, MusterGroundSceneBuilder.ScenePath, FenFerrySceneBuilder.ScenePath }));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(WarFrontSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.WarFront));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(TrainingSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Training));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(TideLockSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.TideLock));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(GreenwoodSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Greenwood));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(LostValleySceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.LostValley));
+            Assert.That(System.IO.Path.GetFileNameWithoutExtension(LastSpanSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.LastSpan));
+            Assert.That(System.IO.Path.GetFileNameWithoutExtension(MusterGroundSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.MusterGround));
+            Assert.That(System.IO.Path.GetFileNameWithoutExtension(FenFerrySceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.FenFerry));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(OldCapitalSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.OldCapital));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(MenuSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.MainMenu));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(AwakeningSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Awakening));
@@ -389,7 +392,7 @@ namespace Echo.Tests.EditMode
 
         /// <summary>A builder once gave the sun's colour to a lamp, and the stage kept Unity's plain white sun.</summary>
         [Test]
-        public void EveryStage_HasOneSun_InItsOwnColour([Values("Awakening", "WarFront", "SaltPans", "Greenwood", "Highmarch", "BuriedPass", "Ashforge", "Fenlight", "LostValley", "OldCapital")] string stage)
+        public void EveryStage_HasOneSun_InItsOwnColour([Values("Awakening", "WarFront", "SaltPans", "Greenwood", "Highmarch", "MusterGround", "BuriedPass", "Ashforge", "LastSpan", "Fenlight", "FenFerry", "LostValley", "OldCapital")] string stage)
         {
             Scene scene = EditorSceneManager.OpenScene($"Assets/Echo/Scenes/{stage}.unity", OpenSceneMode.Additive);
             try

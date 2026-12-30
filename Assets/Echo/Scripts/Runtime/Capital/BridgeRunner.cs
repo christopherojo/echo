@@ -20,7 +20,7 @@ namespace Echo.Capital
     /// coil on the bollard, and most of them land after a parry, after a miss of its own, or when they have it between them (N253). Lights run
     /// from its wrist to the root, so that one sees what hangs on what; and if nobody finds out how to catch it, two of light do it first.
     /// </summary>
-    public sealed class BridgeRunner : MonoBehaviour, IHittable, IStageWork
+    public sealed class BridgeRunner : MonoBehaviour, IHittable, IStageWork, IRiddle
     {
         const float LeapHigh = 3.4f, BlowReach = 2.3f;
 
@@ -173,6 +173,29 @@ namespace Echo.Capital
             }
 
             BeGone();
+        }
+
+        public bool IsSolved => Chase.State == RunnerState.Held;
+        Vector3 IRiddle.Place => _middle;
+
+        /// <summary>All its coils spring off at once, and it is held.</summary>
+        public void Solve()
+        {
+            if (IsSolved)
+            {
+                return;
+            }
+
+            for (int i = 0; i < Chase.Coils && i < _coils.Length; i++)
+            {
+                Spring(_coils[i].transform.position);
+            }
+
+            Chase.Finish();
+            _flinch = _jerk = 1f;
+            CameraShake.Add(0.45f);
+            SoundPlayer.PlayCue(lib => lib.RootTear, volume: 0.9f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _middle);
+            _isle.LoosenNext();
         }
 
         void BeGone()
@@ -488,14 +511,10 @@ namespace Echo.Capital
             CameraShake.Add(0.45f);
             SoundPlayer.PlayCue(lib => lib.RootTear, volume: 0.9f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _middle);
             ShardBurst.Spawn(_debrisMaterial, At + Vector3.up, direction + Vector3.up, Pale, Gold, 22, 6f, 0.2f);
+            GreenCore.Spill(_debrisMaterial, At + Vector3.up, direction + Vector3.up, 4, 6f, 0.18f);
             if (Chase.Coils < _coils.Length)
             {
-                Vector3 coil = _coils[Chase.Coils].transform.position;
-                for (int i = 0; i < 6; i++)
-                {
-                    Vector3 round = Quaternion.Euler(0f, i * 60f, 0f) * Vector3.forward;
-                    ShardBurst.Spawn(_debrisMaterial, coil + round * 5.4f, round + Vector3.up, Pale, Gold, 8, 5f, 0.26f);
-                }
+                Spring(_coils[Chase.Coils].transform.position);
             }
 
             if (Chase.State == RunnerState.Held)
@@ -505,6 +524,16 @@ namespace Echo.Capital
             else if (_later != null)
             {
                 _later.Call();
+            }
+        }
+
+        /// <summary>A coil comes off the bollard.</summary>
+        void Spring(Vector3 coil)
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                Vector3 round = Quaternion.Euler(0f, i * 60f, 0f) * Vector3.forward;
+                ShardBurst.Spawn(_debrisMaterial, coil + round * 5.4f, round + Vector3.up, Pale, Gold, 8, 5f, 0.26f);
             }
         }
 

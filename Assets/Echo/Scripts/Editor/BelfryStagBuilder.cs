@@ -25,6 +25,9 @@ namespace Echo.Editor
         const float Scale = 2f, Radius = 13.5f, PostRadius = 0.56f, PostHeight = 3.7f;
         static readonly string Folder = $"Assets/Echo/Art/Characters/{Name}";
 
+        /// <summary>Where its Leafwings come from, seen from the middle.</summary>
+        internal static readonly Vector2[] Herd = { new Vector2(-9f, 5f), new Vector2(9f, 5f), new Vector2(0f, 10.5f) };
+
         internal static StagArena Build(PlayerJoinManager joinManager, GameObject hud, Caption words, GreenwoodKit.Upper upper)
         {
             CharacterBuilder.CopyModel(Source, Folder, Name);
@@ -38,6 +41,14 @@ namespace Echo.Editor
 
             Vector3 middle = upper["courtMiddle"];
             Transform court = new GameObject("Root Hall Court").transform;
+            BelfryStag stag = Place(court, middle, Radius, Enumerable.Range(0, 4).Select(i => upper[$"post{i}"]).ToArray(), joinManager, hud, guest: false);
+            return BuildArena(court, stag, joinManager, words, middle, upper);
+        }
+
+        /// <summary>The stag with its posts, boughs and roots; the model is imported by <see cref="Build"/>.</summary>
+        /// <param name="guest">Away from its hall: the posts grow out of the floor when it comes, and it leaves no piece of the crown.</param>
+        internal static BelfryStag Place(Transform court, Vector3 middle, float radius, Vector3[] posts, PlayerJoinManager joinManager, GameObject hud, bool guest)
+        {
             GameObject holder = Child("Belfry Stag", court, middle);
             Animator animator = Body(holder.transform);
             var body = holder.AddComponent<BoxCollider>();
@@ -55,11 +66,10 @@ namespace Echo.Editor
 
             echo.SetActive(false);
 
-            Vector3[] posts = Enumerable.Range(0, 4).Select(i => upper[$"post{i}"]).ToArray();
             Transform[] bones = animator.GetComponentsInChildren<Transform>();
             var stag = holder.AddComponent<BelfryStag>();
-            Set(stag, ("_config", ArenaSceneBuilder.LoadOrCreateAsset<StagConfig>("Assets/Echo/Config/BelfryStag.asset")), ("_joinManager", joinManager), ("_middle", new Vector2(middle.x, middle.z)), ("_radius", Radius),
-                ("_postRadius", PostRadius), ("_animator", animator), ("_clips", TutorialStretchBuilder.LoadClips($"{Folder}/{Name}_Animations.fbx").ToArray()),
+            Set(stag, ("_config", ArenaSceneBuilder.LoadOrCreateAsset<StagConfig>("Assets/Echo/Config/BelfryStag.asset")), ("_joinManager", joinManager), ("_middle", new Vector2(middle.x, middle.z)), ("_radius", radius),
+                ("_isGuest", guest), ("_postRadius", PostRadius), ("_animator", animator), ("_clips", TutorialStretchBuilder.LoadClips($"{Folder}/{Name}_Animations.fbx").ToArray()),
                 ("_lanterns", new Object[] { bones.First(bone => bone.name == "bell_r4"), bones.First(bone => bone.name == "bell_l4") }), ("_touchable", body), ("_echo", echo),
                 ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()), ("_glintMaterial", ArenaSceneBuilder.ParryGlintMaterial()), ("_shadeMaterial", GreenwoodFoeBuilder.Shade()),
                 ("_bar", SaltcoastUpperBuilder.Bar(hud, "The Belfry Stag")));
@@ -68,7 +78,7 @@ namespace Echo.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             BuildGrove(court, stag, posts);
-            return BuildArena(court, stag, joinManager, words, middle, upper);
+            return stag;
         }
 
         /// <summary>Its model, facing the holder's way, on bones a clip can move.</summary>
@@ -149,11 +159,10 @@ namespace Echo.Editor
             view.transform.position = middle;
             Set(view, ("_joinManager", joinManager), ("_rig", Object.FindAnyObjectByType<SharedCameraRig>()), ("_config", config));
 
-            Vector2[] places = { new Vector2(-9f, 5f), new Vector2(9f, 5f), new Vector2(0f, 10.5f) };
             var arena = court.gameObject.AddComponent<StagArena>();
             Set(arena, ("_joinManager", joinManager), ("_stag", stag), ("_startZ", 0f), ("_wayBack", back), ("_wayOn", on), ("_view", view),
                 ("_entryView", GameObject.Find("Ringwood Overlook").GetComponent<CameraOverlook>()), ("_group", Object.FindAnyObjectByType<CinemachineTargetGroup>()), ("_words", words), ("_hint", ""), ("_hintTime", 0f),
-                ("_endTime", 4.4f), ("_wing", GreenwoodFoeBuilder.Load().Item2), ("_places", places.Select(at => middle + new Vector3(at.x, 0.05f, at.y)).ToArray()), ("_shards", ArenaSceneBuilder.DebrisMaterial()));
+                ("_endTime", 4.4f), ("_wing", GreenwoodFoeBuilder.Load().Item2), ("_places", Herd.Select(at => middle + new Vector3(at.x, 0.05f, at.y)).ToArray()), ("_shards", ArenaSceneBuilder.DebrisMaterial()));
             return arena;
         }
     }

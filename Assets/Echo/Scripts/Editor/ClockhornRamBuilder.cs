@@ -52,9 +52,17 @@ namespace Echo.Editor
             HighmarchFoeBuilder.ImportShape(importer, materials);
 
             Transform court = new GameObject("Clockhorn Court").transform;
+            ClockhornRam ram = Place(court, Middle, Radius, walls, landFolder, onLand(Perch.x, Perch.y), joinManager, hud, guest: false);
+            BuildArena(court, ram, joinManager, words, landFolder);
+        }
+
+        /// <summary>The ram with the walls it breaks and the stones that fall; the model is imported by <see cref="Build"/>.</summary>
+        /// <param name="guest">Away from its court: no slope, so no avalanche, and no wall before the first boulders fall.</param>
+        internal static ClockhornRam Place(Transform court, Vector3 middle, float radius, WallPlace[] walls, string landFolder, Vector3 perch, PlayerJoinManager joinManager, GameObject hud, bool guest)
+        {
             var holder = new GameObject("Clockhorn Ram");
             holder.transform.SetParent(court, false);
-            holder.transform.position = Middle;
+            holder.transform.position = middle;
             var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{Name}.fbx"), holder.transform);
             PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             model.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * model.transform.localRotation; // the file faces the other way
@@ -78,12 +86,13 @@ namespace Echo.Editor
             var serialized = new SerializedObject(ram);
             serialized.FindProperty("_config").objectReferenceValue = ArenaSceneBuilder.LoadOrCreateAsset<RamConfig>("Assets/Echo/Config/ClockhornRam.asset");
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_middle").vector2Value = new Vector2(Middle.x, Middle.z);
-            serialized.FindProperty("_radius").floatValue = Radius;
+            serialized.FindProperty("_middle").vector2Value = new Vector2(middle.x, middle.z);
+            serialized.FindProperty("_radius").floatValue = radius;
+            serialized.FindProperty("_isGuest").boolValue = guest;
             Fill(serialized.FindProperty("_wallCentres"), walls.Length, (item, i) => item.vector2Value = new Vector2(walls[i].at[0], walls[i].at[2]));
             Fill(serialized.FindProperty("_wallHalves"), walls.Length, (item, i) => item.floatValue = walls[i].half);
             Fill(serialized.FindProperty("_wallYaws"), walls.Length, (item, i) => item.floatValue = walls[i].yaw);
-            serialized.FindProperty("_perch").vector3Value = onLand(Perch.x, Perch.y);
+            serialized.FindProperty("_perch").vector3Value = perch;
             serialized.FindProperty("_animator").objectReferenceValue = animator;
             Fill(serialized.FindProperty("_clips"), TutorialStretchBuilder.LoadClips($"{Folder}/{Name}_Animations.fbx"));
             Transform[] bones = model.GetComponentsInChildren<Transform>();
@@ -95,11 +104,11 @@ namespace Echo.Editor
             serialized.FindProperty("_bar").objectReferenceValue = SaltcoastUpperBuilder.Bar(hud, "The Clockhorn Ram");
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
-            BuildStones(court, ram, walls, landFolder);
-            BuildArena(court, ram, joinManager, words, landFolder);
+            BuildStones(court, ram, middle, walls, landFolder);
+            return ram;
         }
 
-        static void BuildStones(Transform court, ClockhornRam ram, WallPlace[] walls, string landFolder)
+        static void BuildStones(Transform court, ClockhornRam ram, Vector3 middle, WallPlace[] walls, string landFolder)
         {
             GameObject root = Child("Court Stones", court, Vector3.zero);
             var standing = new List<Object>();
@@ -127,10 +136,10 @@ namespace Echo.Editor
                 broken.Add(rubble);
             }
 
-            GameObject lump = Child("Snow Lump", root.transform, Middle);
+            GameObject lump = Child("Snow Lump", root.transform, middle);
             Part("BP_Lump", lump.transform, landFolder);
 
-            GameObject rock = Child("Falling Rock", root.transform, Middle);
+            GameObject rock = Child("Falling Rock", root.transform, middle);
             Part("BP_Rock", rock.transform, landFolder);
             rock.SetActive(false);
 

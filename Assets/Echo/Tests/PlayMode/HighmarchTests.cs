@@ -154,12 +154,13 @@ namespace Echo.Tests.PlayMode
             Assert.That(RenderSettings.fogColor, Is.Not.EqualTo(air), "The cave has an air of its own.");
             yield return Walk(new Vector3(-7.6f, 12.8f, 78f), new Vector3(-9.4f, 12.4f, 82f), new Vector3(-15.6f, 11.6f, 87.6f), new Vector3(-19.6f, 10.6f, 91f), new Vector3(-25f, 10f, 97f));
             var show = Object.FindAnyObjectByType<WinchShow>();
+            WinchLever[] levers = Object.FindObjectsByType<WinchLever>(FindObjectsSortMode.None).OrderBy(lever => lever.transform.position.x).ToArray();
             for (int stroke = 0; !Winch.IsTurned; stroke++)
             {
                 Assert.That(stroke, Is.LessThan(6), "A few strokes are enough for one player.");
                 yield return Walk(BeforeTheLevers[stroke % 2]);
-                Assert.That(show.Calls(stroke % 2), Is.True, "The lever that is next shines.");
-                Assert.That(show.Calls(1 - stroke % 2), Is.EqualTo(stroke == 0), "The other one only before the first stroke.");
+                Assert.That(levers[stroke % 2].Glows, Is.True, "The lever that is next glows yellow.");
+                Assert.That(levers[1 - stroke % 2].Glows, Is.False, "Never both.");
                 Assert.That(show.LoadsDown, Is.EqualTo(Winch.Share >= 0.5f ? 1 : 0), "Half the snow comes down half way.");
                 Pad.Stick = Vector2.up;
                 yield return For(0.1f);

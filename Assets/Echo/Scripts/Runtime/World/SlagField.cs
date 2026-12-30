@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Echo.Audio;
+using Echo.Bosses;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
@@ -15,13 +16,18 @@ namespace Echo.World
     /// that bears, as long as somebody holds it and a little longer. Until the quay's main is turned the valves only spit, and the
     /// lamps on its pipe run back to it. The field's own main makes every channel hold for good and reveals a hidden reward.
     /// Whoever falls in has fallen off the land. The columns that climb out of the lake are <see cref="LavaColumns"/>.
+    /// With three or four players the two arms round the middle of the lake want both their valves held at once, so the party goes
+    /// round on both sides: over each of the two hangs a light for either of them.
     /// </summary>
-    public sealed class SlagField : MonoBehaviour, IStageWork
+    public sealed class SlagField : MonoBehaviour, IStageWork, IRiddle
     {
         const float EnemyCheck = 0.25f;
 
         /// <summary>A crust sinks this far as it gives (m).</summary>
         const float Sag = 0.22f;
+
+        /// <summary>The lights over two valves that belong together: so high over them, so far apart, and seen from so near one of them (m).</summary>
+        const float LightsHigh = 2f, LightsApart = 0.7f, LightsFrom = 9f;
 
         static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
         static readonly Color Heat = new Color(1f, 0.42f, 0.08f);
@@ -62,6 +68,12 @@ namespace Echo.World
         float _sinceCheck;
         bool _rewardRevealed;
         bool _shownSource;
+        bool _isBehind;
+
+        /// <summary>The valves before the station where two channels meet, and over each of them a light for every one of them.</summary>
+        readonly List<int> _arms = new List<int>();
+        readonly List<HandLight> _hands = new List<HandLight>();
+        PlayerController[] _holders;
 
         public SlagWork Work { get; private set; }
         public bool BottomMainRewardRevealed => _rewardRevealed;
@@ -80,6 +92,20 @@ namespace Echo.World
         {
             Work = new SlagWork(_channels, _config.ThawTime) { Pressed = false, Spit = _config.SpitTime, SpitRest = _config.SpitRest };
             _held = new bool[_wheels.Length];
+            _holders = new PlayerController[_wheels.Length];
+            for (int i = 0; i < _channels.Length; i++)
+            {
+                if (Work.IsArm(i))
+                {
+                    _arms.Add(_channels[i].x);
+                }
+            }
+
+            for (int i = 0; i < _arms.Count * _arms.Count; i++)
+            {
+                _hands.Add(new HandLight(transform, 0.38f));
+            }
+
             _focusedStation = new bool[_wheels.Length];
             _block = new MaterialPropertyBlock();
             _shown = new Renderer[_crusts.Length][];
@@ -97,6 +123,7 @@ namespace Echo.World
                 _bottomMainReward.SetActive(false);
             }
 
+            _pressure.IsNeeded = true;
             _main.Opened += OnMainOpened;
             _pressure.Opened += OnPressure;
         }
@@ -123,6 +150,17 @@ namespace Echo.World
             {
                 _bottomMainReward.SetActive(true);
             }
+        }
+
+        /// <summary>Every channel holds for good; or everybody has come over without that.</summary>
+        public bool IsSolved => Work.Sealed || _isBehind;
+        public Vector3 Place => _main.Wheel.position;
+
+        /// <summary>The field's own main opens by itself, and the quay's before it if nobody has turned that.</summary>
+        public void Solve()
+        {
+            _pressure.Solve();
+            _main.Solve();
         }
 
         void OnDestroy()
@@ -183,15 +221,21 @@ namespace Echo.World
             float dt = Time.deltaTime;
             IReadOnlyList<PlayerController> players = _joinManager.Players;
             Work.Hold = players.Count > 1 ? _config.HoldTogether : _config.HoldAlone;
+            Work.AreArmsJoined = HandPlaces.Standing(players) > 2;
             for (int i = 0; i < _wheels.Length; i++)
             {
                 _held[i] = false;
+                _holders[i] = null;
                 foreach (PlayerController player in players)
                 {
                     Vector3 off = player.transform.position - _wheels[i].position;
                     float up = off.y;
                     off.y = 0f;
-                    _held[i] |= !player.IsDead && Mathf.Abs(up) < 2.4f && off.magnitude < _config.ValveReach;
+                    if (!player.IsDead && Mathf.Abs(up) < 2.4f && off.magnitude < _config.ValveReach)
+                    {
+                        _held[i] = true;
+                        _holders[i] ??= player;
+                    }
                 }
 
                 if (_held[i] && !Work.Sealed && _wheels[i] != _main.Wheel)
@@ -223,7 +267,10 @@ namespace Echo.World
                 Cover(channel, false);
             }
 
+            // The lake lies right across the way north: whoever stands beyond it has crossed.
+            _isBehind |= PartyFight.Anyone(players, at => at.z > _area.yMax) && !PartyFight.Anyone(players, at => at.z <= _area.yMax);
             Show();
+            ShowHands(players, dt);
             Take(players);
             Burn(dt);
         }
@@ -274,6 +321,22 @@ namespace Echo.World
                 foreach (Renderer renderer in _shown[i])
                 {
                     renderer.SetPropertyBlock(_block);
+                }
+            }
+        }
+
+        /// <summary>Whoever holds one of two valves that belong together sees over it that the other one is missing, and there too.</summary>
+        void ShowHands(IReadOnlyList<PlayerController> players, float dt)
+        {
+            bool shows = Work.AreArmsJoined && Work.Pressed && !Work.Sealed
+                && _arms.Exists(arm => PartyFight.Anyone(players, at => (at - _wheels[arm].position).sqrMagnitude < LightsFrom * LightsFrom));
+            for (int over = 0; over < _arms.Count; over++)
+            {
+                for (int whose = 0; whose < _arms.Count; whose++)
+                {
+                    PlayerController holder = _holders[_arms[whose]];
+                    _hands[over * _arms.Count + whose].Tick(dt, shows, HandLight.InRow(_wheels[_arms[over]].position + Vector3.up * LightsHigh, whose, _arms.Count, LightsApart),
+                        holder != null ? holder.Color : (Color?)null);
                 }
             }
         }

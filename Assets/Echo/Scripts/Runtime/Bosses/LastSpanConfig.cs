@@ -10,6 +10,9 @@ namespace Echo.Bosses
         [Tooltip("How fast it swings its lines round (degrees a second): one line for one player, two for two.")]
         public Vector2 TurnSpeed = new Vector2(95f, 74f);
 
+        [Tooltip("The same with four lines in a cross, for three and four players: slower, so that one comes by as often as with two.")]
+        [Min(1f)] public float TurnSpeedCross = 42f;
+
         [Tooltip("From standing still to its full speed (s).")]
         [Min(0.05f)] public float SpinUp = 0.9f;
 
@@ -39,7 +42,7 @@ namespace Echo.Bosses
         [Tooltip("A line that comes over a loose pin wrenches it up again by so many.")]
         [Min(0)] public int Wrench = 1;
 
-        [Tooltip("With two lines, one pin alone holds for so long (s), and then comes up by so many notches.")]
+        [Tooltip("With several lines, too few pins hold for so long (s), and then come up by so many notches.")]
         [Min(0.1f)] public float HoldTime = 3.2f;
         [Min(1)] public int Torn = 3;
 

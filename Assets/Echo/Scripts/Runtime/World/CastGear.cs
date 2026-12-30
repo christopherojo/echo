@@ -14,7 +14,7 @@ namespace Echo.World
     /// The gear the party has cast. It rolls ahead of them on its rail, waits before each press until that has lifted (and so shows
     /// them how), quenches itself in the bath, and ends in the hub of the hoist's drive, where it turns.
     /// </summary>
-    public sealed class CastGear : MonoBehaviour, IStageWork
+    public sealed class CastGear : MonoBehaviour, IStageWork, IRiddle
     {
         static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
         static readonly Color Heat = new Color(1f, 0.46f, 0.1f);
@@ -153,6 +153,18 @@ namespace Echo.World
             _model.gameObject.SetActive(true);
             _model.position = mould;
             ShardBurst.Spawn(_debrisMaterial, mould + Vector3.up, Vector3.up, Heat, Color.white, 40, 8f, 0.2f);
+        }
+
+        public bool IsSolved => IsSeated;
+        public Vector3 Place => _hub;
+
+        /// <summary>It is in its hub at once, wherever it was on its way: the hoist can go, and the bars sink.</summary>
+        public void Solve()
+        {
+            if (!IsSeated)
+            {
+                Skip();
+            }
         }
 
         /// <summary>Straight into the hub, for tests and for whoever begins at the hoist.</summary>

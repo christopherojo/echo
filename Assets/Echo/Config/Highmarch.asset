@@ -27,7 +27,6 @@ MonoBehaviour:
   WinchStrokesTogether: 14
   WinchHold: 0.75
   WinchRunBack: 3
-  WinchHintRange: 13
   WinchGlance: 1.4
   WinchTurnTime: 1.8
   WinchTurns: 2

@@ -21,6 +21,9 @@ namespace Echo.Bosses
         [SerializeField] RamConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
 
+        [Tooltip("Called away from its own ground: there is no slope for an avalanche, its boulders fall soon after it has come, and no piece of the crown is left.")]
+        [SerializeField] bool _isGuest;
+
         [Header("The court (x, z)")]
         [SerializeField] Vector2 _middle;
         [SerializeField] float _radius = 17f;
@@ -118,6 +121,12 @@ namespace Echo.Bosses
             _floor = transform.position.y;
             _court = new RamCourt(_middle, _radius, _wallCentres, _wallHalves, _wallYaws);
             _brain = new RamBrain(_config, _court, new Vector2(_perch.x, _perch.z), _perch.y - _floor, Random.Range(1, int.MaxValue));
+            if (_isGuest)
+            {
+                _brain.StaysDown = true;
+                _brain.Reset();
+            }
+
             _waves = new RingWaves(_config.RingSpeed, _config.RingHalfWidth, _config.RingHeight, _config.RingReach, _floor);
             _health = new Health(_config.MaxHealth);
             _progress = new BossProgress(_config.Stages);
@@ -152,6 +161,7 @@ namespace Echo.Bosses
             int players = _joinManager.Players.Count;
             _health = new Health(BossNumbers.Health(_config.MaxHealth, _config.PartnerHealth, players));
             _brain.Together = Difficulty.Together(players);
+            _brain.Pressure = Difficulty.Pressure(players);
             _brain.Chain.Set();
             float left = _progress.Start;
             _health.Set(_health.Max * left);
@@ -222,7 +232,7 @@ namespace Echo.Bosses
             bool folded = _health.Damage(taken);
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, folded, boss: true);
             SwordSounds.Hit(hit, at);
-            _brain.Hurt(damage);
+            _brain.Hurt(damage, hit.AttackerIndex);
             _brain.HealthLeft = _health.Fraction;
             _reel.Hit(hit.HitStop);
             FloatingText.Spawn(at + Vector3.up * 1.4f, Mathf.RoundToInt(taken).ToString(), hit.DisplayColor);
@@ -237,7 +247,10 @@ namespace Echo.Bosses
                 CameraShake.Add(0.8f);
                 ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 2.4f, Vector3.up, Violet, Color.white, 44, 9f, 0.28f);
                 _shatter = BossShatter.Play(_animator.gameObject, _debrisMaterial, Gold, SnowShade, FallTime);
-                _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Clockhorn Ram", shardNumber: 5, delay: FallTime + 0.4f, debrisMaterial: _debrisMaterial);
+                if (!_isGuest)
+                {
+                    _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Clockhorn Ram", shardNumber: 5, delay: FallTime + 0.4f, debrisMaterial: _debrisMaterial);
+                }
             }
 
             return false;

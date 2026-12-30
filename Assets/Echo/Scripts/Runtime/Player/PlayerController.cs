@@ -1499,9 +1499,10 @@ namespace Echo.Player
 
                 // Some foes have no body to bump into, only a place to strike: the Lantern Keeper and his lamps. Other triggers don't count.
                 IHittable target = col.isTrigger ? col.GetComponent<IHittable>() : col.GetComponentInParent<IHittable>();
-                if (target == null || ReferenceEquals(target, this) || col.isTrigger && !target.IsFoe)
+                if (target == null || ReferenceEquals(target, this) || col.isTrigger && !target.IsFoe
+                    || !target.IsHitBy(new HitInfo(0f, AttackKind.Light, 0, transform.forward, 0f, attackerIndex: PlayerIndex)))
                 {
-                    continue;
+                    continue; // The last: nor what this one's blows go through, as those of their own side in the last duel.
                 }
 
                 Vector3 pos = col.transform.position;

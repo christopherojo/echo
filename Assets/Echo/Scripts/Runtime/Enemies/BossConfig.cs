@@ -28,8 +28,11 @@ namespace Echo.Enemies
         [Tooltip("How fast it turns to its target between two attacks of a row (degrees/s).")]
         [Min(0f)] public float RowTurnSpeed = 420f;
 
+        [Tooltip("With three or four on their feet it recovers after its last attack so many times as long: the last of them has a way to come.")]
+        [Min(1f)] public float ManyOpen = 1.3f;
+
         [Header("Poise")]
-        [Tooltip("Damage it absorbs before its guard breaks and it is stunned for Stagger Duration.")]
+        [Tooltip("Damage it absorbs before its guard breaks and it is stunned for Stagger Duration; half as much again for each player beyond two.")]
         [Min(1f)] public float Poise = 70f;
 
         [Tooltip("Multiplier on poise damage from heavy attacks.")]
@@ -91,7 +94,7 @@ namespace Echo.Enemies
         [Range(0f, 1f)] public float PhaseTwoHealthFraction = 0.5f;
         [Tooltip("Multiplier on every wind-up in phase two.")]
         [Range(0.1f, 1f)] public float PhaseTwoWindupMultiplier = 0.75f;
-        [Tooltip("Lungers summoned when phase two starts.")]
+        [Tooltip("Lungers summoned when phase two starts; one more against three or four.")]
         [Min(0)] public int PhaseTwoSummons = 2;
     }
 }

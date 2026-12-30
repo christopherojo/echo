@@ -15,7 +15,7 @@ namespace Echo.Tutorial
     /// It rings and shivers under a blow that is too weak, shows every good one, and leaves its remains beside the way. Where the
     /// blow is a lesson, every player owes it one: their own bolt falls under it, in the colour of their cloak.
     /// </summary>
-    public sealed class WayBarrier : MonoBehaviour, IHittable, IStageWork
+    public sealed class WayBarrier : MonoBehaviour, IHittable, IStageWork, IRiddle
     {
         const float ShiverTime = 0.32f;
 
@@ -85,6 +85,20 @@ namespace Echo.Tutorial
             Dress();
         }
 
+        public bool IsSolved => IsBroken;
+        public Vector3 Place => transform.position;
+
+        /// <summary>It breaks as under the last good blow, and with it whatever bolts still hold it.</summary>
+        public void Solve()
+        {
+            if (!IsBroken)
+            {
+                State.Finish();
+                Break(transform.forward);
+                Dress();
+            }
+        }
+
         public bool ReceiveHit(in HitInfo hit)
         {
             BlowAnswer answer = State.Strike(hit);
@@ -151,6 +165,10 @@ namespace Echo.Tutorial
                 float side = ((i + 0.5f) / bursts - 0.5f) * wide * 0.85f;
                 Vector3 at = transform.position + transform.right * side + Vector3.up * 0.7f;
                 ShardBurst.Spawn(ShardBurst.DefaultMaterial, at, along + Vector3.up * 0.7f, _chipsLight, _chips, 14, 5.6f, thorns ? 0.12f : 0.24f, settle: true);
+                if (thorns)
+                {
+                    GreenCore.Spill(ShardBurst.DefaultMaterial, at, along + Vector3.up * 0.7f, 2, 5.6f, 0.11f, settle: true);
+                }
             }
 
             CameraShake.Add(thorns ? 0.12f : _needs == BlowNeeded.Heavy ? 0.4f : 0.6f);

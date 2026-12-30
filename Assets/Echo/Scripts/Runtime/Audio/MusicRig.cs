@@ -143,7 +143,7 @@ namespace Echo.Audio
             SetBossFight(false);
 
             // Somebody still stands: it was won. The last stage's two fights end in scenes with sounds of their own.
-            if (_party != null && gameObject.scene.name != SceneNames.OldCapital && PartyFight.Anyone(_party.Players, _ => true))
+            if (!BossGround.WasCalledOff && _party != null && gameObject.scene.name != SceneNames.OldCapital && PartyFight.Anyone(_party.Players, _ => true))
             {
                 SoundPlayer.PlayCue(lib => lib.BossFall, volume: BossFallVolume, pitchJitter: 0f, cooldown: 1f, duckAmbience: true, rank: SoundRank.BossWarning);
                 SoundPlayer.StepAside(SoundMoment.BossFall);

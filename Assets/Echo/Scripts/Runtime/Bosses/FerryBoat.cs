@@ -53,8 +53,11 @@ namespace Echo.Bosses
             Lean.Reset(Vector2.ClampMagnitude(Lean.Balance(_weights), _config.LeanMost));
         }
 
-        /// <summary>So much one player weighs just now (degrees at the edge).</summary>
-        public float PlayerWeight(int alive) => alive < 2 ? _config.WeightAlone : _config.WeightTogether * 2f / alive;
+        /// <summary>
+        /// So much one player weighs just now (degrees at the edge). Of three and four one may be busy elsewhere, with her or with a load: the
+        /// others together weigh as much as two do.
+        /// </summary>
+        public float PlayerWeight(int alive) => alive < 2 ? _config.WeightAlone : _config.WeightTogether * 2f / Mathf.Max(2, alive - 1);
 
         /// <summary>A player's blow on a load: the first cuts its lashing, the next ones push it.</summary>
         /// <returns>False for one that is gone.</returns>

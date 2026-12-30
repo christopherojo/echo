@@ -12,7 +12,7 @@ namespace Echo.World
     /// A bowl for a fire: the market's shrine, a beacon, a lantern in the drowned court. One that burns gives the party a light; one that
     /// doesn't takes theirs, and may then be the place where they come back.
     /// </summary>
-    public sealed class FireSpot : MonoBehaviour, IStageWork
+    public sealed class FireSpot : MonoBehaviour, IStageWork, IRiddle
     {
         static readonly List<FireSpot> All = new List<FireSpot>();
         static readonly Color Spark = new Color(1f, 0.72f, 0.28f);
@@ -82,6 +82,13 @@ namespace Echo.World
             _grown = 1f;
             Show();
         }
+
+        /// <summary>Only the beacons bar the way as long as they are out.</summary>
+        public bool IsSolved => Burns || !IsCheckpoint;
+        public Vector3 Place => transform.position;
+
+        /// <summary>It catches fire without the party's light, which stays with whoever carries it.</summary>
+        public void Solve() => Kindle();
 
         public void Kindle()
         {

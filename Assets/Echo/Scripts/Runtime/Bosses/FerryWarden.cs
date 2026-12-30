@@ -79,7 +79,7 @@ namespace Echo.Bosses
         BossHitZones.Zone _breast, _back;
         FerryPhase _was;
         float _stride, _clock, _travelled, _dustClock, _slideSound, _creak;
-        bool _turned, _lay;
+        bool _turned, _lay, _winded;
         Vector3 _oarDown = Vector3.down;
 
         public FerryBoat Boat => _boat;
@@ -157,10 +157,14 @@ namespace Echo.Bosses
 
         public void Begin()
         {
-            _health = new Health(BossNumbers.Health(_config.MaxHealth, _config.PartnerHealth, _joinManager.Players.Count));
+            int players = _joinManager.Players.Count;
+            _health = new Health(BossNumbers.Health(_config.MaxHealth, _config.PartnerHealth, players));
             float left = _progress.Start;
             _health.Set(_health.Max * left);
             Brain.HealthLeft = left;
+            Brain.Chain.Set();
+            Brain.Pressure = Difficulty.Pressure(players);
+            Brain.Tricks = Difficulty.BossTricks;
             Brain.Begin();
             _bar.Show(_health.Fraction);
         }
@@ -210,7 +214,7 @@ namespace Echo.Bosses
             bool died = _health.Damage(taken);
             StageStats.Current?.RecordDamageDone(hit.AttackerIndex, before - _health.Current, died, boss: true);
             Brain.HealthLeft = _health.Fraction;
-            Brain.Hurt(damage);
+            Brain.Hurt(damage, hit.AttackerIndex);
             if (rings)
             {
                 // The reeds take most of it.
@@ -530,6 +534,15 @@ namespace Echo.Bosses
                 }
 
                 _was = Brain.Phase;
+            }
+
+            if (Brain.IsWinded != _winded)
+            {
+                _winded = Brain.IsWinded;
+                if (_winded)
+                {
+                    BossSounds.Do(lib => lib.WrightBreath, here + Vector3.up * 2f, 1f, 0.85f);
+                }
             }
 
             foreach (FerryHappening one in _boat.Events)
@@ -877,6 +890,13 @@ namespace Echo.Bosses
             // The entrance has turned her half round by itself: from there straight into the next take, without a fade that would spin her.
             float fade = _turned ? 0f : 0.2f;
             Vector2 walks = Brain.Walking;
+            if (Brain.IsWinded)
+            {
+                // Out of breath: down in her knees, the reeds open.
+                Loop("Dazed", dt, 0.25f);
+                return;
+            }
+
             if (walks.magnitude < 0.2f)
             {
                 Loop("Guard", dt, fade);

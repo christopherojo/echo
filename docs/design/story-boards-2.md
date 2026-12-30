@@ -82,10 +82,13 @@ Each can be understood by itself. Together they lead to `LastWatch`: whom he los
 | SaltPans | Somebody's old hands give the lost one a small lamp; one does not see whose. (Ahead of it stays `won`: she kneels and gives you the point.) | The blue gate with its three seals. | The ray over the water, the third point at its brow. |
 | Greenwood | The roots have the lost one. You stretch out your hand, and it is too far. | The great trees. | The stag, the fourth point over its antlers. |
 | Highmarch | The friend pleads before the map with its red cross. The king has turned to the window. | The keep in the snow. | The gate is shut, two Wayguards before it. |
-| BuriedPass | (`won`: the keep's gate stands open and the light leads through. No point is won here, so there is no memory.) | The frozen fall. | The ram, the fifth point over its horns. |
+| MusterGround | (`won`: the keep's gate stands open and the light leads through.) The guards between the kingdoms give no point, so after them there is no memory. | The terrace of lances and banners, a small drummer before the empty pass. | She drums while her company, which never came back, fades into the pass, made of snow. |
+| BuriedPass | (`won`: her drum is set down, and the whole company stands round the place.) | The frozen fall. | The ram, the fifth point over its horns. |
 | Ashforge | The valley's gate: soldiers at both leaves, the lost one and the others in the gap. | The city of smiths. | The pangolin in its court, the sixth point over it. |
-| Fenlight | Night. You sleep; a dark hood with a small lamp takes one of your swords from the rack. | The lantern town, the heron in the lake with the seventh point. | **The friend, large, at home: a wall of lamps for all who were lost, and one place without a lamp.** |
-| LostValley | The dark hood from behind, before the same wall with the same empty place. | The long bridge. **He is not here; only his lantern burns at the edge.** | The lost one, large, between the hounds, one asleep, the eighth point above. |
+| LastSpan | Night. You sleep; a dark hood with a small lamp takes one of your swords from the rack. | The gorge in the late sun, the great bridge far off. | The bridge's cable runs from both towers over the Cablewright's shoulders. |
+| Fenlight | (`won`: he has let go, the cable lies on the ground, and the bridge holds; you two cross it.) | The lantern town, the heron in the lake with the seventh point. | **The friend, large, at home: a wall of lamps for all who were lost, and one place without a lamp.** |
+| FenFerry | The dark hood from behind, before the same wall with the same empty place. | The ferry at dusk, somebody at the oar. | The old woman, the little shoes on the mast, and pale round her those the water took. |
+| LostValley | (`won`: the ferry has landed, the oar stands by itself, and the people go ashore.) | The long bridge. **He is not here; only his lantern burns at the edge.** | The lost one, large, between the hounds, one asleep, the eighth point above. |
 | OldCapital | The dark hood lifts the crown onto his own head, and before him stands, for a moment, the lost one. | The old capital in its haze. | A dark arm holds the ninth point up to the moon. |
 
 From SaltPans to Ashforge you two are alone on the way (N238).
@@ -104,45 +107,99 @@ It comes after he has thrown back his hood in the hall and greeted you, and befo
 | 2 | gone | It bursts into echo. His hand is still held out, to nobody. |
 | 2 | now | One point is not enough. He stands before you with your sword and the last point, and the eight points you have won float up from you towards his. |
 
-## LastChoice, after the last fight
+## LastChoice, after the last fight (one page)
+One half gold, one half dark. Each promises something, neither looks like the right answer.
+
 | Panel | What is in it |
 |---|---|
-| out | He has gone out like a lamp: his lantern dark on the floor, his hat beside it, and between them the crown rises, whole. |
-| keep | The throne. The crown lies on it, gold roots run out and hold the people, who stand for ever in the same day. |
-| give | The young tree. The crown lies in the earth, everything grows green, the violet flies off as petals. |
+| keep | **The throne.** The land as it was when the king was young, whole, in golden light: the crown in the middle, and out in it, far off, the lost one with his kite, who waves. |
+| give | **The young tree.** A hand holds the crown over a hole in the dark earth. What lies beyond the edge cannot be seen. |
 
-`keep` and `give` are two halves of one page and equally large: something has to be decided.
+`keep` and `give` are two halves of one page and equally large: something has to be decided. (That his lamp goes out and the crown rises is seen in the hall itself, so the
+old panel `out` is gone; its picture stays in the credits.)
 
-## The two endings (two pages each)
-**EndHoldOn: the kingdom is bound to remember itself.**
+## The three endings
+Each is a page of its own, and two of them have a second one that is told in the middle of the credits, after the green shoot:
+`EndHoldOn`; `EndLetGo`, then `EndForest`; `EndStone`, then `EndTown`.
+**Only those who are left are in them**, one to four, as the game has cast them: the first figure is whoever is left first, and so on, so the places fill from the middle.
+
+### EndHoldOn: one king (four pages)
+Only one can be king, so there is one figure, in the cloak of whoever won.
+
 | Page | Panel | What is in it |
 |---|---|---|
-| 1 | crowned | You both have your hands on the crown on the throne, and gold roots come out of it and take hold of you. |
-| 1 | back | The lost one stands there again, on the very spot where the Keeper lost them, and one of you holds out a hand. Gold winds round their feet. |
-| 1 | again1, again2, again3 | The same long loaf, large in the middle, goes from the same hands to the same hands, three times. Nothing in the three pictures differs but the light of the day, and the gold threads that tie them down grow thicker. |
-| 2 | bound | The whole kingdom as on the king's map, complete and without the red cross, held in a net of golden thorns under the crown. You two stand before it, golden yourselves and grown in. Nothing moves any more. |
+| 1 | king | The frame of the game's first picture: the young king before his people. Now it is you, with your mask and your cloak, and the crown is whole. |
+| 2 | returns | Your hand gives the crown's light, and out of it the lost one stands there again, in his red coat. |
+| 2 | chip | The crown, large: one small crack. |
+| 2 | boy, man, old, empty | **The same frame four times.** You with your mask, exactly the same in each; beside you he grows up, grows old (the same curls, the same red coat), and then there is only his kite. |
+| 3 | asks | **It waits for a press.** Your hand with the light over the empty place. You know what it costs. |
+| 3 | again | The boy, laughing, a little violet. The crack is longer. |
+| 3 | lives, faster | The same four pictures as a strip, smaller, then smaller still and faster, he paler each time, until he is only an outline with a kite and the crown nothing but cracks. |
+| 4 | bursts | A whole page: the crown bursts, as it did before the first stage. |
+| 4 | stone | Small, in much black: the stone where the game began, two swords with their masks, and the light of the shards going out. |
+| 4 | eyes | The same frame. In the dark the eyes of a new mask light up, in your colour. It begins again. |
 
-**EndLetGo: the land becomes its own again.**
+### EndLetGo: the crown in the earth (two pages, ends in black)
 | Page | Panel | What is in it |
 |---|---|---|
-| 1 | laid | You both kneel and lay the crown in the earth under the young tree. |
-| 1 | dark | Its light goes out, and with it the violet roots: they were fed by the crown. Flowers come up on both sides. |
-| 1 | goes | The lost one lets go of the kite and comes apart in petals. |
-| 1 | rest | The echo soldiers have laid down their spears, flowers grow between them, and they drift off in the same petals. |
-| 2 | year1, year2, year3 | The frame in which the valley was lost on the very first page: violet ruin, first green, then a wood over the old stones. |
-| 2 | morning | A wide morning. Your two swords stand in the flowers, overgrown, your two masks with them; a hare, a real one, sits there. Of you two only petals in the wind. |
+| 1 | laid | You kneel round the hole under the young tree and lay the crown in. |
+| 1 | stirs | Its gold goes out in the earth, and something violet moves. |
+| 1 | rises | **It goes wrong:** the roots break out like a wave and stand over you. |
+| 2 | fields | Over the fields and the farms. |
+| 2 | city | Over the city. |
+| 2 | land | The whole land as on the king's map, and the roots close over all of it. |
+| 2 | black | Nothing. One glint of gold, and then not even that. |
 
-## When only one of you is left (N265)
-If you two chose differently, one of you is gone, and both endings show only the other. No page is drawn twice for it: each of you is a layer of its own, with their own shadow and
-their own golden roots, and `"only"` in `page.json` says who has to be left for it (`StoryPageConfig.Layer.Only`): 0 nobody, 1 the first, 2 the second, 3 both, 4 the first alone, 5 the second alone.
-The game asks `WhoIsLeft`.
-
-| Panel | With both | With one |
+### EndForest: what was under it (two pages, after the shoot in the credits)
+| Page | Panel | What is in it |
 |---|---|---|
-| EndHoldOn crowned, bound; EndLetGo laid | both, one on each side | the other side is empty |
-| EndHoldOn back | the first holds out a hand, the second stands beside | whoever is left holds out the hand |
-| EndLetGo morning | two swords, two masks | one sword, one mask |
+| 1 | shoot | The black of the last page, and in it something green. |
+| 1 | seed | **The roots crack like the shell of a seed.** They had been closing round something, not over it: inside are light, a wood and a stag. |
+| 2 | grown | The wood, already grown, over the walls of what was there. |
+| 2 | land | The land of the king's map, green, without a border and without a cross. |
+| 2 | rest | Your swords in the flowers, overgrown, your masks on them, as many as buried the crown; between them a hare, a real one, and the wind. |
+
+### EndStone: nobody decided (two pages, ends in black)
+Whoever stands in the hall for a minute without choosing has been arguing. One points at the throne, one at the tree; three and four take sides behind them. Whoever plays alone argues
+with their own echo, in violet. **The frame is the same for the quarrel, the seasons, the stone and the town square**, so that one sees the time go by round them.
+
+| Page | Panel | What is in it |
+|---|---|---|
+| 1 | summer | The quarrel, the crown shining between them. |
+| 1 | autumn | Leaves. They have only changed their arms. |
+| 1 | winter | Snow on their hoods. They have turned their backs, arms crossed. |
+| 1 | spring | At it again. There is moss on their legs, and behind them roots come up, which nobody sees. |
+| 2 | web | Close: nose to nose, a cobweb between them, a snail on a hood. |
+| 2 | agree | **And then they laugh.** They have made it up. |
+| 2 | cant | They want to turn to the crown, and cannot: they are stone to the neck. |
+| 2 | closes | A mask of stone, and the roots close. |
+| 2 | black | Nothing. |
+
+### EndTown: a hundred years (two pages, after the shoot in the credits)
+| Page | Panel | What is in it |
+|---|---|---|
+| 1 | land | The same green land as in `EndForest`: here too the wood comes first. |
+| 1 | still | In the middle of it they stand, stone and moss, still in the middle of their quarrel. A stag, a hare. |
+| 1 | tent | Only now people: the first tent, a fire, and a child on a box who puts the crown on the first statue. |
+| 1 | huts | Two houses, the gaps in the floor filled. A washing line is tied to an arm that points, and a woman hangs up the washing. Somebody has given each of them a scarf, in their colour. |
+| 2 | square | **The town, and they are its middle.** Market day; in front two children imitate the angry pointing, and a third laughs. Whoever played alone has nobody opposite: the echo is gone, and the children queue to stand where it stood. |
+| 2 | nest | The crown sits askew, and there is a nest in it. |
+
+Afterwards the title shows them too, in the evening light: `TitleStatues1.png` to `TitleStatues4.png` (`title.py`), as many as there were.
+
+## Who is left (N265)
+No page is drawn twice for it: each of you is a layer of its own, with their own shadow. In pictures of two, `"only"` in `page.json` says who has to be left for it
+(`StoryPageConfig.Layer.Only`): 0 nobody, 1 the first, 2 the second, 3 both, 4 the first alone, 5 the second alone. The pages of the end are drawn for one to four and use
+`"needs"` and `"lacks"` instead: the sum of the figures that have to be there, and of those who must not (1, 2, 4, 8).
+
+| Panel | Alone | Two | Three | Four |
+|---|---|---|---|---|
+| EndHoldOn | one king | one king | one king | one king |
+| EndLetGo laid, rises | one, before the hole | one on each side | and one behind | two on each side |
+| EndForest rest | one sword, the hare beside it | two, the hare between them | three | four |
+| EndStone | one and their violet echo | a pair | and one behind the first | two behind the pair |
+| EndTown | one statue, and children where the echo stood | a pair | three | four |
 
 ## How the cloaks get your colours
-The cloth of both guards is a picture of its own, painted white, with `"dye": 1` or `2` in `page.json`. The game lays the chosen cloak colour on it (`StoryPageConfig.Layer.Dye`).
+The cloth of both guards is a picture of its own, painted white, with `"dye": 1` or `2` (on the pages of the end up to 4) in `page.json`. The game lays the chosen cloak colour on it (`StoryPageConfig.Layer.Dye`).
 Lights in your eyes work the same way. Before you wake the shroud is pale: nobody wears it yet. The double has no dye.

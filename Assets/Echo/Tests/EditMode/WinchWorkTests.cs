@@ -35,15 +35,63 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void EitherLeverMayBeFirst_ThenTheyGoInTurn()
+        public void TheyGoInTurn_AndOnlyTheOneThatIsNextCounts()
         {
             Assert.That(_work.IsUp(0) && _work.IsUp(1), Is.True);
-            Assert.That(_work.Strike(1, false), Is.True);
-            Assert.That(_work.Strike(1, false), Is.False, "It is down.");
-            Assert.That(_work.Strokes, Is.EqualTo(1f));
-            Assert.That(_work.IsUp(0), Is.True);
+            Assert.That(_work.Next, Is.Zero, "The left one is the first.");
+            Assert.That(_work.Strike(1, false), Is.False, "It stands up, but it isn't its turn.");
+            Assert.That(_work.Strokes, Is.Zero);
+            Assert.That(_work.Next, Is.Zero, "A wrong blow changes nothing.");
             Assert.That(_work.Strike(0, false), Is.True);
-            Assert.That(_work.IsUp(1), Is.True, "Throwing one lifts the other.");
+            Assert.That(_work.Next, Is.EqualTo(1));
+            Assert.That(_work.Strike(0, false), Is.False, "It is down.");
+            Assert.That(_work.Strokes, Is.EqualTo(1f));
+            Assert.That(_work.IsUp(0), Is.False);
+            Assert.That(_work.Strike(1, false), Is.True);
+            Assert.That(_work.IsUp(0), Is.True, "Throwing one lifts the other.");
+            Assert.That(_work.Next, Is.Zero);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ExactlyOneIsNext_UntilItIsWoundUp(bool together)
+        {
+            for (int stroke = 0; !_work.IsDone; stroke++)
+            {
+                Assert.That(stroke, Is.LessThan(20));
+                Assert.That(_work.Next, Is.EqualTo(stroke % 2), $"Before stroke {stroke + 1}.");
+                Assert.That(_work.IsUp(_work.Next), Is.True, "What is next can be thrown.");
+                Assert.That(_work.Strike(_work.Next, together), Is.True);
+                Wait(0.3f, together);
+            }
+
+            Assert.That(_work.Next, Is.EqualTo(-1), "Nothing is left to strike.");
+        }
+
+        [Test]
+        public void WhenTheWheelRunsBack_TheOneThatWasNextStillIs()
+        {
+            _work.Strike(0, true);
+            for (float t = 0f; t < 3f; t += Step)
+            {
+                _work.Tick(Step, true);
+                Assert.That(_work.Next, Is.EqualTo(1), $"After {t:0.00} s.");
+            }
+
+            Assert.That(_work.Strokes, Is.Zero);
+            Assert.That(_work.Strike(0, true), Is.False);
+            Assert.That(_work.Strike(1, true), Is.True);
+        }
+
+        [Test]
+        public void WoundByAnyMeans_NothingIsNext()
+        {
+            _work.Strike(0, false);
+            _work.Finish();
+            Assert.That(_work.IsDone, Is.True);
+            Assert.That(_work.Next, Is.EqualTo(-1));
+            Assert.That(_work.LoadsDown, Is.EqualTo(2));
+            Assert.That(_work.Strike(1, false), Is.False);
         }
 
         [Test]
@@ -122,7 +170,7 @@ namespace Echo.Tests.EditMode
             Assert.That(_work.LoadsDown, Is.EqualTo(1), "The wheel has run back, the snow lies there.");
             for (int i = 0; i < 10; i++)
             {
-                _work.Strike(i % 2, true);
+                _work.Strike(_work.Next, true);
             }
 
             Assert.That(_work.LoadsDown, Is.EqualTo(2));

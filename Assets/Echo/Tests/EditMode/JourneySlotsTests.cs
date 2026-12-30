@@ -270,7 +270,8 @@ namespace Echo.Tests.EditMode
             JourneySave.OnEnding(seen);
             JourneySave.ResetCache();
             string[] told = ToldStories.Of(JourneySave.Current, SceneNames.WarFront, false).ToArray();
-            Assert.That(told.Skip(told.Length - 3), Is.EqualTo(new[] { ToldStories.LastWatch, ToldStories.LastChoice, seen }));
+            Assert.That(told.SkipWhile(page => page != ToldStories.LastWatch), Is.EqualTo(new[] { ToldStories.LastWatch, ToldStories.LastChoice, seen, Endings.Forest }.Where(StoryPageLink.IsTold)),
+                "And with it what was under the roots, once that is drawn.");
             Assert.That(told, Has.No.Member(CapitalChoice.PageOf(Side.HoldOn)));
 
             JourneySave.StartNewJourney();
@@ -281,7 +282,74 @@ namespace Echo.Tests.EditMode
         public void AnEndNobodyWroteDown_IsBothOfThem()
         {
             JourneySaveData old = JourneySaveData.FromJson("{\"Version\":3,\"CurrentStageScene\":\"OldCapital\",\"Finished\":true}");
-            Assert.That(ToldStories.Of(old, SceneNames.Awakening, false), Is.EqualTo(ToldStories.All()));
+            Assert.That(ToldStories.Of(old, SceneNames.Awakening, false), Is.EqualTo(ToldStories.All().Except(new[] { Endings.Stone, Endings.Town, SceneNames.MusterGround, SceneNames.LastSpan, SceneNames.FenFerry })),
+                "Neither the third end was there yet nor the three guards between the kingdoms.");
+        }
+
+        [TestCase(Endings.HoldOn, null)]
+        [TestCase(Endings.LetGo, Endings.Forest)]
+        [TestCase(Endings.Stone, Endings.Town)]
+        public void AnEndingIsToldAgain_WithWhatIsToldInItsCredits_AndWithWhoWasInIt(string end, string then)
+        {
+            var save = new JourneySaveData { Finished = true, Ending = end, EndingAlone = 5 };
+            string[] told = ToldStories.Of(save, SceneNames.Awakening, false).SkipWhile(page => page != ToldStories.LastChoice).Skip(1).ToArray();
+            Assert.That(told, Is.EqualTo(new[] { end, then }.Where(page => page != null && StoryPageLink.IsTold(page))));
+            Assert.That(ToldStories.AloneIn(end, save), Is.EqualTo(5));
+            Assert.That(then == null || ToldStories.AloneIn(then, save) == 5, Is.True);
+            Assert.That(ToldStories.AloneIn(ToldStories.LastChoice, save), Is.Zero, "Before it everybody was there.");
+        }
+
+        [Test]
+        public void TheEndings_AreCalledSomething_EachItsOwn()
+        {
+            string[] pages = Endings.All.SelectMany(ending => new[] { ending.Page, ending.Then }).Where(page => page != null).ToArray();
+            Assert.That(pages.Select(ToldStories.TitleOf), Is.EqualTo(new[] { "Holding On", "Letting Go", "Under the Roots", "A Hundred Years", "The Town" }));
+        }
+
+        // ---- The statues ----------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void WhoeverBecameStone_StandsOnTheTitle_InEveryJourneyFromThenOn()
+        {
+            JourneySave.StartNewJourney();
+            JourneySave.OnEnding(Endings.LetGo, 7);
+            Assert.That(JourneySave.Statues, Is.Zero);
+            JourneySave.OnEnding(Endings.Stone, 7);
+            JourneySave.ResetCache();
+            Assert.That(JourneySave.Statues, Is.EqualTo(3));
+            Assert.That(JourneySave.Current.EndingAlone, Is.EqualTo(7));
+
+            JourneySave.StartNewJourney();
+            JourneySave.OnEnding(Endings.HoldOn, 1);
+            JourneySave.ResetCache();
+            Assert.That(JourneySave.Statues, Is.EqualTo(3), "The town has grown and stays.");
+
+            JourneySave.Choose(1);
+            JourneySave.StartNewJourney();
+            Assert.That(JourneySave.Statues, Is.EqualTo(3), "Whichever journey is played.");
+            JourneySave.OnEnding(Endings.Stone, 1);
+            Assert.That(JourneySave.Statues, Is.EqualTo(1), "The one played last first.");
+        }
+
+        [Test]
+        public void ASaveFromBefore_HasNoStatues()
+        {
+            Assert.That(JourneySaveData.FromJson("{\"Version\":3,\"Finished\":true}").Statues, Is.Zero);
+            Assert.That(JourneySaveData.FromJson(new JourneySaveData { Statues = 4 }.ToJson()).Statues, Is.EqualTo(4));
+            Assert.That(JourneySaveData.FromJson(new JourneySaveData { Statues = 9 }.ToJson()).Statues, Is.InRange(0, 4));
+        }
+
+        [TestCase(0, "1234", "Title")]
+        [TestCase(1, "1234", "TitleStatues1")]
+        [TestCase(4, "1234", "TitleStatues4")]
+        [TestCase(3, "24", "TitleStatues2")]
+        [TestCase(3, "4", "TitleStatues4")]
+        [TestCase(1, "4", "TitleStatues4")]
+        [TestCase(4, "1", "TitleStatues1")]
+        [TestCase(2, "", "Title")]
+        public void TheTitle_ShowsTheirNumber_OrTheNearestThatIsPainted(int statues, string painted, string shown)
+        {
+            Assert.That(TitlePicture.For(statues, picture => painted.Any(number => picture == TitlePicture.Statues + number)), Is.EqualTo(shown));
         }
 
         [Test]
@@ -292,6 +360,15 @@ namespace Echo.Tests.EditMode
             Assert.That(ToldStories.AloneIn(end, save), Is.EqualTo(2));
             Assert.That(ToldStories.AloneIn(SceneNames.Awakening, save), Is.Zero);
             Assert.That(JourneySaveData.FromJson(save.ToJson()).EndingAlone, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void TheEnd_KnowsAnyOfFourWhoWereLeft_AndWhatItCantKnowIsEverybody([NUnit.Framework.Range(0, 15)] int left)
+        {
+            var save = new JourneySaveData { Finished = true, Ending = CapitalChoice.PageOf(Side.LetGo), EndingAlone = left };
+            Assert.That(JourneySaveData.FromJson(save.ToJson()).EndingAlone, Is.EqualTo(left));
+            save.EndingAlone = left == 0 ? -1 : 15 + left;
+            Assert.That(JourneySaveData.FromJson(save.ToJson()).EndingAlone, Is.Zero);
         }
 
         [Test]

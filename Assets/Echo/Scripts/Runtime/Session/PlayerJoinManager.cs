@@ -325,7 +325,7 @@ namespace Echo.Session
 
         void OnJoin(InputAction.CallbackContext context)
         {
-            if (GamePause.IsPaused || StageTravel.IsTravelling || StoryInterlude.IsShown || !_roster.TryJoin(context.control.device, out int playerIndex))
+            if (GamePause.IsPaused || StageTravel.IsTravelling || StoryInterlude.IsShown || !_roster.TryJoin(PadTwins.Really(context.control.device), out int playerIndex))
             {
                 return;
             }

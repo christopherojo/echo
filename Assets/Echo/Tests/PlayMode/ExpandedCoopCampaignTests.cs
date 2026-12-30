@@ -97,8 +97,8 @@ namespace Echo.Tests.PlayMode
                 TestingCheats.ForBoth(c => c.EndlessEcho = true);
                 TestingCheats.ForBoth(c => c.DamageDealt = 10f);
 
-                // All 10 campaign stages + TideLock (11 gameplay scenes total).
-                Assert.That(LevelsPanel.Stages.Count, Is.EqualTo(10), "Expected all 10 campaign stages in LevelsPanel.Stages.");
+                // All 13 campaign stages + TideLock (14 gameplay scenes total).
+                Assert.That(LevelsPanel.Stages.Count, Is.EqualTo(13), "Expected all 13 campaign stages in LevelsPanel.Stages.");
                 var scenesToVerify = new List<(string Title, string Scene)>(LevelsPanel.Stages.Count + 1);
                 foreach (LevelEntry stage in LevelsPanel.Stages)
                 {
@@ -170,7 +170,7 @@ namespace Echo.Tests.PlayMode
                 Assert.That(verifiedFlask, Is.True, "The Echo Flask check must have run.");
                 Assert.That(verifiedTideLockCove, Is.True, "TideLock sculpted cove check must have run.");
                 Assert.That(_capturedErrors, Is.Empty,
-                    $"Unexpected exceptions/asserts across MainMenu + 9 scenes:\n{string.Join("\n---\n", _capturedErrors)}");
+                    $"Unexpected exceptions/asserts across MainMenu + 14 scenes:\n{string.Join("\n---\n", _capturedErrors)}");
             }
             finally
             {

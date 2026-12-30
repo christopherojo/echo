@@ -15,6 +15,7 @@ namespace Echo.Menus
         public const string ShakeRow = "Screen shake";
         public const string VibrationRow = "Vibration";
         public const string NumbersRow = "Damage numbers";
+        public const string PagesRow = "Comic reading speed";
 
         public static MenuPanel Create(Transform canvas, Color background, System.Action back)
         {
@@ -60,6 +61,7 @@ namespace Echo.Menus
             panel.AddCycleRow(ShakeRow, () => GameSettings.ShakeLabel(SettingsService.Current.ScreenShake), direction => Change(s => s.StepScreenShake(direction)));
             panel.AddCycleRow(VibrationRow, () => SettingsService.Current.Vibration ? "On" : "Off", _ => Change(s => s.Vibration = !s.Vibration));
             panel.AddCycleRow(NumbersRow, () => SettingsService.Current.DamageNumbers ? "On" : "Off", _ => Change(s => s.DamageNumbers = !s.DamageNumbers));
+            panel.AddCycleRow(PagesRow, () => SettingsService.Current.PagesLabel, direction => Change(s => s.StepPages(direction)));
             panel.AddCycleRow("Auto-return when down", () => SettingsService.Current.AutoReturnOnDown ? "On" : "Off",
                 _ => Change(s => s.AutoReturnOnDown = !s.AutoReturnOnDown));
             panel.AddCycleRow(NamesRow, () => SymbolNames.Shown ? "On" : "Off", _ => SymbolNames.Shown = !SymbolNames.Shown);

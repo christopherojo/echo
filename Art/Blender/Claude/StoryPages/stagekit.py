@@ -397,6 +397,8 @@ CAST = {
     "King": "StoryPages/Figures/King.blend", "Crown": "StoryPages/Figures/Crown.blend", "Hood": "StoryPages/Figures/Hood.blend", "Map": "StoryPages/Figures/Map.blend",
     "Sword": "StoryPages/Figures/Sword.blend",
     **{f"King{i}": f"StoryPages/Figures/King{i}.blend" for i in (1, 2, 3, 4)},     # the king in the years before he is old
+    "Stops": "StoryPages/Figures/Stops.blend",
+    "Drummer": "DrumCaptain/DrumCaptain.blend", "Ferrywoman": "FerryWarden/FerryWarden.blend",
     "Wright": "StoryPages/Figures/Cablewright.blend",      # the guard of the bridges; the model comes from the branch claude/new-guard-boss-0f32ed
 }
 KEEPER_BONES = (("upperarm", "arm"), ("lowerarm", "fore"), ("clavicle", "shoulder"), ("Head", "head"), ("neck_01", "neck"), ("pelvis", "hips"), ("thigh", "leg"), ("calf", "shin"), ("ball", "toe"), ("spine_03", "chest"), ("spine_02", "chest"), ("spine_01", "spine"))

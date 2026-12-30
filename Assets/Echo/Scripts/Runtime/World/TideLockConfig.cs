@@ -14,6 +14,10 @@ namespace Echo.World
             + "to strike both bells, as above, so that each player has to bring one.")]
         [Min(0.1f)] public float RingTimeTogether = 0.55f;
 
+        [Tooltip("The same while three or four play (s): each has a bell of their own then, which nobody else can strike for them, "
+            + "so it may be longer. Every one of them has to bring a blade and an echo within it.")]
+        [Min(0.1f)] public float RingTimeMany = 0.8f;
+
         [Tooltip("How long the gate takes to sink out of the way (s).")]
         [Min(0.1f)] public float GateTime = 1.4f;
 
@@ -39,6 +43,13 @@ namespace Echo.World
 
         [Tooltip("Glow on the dial of a bell an echo has struck, while two play.")]
         [ColorUsage(false, true)] public Color EchoLight = new Color(1.1f, 0.6f, 2.3f);
+
+        [Header("The bells that only three and four need")]
+        [Tooltip("They come up out of the floor in this time (s).")]
+        [Min(0.05f)] public float BellRise = 0.9f;
+
+        [Tooltip("A stand that has come up blocks nobody as long as somebody is this near its middle (m).")]
+        [Min(0f)] public float BellRoom = 1.4f;
 
         [Header("Spring")]
         [Tooltip("A player this close to the spring with no echo charge gets one (m).")]

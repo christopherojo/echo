@@ -66,6 +66,17 @@ namespace Echo.Bosses
         /// <summary>Notifies listeners that a boss fight has ended.</summary>
         public static void NotifyFightEnded() => FightEnded?.Invoke();
 
+        /// <summary>Asked while <see cref="FightEnded"/> is raised: the boss was sent away, so nobody has won and nobody has lost.</summary>
+        public static bool WasCalledOff { get; private set; }
+
+        /// <summary>Notifies listeners that a boss that was called has been sent away again before the fight was decided.</summary>
+        public static void NotifyFightCalledOff()
+        {
+            WasCalledOff = true;
+            FightEnded?.Invoke();
+            WasCalledOff = false;
+        }
+
         protected abstract Vector3 Middle { get; }
         protected abstract bool IsBeaten { get; }
 

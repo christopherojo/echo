@@ -22,6 +22,9 @@ namespace Echo.Bosses
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] Vector3 _arenaCentre = new Vector3(13f, 0f, 208f);
 
+        [Tooltip("Away from its court, on open ground: how far that reaches (m). No wall stands there, so it pushes itself off at the edge. 0: at home.")]
+        [Min(0f)] [SerializeField] float _openGround;
+
         [Header("Model")]
         [SerializeField] Animator _animator;
         [SerializeField] AnimationClip[] _clips = new AnimationClip[0];
@@ -54,6 +57,9 @@ namespace Echo.Bosses
 
         /// <summary>A paw lower than this is on the ground (m).</summary>
         const float PlantedHeight = 0.55f;
+
+        /// <summary>On open ground it pushes itself off this far inside the edge (m).</summary>
+        const float RimInside = 1f;
 
         /// <summary>How quickly the body turns to a new facing (1/s).</summary>
         const float TurnSharpness = 11f;
@@ -129,6 +135,14 @@ namespace Echo.Bosses
 
         void Awake()
         {
+            if (_openGround > 0f)
+            {
+                _config = Instantiate(_config);
+                _config.ArenaRadius = _openGround;
+                _config.RimRadius = _openGround - RimInside;
+                _config.RimHeight = 0f;
+            }
+
             _health = new Health(_config.MaxHealth);
             _progress = new BossProgress(new[] { _config.ShedAt });
             _brain = new MillHareBrain(_config, _arenaCentre, transform.position, transform.forward, System.Environment.TickCount);
@@ -176,6 +190,11 @@ namespace Echo.Bosses
         {
             _poser?.Destroy();
             _shade?.Remove();
+            if (_openGround > 0f)
+            {
+                Destroy(_config);
+            }
+
             if (_slab != null)
             {
                 Destroy(_slab);
@@ -190,6 +209,7 @@ namespace Echo.Bosses
             _health = new Health(BossNumbers.Health(_config.MaxHealth, 0f, Players.Count));
             _health.Set(_health.Max * left);
             _brain.HealthLeft = left;
+            _brain.Pressure = Difficulty.Pressure(Players.Count);
             _brain.Chain.Set();
             _brain.Begin();
             ShowBar(true);
@@ -233,7 +253,7 @@ namespace Echo.Bosses
             float damage = hit.Damage * _brain.DamageShare;
             SwordSounds.Hit(hit, transform.position);
             _reel?.Hit(hit.HitStop);
-            _brain.Hurt(hit.Damage);
+            _brain.Hurt(hit.Damage, hit.AttackerIndex);
             Suffer(damage, hit.AttackerIndex, hit.DisplayColor);
             return false;
         }

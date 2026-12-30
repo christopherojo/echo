@@ -84,6 +84,9 @@ namespace Echo.Menus
         [Tooltip("Numbers rise from whoever is hit.")]
         public bool DamageNumbers = true;
 
+        [Tooltip("How fast the comic pages go on by themselves, one of PageSpeeds.")]
+        public int Pages = UsualPages;
+
         /// <summary>To multiply a shake with, 0 to 1.</summary>
         public float ShakeShare => ScreenShake / 100f;
 
@@ -107,6 +110,7 @@ namespace Echo.Menus
             }
 
             ScreenShake = Nearest(ShakeOptions, ScreenShake);
+            Pages = Mathf.Clamp(Pages, 0, PageSpeeds.Length - 1);
             Difficulty = Enum.IsDefined(typeof(DifficultyLevel), Difficulty) ? Difficulty : (int)(Difficulty < 0 ? DifficultyLevel.AsMany : DifficultyLevel.Impossible);
             HealthFromFoes = Mathf.Clamp(HealthFromFoes, 0, HealthShares.Length - 1);
             CrateLuck = Mathf.Clamp(CrateLuck, 0, CrateIntervals.Length - 1);
@@ -179,6 +183,17 @@ namespace Echo.Menus
         public string HintsLabel => HintNames[Hints];
 
         public void StepHints(int direction) => Hints = Wrap(Hints + Math.Sign(direction), HintNames.Length);
+
+        const int UsualPages = 2;
+        static readonly float[] PageSpeeds = { 0f, 0.6f, 1f, 1.5f, 2.25f };
+        static readonly string[] PageNames = { "By hand", "Slow", "Usual", "Fast", "Very fast" };
+
+        /// <summary>How fast the comic pages go on, 1 as they were made; 0: only when somebody presses.</summary>
+        public float PageSpeed => PageSpeeds[Pages];
+        public string PagesLabel => PageNames[Pages];
+
+        /// <summary>Right is always faster; it stops at either end.</summary>
+        public void StepPages(int direction) => Pages = Mathf.Clamp(Pages + Math.Sign(direction), 0, PageSpeeds.Length - 1);
 
         static readonly float[] HealthShares = { 0f, 0.5f, 1f, 2.5f };
         static readonly string[] HealthNames = { "None", "Little", "Usual", "Plenty" };

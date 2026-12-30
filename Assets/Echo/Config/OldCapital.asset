@@ -95,7 +95,7 @@ MonoBehaviour:
   Breath: 3
   CrownLies: 1.8
   CrownFlies: 2.8
-  VisionTime: 2.6
+  VisionTime: 3.2
   SignTime: 1
   ChoiceSeen: 1.5
   PlaceRadius: 2.3
@@ -103,13 +103,25 @@ MonoBehaviour:
   FacingTime: 2.4
   DuelApart: 5.4
   DuelRadius: 9
+  DuelRow: {x: 0.9, y: 1.6}
   DuelShare: 0.4
   DuelMost: 0.22
   DuelPush: 5
+  DuelTurn: 0.8
   DuelParryOpens: 0.75
   DuelFlasks: 1
   DuelHandicap: {x: 0.5, y: 2}
   DuelTires: 60
   DuelTiring: 0.02
   DuelBursts: 2.3
+  CrownSeen: 1.4
+  CrownSinks: 2.6
+  CrownWaits: 100
+  CrownComes: 10
+  Undecided: 60
+  UndecidedDays: 9
+  UndecidedQuiet: 0.2
+  MossGrows: 14
+  MossGoes: 0.8
+  UndecidedSeen: 2
   EndAfter: 2

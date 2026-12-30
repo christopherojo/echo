@@ -53,15 +53,21 @@ PICTURES = {
     "double": ("Reel", "double", TALL, 1.05, (-.02, 0)),
     "why": ("LastWatch", "well", WIDE, 1., (0, 0)),
     "lanternkeeper": ("Reel", "keeper", TALL, 1., (.03, 0)),
-    "out": ("LastChoice", "out", TALL, 1., (0, 0)),
-    "hold_back": ("EndHoldOn", "back", WIDE, 1., (0, 0)),
-    "hold_bound": ("EndHoldOn", "bound", WIDE, 1., (0, 0)),
-    "let_goes": ("EndLetGo", "goes", WIDE, 1., (0, 0)),
-    "let_morning": ("EndLetGo", "morning", TALL, 1., (0, 0)),
+    "hold_back": ("EndHoldOn", "returns", WIDE, 1., (-.10, 0)),
+    "hold_bound": ("EndHoldOn", "asks", WIDE, 1., (0, 0)),
+    # Those of the two endings that begin their credits in the dark come after the shoot, and after the page that is told in their middle.
+    # Of the swords and the statues they show the two in the middle: that is right for two, three and four.
+    "let_goes": ("EndForest", "grown", WIDE, 1., (0, 0)),
+    "let_morning": ("EndForest", "rest", TALL, 1., (0, 0)),
+    "stone_still": ("EndTown", "still", TALL, 1.22, (0, -.06)),
+    "stone_square": ("EndTown", "square", WIDE, 1.15, (-.05, -.06)),
     "two": ("Reel", "two", TALL, 1.06, (0, .02)),
 }
 # Of these there is one of its own for each player, for when only that one is left: <name>_alone1 and <name>_alone2.
-ALONE = ("hold_back", "hold_bound", "let_morning")
+ALONE = ("hold_back", "hold_bound", "let_morning", "stone_still", "stone_square")
+# Here only the king is to be seen, whoever that is. The game wants two cloths for each picture with cloaks: the second is empty.
+KING = ("hold_back", "hold_bound")
+# "out" (his lamp has gone out, the crown rises) stays as it was painted: LastChoice has been drawn anew since, without that panel.
 
 
 def edge(name, width, height, soft=46):
@@ -97,7 +103,7 @@ if __name__ == "__main__":
             file = f"{name}_alone{left}" if left else name
             put(file, gamma(picture), alpha)
             for i, cloth in enumerate(worn):
-                if cloth.max() > .02:
+                if cloth.max() > .02 or (name in KING and not left):
                     # The story shader takes light to the power of .8.
                     put(f"{file}_{i + 1}", gamma(np.maximum(cloth, 0) ** 1.25), alpha)
             print(file, [round(float(c.max()), 2) for c in worn], flush=True)

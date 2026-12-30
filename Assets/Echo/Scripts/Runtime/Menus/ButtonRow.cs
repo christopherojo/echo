@@ -166,11 +166,11 @@ namespace Echo.Menus
             float beat = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f);
             // Words stay light on the lit band: in its own colour they would sink into it.
             Color color = wrong ? Wrong : InkUi.Cream;
-            Sprite picture = can ? EchoGlyphs.Load().PictureOf(path) : null;
+            Sprite picture = can ? EchoGlyphs.Load().PictureOf(path, _page.MakeAt(side)) : null;
             cell.Picture.sprite = picture;
             cell.Picture.enabled = picture != null && !listens;
             cell.Picture.color = color;
-            ButtonsPage.Say(cell.Name, listens ? "..." : can ? ButtonNames.Of(path) + Mouse(column) : "Left stick");
+            ButtonsPage.Say(cell.Name, listens ? "..." : can ? ButtonNames.Of(path, _page.MakeAt(side)) + Mouse(column) : "Left stick");
             color.a = can ? 1f : here ? 0.75f : 0.45f;
             cell.Name.color = color;
             cell.New.enabled = can && !listens && path != OwnButtons.Current.At(column, Button);

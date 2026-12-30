@@ -129,7 +129,7 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), order, again: order == 1);
             }
 
-            CaveWay.WalkOn(WarFrontSceneBuilder.CreateExit(null, joinManager, hud, CaveWay.Leave(WayOut, 4.4f, 14f), Echo.Menus.SceneNames.Fenlight, null));
+            CaveWay.WalkOn(WarFrontSceneBuilder.CreateExit(null, joinManager, hud, CaveWay.Leave(WayOut, 4.4f, 14f), Echo.Menus.SceneNames.LastSpan, null));
 
             Transform guards = new GameObject("Ashforge Guards").transform;
             BuildWorks(places, joinManager, guards);
@@ -532,7 +532,7 @@ namespace Echo.Editor
         }
 
         /// <summary>A pillar two metres high whose colours tell the water shader that it runs fast and has no skin.</summary>
-        static Mesh StreamMesh()
+        internal static Mesh StreamMesh()
         {
             string path = $"{Folder}/AF_Stream.asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);

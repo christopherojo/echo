@@ -2,14 +2,16 @@
 import numpy as np
 
 import inkkit as ink
-from scenes import crown, faced, friend, GOLD, golden, guard, hood, lit, look, lost, moon, scene, sheet, sky, skyline, slung, stick, V
+from scenes import crown, faced, friend, game, GOLD, golden, guard, hood, lit, look, lost, moon, scene, sheet, sky, skyline, slung, stick, V
 from stagekit import bpy, Matrix
 
 PLACES = {"Valley": (.02, -.40), "Coast": (-.50, -.27), "Pans": (-.66, -.03), "Wood": (-.44, .25), "March": (-.08, .40), "Pass": (.14, .41), "Forge": (.47, .24),
           "Fen": (.56, -.13), "Capital": (.02, .02)}                       # as in Figures/things.py
-# stage, from where, to where, points of the crown won so far
-ROAD = [("WarFront", (-.23, -.42), "Coast", 1), ("SaltPans", "Coast", "Pans", 2), ("Greenwood", "Pans", "Wood", 3), ("Highmarch", "Wood", "March", 4), ("BuriedPass", "March", "Pass", 4),
-        ("Ashforge", "Pass", "Forge", 5), ("Fenlight", "Forge", "Fen", 6), ("LostValley", "Fen", "Valley", 7), ("OldCapital", "Valley", "Capital", 8)]
+STOPS = {"Muster": (.040, .325), "Span": (.545, .055), "Ferry": (.360, -.245)}         # small places on the way; they stand on the map once the way has come to them
+# stage, from where, to where, points of the crown won so far, how many steps the violet has come in
+ROAD = [("WarFront", (-.23, -.42), "Coast", 1, 0), ("SaltPans", "Coast", "Pans", 2, 1), ("Greenwood", "Pans", "Wood", 3, 2), ("Highmarch", "Wood", "March", 4, 3),
+        ("MusterGround", "March", "Muster", 4, 3.5), ("BuriedPass", "Muster", "Pass", 4, 4), ("Ashforge", "Pass", "Forge", 5, 5), ("LastSpan", "Forge", "Span", 6, 5.5),
+        ("Fenlight", "Span", "Fen", 6, 6), ("FenFerry", "Fen", "Ferry", 7, 6.5), ("LostValley", "Ferry", "Valley", 7, 7), ("OldCapital", "Valley", "Capital", 8, 8)]
 
 
 # ---- what comes again on every page -------------------------------------------------------------------------------------
@@ -119,7 +121,8 @@ def poster(s, at, yaw=0., size=1., cloth="8e2230"):
 def the_map(stage):
     """The king's map as it was left on his table. The crown so far stands on it; its newest point shines and draws the way on."""
     k = next(i for i, r in enumerate(ROAD) if r[0] == stage)
-    where = lambda n: V((*(PLACES[n] if isinstance(n, str) else n), .012))
+    where = lambda n: V((*({**PLACES, **STOPS}[n] if isinstance(n, str) else n), .012))
+    step = ROAD[k][4]
 
     def bend(a, b, out=.10):
         a, b = where(a), where(b)
@@ -135,16 +138,18 @@ def the_map(stage):
         s.air("a58fd0", .75)
         m = s.cast("Map")
         m.show("Map_Sheet", *(f"Map_{n}" for n in ("Coast", "Pans", "Wood", "March", "Pass", "Forge", "Fen", "Capital")), *(f"Map_{n}_{i + 1}" for i in range(3) for n in ("Tangle", "Stain")), "Map_X")
+        small = [n for r in ROAD[:k + 1] for n in (r[2],) if n in STOPS]
+        way = [s.cast("Stops").show(*(f"Stop_{n}" for n in small))] if small else []
         pieces = ROAD[k][3]
         c = crown(s, pieces=pieces).at(1.02, .02, .035, size=1.35, yaw=-10)
         # The violet comes in over the edges of the map, a step further with every land, and never as far as the way.
-        now = 1.12 + .085 * k
-        violet = tide_of(s, now, .62 + .03 * k, on_sheet, back=2.6, paper=1.)
-        p.back([m, c, *violet], bg="4a3180", come=(0, 0, 1.05))
-        p.people([m, *violet], come=(0, 0, 1.05), outer=1.5, inner=.8)
+        now = 1.12 + .085 * step
+        violet = tide_of(s, now, .62 + .03 * step, on_sheet, back=2.6, paper=1.)
+        p.back([m, *way, c, *violet], bg="4a3180", come=(0, 0, 1.05))
+        p.people([m, *way, *violet], come=(0, 0, 1.05), outer=1.5, inner=.8)
         p.glow("8f45ff", ((.02, -.40, .02), .20, .30))
         p.glow("ffb060", ((-.75, .55, .1), .30, .30), ((.85, .50, .1), .24, .22))
-        for _, a, b, _n in ROAD[:k]:
+        for _, a, b, *_ in ROAD[:k]:
             p.trail(bend(a, b), "e0a54a", .0030, comet=False, strength=.5)
         p.people([c], come=(.03, 0, 1.), after=golden, outer=1.6)
         new = next(o for o in c.meshes if o.name.startswith(f"Crown_{pieces}"))
@@ -155,7 +160,8 @@ def the_map(stage):
         p.glow("ffd890", (a, .035, .8), when=(.34, .40))
         p.trail(bend(ROAD[k][1], ROAD[k][2]), "ffce5c", .0062, steps=4, when=(.40, .72))
         p.glow("ffc24a", (b, .13, .50), when=(.70, .82))
-        there = s.cast("Map").show(f"Map_{ROAD[k][2]}")     # the place itself stands before its light, and grows to meet it
+        goal = ROAD[k][2]
+        there = s.cast("Stops").show(f"Stop_{goal}") if goal in STOPS else s.cast("Map").show(f"Map_{goal}")     # the place itself stands before its light, and grows to meet it
         there.at(*(b * -.16 + V((0, 0, .002))), size=1.16)
         p.people([there], lambda a: ink.grade(a, expose=1.08, sat=1.15), come=(0, 0, 1.05), land=False, outer=1.7, when=(.72, .84))
     return make
@@ -267,8 +273,8 @@ def the_gate(p, s):
     p.drift("mote", 50, "ffffff", .006, 6)
 
 
-# ---- through the keep to the pass ---------------------------------------------------------------------------------------
-@scene("BuriedPass", "won", "March")
+# ---- through the keep to the muster ground ------------------------------------------------------------------------------
+@scene("MusterGround", "won", "March")
 def the_gate_opens(p, s):
     x, y = -32., -142.
     z = s.ground(x, y)
@@ -284,6 +290,64 @@ def the_gate_opens(p, s):
     p.back([g, b, *men])
     p.glow("ffdc8a", ((x, y - 8.5, z + 3.0), .24, .9), ((x, y - 8.5, z + 2.4), .10, .8), alpha=(.15, 1))
     p.people([g, b, *men], come=(0, 0, 1.05))
+
+
+def drummer(s, clip, frame):
+    return s.cast("Drummer").clip(clip, frame=frame).hide("WarDrum")
+
+
+def company(s, spots, clip="Idle", **how):
+    """Those she drums for: the Wayguards' own figure, of snow, as in the game. spots: x, y, which way they look."""
+    return [stand(s, s.cast("Wayguard", tint=("eef4ff", .96)).clip(clip, share=(.35 * i) % 1), x, y, yaw=yaw, **how) for i, (x, y, yaw) in enumerate(spots)]
+
+
+def of_snow(p, men, **how):
+    p.people(men, lambda a: ink.grade(a, expose=1.12, tint="eaf2ff"), **{"outer": 1.0, "detail": .12, **how})
+
+
+@scene("MusterGround", "land", "Muster")
+def the_muster(p, s):
+    """A round place with a lance for everybody who went, and before the empty pass somebody who stayed."""
+    p.eye(s, (-6, 31, 11.5), (2.0, -10, 4.4), 54)
+    lit(s, "Muster", 62, 32, 1.05)
+    d = stand(s, drummer(s, "StrokeR", 8), 0, -8.5, yaw=172, size=1.45)
+    p.back([d])
+    p.glow(GOLD, ((0, -30, 6), .15, .5), alpha=(.1, 1))
+    p.people([d], lambda a: ink.grade(a, expose=1.15), come=(0, 0, 1.05), outer=1.1, inner=.5)
+    p.people(from_behind(p, s, ((.88, .58), (.77, .66)), point=(0, -20, 5)), land=False, come=(.02, -.02, 1.04))
+    p.drift("mote", 70, "ffffff", .006, 4, come=(.10, -.06, 1.12))
+
+
+@scene("MusterGround", "waits", "Muster")
+def the_drum_captain(p, s):
+    """She beats time into the empty pass. Those who marched to it are there for a moment, and then they are not."""
+    x, y = .6, -9.0
+    z = s.ground(x, y)
+    p.eye(s, (x + 2.7, y + 5.3, z + 1.7), (x + .30, y - 2.4, z + 1.72), 52)
+    lit(s, "Muster", 40, 32, 1.)
+    d = stand(s, drummer(s, "StrokeR", 8), x, y, yaw=234)
+    men = company(s, [(1.5 - .22 * k + 1.15 * (i - .5), -14.6 - 2.1 * k, 184) for k in range(5) for i in (0, 1)], "Move")
+    p.back([d, *men], without=men)
+    of_snow(p, men, alpha=(1, .42), come=(0, -.02, 1.02))
+    p.people([d], come=(0, 0, 1.06))
+    p.drift("mote", 90, "ffffff", .008, 6, come=(.10, -.06, 1.12))
+
+
+# ---- through the empty pass ---------------------------------------------------------------------------------------------
+@scene("BuriedPass", "won", "Muster")
+def the_drum_is_still(p, s):
+    """The drum is set down, and they have come after all: her whole company stands round the place."""
+    x, y = 1.9, -3.6
+    z = s.ground(x, y)
+    p.eye(s, (x - .6, y + 6.6, z + 1.9), (x - 1.75, y - 4, z + 1.60), 54)
+    lit(s, "Muster", 50, 32, 1.)
+    d = stand(s, drummer(s, "LetGo", 205), x, y, yaw=118)
+    men = company(s, [(u, y0 + .05 * u * u, 3.2 * u) for y0, row in ((-10.4, (5.0, -1.0, -2.3, -3.6, -4.9)), (-12.3, (5.9, 4.3, 1.5, -1.7, -3.0, -4.3, -5.6))) for u in row])
+    p.back([d, *men], without=men)
+    p.glow(GOLD, ((0, -24, 4), .16, .55), alpha=(.1, 1))
+    of_snow(p, men, alpha=(0, .95), come=(0, 0, 1.03))
+    p.people([d], come=(0, 0, 1.05))
+    p.drift("mote", 60, "ffffff", .006, 6, come=(.04, -.10, 1.12))
 
 
 @scene("BuriedPass", "land", "Pass")
@@ -345,8 +409,172 @@ def the_pangolin(p, s):
     p.drift("mote", 50, "ffb060", .006, 4, add=True)
 
 
+# ---- to the last bridge --------------------------------------------------------------------------------------------------
+def wright(s, clip, frame):
+    return s.cast("Wright").clip(clip, frame=frame).hide("BridgePin")
+
+
+def rope(s, points, r, colour="a3a7bb"):
+    """Laid of three strands. points: places of the world it runs through."""
+    p = np.array([tuple(q) for q in points], float)
+    far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+    n = max(12, int(far[-1] / (r * 1.1)))
+    t = np.linspace(0, far[-1], n)
+    line = np.stack([np.interp(t, far, p[:, k]) for k in range(3)], 1)
+    way = np.gradient(line, axis=0)
+    way /= np.linalg.norm(way, axis=1)[:, None]
+    a = np.cross(way, (.13, .31, .94))
+    a /= np.linalg.norm(a, axis=1)[:, None]
+    b = np.cross(way, a)
+    return [stick(s, [V(q) for q in line + (a * np.cos(w)[:, None] + b * np.sin(w)[:, None]) * r * .56], r * .58, colour) for w in (t / (r * 2.1) + k * 2.094 for k in range(3))]
+
+
+TOWERS = game(-4.3, 132.4, 15.9), game(4.3, 132.4, 15.9)                              # where the great cable leaves the bridge (LastSpanLand/FBX/places.json)
+
+
+@scene("LastSpan", "land", "Span")
+def the_gorge(p, s):
+    """Small rope bridges, a wall of rock, and far off the great one, the only one that still stands."""
+    p.eye(s, game(25, 26, 17), game(-1, 92, 7.0), 66)
+    lit(s, "Span", 60, 34, 1.05)
+    p.back()
+    p.glow(GOLD, (game(0, 134, 20), .15, .5), alpha=(.1, 1))
+    p.people(from_behind(p, s, ((.88, .58), (.77, .66)), point=game(0, 134, 18)), land=False, come=(.02, -.02, 1.04))
+    p.drift("mote", 30, "fff0d0", .004, 4, add=True)
+
+
+@scene("LastSpan", "waits", "Span")
+def the_cablewright(p, s):
+    """The whole bridge hangs on one pair of shoulders."""
+    q = game(0, 126.2)
+    z = s.ground(q.x, q.y)
+    p.eye(s, (q.x - .55, q.y + 5.4, z + .80), (q.x - .05, q.y, z + 1.95), 58)
+    lit(s, "Span", 48, 34, 1.)
+    s.without("Cable")
+    w = stand(s, wright(s, "Entrance", 1), q.x, q.y)
+    cable = over_shoulders(s, w)
+    p.back([w, *cable])
+    p.people([w, *cable], come=(0, 0, 1.05))
+    p.drift("mote", 24, "fff0d0", .005, 6, add=True)
+
+
+def over_shoulders(s, w, r=.075):
+    """The bridge's cable from one tower through his hands, behind his neck, to the other."""
+    ends = tower_ends()
+    a, b = w.spot("Hand_r"), w.spot("Hand_l")
+    if (ends[0] - a).length > (ends[0] - b).length:
+        a, b = b, a
+    neck = w.spot("Head") + V((0, -.24, -.10))
+    hang = lambda far, near: [far.lerp(near, t) - V((0, 0, .16 * 4 * t * (1 - t))) for t in np.linspace(0, 1, 9)]
+    line = [*hang(ends[0], a), a.lerp(neck, .55) + V((0, -.02, .08)), neck, b.lerp(neck, .55) + V((0, -.02, .08)), *hang(ends[1], b)[::-1]]
+    return [*rope(s, line, r), *(q for t in ends for q in held(s, t))]
+
+
+def tower_ends():
+    """Where the cable comes out of the stone of the two towers."""
+    out = []
+    for t in TOWERS:
+        hit, at, *_ = bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(), t + V((0, 5, .05)), V((0, -1, 0)), distance=6)
+        out.append(V((t.x, (at.y if hit else t.y) + .12, t.z)))
+    return out
+
+
+def held(s, t):
+    """What holds the end of the cable on its tower: a plate and a ring."""
+    on = lambda d: t + V((0, d, 0))
+    return [stick(s, [on(-.3), on(-.05)], .30, "8d7a3c"), stick(s, [on(-.3), on(.04)], .17, "57506a")]
+
+
 # ---- to the lake --------------------------------------------------------------------------------------------------------
+@scene("Fenlight", "won", "Span")
+def the_bridge_holds(p, s):
+    """He has opened his hands. The cable lies on the ground, and the bridge hangs there as before."""
+    q = game(2.5, 120.4)
+    z = s.ground(q.x, q.y)
+    p.eye(s, game(-1.7, 114.6, z + 1.75), game(.75, 124, z + 1.95), 56)
+    lit(s, "Span", 60, 32, 1.)
+    s.without("Cable")
+    w = stand(s, wright(s, "LetGo", 30), q.x, q.y)
+    w.look(game(-2.2, 126, 0), 0)
+    cable = []
+    for t, lie in zip(tower_ends(), (((-3.9, 130.0), (-3.4, 128.6), (-2.1, 127.6), (-1.7, 126.2), (-2.9, 125.2), (-3.6, 126.0)), ((4.0, 130.0), (3.6, 128.2), (2.3, 126.6), (.8, 125.4), (.9, 123.4), (2.0, 122.4), (1.7, 121.4)))):
+        on = [game(*v) for v in lie]
+        for v in on:
+            v.z = s.ground(v.x, v.y) + .07
+        cable += rope(s, [t, t + V((0, .12, -.5)), t + V((0, .14, -1.4)), V((on[0].x, on[0].y, on[0].z + .35)).lerp(t, .12), *on], .075)
+        cable += held(s, t)
+    pair = [stand(s, guard(s, bool(i)).clip("Walk_Loop", share=(.1, .6)[i]), *game((-.95, .45)[i], (130.0, 131.4)[i]).xy, yaw=(184, 176)[i]) for i in (0, 1)]
+    p.back([w, *cable, *pair])
+    p.glow(GOLD, (game(0, 200, z + 5), .16, .6), alpha=(.1, 1))
+    p.people([w, *cable, *pair], come=(0, 0, 1.04))
+    p.drift("mote", 24, "fff0d0", .005, 6, add=True)
+
+
+# ---- over the marsh ------------------------------------------------------------------------------------------------------
+def ferrywoman(s, clip, frame):
+    return s.cast("Ferrywoman").clip(clip, frame=frame).hide("FW_Yoke")
+
+
+def taken(s, spots):
+    """Whoever the water has taken, and she still brings across. spots: who, which clip, x, z on the ferry, looks to, how tall."""
+    out = []
+    for who, clip, x, z, to, size in spots:
+        q = game(x, z)
+        out.append(s.cast(who, ghost="c3b6ff").clip(clip, share=.5).at(q.x, q.y, s.ground(q.x, q.y), size=size).look(game(*to), 0))
+    return out
+
+
+@scene("FenFerry", "land", "Ferry")
+def the_ferry(p, s):
+    """The one ferry on the evening marsh, and at its far end somebody at the oar."""
+    p.eye(s, game(-33, -20, 12.5), game(3, 3, 2.2), 54)
+    lit(s, "Ferry", 62, 24, 1.05)
+    q = game(11.6, -6.6)
+    f = stand(s, ferrywoman(s, "Steer", 20), q.x, q.y, yaw=-120, size=1.5)
+    p.back([f])
+    p.glow("ffc070", (game(1.2, -1.3, 7.2), .17, .55), alpha=(.4, 1))
+    p.people([f], lambda a: ink.grade(a, expose=1.35), come=(0, 0, 1.03), outer=1.0, inner=.4)
+    p.people(from_behind(p, s, ((.14, .58), (.26, .66)), point=game(0, 0, 6)), land=False, come=(-.02, -.02, 1.04))
+    p.drift("mote", 50, "ffe08a", .005, 4, add=True)
+
+
+@scene("FenFerry", "waits", "Crossing")
+def the_ferry_warden(p, s):
+    """The old woman who never lands: little shoes on the mast, and round her those who are not there any more."""
+    q = game(27.5, -3.3)
+    z = s.ground(q.x, q.y)
+    p.eye(s, game(22.7, -7.2, z + 1.5), game(27.0, -2.2, z + 1.66), 54)
+    lit(s, "Crossing", 50, 24, .95)
+    f = stand(s, ferrywoman(s, "Guard", 10), q.x, q.y)
+    f.look(game(21.4, -4.4), 0).nod(4, 16)
+    them = taken(s, [("Miller", "Miller_Rest", 27.7, .5, (23, -6), .62), ("Washer", "Washer_Rest", 28.6, 3.2, (23, -6), 1.), ("Miller", "Miller_Rest", 25.9, 3.0, (23, -6), 1.), ("Baker", "Baker_Rest", 30.7, -2.3, (22, -7), 1.)])
+    lamp = game(26, -1.35, 1.6 + 5.2)
+    s.lamp(lamp, "ffd08a", 90, .3)
+    p.back([f, *them], without=them)
+    p.glow("ffc060", (lamp, .20, .5), alpha=(.5, 1))
+    p.people(them, alpha=(.1, .78), come=(0, 0, 1.03), outer=1.3, detail=.5)
+    p.people([f], come=(0, 0, 1.05))
+    p.drift("mote", 40, "ffe08a", .005, 6, add=True)
+
+
 # ---- into the crossed-out valley ----------------------------------------------------------------------------------------
+@scene("LostValley", "won", "Landed")
+def the_oar_stands(p, s):
+    """The ferry has landed at last. She has let go of the oar, and it stands; and those she carried go ashore."""
+    q = game(69.4, 1.9)
+    z = s.ground(q.x, q.y)
+    p.eye(s, game(63.6, -2.0, z + 2.35), game(74.6, .55, z + .95), 54)
+    lit(s, "Landed", 55, 24, 1.)
+    f = stand(s, ferrywoman(s, "LetGo", 120), q.x, q.y)
+    f.look(game(84, -3), 0)
+    them = taken(s, [("Washer", "Washer_Rest", 73.2, -2.4, (90, -2), 1.), ("Miller", "Miller_Rest", 73.6, -1.5, (90, -1), .60), ("Baker", "Baker_Rest", 76.4, .7, (95, 0), 1.), ("Miller", "Miller_Rest", 80.0, -1.3, (95, 0), 1.), ("Washer", "Washer_Rest", 80.3, -.5, (95, 0), .62)])
+    p.back([f, *them], without=them)
+    p.glow(GOLD, (game(92, -1, 4.0), .18, .55), alpha=(.1, 1))
+    p.people(them, alpha=(.95, .66), come=(-.02, 0, 1.03), outer=1.2, detail=.35)
+    p.people([f], come=(0, 0, 1.05))
+    p.drift("mote", 40, "ffe08a", .005, 6, add=True)
+
+
 # ---- to the capital -----------------------------------------------------------------------------------------------------
 @scene("OldCapital", "waits")
 def the_last_point(p, s):

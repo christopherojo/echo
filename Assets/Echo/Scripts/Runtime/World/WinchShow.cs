@@ -8,7 +8,7 @@ namespace Echo.World
     /// <summary>
     /// What one sees of a <see cref="Winch"/> at work, all of it on the thing itself: two weights go up beside the wheel as it is wound
     /// and sink as it runs back, the snow on the beam over it trembles at every stroke, half of it comes down half way and the rest at
-    /// the end, the leaves of its gate give a little, and the knob of the lever that is next shines.
+    /// the end, and the leaves of its gate give a little. That the next lever glows is the lever's own (<see cref="StrikeGlow"/>).
     /// </summary>
     public sealed class WinchShow : MonoBehaviour
     {
@@ -20,20 +20,15 @@ namespace Echo.World
         [SerializeField] Transform[] _loads = new Transform[0];
         [SerializeField] float _floor;
 
-        [Tooltip("The end of each lever: left, right.")]
-        [SerializeField] Transform[] _knobs = new Transform[0];
-
         [Tooltip("Optional: what each leaf of the gate hangs in (left, right), and how far it gives before the gate opens (m).")]
         [SerializeField] Transform[] _leaves = new Transform[0];
         [SerializeField] float _give = 0.3f;
-        [SerializeField] Material _glow;
         [SerializeField] Material _debrisMaterial;
 
-        const float ShakeTime = 0.7f, JoltTime = 0.45f, Gravity = 15f, Forward = 1.5f, Light = 0.62f;
+        const float ShakeTime = 0.7f, JoltTime = 0.45f, Gravity = 15f, Forward = 1.5f;
 
         static readonly Color Snow = new Color(0.95f, 0.97f, 1f), SnowShade = new Color(0.72f, 0.82f, 0.96f);
 
-        CallLight[] _lights;
         DustCloud _snow;
         Vector3[] _weightRest, _loadRest, _leafRest;
         float[] _falling;
@@ -47,12 +42,8 @@ namespace Echo.World
         /// <summary>So many loads of snow have come down, or are on their way.</summary>
         public int LoadsDown => _down;
 
-        /// <summary>This lever's knob shines: it is its turn.</summary>
-        public bool Calls(int lever) => _lights != null && _lights[lever].IsOn;
-
         void Awake()
         {
-            _lights = System.Array.ConvertAll(_knobs, knob => new CallLight(transform, _glow, _debrisMaterial, Light));
             _snow = new DustCloud(transform, _debrisMaterial, Snow, SnowShade, 360);
             _weightRest = System.Array.ConvertAll(_weights, one => one.localPosition);
             _loadRest = System.Array.ConvertAll(_loads, one => one.localPosition);
@@ -90,9 +81,7 @@ namespace Echo.World
 
         /// <param name="shown">How far the wheel is seen to be wound (0 to 1).</param>
         /// <param name="loads">So many loads have come loose by now.</param>
-        /// <param name="next">Whether each lever is the one to strike, and somebody is there to do it.</param>
-        /// <param name="urgent">It is about to run back.</param>
-        public void Tick(float dt, float shown, int loads, bool[] next, bool urgent)
+        public void Tick(float dt, float shown, int loads)
         {
             Shown = shown;
             _shake = Mathf.Max(0f, _shake - dt);
@@ -107,11 +96,6 @@ namespace Echo.World
             for (int i = 0; i < _leaves.Length; i++)
             {
                 _leaves[i].localPosition = _leafRest[i] + (i == 0 ? Vector3.left : Vector3.right) * (_give * shown);
-            }
-
-            for (int i = 0; i < _lights.Length; i++)
-            {
-                _lights[i].Tick(dt, next[i], _knobs[i].position, urgent);
             }
 
             while (_down < Mathf.Min(loads, _loads.Length))

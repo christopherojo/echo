@@ -1029,7 +1029,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(_lord.HitsDealt, Is.EqualTo(dealt), "It runs through under them.");
         }
 
-        /// <summary>Both players cut at their bell at the same moment. A ring of water may break that off: then once more.</summary>
+        /// <summary>Each at the bell that waits for them, and both cut at the same moment. A ring of water may break that off: then once more.</summary>
         IEnumerator StrikeTogether(System.Func<bool> done, string what)
         {
             for (int attempt = 0; attempt < 5 && !done(); attempt++)
@@ -1037,10 +1037,11 @@ namespace Echo.Tests.PlayMode
                 yield return Until(() => _court.Feeds(West) && _court.Feeds(East) && !One.IsStunned && !Two.IsStunned && !One.IsAttacking && !Two.IsAttacking, 5f, "Both bells ring");
                 One.Life.Health.Restore();
                 Two.Life.Health.Restore();
-                Put(One, BesideBell[West]);
-                Put(Two, BesideBell[East]);
-                yield return Face(Keys, One, _bells[West].transform.position);
-                yield return Face(Pad, Two, _bells[East].transform.position);
+                int mine = _court.Bells.BellOf(0), theirs = _court.Bells.BellOf(1);
+                Put(One, BesideBell[mine]);
+                Put(Two, BesideBell[theirs]);
+                yield return Face(Keys, One, _bells[mine].transform.position);
+                yield return Face(Pad, Two, _bells[theirs].transform.position);
                 Keys.Held = Pad.Held = Act.Light;
                 yield return For(0.1f);
                 Keys.Held = Pad.Held = Act.None;
@@ -1062,16 +1063,17 @@ namespace Echo.Tests.PlayMode
             Assert.That(_lord.Together, Is.True);
             Assert.That(_court.Feeds(West) && _court.Feeds(East), Is.True);
 
-            // One player at both, however fast: the first only wakes again.
-            var cut = new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0f);
-            _bells[West].ReceiveHit(cut);
-            Assert.That(_court.Feeds(West), Is.False, "It has gone quiet.");
-            _bells[East].ReceiveHit(cut);
-            Assert.That(_court.Feeds(West), Is.True);
+            // One player at both, however fast: the other bell waits for the other player.
+            var cut = new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0f, attackerIndex: 0);
+            int mine = _court.Bells.BellOf(0);
+            _bells[mine].ReceiveHit(cut);
+            Assert.That(_court.Feeds(mine), Is.False, "It has gone quiet.");
+            _bells[1 - mine].ReceiveHit(cut);
+            Assert.That(_court.Feeds(1 - mine), Is.True);
             Assert.That(_lord.IsWarded, Is.True);
 
             yield return StrikeTogether(() => _court.Bells.Cracks == 1, "It cracks");
-            Assert.That(_lord.IsWarded, Is.True, "Not yet.");
+            Assert.That(_lord.IsWarded, Is.True, "Not yet: now each has the other's bell.");
             yield return StrikeTogether(() => !_lord.IsWarded, "And breaks");
             Assert.That(_lord.Brain.Phase, Is.EqualTo(LordPhase.Open));
             float resolve = _lord.Resolve.Current;

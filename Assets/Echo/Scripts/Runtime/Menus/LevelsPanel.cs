@@ -42,9 +42,12 @@ namespace Echo.Menus
             new LevelEntry("The Salt Pans", "Three seals and the Mirror Ray", SceneNames.SaltPans),
             new LevelEntry("Greenwood", "The cedar valley and the Belfry Stag", SceneNames.Greenwood),
             new LevelEntry("Highmarch's Road", "Up the mountain to the shut gate", SceneNames.Highmarch),
+            new LevelEntry("The Muster Ground", "The snow field and the Drum Captain", SceneNames.MusterGround),
             new LevelEntry("The Buried Pass", "The gale and the Clockhorn Ram", SceneNames.BuriedPass),
             new LevelEntry("Ashforge", "The cold works and the Kiln Pangolin", SceneNames.Ashforge),
+            new LevelEntry("The Last Span", "A gorge and the Cablewright", SceneNames.LastSpan),
             new LevelEntry("Fenlight", "A dark town and the Lantern Heron", SceneNames.Fenlight),
+            new LevelEntry("The Fen Ferry", "The crossing and the Ferry Warden", SceneNames.FenFerry),
             new LevelEntry("The Lost Valley", "Three homes and the two Hounds", SceneNames.LostValley),
             new LevelEntry("The Old Capital", "Three roots, the night and the Lantern Keeper", SceneNames.OldCapital),
         };
@@ -54,7 +57,6 @@ namespace Echo.Menus
             new LevelEntry("Combat Arena", "Waves of enemies", SceneNames.Arena),
             new LevelEntry("Training Ground", "Dummies, and enemies you place", SceneNames.Training),
             new LevelEntry("Twin Bells (test)", "The planted echo as a puzzle", SceneNames.TideLock),
-            new LevelEntry("The Last Span (test)", "A gorge and the Cablewright", SceneNames.LastSpan),
         };
 
         public static string TitleOf(string scene)
@@ -91,6 +93,7 @@ namespace Echo.Menus
 
             panel.AddText("", 1, TextAnchor.MiddleCenter, 12f);
             panel.AddButton("Back", stack.Back);
+            panel.LetScroll();
             panel.Root.AddComponent<GoneWhenClosed>();
             stack.Push(panel);
             return panel;

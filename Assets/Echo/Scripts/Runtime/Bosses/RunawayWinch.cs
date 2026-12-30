@@ -5,7 +5,6 @@ using Echo.Echoes;
 using Echo.Level;
 using Echo.Player;
 using Echo.Session;
-using Echo.UI;
 using UnityEngine;
 
 namespace Echo.Bosses
@@ -15,7 +14,7 @@ namespace Echo.Bosses
     /// down a pin while they leap over it catches the line, and then the wind winds the rope bridge up. Both things he does in his
     /// fight, the line that mows and the pin that holds, are learned here. The rules are <see cref="WinchRiddle"/>.
     /// </summary>
-    public sealed class RunawayWinch : MonoBehaviour, IStageWork
+    public sealed class RunawayWinch : MonoBehaviour, IStageWork, IRiddle
     {
         [SerializeField] LastSpanConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
@@ -24,7 +23,7 @@ namespace Echo.Bosses
         [SerializeField] Transform _drum;
         [SerializeField] WrightPinBody[] _pins = new WrightPinBody[0];
 
-        [Tooltip("Where the pins stand, on the floor.")]
+        [Tooltip("Where the pins stand, on the floor. The third and the fourth are only there for more than two players.")]
         [SerializeField] Vector3[] _pinsAt = new Vector3[0];
 
         [Tooltip("Calls whoever has no echo, as long as the winch runs.")]
@@ -64,6 +63,19 @@ namespace Echo.Bosses
             if (done > 0)
             {
                 Finish();
+            }
+        }
+
+        public bool IsSolved => Riddle.State == WinchState.Held;
+        public Vector3 Place => transform.position;
+
+        /// <summary>Its lines catch on their pins, and it winds the bridge up.</summary>
+        public void Solve()
+        {
+            if (!IsSolved)
+            {
+                Riddle.Hold();
+                Catch();
             }
         }
 
@@ -121,8 +133,7 @@ namespace Echo.Bosses
             bool nailed = pin.Hammer(hit.IsHeavy ? 2 : 1);
             Vector3 at = _pins[which].Eye;
             BossSounds.Do(lib => nailed ? lib.WrightPinFast : lib.WrightPinBlow, at, 0.9f, nailed ? 1f : 0.85f + 0.4f * pin.Depth);
-            ShardBurst.Spawn(_debrisMaterial, at, Vector3.up - hit.Direction * 0.4f, Gold, Color.white, nailed ? 26 : 9, nailed ? 7f : 4.5f, nailed ? 0.2f : 0.12f);
-            FloatingText.Spawn(at + Vector3.up * 0.7f, $"{pin.Notches}/{pin.Needed}", nailed ? Gold : Color.white);
+            ShardBurst.Spawn(_debrisMaterial, at, Vector3.up - hit.Direction * 0.4f, Gold, Color.white, nailed ? 26 : 6 + Mathf.RoundToInt(9f * pin.Depth), nailed ? 7f : 4f + 1.5f * pin.Depth, nailed ? 0.2f : 0.12f);
             CameraShake.Add(nailed ? 0.4f : 0.12f);
             return true;
         }
@@ -135,19 +146,25 @@ namespace Echo.Bosses
             }
 
             float dt = Time.deltaTime;
-            int here = 0;
+            int here = 0, party = _joinManager.Players.Count;
             foreach (PlayerController player in _joinManager.Players)
             {
                 here += player != null && !player.IsDead ? 1 : 0;
             }
 
             WinchState before = Riddle.State;
-            Riddle.Tick(dt, here);
+            Riddle.Tick(dt, here, party);
             Happen(before);
             Strike();
             Turn(dt);
             for (int i = 0; i < _pins.Length; i++)
             {
+                _pins[i].Show(i < Riddle.PinsUp);
+                if (i >= Riddle.PinsUp)
+                {
+                    continue;
+                }
+
                 Vector3 pull = transform.position - _pinsAt[i];
                 pull.y = 0f;
                 _pins[i].Stand(_pinsAt[i], pull.normalized, Riddle.Pins[i].Depth, Riddle.Pins[i].State == PinState.Stuck, dt);
@@ -204,10 +221,15 @@ namespace Echo.Bosses
 
             if (Riddle.State == WinchState.Held && before != WinchState.Held)
             {
-                _jerk = 1f;
-                BossSounds.Do(lib => lib.WrightWinch, transform.position, 1f);
-                CameraShake.Add(0.35f);
+                Catch();
             }
+        }
+
+        void Catch()
+        {
+            _jerk = 1f;
+            BossSounds.Do(lib => lib.WrightWinch, transform.position, 1f);
+            CameraShake.Add(0.35f);
         }
 
         void Jar(int pin, float hard)
@@ -264,7 +286,7 @@ namespace Echo.Bosses
             float height = Mathf.Lerp(CoilHeight, Knee, down);
             // Its end drags over the stones.
             height = Mathf.Lerp(height, Thick, Mathf.SmoothStep(0f, 1f, (away - _config.LineLength + 1.1f) / 1.1f));
-            for (int i = 0; i < _pinsAt.Length; i++)
+            for (int i = 0; i < Riddle.PinsUp; i++)
             {
                 // It leaps over a pin that still stands.
                 Vector2 place = Flat(_pinsAt[i] - transform.position);
@@ -326,7 +348,7 @@ namespace Echo.Bosses
         /// <summary>The pin a line lies toward.</summary>
         int PinOf(int line)
         {
-            for (int i = 0; i < _pinsAt.Length; i++)
+            for (int i = 0; i < Riddle.PinsUp; i++)
             {
                 if (Mathf.Abs(Mathf.DeltaAngle(WinchRiddle.AngleOf(Flat(_pinsAt[i] - transform.position)), Riddle.LineAngle(line, 0f))) < 30f)
                 {
@@ -360,7 +382,7 @@ namespace Echo.Bosses
                 }
             }
 
-            for (int i = 0; i < _pins.Length && Riddle.State == WinchState.Strains; i++)
+            for (int i = 0; i < Riddle.PinsUp && Riddle.State == WinchState.Strains; i++)
             {
                 if (Riddle.Pins[i].State == PinState.Nailed)
                 {

@@ -96,7 +96,7 @@ namespace Echo.Bosses
     /// players hammer the pin until it is nailed fast, while the boss mows with the line, sends humps along it, and in the end
     /// flies to the pin or hauls it home. Nailed, it is tied and wide open. Engine-free for tests; the scene side is <see cref="Cablewright"/>.
     /// </summary>
-    public sealed class CablewrightBrain
+    public sealed partial class CablewrightBrain
     {
         // Line and body strike the same player again only after this long (s).
         const float Again = 0.75f;
@@ -130,7 +130,7 @@ namespace Echo.Bosses
 
         IReadOnlyList<BossTarget> _targets = Array.Empty<BossTarget>();
         Vector2 _aim;
-        float _pause, _temper, _behind, _sinceShove = 99f, _side = 1f, _sideLeft;
+        float _pause, _behind, _sinceShove = 99f, _side = 1f, _sideLeft;
         int _target = -1, _cuffs, _stageShown, _zipTo, _zipsLeft, _sameEnd;
         WrightPhase _lastEnd = WrightPhase.Stalk;
         bool _released, _wantsGather;
@@ -149,6 +149,7 @@ namespace Echo.Bosses
             _post = post;
             _front = front.normalized;
             _dice = new System.Random(seed);
+            _rowDice = new System.Random(seed + 1);
             Reset();
         }
 
@@ -168,7 +169,7 @@ namespace Echo.Bosses
         /// <summary>What is left of its health (0 to 1). The scene keeps it.</summary>
         public float HealthLeft { get; set; } = 1f;
 
-        /// <summary>Two stand against it: pins need more blows, and in the last stage both must be nailed.</summary>
+        /// <summary>Two or more really stand against it: with both pins out both must be nailed.</summary>
         public bool Together { get; set; }
 
         /// <summary>0, 1, 2. It changes only as it gathers, never within a move.</summary>
@@ -179,7 +180,7 @@ namespace Echo.Bosses
         public bool IsOpen => Phase == WrightPhase.Nailed || Phase == WrightPhase.Reel;
 
         /// <summary>The line is out: the wheel is bare.</summary>
-        public bool IsBare => _pins[0].IsOut || _pins[1].IsOut || Phase == WrightPhase.Gather || IsOpen;
+        public bool IsBare => _pins[0].IsOut || _pins[1].IsOut || Phase == WrightPhase.Gather || IsOpen || IsWinded;
 
         /// <summary>How much of a blow gets through just now.</summary>
         public float Share => IsOpen ? _config.OpenShare : IsBare ? 1f : _config.ArmouredShare;
@@ -341,7 +342,10 @@ namespace Echo.Bosses
             _spared.Clear();
             _events.Clear();
             _strikes.Clear();
-            _temper = _behind = 0f;
+            _behind = _time = 0f;
+            _temper.Clear();
+            _meantAt.Clear();
+            Chain.End();
             _sinceShove = 99f;
             _cuffs = 0;
             _target = -1;
@@ -356,6 +360,7 @@ namespace Echo.Bosses
 
         public void Begin()
         {
+            Chain.End();
             _stageShown = StageOf(HealthLeft);
             Enter(WrightPhase.Entrance);
         }
@@ -363,16 +368,18 @@ namespace Echo.Bosses
         /// <summary>It lets go.</summary>
         public void Beat()
         {
+            Chain.End();
             _humps.Clear();
             Enter(WrightPhase.Beaten);
         }
 
         /// <summary>It was struck. Whoever strikes on and on without an opening gets the wheel.</summary>
-        public void Hurt(float damage)
+        /// <param name="by">Who it was; -1 if nobody knows.</param>
+        public void Hurt(float damage, int by = -1)
         {
-            if (!IsOpen && Phase != WrightPhase.Gather)
+            if (!IsOpen && !IsWinded && Phase != WrightPhase.Gather)
             {
-                _temper += damage;
+                _temper.Add(by, damage);
             }
         }
 
@@ -438,8 +445,9 @@ namespace Echo.Bosses
         {
             _humps.Clear();
             _plan.Clear();
-            _temper = 0f;
-            OpenLength = length;
+            _temper.Clear();
+            OpenLength = length * Chain.OpenShare;
+            Chain.End();
             Enter(phase);
         }
 
@@ -448,6 +456,7 @@ namespace Echo.Bosses
         public IReadOnlyList<WrightStrike> Tick(float deltaTime, IReadOnlyList<BossTarget> targets)
         {
             _targets = targets;
+            _time += deltaTime;
             _strikes.Clear();
             _events.Clear();
             PhaseTime += deltaTime;
@@ -458,7 +467,8 @@ namespace Echo.Bosses
             }
 
             _sinceShove += deltaTime;
-            _temper = Mathf.Max(0f, _temper - _config.PatienceBack * deltaTime);
+            _temper.Standing = Standing;
+            _temper.Tick(_config.PatienceBack * deltaTime, false);
             foreach (BossTarget target in targets)
             {
                 if (_spared.TryGetValue(target.Id, out float left))
@@ -531,6 +541,7 @@ namespace Echo.Bosses
             PhaseTime = 0f;
             _released = false;
             _arrived = false;
+            _winded = 0f;
             if (phase == WrightPhase.Round)
             {
                 StartRound();
@@ -565,6 +576,12 @@ namespace Echo.Bosses
 
         void TickStalk(float deltaTime)
         {
+            if (IsWinded)
+            {
+                _winded -= deltaTime;
+                return;
+            }
+
             BossTarget? near = Nearest(Position);
             if (near == null)
             {
@@ -599,13 +616,14 @@ namespace Echo.Bosses
             {
                 _wantsGather = false;
                 _stageShown = StageOf(HealthLeft);
-                _temper = 0f;
+                _temper.Clear();
                 _plan.Clear();
+                Chain.End();
                 Enter(WrightPhase.Gather);
                 return;
             }
 
-            if (_sinceShove >= _config.ShoveEvery && (_temper >= _config.Patience && gap < _config.ShoveReach + 0.6f || _behind >= _config.BehindTime))
+            if (_sinceShove >= ShoveEvery && (_temper.IsOver(_config.Patience) && gap < _config.ShoveReach + 0.6f || _behind >= _config.BehindTime))
             {
                 Enter(WrightPhase.Shove);
                 return;
@@ -623,13 +641,13 @@ namespace Echo.Bosses
             else if (gap <= _config.CuffRange && _cuffs < _config.CuffsInARow)
             {
                 _cuffs++;
-                Enter(WrightPhase.Cuff);
+                Start(WrightPhase.Cuff);
             }
             else
             {
                 _cuffs = 0;
                 ChooseTarget();
-                Enter(WrightPhase.Cast);
+                Start(WrightPhase.Cast);
             }
         }
 
@@ -640,7 +658,13 @@ namespace Echo.Bosses
             {
                 WrightPhase next = _plan[0];
                 _plan.RemoveAt(0);
-                Enter(next);
+                OnTheLine(next);
+                return;
+            }
+
+            if (StaysOut)
+            {
+                OnTheLine(_lastOnLine == WrightPhase.Round ? WrightPhase.Ripple : WrightPhase.Round);
                 return;
             }
 
@@ -654,7 +678,7 @@ namespace Echo.Bosses
 
             _sameEnd = end == _lastEnd ? _sameEnd + 1 : 1;
             _lastEnd = end;
-            Enter(end);
+            Start(end);
         }
 
         bool SomebodyOnTheLine()
@@ -745,15 +769,15 @@ namespace Echo.Bosses
                 return;
             }
 
-            if (Phase == WrightPhase.Cast && _stageShown > 1)
+            if (Phase == WrightPhase.Cast && ThrowsTwo)
             {
                 ChooseTarget();
-                Enter(WrightPhase.CastAgain);
+                Follow(WrightPhase.CastAgain);
                 return;
             }
 
             MakePlan();
-            Rest();
+            Over();
         }
 
         /// <summary>The way it throws: at somebody, or as near to that as the ground leaves room for the pin.</summary>
@@ -776,8 +800,8 @@ namespace Echo.Bosses
 
         int NotchesFor()
         {
-            int needed = Together ? _config.NotchesTogether : _config.NotchesAlone;
-            return _stageShown > 1 ? Mathf.Max(1, Mathf.RoundToInt(needed * _config.NotchesOfTwo)) : needed;
+            int needed = Meant > 1 ? _config.NotchesTogether + _config.NotchesForEach * (Meant - 2) : _config.NotchesAlone;
+            return ThrowsTwo ? Mathf.Max(1, Mathf.RoundToInt(needed * _config.NotchesOfTwo)) : needed;
         }
 
         // ---- round ----------------------------------------------------------------------------------------------------------
@@ -788,7 +812,8 @@ namespace Echo.Bosses
             _roundWay = Chance(0.5f) ? 1f : -1f;
             _turned = 0f;
             _toTurn = At(_config.RoundTurn);
-            _turnBackAt = _stageShown > 1 && Chance(0.5f) ? _toTurn * _config.TurnBackAt : float.MaxValue;
+            _turnsLeft = 1 + Pressure;
+            _turnBackAt = TurnsBack ? _toTurn * _config.TurnBackAt : float.MaxValue;
             _wait = 0f;
             _runFor = _ranUntil = 0f;
             _length = Vector2.Distance(Position, _pins[_hub].Position);
@@ -811,7 +836,7 @@ namespace Echo.Bosses
             {
                 if (PhaseTime - _ranUntil >= move.Rest)
                 {
-                    Rest();
+                    Over();
                 }
 
                 return;
@@ -836,7 +861,8 @@ namespace Echo.Bosses
             {
                 _toTurn = _turnBackAt;
                 _turned = 0f;
-                _turnBackAt = float.MaxValue;
+                _turnsLeft--;
+                _turnBackAt = _turnsLeft > 0 && TurnsBack ? _toTurn * _config.TurnBackAt : float.MaxValue;
                 _roundWay = -_roundWay;
                 _wait = _config.TurnBackWait;
                 _events.Add(WrightEvent.TurnedBack);
@@ -932,7 +958,7 @@ namespace Echo.Bosses
 
             if (PhaseTime >= move.Tell + move.Rest)
             {
-                Rest();
+                Over();
             }
         }
 
@@ -1059,7 +1085,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            Rest();
+            Over();
         }
 
         void TickHaul(float deltaTime)
@@ -1126,7 +1152,7 @@ namespace Echo.Bosses
             }
             else if (PhaseTime >= move.Tell + move.Rest)
             {
-                Rest();
+                Over();
             }
         }
 
@@ -1154,24 +1180,25 @@ namespace Echo.Bosses
                 }
             }
 
-            if (PhaseTime < move.Tell + move.Rest * (Phase == WrightPhase.Cuff && _stageShown > 0 ? 0.35f : 1f))
+            bool back = Phase == WrightPhase.Cuff && CuffsBack;
+            if (PhaseTime < move.Tell + move.Rest * (back ? 0.35f : 1f))
             {
                 return;
             }
 
-            if (Phase == WrightPhase.Cuff && _stageShown > 0)
+            if (back)
             {
-                Enter(WrightPhase.CuffBack);
+                Follow(WrightPhase.CuffBack);
                 return;
             }
 
-            Rest();
+            Over();
         }
 
         void TickShove()
         {
             WrightMove move = _config.Shove;
-            _temper = 0f;
+            _temper.Clear();
             _behind = 0f;
             _sinceShove = 0f;
             if (PhaseTime >= move.Tell && !_released)
@@ -1195,7 +1222,7 @@ namespace Echo.Bosses
 
             if (PhaseTime >= move.Tell + _config.ShoveTime + move.Rest)
             {
-                Rest(-0.3f);
+                Over(-0.3f);
             }
         }
 
@@ -1208,7 +1235,7 @@ namespace Echo.Bosses
                 somebody |= target.Alive && off.magnitude < _config.ShoveReach && Vector2.Angle(Facing, off) > 110f;
             }
 
-            _behind = somebody && !IsOpen ? _behind + deltaTime : 0f;
+            _behind = somebody && !IsOpen && !IsWinded ? _behind + deltaTime : 0f;
         }
 
         // ---- small things ---------------------------------------------------------------------------------------------------
@@ -1233,6 +1260,13 @@ namespace Echo.Bosses
         /// <summary>Turns are taken: the one it did not go for last time, if there is another.</summary>
         void ChooseTarget()
         {
+            if (TryWaiting(out int waits))
+            {
+                _target = waits;
+                _meantAt[waits] = _time;
+                return;
+            }
+
             int other = -1, same = -1;
             foreach (BossTarget target in _targets)
             {

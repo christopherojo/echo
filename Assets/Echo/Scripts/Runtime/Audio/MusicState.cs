@@ -123,13 +123,16 @@ namespace Echo.Audio
                 case SceneNames.LostValley:
                 case SceneNames.BuriedPass:
                 case SceneNames.SaltPans:
+                case SceneNames.CombatArena:
                 case SceneNames.OldCapital when !bossFight:
                     return 1;
                 case SceneNames.Ashforge when bossFight:
                 case SceneNames.Greenwood when bossFight:
                     return 1;
                 case SceneNames.TideLock:
+                case SceneNames.TrainingGround:
                 case SceneNames.LastSpan when !bossFight:
+                case SceneNames.FenFerry when !bossFight:
                 case SceneNames.Highmarch when bossFight:
                 case SceneNames.Fenlight when bossFight:
                     return 2;
@@ -147,6 +150,8 @@ namespace Echo.Audio
                     return MusicTrack.Menu;
                 case SceneNames.Awakening:
                 case SceneNames.LostValley:
+                case SceneNames.TrainingGround:
+                case SceneNames.FenFerry: // the valley's piece, heard over the water before one sees it
                     return MusicTrack.Awakening;
                 case SceneNames.Highmarch:
                 case SceneNames.BuriedPass:
@@ -154,6 +159,7 @@ namespace Echo.Audio
                 case SceneNames.Ashforge:
                     return MusicTrack.Fire;
                 case SceneNames.Greenwood:
+                case SceneNames.CombatArena:
                     return MusicTrack.Grass;
                 case SceneNames.WarFront:
                 case SceneNames.SaltPans:
@@ -163,6 +169,7 @@ namespace Echo.Audio
                 case SceneNames.OldCapital:
                 case SceneNames.LastSpan:
                     return MusicTrack.Dusk;
+                case SceneNames.MusterGround: // the Drum Captain's drum is all the music there is
                 default:
                     return MusicTrack.None;
             }

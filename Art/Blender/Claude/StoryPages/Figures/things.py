@@ -1,8 +1,9 @@
 """
-The crown in nine pieces and the king's map, for the story pages.  blender -b --factory-startup -P things.py -- Crown Map
+The crown in nine pieces and the king's map, for the story pages.  blender -b --factory-startup -P things.py -- Crown Map Stops
 
 Crown_1 to Crown_9 are the pieces in the order in which they are won (Crown_9 stays in the Lantern Keeper's hand); each has its own spire
 like those on the game's own crown page. The map lies flat, 1.7 x 1.2 m, north away from the reader. PLACES says where everything is on it.
+Stops: the small places on the way between two lands, drawn the same way, each to stand on the map only once the way has come to it.
 """
 import random
 import sys
@@ -89,10 +90,30 @@ PLACES = {"Valley": (.02, -.40), "Coast": (-.50, -.27), "Pans": (-.66, -.03), "W
 LAND_EDGE = ((-.62, -.40), (-.56, -.20), (-.68, .02), (-.66, .22), (-.50, .42), (-.24, .50), (.04, .53), (.30, .50), (.55, .43), (.68, .22), (.66, .02), (.72, -.16), (.60, -.34), (.34, -.44), (.12, -.52), (-.16, -.50), (-.40, -.42))
 
 
+# How the paper lies, and what the little pictures on it are built of.
+WASH = dict(bevel=0, tone=(.80, 1.12), jitter=.03)
+
+
+def high(x, y):
+    return .004 * sin(x * 9 + 1) * cos(y * 7) + .16 * max(0, abs(x) - .76) ** 1.3 * (1 if x > 0 else .8)
+
+
+def box_(into, x, y, w, d, h, tint, z=0.):
+    hull([V((x + sx * w / 2, y + sy * d / 2, high(x, y) + z + q * h)) for sx in (-1, 1) for sy in (-1, 1) for q in (0, 1)], lin(tint), None, into=into, **WASH)
+
+
+def cone(into, x, y, r, h, tint, z=0., n=8, top=0.):
+    lathe(V((x, y, high(x, y) + z)), Z, ((0, r), (h, max(top, .0008))), lin(tint), None, n, into=into, smooth=False, **{k: v for k, v in WASH.items() if k != "bevel"})
+
+
+def tower(into, x, y, r, h, tint, roof, n=8):
+    cone(into, x, y, r, h, tint, 0, n, r * .88)
+    cone(into, x, y, r * 1.35, h * .42, roof, h, n)
+
+
 def the_map():
     start("MP", "a86bff", 9)
     PAPER, PAPER_LO, INKY = lin("e2c997"), lin("b98f5b"), lin("4a3226")
-    high = lambda x, y: .004 * sin(x * 9 + 1) * cos(y * 7) + .16 * max(0, abs(x) - .76) ** 1.3 * (1 if x > 0 else .8)
     made = []
     # The sheet: worn edges, stains.
     rows = []
@@ -135,14 +156,6 @@ def the_map():
     keep("Map_Sheet", made)
 
     # Every place as a little stand-up picture, the way old maps show towns: seen from the south.
-    INK_, WASH = INKY, dict(bevel=0, tone=(.80, 1.12), jitter=.03)
-    def box_(into, x, y, w, d, h, tint, z=0.):
-        hull([V((x + sx * w / 2, y + sy * d / 2, high(x, y) + z + q * h)) for sx in (-1, 1) for sy in (-1, 1) for q in (0, 1)], lin(tint), None, into=into, **WASH)
-    def cone(into, x, y, r, h, tint, z=0., n=8, top=0.):
-        lathe(V((x, y, high(x, y) + z)), Z, ((0, r), (h, max(top, .0008))), lin(tint), None, n, into=into, smooth=False, **{k: v for k, v in WASH.items() if k != "bevel"})
-    def tower(into, x, y, r, h, tint, roof, n=8):
-        cone(into, x, y, r, h, tint, 0, n, r * .88)
-        cone(into, x, y, r * 1.35, h * .42, roof, h, n)
     def coast_(into, x, y):
         for dx, dy, w, h in ((-.05, .035, .034, .040), (-.012, .045, .040, .052), (.034, .036, .034, .038), (-.034, .006, .030, .030), (.012, .010, .034, .034), (.052, .004, .028, .028)):
             box_(into, x + dx, y + dy, w, .024, h, "f6efe2")
@@ -271,8 +284,63 @@ def the_map():
     save_("Map")
 
 
+# ---- the small places on the way -----------------------------------------------------------------------------------------
+STOPS = {"Muster": (.040, .325), "Span": (.545, .055), "Ferry": (.360, -.245)}
+
+
+def stops():
+    start("ST", "a86bff", 9)
+
+    def muster(into, x, y):                                 # a round place in the snow, lances round it, a red drum in the middle
+        cone(into, x, y, .062, .010, "8d90a8", 0, 14, .058)
+        cone(into, x, y, .056, .003, "ffffff", .010, 14, .054)
+        for k in range(9):
+            a_ = radians(-14 + 208 * k / 8)
+            px, py = x + cos(a_) * .050, y + sin(a_) * .046
+            cone(into, px, py, .0024, .050, "6b4030", .010, 5, .0014)
+            box_(into, px + .009, py, .016, .0025, .011, "c0303c", .046)
+        d = V((x, y - .012, high(x, y) + .030))
+        tube([d - X * .019, d + X * .019], (.017, .017), lin("c0303c"), None, n=12, into=into, bevel=0)
+        for q in (-1, 1):
+            tube([d + X * q * .0185, d + X * q * .0225], (.0185, .0185), lin("e8b64c"), None, n=12, into=into, bevel=0)
+
+    def span(into, x, y):                                   # two gate towers over a gorge, and what hangs between them
+        cone(into, x, y - .004, .040, .0025, "4a3226", 0, 12, .036)
+        for q in (-1, 1):
+            hull([V((x + q * (.030 + a_ * .050), y + b_ * (.034 - .008 * a_), high(x, y) + c_ * .016)) for a_ in (0, 1) for b_ in (-1, 1) for c_ in (0, 1)], lin("b9835a"), None, into=into, **WASH)
+            for w in (-1, 1):
+                box_(into, x + q * .038, y + w * .014, .012, .008, .066, "8f6248", .014)
+            box_(into, x + q * .038, y, .013, .036, .008, "a8775a", .062)
+            cone(into, x + q * .038, y, .0085, .012, "5f8f7c", .070, 8, .004)
+        box_(into, x, y, .070, .018, .005, "7a4a32", .015)
+        for w in (-1, 1):
+            line_ = [(-.100, .012), (-.072, .044), (-.038, .078), (-.018, .046), (0, .036), (.018, .046), (.038, .078), (.072, .044), (.100, .012)]
+            tube([V((x + a_, y + w * .013, high(x, y) + b_)) for a_, b_ in line_], [.0022] * 9, lin("4c4458"), None, n=5, into=into, bevel=0)
+
+    def ferry(into, x, y):                                  # a broad flat ferry on the marsh, its lamp at the mast
+        cone(into, x, y, .078, .003, "6d8fb8", 0, 16, .074)
+        c_ = [(-.040, .012), (-.026, .026), (.026, .026), (.040, .012), (.040, -.012), (.026, -.026), (-.026, -.026), (-.040, -.012)]
+        hull([V((x + a_ * k, y + b_ * k, high(x, y) + h)) for a_, b_ in c_ for k, h in ((.94, .003), (1., .016))], lin("8a4450"), None, into=into, **WASH)
+        for a_, b_ in c_:
+            box_(into, x + a_ * .95, y + b_ * .95, .0036, .0036, .012, "5a2f3c", .016)
+        cone(into, x, y, .0042, .060, "5a2f3c", .016, 6, .003)
+        ball(V((x + .012, y - .004, high(x, y) + .060)), .0105, lin("ffd878"), None, 8, into=into)
+        tube([V((x, y, high(x, y) + .073)), V((x + .013, y - .004, high(x, y) + .072))], (.002, .002), lin("5a2f3c"), None, n=4, into=into, bevel=0)
+        for q in range(7):                                  # reeds
+            a_ = .5 + q * .42
+            cone(into, x + cos(a_) * .066, y + sin(a_) * .056, .0030, .030 + .006 * (q % 3), "d9b45c", 0, 5)
+
+    for name, draw in dict(Muster=muster, Span=span, Ferry=ferry).items():
+        into = []
+        draw(into, *STOPS[name])
+        keep(f"Stop_{name}", into)
+    save_("Stops")
+
+
 if __name__ == "__main__":
     if "Crown" in WHO:
         crown()
     if "Map" in WHO:
         the_map()
+    if "Stops" in WHO:
+        stops()

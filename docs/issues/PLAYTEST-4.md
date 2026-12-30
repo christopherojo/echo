@@ -1,6 +1,6 @@
 # Board: the owner's third playtest (2026-12-26)
 
-The owner's words, numbered: [2026-12-26-owner-notes-3.md](../playtests/2026-12-26-owner-notes-3.md) (N220 to N360). Before it: [N155 to N219](PLAYTEST-3.md).
+The owner's words, numbered: [2026-12-26-owner-notes-3.md](../playtests/2026-12-26-owner-notes-3.md) (N220 to N390). Before it: [N155 to N219](PLAYTEST-3.md).
 
 | Group | What | Notes |
 |---|---|---|
@@ -34,6 +34,13 @@ The owner's words, numbered: [2026-12-26-owner-notes-3.md](../playtests/2026-12-
 | **O2 The double** | It glitches instead of shining, cuts sooner out of its roll, parries heavies and waits to parry where one can see it, leaves several echoes and sends one after you | N347, N349, N350, N352, N353, N355 |
 | **P4 Four players** | Up to four play, and the title shows an icon for each; difficulty goes by players, then Evil (five) and Impossible (six); the double fights three and four. Open: riddles, some bosses, the last duel and the ending for three and four ([list](../gameplay/four-players/FINDINGS.md)) | N358, N359 |
 | **E3 Your echo** | Its two seconds begin with the press of the button | N354 |
+| **P5 Three and four, everywhere** | Riddles and bosses with something to do for everybody; the coast's bells show by themselves what they want; the last duel three against one or two against two | N361, N363, N364, N365 |
+| **I Controllers** | PlayStation controllers with their own buttons drawn | N362 |
+| **Z The end** | The crown keeps the land and gives the friend back, or it is buried and nobody knows; what each brings is shown only afterwards. Chosen by the owner: one king who brings the friend back until the crown bursts and all begins again; the tangled was healing, and a green shoot breaks through the credits. The third, for whoever takes a minute: they argue until they are stone; the tangled covers it all and heals, and only then a town grows round the statues, which the title shows from then on | N366 to N369, N371 to N373, N375, N379 to N382 |
+| **R Riddles** | A button in testing that clears the next puzzle of the stage; winches glow yellow in turn; in the tutorial a yellow winch puts out the bridge | N376, N377, N378 |
+| **M Menus** | How fast the comic pages go on, in the settings: by hand, slow, usual, fast, very fast | N374 |
+| **G3 Three guard bosses into the journey** | Drum Captain on Highmarch's road, Cablewright between Ashforge and Fenlight, Ferry Warden between Fenlight and the Lost Valley | N370 |
+| **A Places to practise** | The arena and the training ground become lands of their own: endless waves with bosses among them, a place for every move, a course against the clock, a ring to call foes and bosses to; the bell test leaves the game | N383 to N390 |
 | **W Next** | More guard bosses on side branches; proposals for difficulty, a new ability, the map after the stats and new ideas in [NEXT_IDEAS.md](../design/NEXT_IDEAS.md), waiting for the owner's pick; more echoes for the double by difficulty (proposed) | N329, N331, N332, N333, N334, N335, N360 |
 
 **Questions, not work:** N227 (what a streak counts), N228 (what to compete for): answered to the owner, who chose: collectibles take the place of "hardest blow" (N267).

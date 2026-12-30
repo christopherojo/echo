@@ -49,7 +49,6 @@ namespace Echo.Bosses
         bool _pieceFell;
         bool _turnsOn;
         bool _follows;
-        float _borne;
         float _sinceBorne;
         int _striker = -1;
         Vector2 _givesWay;
@@ -233,9 +232,12 @@ namespace Echo.Bosses
             LampsTurned = there ? 1f : 0f;
             Position = there ? new Vector2(0f, _radius * 0.3f) : Home;
             Heading = there ? 180f : HomeHeading;
-            _pause = _openEnds = _borne = _sinceBorne = 0f;
+            _pause = _openEnds = _sinceBorne = 0f;
+            _temper.Clear();
+            _waits.Clear();
+            _calledFor.Clear();
             _turnsOn = _follows = false;
-            _striker = -1;
+            _striker = _helper = _onTheirOwn = -1;
             _givesWay = Vector2.zero;
             _inARow = 0;
             _last = KeeperAct.Idle;
@@ -374,6 +376,9 @@ namespace Echo.Bosses
             {
                 TargetId = nearest?.Id ?? -1;
             }
+
+            _temper.Standing = _standing.Count;
+            BossPrey.Helps(_players, out _helper);
         }
 
         void See(float dt)
@@ -386,6 +391,7 @@ namespace Echo.Bosses
                 _going[player.Id] = _going.TryGetValue(player.Id, out Vector2 before) ? Vector2.Lerp(before, step / dt, 1f - Mathf.Exp(-18f * dt)) : Vector2.zero;
                 _lastSeen[player.Id] = at;
                 _alone[player.Id] = _alone.TryGetValue(player.Id, out float alone) && player.Alive ? alone + dt : 0f;
+                _waits[player.Id] = _waits.TryGetValue(player.Id, out float waits) && player.Alive ? waits + dt : 0f;
             }
 
             Remember(dt);
@@ -524,14 +530,15 @@ namespace Echo.Bosses
             _ => _config.OpenFlail,
         };
 
-        void OpenUp(KeeperOpening opening)
+        /// <param name="longer">On top of what this opening always lasts (s).</param>
+        void OpenUp(KeeperOpening opening, float longer = 0f)
         {
             Opening = opening;
             _opened[(int)opening]++;
             _pieceFell = false;
-            _borne = 0f;
+            _temper.Clear();
             // After a long row he pays longer for a leap into the empty floor. What they have done to him themselves always lasts the same.
-            _openEnds = OpensAfter + OpenFor(opening) * (opening == KeeperOpening.Missed ? Chain.OpenShare : 1f);
+            _openEnds = OpensAfter + OpenFor(opening) * (opening == KeeperOpening.Missed ? Chain.OpenShare : 1f) + longer;
             Chain.End();
             _mirrors.Clear();
             BreakPasts();
@@ -611,7 +618,7 @@ namespace Echo.Bosses
 
             // Shut: from every side the same.
             counted = Hurt(damage * _config.ShutShare);
-            _borne += IsChanging || Act == KeeperAct.Rally || Act == KeeperAct.Rouse ? 0f : 1f;
+            _temper.Add(player, IsChanging || Act == KeeperAct.Rally || Act == KeeperAct.Rouse ? 0f : 1f);
             _sinceBorne = 0f;
             _striker = player;
             if (IsDark || Act == KeeperAct.FalseEnd)
@@ -648,7 +655,7 @@ namespace Echo.Bosses
             _sinceBorne += dt;
             if (_sinceBorne > _config.PatienceRests)
             {
-                _borne = 0f;
+                _temper.Clear();
             }
         }
 
@@ -744,7 +751,7 @@ namespace Echo.Bosses
         void Stalk(float more, bool turns = false)
         {
             Vector2 pause = Part == KeeperPart.Pole ? _config.PolePause : Part == KeeperPart.Hooks ? _config.HooksPause : Part == KeeperPart.Crown ? _config.CrownPause : _config.EchoPause;
-            _pause = BossNumbers.Rest(Mathf.Lerp(pause.x, pause.y, Roll()) * (IsLast ? _config.LastPauses : 1f) + (Together ? 0f : _config.AlonePause) + (OneIsDown ? _config.DownPause : 0f)) + more;
+            _pause = BossNumbers.Rest(Mathf.Lerp(pause.x, pause.y, Roll()) * (IsLast ? _config.LastPauses : 1f) + (Together ? 0f : _config.AlonePause) + (OneIsDown ? _config.DownPause : SomeStand ? _config.DownPauseMany : 0f)) + more;
             _sideWay = Roll() < 0.5f ? 1f : -1f;
             _weary = 0f;
             int before = TargetId;
@@ -759,6 +766,8 @@ namespace Echo.Bosses
                 {
                     TargetId = player.Id != before ? player.Id : TargetId;
                 }
+
+                TargetId = _helper >= 0 ? _helper : Beyond > 0 ? OtherThan(before).Id : TargetId;
             }
 
             Do(KeeperAct.Stalk);
@@ -783,7 +792,7 @@ namespace Echo.Bosses
             }
 
             bool usesHisLight = Part == KeeperPart.Crown && _pause <= 0f && (_next == KeeperAct.BeamStart || _next == KeeperAct.LightLamp || _next == KeeperAct.Grasp);
-            if (_borne >= _config.PatienceOf(Together) && Wanted == null && !usesHisLight && !TakesHisTime)
+            if (_temper.IsOver(_config.PatienceOf(Together)) && Wanted == null && !usesHisLight && !TakesHisTime)
             {
                 HasEnough();
                 return;
@@ -809,8 +818,10 @@ namespace Echo.Bosses
         /// <summary>They have struck at him while he was shut, over and over: what he does against whoever stays that near.</summary>
         void HasEnough()
         {
-            _borne = 0f;
-            if (TryFind(_striker, out BossTarget striker) && striker.Alive)
+            // Of one or two whoever struck last; of more whoever has done the most of it.
+            int most = _temper.Who;
+            _temper.Clear();
+            if (TryFind(most >= 0 ? most : _striker, out BossTarget striker) && striker.Alive)
             {
                 TargetId = striker.Id;
             }
@@ -818,7 +829,10 @@ namespace Echo.Bosses
             Attack(Part == KeeperPart.Pole || Part == KeeperPart.Echo ? KeeperAct.Ward : Part == KeeperPart.Hooks ? KeeperAct.Snatch : KeeperAct.Flail);
         }
 
-        /// <summary>Whoever has cut an arc, then whoever he has left alone for long, then whoever is near.</summary>
+        /// <summary>
+        /// Whoever has cut an arc, then whoever he has left alone for long, then whoever is near. Among three or four, before all of them, whoever
+        /// helps somebody up: the only one of two has him after them all that time as well.
+        /// </summary>
         void ChooseTarget()
         {
             float best = float.MinValue;
@@ -832,7 +846,8 @@ namespace Echo.Bosses
                 }
 
                 float alone = _alone.TryGetValue(player.Id, out float time) ? time : 0f;
-                float score = alone * 0.5f - (Flat(player) - Position).magnitude * 0.25f + (alone > _config.LeaveAlone ? 60f : 0f) + (player.Id == _cutter ? 40f : 0f) + (player.Id == guarded ? 30f : 0f);
+                float score = (Beyond > 0 ? WaitsFor(player.Id) : alone) * 0.5f - (Flat(player) - Position).magnitude * 0.25f + (alone > LeavesAlone ? 60f : 0f) + (player.Id == _cutter ? 40f : 0f) + (player.Id == guarded ? 30f : 0f)
+                    + (player.Id == _helper ? 120f : 0f);
                 if (score > best)
                 {
                     best = score;
@@ -855,6 +870,7 @@ namespace Echo.Bosses
             }
 
             Counts(act);
+            TakesTurns(act);
             Do(act);
             Say(KeeperEventKind.Winds, (int)act);
         }

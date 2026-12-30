@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace Echo.Capital
 {
     /// <summary>
-    /// The last choice on the screen: over each place the picture of what it means, under it the button of whoever stands there, which fills
+    /// The last choice on the screen: over each place the picture of what one sees there, under it the button of whoever stands there, which fills
     /// while they hold it and is stamped once their sign is set; and in each player's own corner what they have chosen.
     /// </summary>
     public sealed class ChoiceSigns : MonoBehaviour
@@ -78,7 +78,9 @@ namespace Echo.Capital
 
         /// <param name="visible">0 to 1.</param>
         /// <param name="over">Whether the pictures over the places are still there. What everybody chose stays longer.</param>
-        public void Show(LastChoice choice, IReadOnlyList<ChoiceSpot> spots, IReadOnlyList<bool> onPad, float visible, bool over, float dt)
+        /// <param name="crown">They fight for the crown, or somebody has won it: then no corner shows a side any more but that of the king.</param>
+        /// <param name="king">Their seat, -1 while there is none.</param>
+        public void Show(LastChoice choice, IReadOnlyList<ChoiceSpot> spots, IReadOnlyList<PadInHand> onPad, float visible, bool over, bool crown, int king, float dt)
         {
             Camera view = Camera.main;
             for (int i = 0; i < 2; i++)
@@ -111,13 +113,14 @@ namespace Echo.Capital
                     mark.anchoredPosition = new Vector2(Mathf.Lerp(mark.anchoredPosition.x, x, 1f - Mathf.Exp(-14f * dt)), mark.anchoredPosition.y);
                 }
 
-                _pictures[i].Show(visible, here > 0 ? color / here : InkUi.Gold, glows, dt);
+                // The colours of three or four cloaks together are none at all.
+                _pictures[i].Show(visible, here > 2 ? SideLight.Of(side) : here > 0 ? color / here : InkUi.Gold, glows, dt);
                 _signs[i].localScale = Vector3.one * Mathf.Lerp(_signs[i].localScale.x, here > 0 ? 1.12f : 0.9f, 1f - Mathf.Exp(-10f * dt));
             }
 
             for (int p = 0; p < choice.Players; p++)
             {
-                Side sign = choice.Sign(p);
+                Side sign = crown && p != king ? Side.None : choice.Sign(p);
                 _cornerShown[p] = Mathf.MoveTowards(_cornerShown[p], sign != Side.None ? 1f : 0f, dt * 5f);
                 _corners[p].localScale = Vector3.one * (0.6f + 0.4f * InkUi.OutBack(_cornerShown[p]));
                 InkUi.Fade(_rings[p], _cornerShown[p] * visible);
@@ -127,7 +130,8 @@ namespace Echo.Capital
                     _chosen[p, i].gameObject.SetActive(this_);
                     if (this_)
                     {
-                        _chosen[p, i].Show(_cornerShown[p] * visible, _colors[p], 0.7f, dt);
+                        // Beside their health: the ring is theirs, and with more than two the light behind it is that of the side they are on.
+                        _chosen[p, i].Show(_cornerShown[p] * visible, choice.Players > 2 ? SideLight.Of(sign) : _colors[p], 0.7f, dt);
                     }
                 }
             }

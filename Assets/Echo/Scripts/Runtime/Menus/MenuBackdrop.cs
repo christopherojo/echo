@@ -68,6 +68,12 @@ namespace Echo.Menus
                     return "Stages/Ashforge";
                 case "Fenlight":
                     return "Stages/Fenlight";
+                case "The Muster Ground":
+                    return "Stages/MusterGround";
+                case "The Last Span":
+                    return "Stages/LastSpan";
+                case "The Fen Ferry":
+                    return "Stages/FenFerry";
                 case "Greenwood":
                     return "Stages/Greenwood";
                 case "The Lost Valley":
@@ -85,6 +91,11 @@ namespace Echo.Menus
 
         public static MenuBackdrop Attach(Transform parent, string resourceName, string objectName = "Menu Backdrop", bool enableStagePreviews = false)
         {
+            if (resourceName == TitlePicture.Usual)
+            {
+                resourceName = TitlePicture.Now;
+            }
+
             Texture2D art = Resources.Load<Texture2D>($"Menus/{resourceName}");
             if (art == null)
             {

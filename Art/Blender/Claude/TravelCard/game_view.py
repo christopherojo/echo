@@ -14,7 +14,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent
 OUT, *ONLY = sys.argv[sys.argv.index("--") + 1:]
-STAGES = ["WarFront", "SaltPans", "Greenwood", "Highmarch", "BuriedPass", "Ashforge", "Fenlight", "LostValley", "OldCapital"]
+STAGES = ["WarFront", "SaltPans", "Greenwood", "Highmarch", "MusterGround", "BuriedPass", "Ashforge", "LastSpan", "Fenlight", "FenFerry", "LostValley", "OldCapital"]
 CARD, FAR, GAP, ZOOM, REST = 2.6, .325, .034, 1.24, .185     # CardTime, RunDistance, RunnerGap; Zoom, RestHeight
 W, H = 1280, 720
 

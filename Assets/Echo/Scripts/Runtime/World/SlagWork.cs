@@ -6,7 +6,8 @@ namespace Echo.World
     /// <summary>
     /// Which channels of the slag field are cold enough to walk on, engine-free. Each runs between two stations, and water cools it
     /// while somebody holds the valve of either; after that it stays cold for a while, glows, and melts. Until the water has its
-    /// pressure a valve only spits: a channel turns hard for a moment and melts again, however long it is held.
+    /// pressure a valve only spits: a channel turns hard for a moment and melts again, however long it is held. With three or four
+    /// players the same is true of the two channels that meet at one station: from before, they want both their valves held at once.
     /// </summary>
     public sealed class SlagWork
     {
@@ -51,6 +52,23 @@ namespace Echo.World
         /// <summary>The field's own main is open: nothing melts any more.</summary>
         public bool Sealed { get; private set; }
 
+        /// <summary>Set by the owner, three or four play: channels that run into the same station want the valves of all their near ends together, or the one at that station.</summary>
+        public bool AreArmsJoined { get; set; }
+
+        /// <summary>Whether another channel runs into the same station as this one.</summary>
+        public bool IsArm(int channel)
+        {
+            for (int i = 0; i < _channels.Length; i++)
+            {
+                if (i != channel && _channels[i].y == _channels[channel].y)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>The channels that turned solid, or melted, in the last tick.</summary>
         public IReadOnlyList<int> Cooled => _cooled;
         public IReadOnlyList<int> Melted => _melted;
@@ -91,9 +109,9 @@ namespace Echo.World
             _melted.Clear();
             for (int i = 0; i < _channels.Length; i++)
             {
-                bool open = held[_channels[i].x] || held[_channels[i].y];
+                bool open = held[_channels[i].x] || held[_channels[i].y], half = AreArmsJoined && !held[_channels[i].y] && !AreArmsHeld(i, held);
                 _rest[i] -= deltaTime;
-                if (Sealed || open && Pressed)
+                if (Sealed || open && Pressed && !half)
                 {
                     _left[i] = Mathf.Max(Hold, 0.01f);
                 }
@@ -113,6 +131,20 @@ namespace Echo.World
                     _was[i] = !_was[i];
                 }
             }
+        }
+
+        /// <summary>The near valves of everything that runs into the station at its end.</summary>
+        bool AreArmsHeld(int channel, IReadOnlyList<bool> held)
+        {
+            foreach (Vector2Int other in _channels)
+            {
+                if (other.y == _channels[channel].y && !held[other.x])
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
     }
 }

@@ -251,7 +251,7 @@ def the_gate_shut(p, s):
 
 
 # ---- 6, the pangolin's: by night -----------------------------------------------------------------------------------------
-@scene("Fenlight", "memory", "Room")
+@scene("LastSpan", "memory", "Room")
 def the_theft(p, s):
     p.eye(s, (-.25, -1.35, 2.25), (.02, 3.0, .98), 46)
     chamber(s, moon=1.1, fire=.0)
@@ -297,7 +297,7 @@ def lamps_wall(s, gap=2, size=3.6):
 
 
 # ---- 7, the heron's: one place is empty ----------------------------------------------------------------------------------
-@scene("LostValley", "memory")
+@scene("FenFerry", "memory")
 def the_empty_lamp(p, s):
     p.eye(s, (.0, -2.55, 1.42), (.0, 0, 1.40), 46)
     s.air("7a68c8", .5)

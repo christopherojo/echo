@@ -21,12 +21,18 @@ MonoBehaviour:
     Picture: {fileID: 21300000, guid: cd031d499418a3340afe0950c2544338, type: 3}
   - Scene: Greenwood
     Picture: {fileID: 21300000, guid: 9d9c245e5ed647f47933e72d2b25e427, type: 3}
+  - Scene: MusterGround
+    Picture: {fileID: 21300000, guid: 378ba1236c018dd4e8c683a7f6d2a6a3, type: 3}
   - Scene: BuriedPass
     Picture: {fileID: 21300000, guid: 5bb38098028bb4d409db9175870f3b1f, type: 3}
   - Scene: Ashforge
     Picture: {fileID: 21300000, guid: 53a3bf7d0287ffc4e9c97b1ad221ed9d, type: 3}
+  - Scene: LastSpan
+    Picture: {fileID: 21300000, guid: 97c1ff7fdea010e41a081f699ef46588, type: 3}
   - Scene: Fenlight
     Picture: {fileID: 21300000, guid: c47ea262433259e47b5a739532406661, type: 3}
+  - Scene: FenFerry
+    Picture: {fileID: 21300000, guid: 804ca2e9795d6714d8cfb0905add19df, type: 3}
   - Scene: LostValley
     Picture: {fileID: 21300000, guid: 37ef8d3e32a29a74ca218baa62e3214c, type: 3}
   - Scene: OldCapital

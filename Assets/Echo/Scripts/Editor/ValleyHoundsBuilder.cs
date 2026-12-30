@@ -127,18 +127,7 @@ namespace Echo.Editor
         {
             Build();
             Transform court = new GameObject("Hounds' Court").transform;
-            GameObject pair = Child("Hounds", court, middle);
-            var hounds = new List<Object>();
-            foreach (string name in new[] { "HoundDawn", "HoundDusk" })
-            {
-                var hound = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/{name}.prefab"), pair.transform);
-                hound.transform.position = middle;
-                hounds.Add(hound.GetComponent<ValleyHound>());
-            }
-
-            var both = pair.AddComponent<ValleyHounds>();
-            Set(both, ("_config", ArenaSceneBuilder.LoadOrCreateAsset<HoundsConfig>(ConfigPath)), ("_joinManager", joinManager), ("_hounds", hounds.ToArray()), ("_middle", new Vector2(middle.x, middle.z)),
-                ("_radius", Radius), ("_perches", Perches), ("_home", Home), ("_homeHeading", HomeHeading), ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()), ("_bar", Bar(hud)));
+            ValleyHounds both = PlaceHounds(court, middle, Radius, Perches, Home, HomeHeading, joinManager, hud, guest: false);
 
             GameObject back = SaltcoastUpperBuilder.Barrier("Way Back", court, new Vector3(2f, middle.y, 186.8f), 7f, 0f, MistGateBuilder.Valley, low: true);
             GameObject on = SaltcoastUpperBuilder.Barrier("Way On", court, new Vector3(8.4f, middle.y, 221.4f), 9f, 14f, MistGateBuilder.Valley);
@@ -171,6 +160,27 @@ namespace Echo.Editor
                 ("_group", Object.FindAnyObjectByType<CinemachineTargetGroup>()), ("_middleWeight", 0.8f), ("_words", silent), ("_hint", ""), ("_hintTime", 0f), ("_endTime", 9.5f),
                 ("_hounds", both), ("_morning", morning), ("_sun", AtmosphereBuilder.Sun()), ("_camera", GameObject.FindWithTag("MainCamera").GetComponent<Camera>()));
             return arena;
+        }
+
+        /// <summary>The two of them and their bar; their prefabs are made by <see cref="Build"/>.</summary>
+        /// <param name="home">Where they lie down when it is over, and which way they look there.</param>
+        /// <param name="guest">Away from their court: the camera there isn't theirs to turn.</param>
+        internal static ValleyHounds PlaceHounds(Transform court, Vector3 middle, float radius, Vector3[] perches, Vector3 home, float homeHeading, PlayerJoinManager joinManager, GameObject hud, bool guest)
+        {
+            GameObject pair = Child("Hounds", court, middle);
+            var hounds = new List<Object>();
+            foreach (string name in new[] { "HoundDawn", "HoundDusk" })
+            {
+                var hound = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/{name}.prefab"), pair.transform);
+                hound.transform.position = middle;
+                hounds.Add(hound.GetComponent<ValleyHound>());
+            }
+
+            var both = pair.AddComponent<ValleyHounds>();
+            Set(both, ("_config", ArenaSceneBuilder.LoadOrCreateAsset<HoundsConfig>(ConfigPath)), ("_joinManager", joinManager), ("_hounds", hounds.ToArray()), ("_middle", new Vector2(middle.x, middle.z)),
+                ("_radius", radius), ("_isGuest", guest), ("_perches", perches), ("_home", home), ("_homeHeading", homeHeading), ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()), ("_bar", Bar(hud)));
+
+            return both;
         }
 
         /// <summary>

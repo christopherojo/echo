@@ -233,6 +233,39 @@ MonoBehaviour:
     Picture: {fileID: 21300000, guid: e453c15f1ccaf9b4cb053226b57e04d1, type: 3}
   - Name: z
     Picture: {fileID: 21300000, guid: 5a0ae83a2d0657649b57b63d0f93ddef, type: 3}
+  PlayStation:
+  - Name: buttonEast
+    Picture: {fileID: 21300000, guid: f06b02e899820304b9f839d9c574ac68, type: 3}
+  - Name: buttonNorth
+    Picture: {fileID: 21300000, guid: 35cf34ffa51cd494aa6b44ee70f508cd, type: 3}
+  - Name: buttonSouth
+    Picture: {fileID: 21300000, guid: 49472b273ec6ea04a9797e484a3fe4a9, type: 3}
+  - Name: buttonWest
+    Picture: {fileID: 21300000, guid: 261ceb1066e09a141ac93fd90124d7c2, type: 3}
+  - Name: dpad/down
+    Picture: {fileID: 21300000, guid: 663c4b1c8bb0b714e9d068dc877ce2e0, type: 3}
+  - Name: dpad/left
+    Picture: {fileID: 21300000, guid: 928a637858b684e4aaf7923c4ae9c7ba, type: 3}
+  - Name: dpad/right
+    Picture: {fileID: 21300000, guid: 236d314beb461fa40882db9bb254ad95, type: 3}
+  - Name: dpad/up
+    Picture: {fileID: 21300000, guid: 0c22405f622ada04f82652372930033b, type: 3}
+  - Name: leftShoulder
+    Picture: {fileID: 21300000, guid: 674e37bd674ac644cb9e51f9539c0dc3, type: 3}
+  - Name: leftStickPress
+    Picture: {fileID: 21300000, guid: f6db30ab40b7ff34bbf143eaba89a441, type: 3}
+  - Name: leftTrigger
+    Picture: {fileID: 21300000, guid: 2d2e6c567ea42ee479dde4a7cf5576bd, type: 3}
+  - Name: rightShoulder
+    Picture: {fileID: 21300000, guid: 332c988862933c94d8a140789724e6c4, type: 3}
+  - Name: rightStickPress
+    Picture: {fileID: 21300000, guid: ac25d74422ee7f147bdc21a7ad3e8aed, type: 3}
+  - Name: rightTrigger
+    Picture: {fileID: 21300000, guid: 3ec02ebcce67f9c42825019e7df9d9b6, type: 3}
+  - Name: select
+    Picture: {fileID: 21300000, guid: f8e5c464489d39f4dbd3efb98677781d, type: 3}
+  - Name: start
+    Picture: {fileID: 21300000, guid: 4c7e1ec143344b04fba651b2faab2439, type: 3}
   Flask: {fileID: 21300000, guid: 1fe3502b82b8ad9428a5532b8519e93b, type: 3}
   FlaskFull: {fileID: 21300000, guid: 83b9c40e9db7fd447bc9ba43d6654ff3, type: 3}
   Gains:

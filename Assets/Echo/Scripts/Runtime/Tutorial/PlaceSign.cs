@@ -37,7 +37,7 @@ namespace Echo.Tutorial
         SignAct? _shown;
         Vector3 _at;
         bool _keyboard;
-        bool _pad;
+        PadInHand _pad;
         int _filled;
         int _of;
         float _time;
@@ -101,7 +101,7 @@ namespace Echo.Tutorial
 
         /// <param name="at">In the world; the sign hangs over it.</param>
         /// <param name="filled">How many of <paramref name="of"/> marks are lit; 0 of 0 shows none.</param>
-        public void Show(SignAct act, Vector3 at, bool keyboard, bool pad, int filled = 0, int of = 0)
+        public void Show(SignAct act, Vector3 at, bool keyboard, PadInHand pad, int filled = 0, int of = 0)
         {
             of = Mathf.Min(of, MostPips);
             if (_shown == act && filled > _filled)
@@ -162,7 +162,7 @@ namespace Echo.Tutorial
 
         static bool Points(SignAct act) => act == SignAct.Life || act == SignAct.EchoBack;
 
-        (Sprite First, Sprite Second) Keys(SignAct act, bool pad)
+        (Sprite First, Sprite Second) Keys(SignAct act, PadInHand pad)
         {
             EchoGlyphs glyphs = EchoGlyphs.Load();
             TutorialSigns more = TutorialSigns.Load();
@@ -182,7 +182,7 @@ namespace Echo.Tutorial
                 SignAct.ChargedHeavy => (heavy, null),
                 SignAct.EchoThenLight => (glyphs.ButtonOf(GameButton.Echo, pad, PadOf), light),
                 SignAct.Drink => (glyphs.ButtonOf(GameButton.Heal, pad, PadOf), null),
-                SignAct.Upgrade => (pad ? glyphs.CrossDown : glyphs.KeyTab, null),
+                SignAct.Upgrade => (pad ? glyphs.PictureOf("<Gamepad>/dpad/down", pad.Make) : glyphs.KeyTab, null),
                 _ => (null, null),
             };
         }
@@ -268,7 +268,7 @@ namespace Echo.Tutorial
             {
                 bool pad = hand == 1;
                 bool used = pad ? _pad : _keyboard;
-                (Sprite first, Sprite second) = Keys(act, pad);
+                (Sprite first, Sprite second) = Keys(act, pad ? _pad : default);
                 x = Put(_buttons[hand * 2], used ? first : null, x);
                 x = Put(_buttons[hand * 2 + 1], used ? second : null, x);
                 if (!pad && _picture.enabled)

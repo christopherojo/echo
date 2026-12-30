@@ -174,6 +174,8 @@ namespace Echo.Bosses
     /// player's planted echo is a light: it strikes at that, and sticks.
     /// Often it strings several attacks together before it rests (N351). Until the last of them only a parry holds its bill, and it lands
     /// on both feet. What it does in the dark stands alone.
+    /// With three or four who stand nobody looks on: later its echo goes for another of them while its bill goes for one, and for whoever
+    /// is at its head while that sits fast. Whoever brings the party's lantern there guards them.
     /// </summary>
     public sealed class HeronBrain
     {
@@ -231,19 +233,23 @@ namespace Echo.Bosses
         int _step;
         int _circling = 1;
 
-        /// <summary>From which side of whoever it strikes at the next echo comes.</summary>
+        /// <summary>From which side of whoever it strikes at the next echo comes. And who had the last one because they were helping somebody up (-1: nobody).</summary>
         int _echoSide = 1;
+        int _helped = -1;
         int _passes;
         float _speed;
-        float _under;
-        float _temper;
+
+        /// <summary>What it puts up with: somebody under it (s), and blows on its stilts.</summary>
+        readonly BossPatience _under = new BossPatience(), _temper = new BossPatience();
         float _since;
         float _sinceWater;
         bool _buffeted;
         bool _answered;
         bool _lands;
         bool _down;
-        bool _caught;
+
+        /// <summary>So many its wing has caught in this flight.</summary>
+        int _caught;
         float _dark;
         int _returns;
         float _returnIn;
@@ -259,6 +265,11 @@ namespace Echo.Bosses
         /// <summary>How many really play, and how long the wind-up of this strike was as it began (s).</summary>
         int _here = 1;
         float _tell;
+
+        /// <summary>So many of them stand, and at whom its echo struck how long ago. And whom it might strike at now, for a moment's use.</summary>
+        int _standing;
+        readonly BossPrey _prey = new BossPrey();
+        readonly List<BossTarget> _free = new List<BossTarget>();
 
         /// <summary>For its rows. And which part of the fight it is in, what it did last, and so many times running in this row.</summary>
         readonly System.Random _dice;
@@ -428,11 +439,14 @@ namespace Echo.Bosses
             HealthLeft = 1f;
             Height = Banks = 0f;
             Answers = Catches = Strike = 0;
-            Recoils = _buffeted = _answered = _lands = _down = _caught = Arrives = _brief = false;
-            _toBlow = 0;
+            Recoils = _buffeted = _answered = _lands = _down = Arrives = _brief = false;
+            _toBlow = _caught = 0;
             _targetId = -1;
             _cursor = _step = _passes = 0;
-            _speed = _under = _temper = 0f;
+            _speed = 0f;
+            _under.Clear();
+            _temper.Clear();
+            _prey.Clear();
             _dark = _returnIn = _lampReach = 0f;
             _returns = 0;
             _since = -1f;
@@ -534,12 +548,13 @@ namespace Echo.Bosses
         /// <param name="fromAbove">A smash from the air: it glances off its stilts.</param>
         public float Share(bool fromAbove) => !IsThere || IsFlying ? 0f : IsOpen ? _config.StuckShare : fromAbove ? 0f : Phase == HeronPhase.Reel ? _config.ReelShare : _config.LegShare;
 
-        /// <summary>It lost so much health. On its feet, it puts up with only so much.</summary>
-        public void Hurt(float damage)
+        /// <summary>It lost so much health. On its feet, it puts up with only so much; with three or more who stand, with so much from each.</summary>
+        /// <param name="by">Whose blow it was; -1 if nobody knows.</param>
+        public void Hurt(float damage, int by = -1)
         {
             if (Phase == HeronPhase.Stalk)
             {
-                _temper += damage;
+                _temper.Add(by, damage);
             }
         }
 
@@ -589,6 +604,7 @@ namespace Echo.Bosses
             _between.Clear();
             PhaseTime += dt;
             _here = players.Count;
+            _standing = _under.Standing = _temper.Standing = BossPrey.Standing(players);
             if (Phase == HeronPhase.Asleep || Phase == HeronPhase.Folded || dt <= 0f)
             {
                 return _hits;
@@ -679,7 +695,7 @@ namespace Echo.Bosses
                     if (Passed(TouchesAt, dt))
                     {
                         _events.Add(new HeronEvent(Arrives ? HeronEventKind.Alighted : HeronEventKind.Touched, Position));
-                        if (!Arrives && !_caught && !GoesOn)
+                        if (!Arrives && _caught <= Spare && !GoesOn)
                         {
                             Height = 0f;
                             ReelFor = _config.ReelTime * Chain.OpenShare;
@@ -766,16 +782,18 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>With three or more who stand so many of them may fail, where one of two may not.</summary>
+        int Spare => _standing > 2 ? _config.SpareMany : 0;
+
         /// <summary>For how long somebody has stayed under it.</summary>
         void Watch(float dt, IReadOnlyList<BossTarget> players)
         {
-            bool under = false;
             foreach (BossTarget player in players)
             {
-                under |= player.Alive && (Flat(player.Position) - Position).magnitude < _config.UnderRange;
+                _under.See(player.Id, player.Alive && (Flat(player.Position) - Position).magnitude < _config.UnderRange);
             }
 
-            _under = under && Phase == HeronPhase.Stalk ? _under + dt : Mathf.Max(0f, _under - dt);
+            _under.Tick(dt, Phase == HeronPhase.Stalk);
         }
 
         /// <summary>
@@ -896,19 +914,16 @@ namespace Echo.Bosses
         }
 
         /// <summary>
-        /// Its echo strikes where they stand: after its first stage while it is in the air, and always at whoever is left
-        /// while their partner is down. Light keeps it off.
+        /// Its echo strikes where they stand: after its first stage at everybody while it is in the air, and always at whoever is left
+        /// while their partner is down. Of three or four who are left only at as many as are down, in turn. With three or more it also strikes
+        /// at one after the other while its bill sits fast, after its first stage. Light keeps it off.
         /// </summary>
         void Rain(float dt, IReadOnlyList<BossTarget> players)
         {
-            int living = 0;
-            foreach (BossTarget player in players)
-            {
-                living += player.Alive ? 1 : 0;
-            }
-
-            bool flies = Phase == HeronPhase.Fly || Phase == HeronPhase.Skim, hunts = living > 0 && living < players.Count && !Arrives;
-            if (!hunts && !(flies && Stage >= 1))
+            int fallen = players.Count - _standing;
+            bool flies = Stage >= 1 && (Phase == HeronPhase.Fly || Phase == HeronPhase.Skim), hunts = _standing > 0 && fallen > 0 && !Arrives;
+            bool harries = Stage >= 1 && _standing > 2 && Phase == HeronPhase.Stuck && PhaseTime < StuckFor - _config.FreedWarning;
+            if (!hunts && !flies && !harries)
             {
                 return;
             }
@@ -920,14 +935,75 @@ namespace Echo.Bosses
             }
 
             _sinceWater = 0f;
+            int at = flies ? _standing : Mathf.Min(_standing, Mathf.Max(1, fallen));
+            if (at == _standing)
+            {
+                foreach (BossTarget player in players)
+                {
+                    if (player.Alive)
+                    {
+                        StirAt(player);
+                    }
+                }
+
+                return;
+            }
+
+            // Whoever helps somebody up has it after them first, as the one who is left of two has; then whoever was left alone longest.
+            _free.Clear();
+            _free.AddRange(players);
+            if (BossPrey.Helps(players, out int helper) && helper != _helped && Find(players, helper, out BossTarget helps))
+            {
+                at--;
+                _helped = helper;
+                StirAt(helps);
+            }
+            else
+            {
+                _helped = -1;
+            }
+
+            Vector2 from = Phase == HeronPhase.Stuck ? Position + Forward * _config.Reach : Position;
+            for (; at > 0 && _prey.LeftAlone(_free, from, out BossTarget next); at--)
+            {
+                StirAt(next);
+            }
+        }
+
+        /// <summary>Its echo comes at them from one side or the other, and they are the last it would go for next.</summary>
+        void StirAt(in BossTarget player)
+        {
+            int id = player.Id;
+            Vector2 at = InCourt(Flat(player.Position)), out_ = at - _court.Middle;
+            _echoSide = -_echoSide;
+            _prey.Had(id);
+            _free.RemoveAll(one => one.Id == id);
+            Stir(at, _config.RepeatDelay, Toward(at, (out_.magnitude > 2f ? Toward(out_) : Heading) + 30f * _echoSide));
+        }
+
+        /// <summary>
+        /// With three or more, all of them standing: at every other strike of its bill its echo goes for somebody else, for whom neither this
+        /// strike nor the next one is meant. After its first stage, and never where light lies.
+        /// </summary>
+        void StirBeside(IReadOnlyList<BossTarget> players)
+        {
+            if (Stage < 1 || _standing < 3 || _standing < players.Count || Strike % 2 != 0 || _marks[0].Bait || _repeats.Count >= HeronEchoes.Most)
+            {
+                return;
+            }
+
+            _free.Clear();
             foreach (BossTarget player in players)
             {
-                if (player.Alive)
+                if (player.Id != _marks[0].Target && (_marks.Count < 2 || player.Id != _marks[1].Target))
                 {
-                    Vector2 at = InCourt(Flat(player.Position)), out_ = at - _court.Middle;
-                    _echoSide = -_echoSide;
-                    Stir(at, _config.RepeatDelay, Toward(at, (out_.magnitude > 2f ? Toward(out_) : Heading) + 30f * _echoSide));
+                    _free.Add(player);
                 }
+            }
+
+            if (_prey.LeftAlone(_free, Position, out BossTarget other))
+            {
+                StirAt(other);
             }
         }
 
@@ -977,7 +1053,8 @@ namespace Echo.Bosses
 
         void Stalk(IReadOnlyList<BossTarget> players)
         {
-            _speed = _temper = Height = Banks = 0f;
+            _speed = Height = Banks = 0f;
+            _temper.Clear();
             _marks.Clear();
             Recoils = false;
             Next(players);
@@ -1039,7 +1116,7 @@ namespace Echo.Bosses
 
             // Whoever stays under it meets its wings, but not twice running: then its next attack comes first.
             bool follows = Chain.IsRunning;
-            if (!follows && (_under >= _config.UnderTime && !_buffeted || _temper >= _config.Temper))
+            if (!follows && (_under.IsOver(_config.UnderTime) && !_buffeted || _temper.IsOver(_config.Temper)))
             {
                 Buffet();
                 return;
@@ -1100,7 +1177,9 @@ namespace Echo.Bosses
         void Buffet()
         {
             _buffeted = true;
-            _under = _temper = _speed = 0f;
+            _speed = 0f;
+            _under.Clear();
+            _temper.Clear();
             Commence(HeronAttack.Buffet);
             Enter(HeronPhase.Buffet);
         }
@@ -1130,7 +1209,7 @@ namespace Echo.Bosses
 
         /// <summary>
         /// A round of strikes, one at everybody who lives, beginning with its target. More of them later on, and in the dark; none more if it
-        /// follows another attack of a row, but then all of them have to be answered.
+        /// follows another attack of a row, and at no more than two of them, but then all of them have to be answered.
         /// </summary>
         void Spear(IReadOnlyList<BossTarget> players)
         {
@@ -1147,7 +1226,7 @@ namespace Echo.Bosses
             }
 
             bool follows = Chain.Begun > 1;
-            int count = dark ? (Together ? _config.DarkStrikes : _config.DarkStrikesAlone) : follows ? living.Count : living.Count + (Together ? _config.ExtraStrikes + _config.MoreStrikes * Stage : _config.MoreStrikesAlone * Stage);
+            int count = dark ? (Together ? _config.DarkStrikes : _config.DarkStrikesAlone) : follows ? Mathf.Min(living.Count, _config.RowStrikes) : living.Count + (Together ? _config.ExtraStrikes + _config.MoreStrikes * Stage : _config.MoreStrikesAlone * Stage);
             float quicker = Mathf.Pow(_config.SpearQuicker, Stage);
             float windup = (dark ? _config.DarkWindup + 0.3f : _config.SpearWindup) * quicker, next = (dark ? _config.DarkWindup : _config.SpearNext) * quicker;
             _marks.Clear();
@@ -1158,8 +1237,18 @@ namespace Echo.Bosses
                 _marks.Add(new HeronMark { Target = who.Id, At = InCourt(Flat(who.Position)), Left = left, Whole = left });
             }
 
+            if (follows && count < living.Count)
+            {
+                // Whoever this round leaves out comes first in the next one.
+                int last = _marks[count - 1].Target;
+                for (int i = 0; i < players.Count; i++)
+                {
+                    _cursor = players[i].Id == last ? i + 1 : _cursor;
+                }
+            }
+
             // One alone, or the last one standing, has to give all the answers.
-            AnswersNeeded = Mathf.Clamp(dark ? (Together && living.Count > 1 ? _config.DarkAnswers : _config.DarkAnswersAlone) : follows ? count : count - _config.Misses, 1, count);
+            AnswersNeeded = Mathf.Clamp(dark ? (Together && living.Count > 1 ? _config.DarkAnswers : _config.DarkAnswersAlone) : follows ? count : count - _config.Misses - Spare, 1, count);
             Answers = Strike = 0;
             StrikeTime = 0f;
             _speed = 0f;
@@ -1168,6 +1257,7 @@ namespace Echo.Bosses
             _tell = windup;
             Enter(HeronPhase.Spear);
             _events.Add(new HeronEvent(HeronEventKind.Draws, _marks[0].At, Strike));
+            StirBeside(players);
         }
 
         Vector2 InCourt(Vector2 at) => _court.Inside(at, 0.4f);
@@ -1200,6 +1290,7 @@ namespace Echo.Bosses
                 StrikeTime = 0f;
                 _tell = _marks[0].Left;
                 _events.Add(new HeronEvent(HeronEventKind.Draws, _marks[0].At, Strike));
+                StirBeside(players);
             }
 
             StrikeTime += dt;
@@ -1457,7 +1548,8 @@ namespace Echo.Bosses
             Position += Forward * (_speed * dt);
             if (PhaseTime >= TakeOffTime)
             {
-                _lands = _caught = false;
+                _lands = false;
+                _caught = 0;
                 FlyOn();
             }
         }
@@ -1567,7 +1659,7 @@ namespace Echo.Bosses
                 float along = Vector2.Dot(off, _passWay);
                 if (player.Alive && along > was - WingDeep && along < _flown + WingDeep && UnderWing(Vector2.Dot(off, right) * LowWing) && player.Position.y - Floor < _config.WingHeight && _struck.Add(player.Id))
                 {
-                    _caught = true;
+                    _caught++;
                     _hits.Add(new HeronHit(player.Id, HeronBlow.Wing, _passWay));
                 }
             }

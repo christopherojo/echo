@@ -22,6 +22,9 @@ namespace Echo.Bosses
         [SerializeField] StagConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
 
+        [Tooltip("Called away from its own ground: its posts grow out of the floor first, and no piece of the crown falls.")]
+        [SerializeField] bool _isGuest;
+
         [Header("The court (x, z)")]
         [SerializeField] Vector2 _middle;
         [SerializeField] float _radius = 13.5f;
@@ -108,6 +111,7 @@ namespace Echo.Bosses
         public DustCloud Stirred => _dust;
         public float Floor => _floor;
         public bool IsBeaten => _brain.Phase == StagPhase.Kneel;
+        public bool IsGuest => _isGuest;
         public bool HasPendingCrownDrop => _crownDrop != null && !_crownDrop.IsCollected;
 
         /// <summary>Players it has caught, itself or its echoes or the wood, for tests and tuning.</summary>
@@ -250,7 +254,7 @@ namespace Echo.Bosses
             bool knelt = _health.Damage(taken);
             global::Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, knelt, boss: true);
             SwordSounds.Hit(hit, at);
-            _brain.Hurt(damage);
+            _brain.Hurt(damage, hit.AttackerIndex);
             _brain.HealthLeft = _health.Fraction;
             _reel.Hit(hit.HitStop);
             FloatingText.Spawn(at + Vector3.up * 1.6f, Mathf.RoundToInt(taken).ToString(), hit.DisplayColor);
@@ -264,7 +268,10 @@ namespace Echo.Bosses
                 CameraShake.Add(0.8f);
                 ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 3f, Vector3.up, Violet, Gold, 44, 9f, 0.28f);
                 _shatter = BossShatter.Play(_animator.gameObject, _debrisMaterial, Gold, Violet, FallTime);
-                _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Belfry Stag", shardNumber: 4, delay: CrownTime, debrisMaterial: _debrisMaterial);
+                if (!_isGuest)
+                {
+                    _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Belfry Stag", shardNumber: 4, delay: CrownTime, debrisMaterial: _debrisMaterial);
+                }
             }
 
             return false;

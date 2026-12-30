@@ -33,6 +33,9 @@ MonoBehaviour:
   LeapWaveAfter: 0.15
   TogetherWaveEvery: 1.6
   TogetherQuietTime: 0.9
+  QuietTimeEach: 0.15
+  BellSwap: 4
+  BellBeat: 0.7
   TogetherStrokes: 2
   TogetherRest: 1.9
   Pauses:

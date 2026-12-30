@@ -82,6 +82,10 @@ namespace Echo.Bosses
         [Min(0f)] public float RecoverDuration = 1.6f;
         [Min(0f)] public float RecoverBare = 1.35f;
 
+        [Tooltip("With three or four on their feet each of its openings goes by so many times as slowly, but for the two when it sits on its haunches: " +
+            "the last of them has a way to come.")]
+        [Min(1f)] public float ManyOpen = 1.3f;
+
         [Tooltip("A quick leap that leads into something else.")]
         [Min(0.1f)] public float SmallTell = 0.45f;
         [Min(0.1f)] public float SmallLeap = 0.5f;
@@ -152,6 +156,9 @@ namespace Echo.Bosses
         [Min(1)] public int Stones = 3;
         [Min(1)] public int StonesBare = 5;
 
+        [Tooltip("So many more for each on their feet beyond two: the fan gets wider, and finds others than the one it is meant for.")]
+        [Min(0)] public int StonesMore = 2;
+
         [Tooltip("Between two stones of a volley (degrees).")]
         [Min(0f)] public float StoneSpread = 14f;
         [Min(0.1f)] public float StoneSpeed = 15f;
@@ -165,7 +172,7 @@ namespace Echo.Bosses
         [Tooltip("It gathers itself on the wall this long (s).")]
         [Min(0.1f)] public float PerchTime = 0.62f;
 
-        [Tooltip("Damage on the wall that knocks it down (before the guard's share).")]
+        [Tooltip("Damage on the wall that knocks it down (before the guard's share), for one or two; half as much again for each more on their feet.")]
         [Min(0f)] public float PerchTopple = 26f;
         [Min(0.1f)] public float DiveSpeed = 17f;
         [Min(0.1f)] public float DiveWidth = 1.15f;

@@ -14,8 +14,10 @@ namespace Echo.Valley
     /// <summary>
     /// The mill's crank lies down by the race, and the only way there and back is the wheel. One holds its brake while the other rides
     /// (<see cref="WheelWork"/>). Once the miller has his crank he grinds his corn, and the wheel runs gently for good.
+    /// With three or four players a seat of the wheel has fallen on the crank: two have to ride down, one lifts it while the other takes
+    /// the crank (<see cref="HandSpots"/>). The fourth keeps the enemies off whoever holds the brake: they come as soon as somebody is below.
     /// </summary>
-    public sealed class MillHome : MonoBehaviour, IStageWork
+    public sealed class MillHome : MonoBehaviour, IStageWork, IRiddle
     {
         /// <summary>A seat's boards hang this far under its pin (m).</summary>
         const float Boards = 0.55f;
@@ -61,6 +63,14 @@ namespace Echo.Valley
         StandRing _ring;
         float _grind;
         bool _on;
+        Transform _fallen;
+        HandSpots _lifting;
+        readonly Vector3[] _liftAt = new Vector3[1];
+        float _lifted;
+        bool _wasFound;
+
+        /// <summary>The fallen seat lies this far over the ground, and its hinge is this far from the crank (m).</summary>
+        const float FallenHigh = 0.32f, Hinge = 1.15f;
 
         public WheelWork Wheel { get; private set; }
         public MissingThing Crank => _crank;
@@ -70,11 +80,17 @@ namespace Echo.Valley
         public int Seats => _seats.Length;
         public bool Rides(PlayerController player) => _riders.Contains(player);
 
+        /// <summary>Who holds up what lies on the crank, with three or four players, and where.</summary>
+        public HandSpots Lifting => _lifting;
+        public Vector3 LiftAt => _liftAt[0];
+
         void Awake()
         {
             Wheel = new WheelWork(_config);
             _floors = Array.ConvertAll(_seats, seat => seat.GetComponent<Collider>());
             _crank.Found += Call;
+            _crank.Found += () => _wasFound = true;
+            _lifting = new HandSpots(transform, _config.LiftReach, 2.4f, 1);
             _ring = new StandRing(transform, _ringMaterial, _config.BrakeReach * 0.8f);
             Turn(ride: false);
         }
@@ -88,6 +104,30 @@ namespace Echo.Valley
             {
                 _miller.BeGone();
             }
+        }
+
+        public bool IsSolved => _crank.IsHome;
+        public Vector3 Place => _place;
+
+        /// <summary>
+        /// The crank is back where it belongs, out of whosever hands it was in. The wheel runs gently from then on, so whoever is
+        /// still down by the race rides up.
+        /// </summary>
+        public void Solve()
+        {
+            if (!_crank.IsHome)
+            {
+                SetCrank();
+            }
+        }
+
+        void SetCrank()
+        {
+            _crank.Settle(_place, Quaternion.Euler(0f, 90f, 0f));
+            SoundPlayer.PlayCue(lib => lib.GateLatch, volume: 0.9f, worldPos: _place);
+            CameraShake.Add(0.2f);
+            _grind = -90f; // his hand is at the top when he begins
+            _morning.Rest(_home, _miller);
         }
 
         void Call()
@@ -110,6 +150,7 @@ namespace Echo.Valley
             Brake(dt, players);
             Wheel.Tick(dt, _on, _crank.IsHome);
             Turn(ride: true);
+            Free(dt, players);
             _crank.Tick(dt, players);
             if (_miller != null)
             {
@@ -118,11 +159,7 @@ namespace Echo.Valley
 
             if (_crank.Bearer != null && IsBeside(_crank.Bearer.transform.position))
             {
-                _crank.Settle(_place, Quaternion.Euler(0f, 90f, 0f));
-                SoundPlayer.PlayCue(lib => lib.GateLatch, volume: 0.9f, worldPos: _place);
-                CameraShake.Add(0.2f);
-                _grind = -90f; // his hand is at the top when he begins
-                _morning.Rest(_home, _miller);
+                SetCrank();
             }
 
             if (_crank.IsHome)
@@ -130,6 +167,48 @@ namespace Echo.Valley
                 _grind += dt * (_morning.Morning.Since(_home) < _config.FinishTime ? 180f : Wheel.Speed);
                 _crank.Model.rotation = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(_grind, 0f, 0f);
             }
+        }
+
+        /// <summary>Three or four: the crank is stuck until it has been taken up once. Whoever comes to the ring beside it lifts what lies on it.</summary>
+        void Free(float dt, IReadOnlyList<PlayerController> players)
+        {
+            bool lies = !_wasFound && !_crank.IsHome && HandPlaces.Standing(players) > 2;
+            if (lies && _fallen == null)
+            {
+                Fall();
+            }
+
+            if (_fallen == null)
+            {
+                return;
+            }
+
+            _lifting.Tick(dt, lies ? 1 : 0, _liftAt, players);
+            // Once they have the crank it stays up, leaning there.
+            _lifted = Mathf.MoveTowards(_lifted, !lies || _lifting.Held > 0 ? 1f : 0f, dt / Mathf.Max(0.05f, _config.LiftTime));
+            _crank.IsStuck = lies && _lifted < 0.95f;
+            Vector3 hinge = _crank.First + new Vector3(-Hinge, 0f, 0f);
+            Quaternion turn = Quaternion.Euler(0f, 0f, Mathf.SmoothStep(4f, _config.LiftTurn, _lifted));
+            // A seat hangs from its origin: its boards are what lies there.
+            _fallen.SetPositionAndRotation(hinge + turn * new Vector3(Hinge, Boards + FallenHigh, 0f), turn);
+        }
+
+        /// <summary>One more seat like those on the wheel; nobody stands on this one.</summary>
+        void Fall()
+        {
+            _fallen = Instantiate(_seats[0].gameObject, transform).transform;
+            _fallen.name = "Fallen Seat";
+            foreach (Collider part in _fallen.GetComponentsInChildren<Collider>())
+            {
+                Destroy(part);
+            }
+
+            if (_fallen.TryGetComponent(out Rigidbody body))
+            {
+                Destroy(body);
+            }
+
+            _liftAt[0] = _crank.First + Vector3.right * _config.LiftBeside;
         }
 
         bool IsBeside(Vector3 at) => Mathf.Abs(at.y + 1.1f - _place.y) < 1f && new Vector2(at.x - _place.x, at.z - _place.z).magnitude < _config.SetReach;
@@ -155,6 +234,11 @@ namespace Echo.Valley
                 {
                     above++;
                 }
+            }
+
+            if (above + below > 3 && below > 0 && !_crank.IsHome)
+            {
+                Call();
             }
 
             _left = held ? 0f : _left + dt;

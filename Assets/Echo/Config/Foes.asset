@@ -1,0 +1,147 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 606978b38160d0f4c9f3f7a0d87e07ba, type: 3}
+  m_Name: Foes
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Arena.FoeList
+  _foes:
+  - Name: Lunger
+    Prefab: {fileID: 163729340300368342, guid: 85f035cc72de22a48b2cf12a0d27e553, type: 3}
+    Weight: 1
+    FromWave: 1
+    Shoots: 0
+    Most: 0
+  - Name: Quay Crab
+    Prefab: {fileID: 1703095575824786279, guid: 8e111e5c29e6ef04cab5a396ae4f9913, type: 3}
+    Weight: 1
+    FromWave: 1
+    Shoots: 0
+    Most: 0
+  - Name: Spitter
+    Prefab: {fileID: 7801414873953982037, guid: bad066e5249048c48a19994c2f591ee2, type: 3}
+    Weight: 1
+    FromWave: 2
+    Shoots: 1
+    Most: 2
+  - Name: Pan Skate
+    Prefab: {fileID: 845027635663751709, guid: 71216cb1f39a5434d8ac59abc0217482, type: 3}
+    Weight: 1
+    FromWave: 2
+    Shoots: 0
+    Most: 3
+  - Name: Pipback
+    Prefab: {fileID: 7578209990284184434, guid: 525f51c067131a84fb00436cf015e582, type: 3}
+    Weight: 2
+    FromWave: 3
+    Shoots: 0
+    Most: 2
+  - Name: Raker
+    Prefab: {fileID: 9181482916703898439, guid: 8b77e6b7d23f1654d9246fbc61691515, type: 3}
+    Weight: 2
+    FromWave: 4
+    Shoots: 0
+    Most: 3
+  - Name: Ramkin
+    Prefab: {fileID: 1954289695657358814, guid: 82d45fd45a4109b4993ba68a16fb95cb, type: 3}
+    Weight: 2
+    FromWave: 4
+    Shoots: 0
+    Most: 2
+  - Name: Golden Spear
+    Prefab: {fileID: 265798042540215634, guid: fcd3b811e2182854ab2a7ed6f42a825f, type: 3}
+    Weight: 2
+    FromWave: 5
+    Shoots: 0
+    Most: 2
+  - Name: Tide Spear
+    Prefab: {fileID: 6018386020515398555, guid: 58583d6a279072b4781ad5762cc0350d, type: 3}
+    Weight: 2
+    FromWave: 5
+    Shoots: 0
+    Most: 2
+  - Name: Rimebell
+    Prefab: {fileID: 5088671538578815450, guid: 927b93be36a67594683b45cf116d738d, type: 3}
+    Weight: 2
+    FromWave: 6
+    Shoots: 1
+    Most: 2
+  - Name: Leafwing
+    Prefab: {fileID: 3940976204587051050, guid: 50bca2608575e66498848bf2cb5d41c2, type: 3}
+    Weight: 2
+    FromWave: 6
+    Shoots: 0
+    Most: 2
+  - Name: Slagtoad
+    Prefab: {fileID: 3312238659698802144, guid: d7ef4ac8ddd58c148846f32b8ca094cb, type: 3}
+    Weight: 2
+    FromWave: 7
+    Shoots: 1
+    Most: 1
+  - Name: Cinderfin
+    Prefab: {fileID: 8564177864273835787, guid: 9968f02daaa583244b716b5d3fcd2def, type: 3}
+    Weight: 2
+    FromWave: 7
+    Shoots: 0
+    Most: 2
+  - Name: Snuffwing
+    Prefab: {fileID: 2454409856249311938, guid: 9775b2bb63ecc594d868bc5558bf39a3, type: 3}
+    Weight: 1
+    FromWave: 8
+    Shoots: 0
+    Most: 3
+  - Name: Snarebloom
+    Prefab: {fileID: 2349350589431027484, guid: 635e4eb4ef83fb24d80268e1df87c9da, type: 3}
+    Weight: 2
+    FromWave: 8
+    Shoots: 0
+    Most: 1
+  - Name: Hookhand
+    Prefab: {fileID: 170730636918405607, guid: f43f8d6734342a849b2f861843949a7b, type: 3}
+    Weight: 3
+    FromWave: 9
+    Shoots: 0
+    Most: 2
+  - Name: Wayguard
+    Prefab: {fileID: 4093227540356337597, guid: ec3b527630d24bf47bf0116abca4bd5a, type: 3}
+    Weight: 3
+    FromWave: 10
+    Shoots: 0
+    Most: 2
+  - Name: Tollbell
+    Prefab: {fileID: 3091533760856585976, guid: e6a854a732d206e44a8a758a22b6052e, type: 3}
+    Weight: 3
+    FromWave: 10
+    Shoots: 0
+    Most: 1
+  - Name: Stumplash
+    Prefab: {fileID: 8626343501732633349, guid: bd770f50f8df24b46ba3988037eb996a, type: 3}
+    Weight: 3
+    FromWave: 11
+    Shoots: 0
+    Most: 1
+  - Name: Wakeblade
+    Prefab: {fileID: 4335196090632611157, guid: 515c77c077d09d447853f5310cfd8090, type: 3}
+    Weight: 3
+    FromWave: 12
+    Shoots: 0
+    Most: 2
+  - Name: Falselight
+    Prefab: {fileID: 8130439544040443900, guid: 5ea94e99a8a9ed449ad0ede59bf4e746, type: 3}
+    Weight: 4
+    FromWave: 13
+    Shoots: 0
+    Most: 1
+  - Name: Gleaner
+    Prefab: {fileID: 4329816348543920716, guid: 346c596b0182e8b4081f18a0d8f37927, type: 3}
+    Weight: 4
+    FromWave: 14
+    Shoots: 0
+    Most: 1

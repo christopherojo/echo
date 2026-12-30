@@ -372,7 +372,13 @@ namespace Echo.Editor
         /// <summary>The light on whatever wants to be struck or held, and its sparks.</summary>
         static void Shine(SerializedObject part)
         {
-            part.FindProperty("_glow").objectReferenceValue = TideLockSceneBuilder.Glow();
+            // What is held shines pale, and has no yellow light.
+            SerializedProperty glow = part.FindProperty("_glow");
+            if (glow != null)
+            {
+                glow.objectReferenceValue = TideLockSceneBuilder.Glow();
+            }
+
             part.FindProperty("_sparks").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
         }
 
@@ -447,15 +453,17 @@ namespace Echo.Editor
             root.AddComponent<BoxCollider>().size = new Vector3(1.4f, 2.6f, 1.3f);
             var lever = root.AddComponent<WinchLever>();
             var arms = new SerializedObject(lever);
+            Transform knob = Child("Knob", arm.transform, arm.transform.TransformPoint(Vector3.up * 1.6f)).transform;
             arms.FindProperty("_arm").objectReferenceValue = arm.transform;
+            arms.FindProperty("_knob").objectReferenceValue = knob;
+            arms.FindProperty("_sparks").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
             arms.ApplyModifiedPropertiesWithoutUndo();
 
             var seal = root.AddComponent<LeverSeal>();
             var serialized = new SerializedObject(seal);
             Wire(serialized, joinManager, config);
             serialized.FindProperty("_lever").objectReferenceValue = lever;
-            serialized.FindProperty("_knob").objectReferenceValue = Child("Knob", arm.transform, arm.transform.TransformPoint(Vector3.up * 1.6f)).transform;
-            Shine(serialized);
+            serialized.FindProperty("_knob").objectReferenceValue = knob;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return seal;
         }

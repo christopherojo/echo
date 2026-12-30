@@ -26,7 +26,7 @@ namespace Echo.Tutorial
         readonly Image[] _rings = new Image[4];
         PlayerAbility? _shown;
         bool _keyboard;
-        bool _pad;
+        PadInHand _pad;
         float _time;
         float _done;
 
@@ -66,7 +66,7 @@ namespace Echo.Tutorial
             _move = InkUi.Picture("Move", transform, null, InkUi.Cream, 0f, 0f, Picture, Picture);
         }
 
-        public void Show(PlayerAbility ability, bool keyboard, bool pad)
+        public void Show(PlayerAbility ability, bool keyboard, PadInHand pad)
         {
             if (_shown == ability && _keyboard == keyboard && _pad == pad)
             {
@@ -124,7 +124,7 @@ namespace Echo.Tutorial
 
         static bool Held(PlayerAbility ability) => ability == PlayerAbility.ChargedHeavy;
 
-        (Sprite First, Sprite Second) Keys(EchoGlyphs glyphs, PlayerAbility ability, bool pad)
+        (Sprite First, Sprite Second) Keys(EchoGlyphs glyphs, PlayerAbility ability, PadInHand pad)
         {
             Sprite roll = glyphs.ButtonOf(GameButton.Dodge, pad, PadOf);
             Sprite jump = glyphs.ButtonOf(GameButton.Jump, pad, PadOf);
@@ -151,7 +151,7 @@ namespace Echo.Tutorial
             {
                 bool pad = hand == 1;
                 bool used = pad ? _pad : _keyboard;
-                (Sprite first, Sprite second) = Keys(glyphs, ability, pad);
+                (Sprite first, Sprite second) = Keys(glyphs, ability, pad ? _pad : default);
                 x = Put(hand * 2, used ? first : null, x);
                 x = Put(hand * 2 + 1, used ? second : null, x);
                 if (!pad)

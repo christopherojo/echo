@@ -195,7 +195,7 @@ namespace Echo.Bosses
             _between = new KeeperChain(transform.parent, "His Chain", KeeperChain.Link, _chainMaterial);
             _lanternHalo = KeeperLight.Halo(transform.parent, "Lantern Halo", Made(0.3f));
             _heartHalo = KeeperLight.Halo(transform.parent, "Heart Halo", Made(0.4f));
-            _flames = new KeeperFlames(transform.parent, Made(0.45f), Mathf.Max(config.BeamFlames, config.GraspFlames, Mathf.Max(config.BeamFlamesAlone, config.GraspFlamesAlone, config.StuckFlames)));
+            _flames = new KeeperFlames(transform.parent, Made(0.45f), Mathf.CeilToInt(Mathf.Max(config.BeamFlames, config.GraspFlames, Mathf.Max(config.BeamFlamesAlone, config.GraspFlamesAlone, config.StuckFlames)) * (1f + config.MoreFlames * (PlayerDeviceRoster.MaxPlayers - 2))));
             _stuck = KeeperStuckLantern.Create(transform.parent, _body.gameObject.layer, StruckLantern);
             Present(0f, Array.Empty<PlayerController>());
         }
@@ -608,6 +608,9 @@ namespace Echo.Bosses
                     // It never gets up from that knee.
                     Pose("Knee", _clock * 2f % Clip("Knee").length, 0.15f, dt);
                     break;
+                case KeeperAct.Both:
+                    Pose("Both", KeeperMoves.BothClip(t, _brain.ThrowsAgain), 0.12f, dt);
+                    break;
                 case KeeperAct.Beam:
                     Loop("Beam", 0.12f, dt);
                     break;
@@ -848,7 +851,7 @@ namespace Echo.Bosses
             for (int i = 0; i < 2; i++)
             {
                 KeeperBrain.Hook hook = _brain.HookAt(i);
-                if (!throws && !hangs)
+                if (!throws && !hangs || hook.Id < 0)
                 {
                     _driven[i] = false;
                     _hookOut[i] = Vector3.zero;
@@ -861,7 +864,13 @@ namespace Echo.Bosses
                 Vector3 way = (aim - transform.localPosition).normalized;
                 float t = _brain.Time, share;
                 Vector3 at = transform.parent.position + aim + Vector3.up * 1f - way * 0.25f;
-                if (hangs || hook.Parried)
+                bool returns = throws && hook.Parried && _brain.HandThrowsAgain(i);
+                if (returns)
+                {
+                    // Struck aside, and he pulls it out of the floor again: he needs it once more.
+                    share = 1f - Mathf.SmoothStep(0f, 1f, (t - hook.LandsAt - 0.1f) / (KeeperMoves.BothBack - 0.1f));
+                }
+                else if (hangs || hook.Parried)
                 {
                     // Struck aside, into the floor beside them.
                     _driven[i] |= hook.Parried;
@@ -870,6 +879,7 @@ namespace Echo.Bosses
                 }
                 else
                 {
+                    _driven[i] = false;
                     float goes = Mathf.Clamp01((t - hook.LandsAt + 0.1f) / 0.1f), comes = Mathf.Clamp01((t - hook.LandsAt - 0.1f) / 0.32f);
                     share = goes * (1f - comes * comes);
                 }

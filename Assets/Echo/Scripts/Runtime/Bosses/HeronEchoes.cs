@@ -15,7 +15,7 @@ namespace Echo.Bosses
     public sealed class HeronEchoes
     {
         /// <summary>One for each of its blows: it strikes at everybody who plays.</summary>
-        const int Most = PlayerDeviceRoster.MaxPlayers;
+        public const int Most = PlayerDeviceRoster.MaxPlayers;
 
         /// <summary>It comes this fast, is seen this long after its strike, and then fades; one that is driven off fades faster (s).</summary>
         const float ComeTime = 0.22f, StayTime = 0.2f, FadeTime = 0.45f, DrivenTime = 0.18f;

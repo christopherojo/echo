@@ -75,7 +75,7 @@ namespace Echo.Session
         {
             if (_shaking != null && _shaking != pad && _shaking.added)
             {
-                _shaking.ResetHaptics();
+                _shaking.SetMotorSpeeds(0f, 0f);
             }
 
             _shaking = pad;

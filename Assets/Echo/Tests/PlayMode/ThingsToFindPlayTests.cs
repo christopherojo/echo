@@ -14,7 +14,7 @@ namespace Echo.Tests.PlayMode
     /// <summary>The things to find: every one of every stage can be reached and counts for whoever picked it up.</summary>
     public class ThingsToFindPlayTests : HandsOnTests
     {
-        static readonly string[] Stages = StageCollectiblesCatalog.CampaignStages.Select(stage => stage.StageScene).ToArray();
+        static readonly string[] Stages = StageCollectiblesCatalog.CampaignStages.Where(stage => stage.HasCollectibles).Select(stage => stage.StageScene).ToArray();
 
         /// <summary>Lets it out of whatever keeps it.</summary>
         IEnumerator Free(LostParcels finds, int thing)

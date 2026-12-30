@@ -50,6 +50,51 @@ namespace Echo.Tests.EditMode
             Assert.That(clock.Next(), Is.False);
         }
 
+        static StoryClock Asking(float speed = 1f) =>
+            new StoryClock(new[] { new[] { 2f, 3f, 2f } }, 1f, 0.5f, new[] { new[] { false, true, false } }, 15f) { Speed = speed };
+
+        [TestCase(0.5f)]
+        [TestCase(1f)]
+        [TestCase(2f)]
+        [TestCase(0f)]
+        public void APanelThatAsks_WaitsForAPress_HoweverFastTheyRead(float speed)
+        {
+            StoryClock clock = Asking(speed);
+            Assert.That(clock.Asks, Is.False);
+            clock.Next();
+            Assert.That(clock.Asks, Is.True);
+            Assert.That(clock.Waits, Is.False, "It plays first.");
+            TickFor(clock, 3f * clock.Longer + 1f);
+            Assert.That(clock.Waits, Is.True, "Then the buttons grow.");
+            TickFor(clock, 10f);
+            Assert.That(clock.Shown, Is.EqualTo(2));
+            Assert.That(clock.Next(), Is.True);
+            Assert.That(clock.Shown, Is.EqualTo(3));
+            Assert.That(clock.Asks, Is.False);
+        }
+
+        [Test]
+        public void APanelThatAsks_GoesOnByItself_AfterALongTime()
+        {
+            StoryClock clock = Asking(0f);
+            clock.Next();
+            TickFor(clock, 17.5f);
+            Assert.That(clock.Shown, Is.EqualTo(2));
+            TickFor(clock, 1f);
+            Assert.That(clock.Shown, Is.EqualTo(3), "Nobody is stuck, not even who reads by pressing.");
+        }
+
+        [Test]
+        public void APanelThatAsks_IsNotAnsweredByThePressThatBroughtIt()
+        {
+            StoryClock clock = Asking();
+            clock.Next();
+            TickFor(clock, 0.3f);
+            Assert.That(clock.Next(), Is.False);
+            TickFor(clock, 0.6f);
+            Assert.That(clock.Next(), Is.True, "But nobody has to wait until it has played.");
+        }
+
         [Test]
         public void ALayer_IsThereFromTheStart_OrComesInItsPartOfThePanel()
         {

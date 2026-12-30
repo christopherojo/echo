@@ -13,8 +13,6 @@ namespace Echo.Story
     {
         public const string LastWatch = "LastWatch";
         public const string LastChoice = "LastChoice";
-        static readonly string HoldOn = CapitalChoice.PageOf(Side.HoldOn);
-        static readonly string LetGo = CapitalChoice.PageOf(Side.LetGo);
 
         /// <summary>In the order they are told.</summary>
         /// <param name="playing">The stage that is played now.</param>
@@ -24,7 +22,7 @@ namespace Echo.Story
             var pages = new List<string>();
             foreach (string scene in JourneySaveData.CampaignStages)
             {
-                if (save.StagesMet.Contains(scene) || scene == playing && (onJourney || save.IsBlank))
+                if (StoryPageLink.IsTold(scene) && (save.StagesMet.Contains(scene) || scene == playing && (onJourney || save.IsBlank)))
                 {
                     pages.Add(scene);
                 }
@@ -34,19 +32,32 @@ namespace Echo.Story
             {
                 pages.Add(LastWatch);
                 pages.Add(LastChoice);
-                // Saves from before version 4 don't know which end it was.
-                if (save.Ending != LetGo)
+                // Saves from before version 4 don't know which end it was, but there were only two then.
+                bool known = Endings.Of(save.Ending).Page != null;
+                foreach (Ending ending in Endings.All)
                 {
-                    pages.Add(HoldOn);
-                }
-
-                if (save.Ending != HoldOn)
-                {
-                    pages.Add(LetGo);
+                    if (known ? save.Ending == ending.Page : ending.Page != Endings.Stone)
+                    {
+                        pages.AddRange(PagesOf(ending));
+                    }
                 }
             }
 
             return pages;
+        }
+
+        /// <summary>An ending is told in one or two pages; one that isn't drawn yet is left out.</summary>
+        static IEnumerable<string> PagesOf(Ending ending)
+        {
+            if (StoryPageLink.IsTold(ending.Page))
+            {
+                yield return ending.Page;
+            }
+
+            if (ending.Then != null && StoryPageLink.IsTold(ending.Then))
+            {
+                yield return ending.Then;
+            }
         }
 
         public static string TitleOf(string page)
@@ -61,23 +72,40 @@ namespace Echo.Story
                 return "The Last Choice";
             }
 
-            return page == HoldOn ? "Holding On" : page == LetGo ? "Letting Go" : LevelsPanel.TitleOf(page);
+            foreach (Ending ending in Endings.All)
+            {
+                if (page == ending.Page || ending.Then != null && page == ending.Then)
+                {
+                    return page == ending.Page ? ending.Title : ending.ThenTitle;
+                }
+            }
+
+            return LevelsPanel.TitleOf(page);
         }
 
-        /// <summary>Who is in the pictures of a page: 0 everybody, 1 or 2 only that player. Only an ending may have just one of them.</summary>
-        public static int AloneIn(string page, JourneySaveData save) => page == save.Ending ? save.EndingAlone : 0;
+        /// <summary>Who is in the pictures of a page, as <see cref="WhoIsLeft.Only"/>: 0 everybody. Only an ending may be without some of them.</summary>
+        public static int AloneIn(string page, JourneySaveData save) =>
+            page == save.Ending || page == Endings.Of(save.Ending).Then ? save.EndingAlone : 0;
 
         /// <summary>Every page there can be, for whoever has to look after all of them.</summary>
         public static IEnumerable<string> All()
         {
             foreach (string scene in JourneySaveData.CampaignStages)
             {
-                yield return scene;
+                if (StoryPageLink.IsTold(scene))
+                {
+                    yield return scene;
+                }
             }
 
-            foreach (string page in new[] { LastWatch, LastChoice, HoldOn, LetGo })
+            yield return LastWatch;
+            yield return LastChoice;
+            foreach (Ending ending in Endings.All)
             {
-                yield return page;
+                foreach (string page in PagesOf(ending))
+                {
+                    yield return page;
+                }
             }
         }
     }

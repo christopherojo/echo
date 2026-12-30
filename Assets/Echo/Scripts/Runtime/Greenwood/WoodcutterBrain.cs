@@ -25,6 +25,7 @@ namespace Echo.Greenwood
         readonly HashSet<int> _struckThisStroke = new HashSet<int>();
         int _targetId;
         int _cursor;
+        int _standing;
         float _haste;
         float _wait;
         float _circling;
@@ -178,6 +179,7 @@ namespace Echo.Greenwood
         {
             _struck.Clear();
             Velocity = Vector2.zero;
+            _standing = BossPrey.Standing(players);
             switch (Phase)
             {
                 case WoodcutterPhase.Away:
@@ -532,19 +534,27 @@ namespace Echo.Greenwood
             }
 
             // After a stroke or a fall he goes round them before he comes again, and takes the next player: neither
-            // partner is ignored.
+            // partner is ignored. With three or four he doesn't take his time, or it would be long until everyone had their turn.
             Enter(WoodcutterPhase.Hone);
             if (Hunting)
             {
                 _targetId = -1;
-                _circling = _config.CircleTime;
+                _circling = _standing > 2 ? _config.CircleTimeMany : _config.CircleTime;
                 _side = -_side;
             }
         }
 
-        /// <summary>The next living player in turn among those near him, else the nearest he can get at; nobody if there is none.</summary>
+        /// <summary>
+        /// The next living player in turn among those near him, else the nearest he can get at; nobody if there is none. Of three or four
+        /// whoever helps somebody up comes first.
+        /// </summary>
         void PickTarget(IReadOnlyList<BossTarget> players)
         {
+            if (BossPrey.Helps(players, out _targetId) && Find(players, _targetId, out BossTarget helper) && Reachable(helper))
+            {
+                return;
+            }
+
             _targetId = -1;
             int next = _cursor;
             float nearest = float.MaxValue;

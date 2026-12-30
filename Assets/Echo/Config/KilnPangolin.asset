@@ -42,6 +42,7 @@ MonoBehaviour:
   RowChase: 1
   UnrollTime: 0.7
   WindedOpen: 1.2
+  ManyOpen: 1.3
   RakeReach: 4.7
   RakeAngle: 68
   RakeStep: 3.6
@@ -110,6 +111,7 @@ MonoBehaviour:
   UncurlOpen: 1.5
   Blades: 8
   BladesAlone: 5
+  BladesEach: 3
   BladeSpread: 24
   BladeSpeed: 17
   BladeStands: 2.5

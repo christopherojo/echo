@@ -23,14 +23,17 @@ namespace Echo.Valley
             Done = true;
         }
 
-        public void Tick(float dt, bool somebody, bool alone)
+        public void Tick(float dt, bool somebody, bool alone) => Tick(dt, somebody, alone ? _config.GuestTimeAlone : _config.GuestTime);
+
+        /// <param name="time">So long somebody has to stand there (s).</param>
+        public void Tick(float dt, bool somebody, float time)
         {
             if (Done)
             {
                 return;
             }
 
-            float pace = 1f / (alone ? _config.GuestTimeAlone : _config.GuestTime);
+            float pace = 1f / Mathf.Max(0.01f, time);
             _left = somebody ? 0f : _left + dt;
             if (somebody)
             {

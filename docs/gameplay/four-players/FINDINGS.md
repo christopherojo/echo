@@ -7,7 +7,15 @@
 - The settings list a colour for as many as could play, also when their controllers came after the page was made.
 - The Lantern Heron has a visible echo for each of four blows, and a blow of ordinary foes finds everybody in reach, not only the first eight things.
 
-Everything else marked "Open" or listed in part 1c is still open.
+**And since 2026-12-29** (D84, D87, D88; N361 to N365; written, not played yet), so that these are no longer open below:
+- **The last duel:** side against side, three against one, two against two, two against one. The places of the last choice have an arc for each.
+- **Riddles:** the guard's bells and the tide lock have a bell for each; wreck's bell, lantern and market go by turns; valves, slag, ladle, lagoon, mill, washing line, scales and the clutched hand have a job for a third and a fourth. In the lake each sees somebody else. Left as they are, because everybody has something to do: winch, bridges, ropeway, timber, hoist, presses.
+- **Lessons:** a bolt for each, three misses count for each alone, blows never come out of somebody, signs hang beside each other. Rows of two behind a cave door.
+- **Bosses:** all go for whoever was left alone longest; patience counts for each (`Bosses/BossPatience`, `BossPrey`). The Ray's relays open both, and its tail has to be kept off; one down is no storm at the Heron any more; the Keeper throws his hooks twice, ties two pairs, has a lamp and a mirror for each; the Pangolin has three blades for each; Woodcutter and Bulwark grow like all bosses.
+- **The three new guards** (D85) were made for one to four at once; the runaway winch has a pin for each.
+- **Echo spring:** it fills faster when several wait. **Room for touched things** is 24.
+
+Still open: story pages and credits show two figures; "Second player joins" and "Both" in the testing panel; everybody must be there at the ways out; leaving is for whoever joined last; the Kiln's Cinderfins come in the same number.
 
 - Part 1: every place that assumes two players (this part comes from reading the code; two reviewers went through all of it).
 - Part 2: what was built, measured and what follows from it.
@@ -381,3 +389,27 @@ Things known to go wrong with three or four are marked "Open" in part 1. The sim
   simulated button presses that got lost, which happened in this project before. They have not been compared with the state before this branch.
 - With four: joining, leaving, a lost pad, health bars, helping up, saving, going on into the next stage and *Continue* (`FourPlayersPlayTests`, all pass).
 - Not checked: the rest of the PlayMode suite, a Windows build, four real pads, and four real people.
+
+## Part 3. After the merge: two players on Evil and Impossible (2026-12-28)
+
+Two simulated players, three fights for each line, middle values. Evil and Impossible as they are since D83 (as for five and for six, whoever plays).
+
+| Place | Difficulty | Won | Health lost by each player | Falls in three fights | Foes in all | Most at once |
+|---|---|---|---|---|---|---|
+| Combat Arena | As many as play | 3 of 3 | 58 | 0 | 13 | 5 |
+| | Evil | 2 of 3 | 148 | 4 | 23 | 5 |
+| | Impossible | 2 of 3 | 157 | 6 | 23 | 5 |
+| War Front | As many as play | 3 of 3 | 78 | 0 | 7 | 3 |
+| | Evil | 3 of 3 | 94 | 0 | 14 | 3 |
+| | Impossible | 3 of 3 | 110 | 2 | 14 | 3 |
+
+| Belfry Stag | Won | Lost after | Its health left then |
+|---|---|---|---|
+| As many as play | 0 of 3 | 101 s | 47 % |
+| Evil | 0 of 3 | 87 s | 76 % |
+| Impossible | 0 of 3 | 79 s | 85 % |
+
+- **Harder without a crowd:** twice as many foes come, but no more stand there at once than on normal, and the fights can still be won.
+- **Against ordinary foes Evil and Impossible are close together.** The step from normal to Evil is large in the arena, the one from Evil to Impossible small.
+- **Against a boss both are far harder.** These players lose to the Stag on normal too, so this says nothing about whether good players can win.
+- Nothing was changed after this. Three fights for each line are few.

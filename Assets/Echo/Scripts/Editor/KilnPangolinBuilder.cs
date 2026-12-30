@@ -50,9 +50,17 @@ namespace Echo.Editor
             }
 
             Transform court = new GameObject("Kiln Court").transform;
+            KilnPangolin pangolin = Place(court, Middle, Radius, joinManager, hud, molten, streamMesh, guest: false);
+            return BuildArena(court, pangolin, joinManager, words);
+        }
+
+        /// <summary>The pangolin with its ball, its blade and the furnace's stream; the models are imported by <see cref="Build"/>.</summary>
+        /// <param name="guest">Away from its court: it leaves no piece of the crown.</param>
+        internal static KilnPangolin Place(Transform court, Vector3 middle, float radius, PlayerJoinManager joinManager, GameObject hud, Material molten, Mesh streamMesh, bool guest)
+        {
             var holder = new GameObject("Kiln Pangolin");
             holder.transform.SetParent(court, false);
-            holder.transform.position = Middle;
+            holder.transform.position = middle;
             GameObject model = Place(Name, holder.transform, Scale, turned: true);
             if (!model.TryGetComponent(out Animator animator))
             {
@@ -92,8 +100,9 @@ namespace Echo.Editor
             var serialized = new SerializedObject(pangolin);
             serialized.FindProperty("_config").objectReferenceValue = config;
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_middle").vector2Value = new Vector2(Middle.x, Middle.z);
-            serialized.FindProperty("_radius").floatValue = Radius;
+            serialized.FindProperty("_middle").vector2Value = new Vector2(middle.x, middle.z);
+            serialized.FindProperty("_radius").floatValue = radius;
+            serialized.FindProperty("_isGuest").boolValue = guest;
             serialized.FindProperty("_animator").objectReferenceValue = animator;
             Fill(serialized.FindProperty("_clips"), TutorialStretchBuilder.LoadClips($"{Folder}/{Name}_Animations.fbx"));
             serialized.FindProperty("_touchable").objectReferenceValue = body;
@@ -110,7 +119,7 @@ namespace Echo.Editor
             serialized.FindProperty("_stream").objectReferenceValue = stream.transform;
             serialized.FindProperty("_bar").objectReferenceValue = SaltcoastUpperBuilder.Bar(hud, "The Kiln Pangolin");
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            return BuildArena(court, pangolin, joinManager, words);
+            return pangolin;
         }
 
         static GameObject Place(string name, Transform holder, float scale, bool turned)

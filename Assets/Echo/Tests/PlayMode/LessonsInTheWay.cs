@@ -27,6 +27,11 @@ namespace Echo.Tests.PlayMode
             {
                 lesson.SetDone(1);
             }
+
+            foreach (BridgeWinch bridge in Object.FindObjectsByType<BridgeWinch>(FindObjectsSortMode.None))
+            {
+                bridge.SetDone(int.MaxValue);
+            }
         }
     }
 }

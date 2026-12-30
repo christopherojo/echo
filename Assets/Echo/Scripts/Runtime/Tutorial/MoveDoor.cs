@@ -1,11 +1,11 @@
 using System;
 using Echo.Audio;
-using Echo.Awakening;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Level;
 using Echo.Player;
 using Echo.Session;
+using Echo.UI;
 using Echo.World;
 using UnityEngine;
 
@@ -16,7 +16,7 @@ namespace Echo.Tutorial
     /// driven in from above, shoots that bend away from a slow blade, a ram to be thrust through the snow. Any other blow makes it
     /// swing a little. While somebody stands before it, the picture of the move is up.
     /// </summary>
-    public sealed class MoveDoor : MonoBehaviour, IHittable, IStageWork
+    public sealed class MoveDoor : MonoBehaviour, IHittable, IStageWork, IRiddle
     {
         /// <summary>One piece that moves, about its own pivot and in its own axes.</summary>
         [Serializable]
@@ -86,6 +86,19 @@ namespace Echo.Tutorial
             }
 
             Pose();
+        }
+
+        public bool IsSolved => IsOpen;
+        public Vector3 Place => transform.position;
+
+        /// <summary>It gives way as if the right move had met it.</summary>
+        public void Solve()
+        {
+            if (!IsOpen)
+            {
+                State.Open();
+                Open(transform.position + Vector3.up, transform.forward, _needs == GuardMove.DashSlash);
+            }
         }
 
         public bool IsFoe => false;
@@ -159,6 +172,10 @@ namespace Echo.Tutorial
             {
                 Vector3 from = transform.position + transform.right * (side * 1.1f) + Vector3.up * 0.9f;
                 ShardBurst.Spawn(ShardBurst.DefaultMaterial, from, along + Vector3.up * 0.7f, _chipsLight, _chips, 14, 4.8f, soft ? 0.1f : 0.18f, settle: true);
+                if (soft)
+                {
+                    GreenCore.Spill(ShardBurst.DefaultMaterial, from, along + Vector3.up * 0.7f, 2, 4.8f, 0.1f, settle: true);
+                }
             }
 
             if (_rest != null)
@@ -234,7 +251,8 @@ namespace Echo.Tutorial
                 return;
             }
 
-            bool near = false, keyboard = false, pad = false;
+            bool near = false, keyboard = false;
+            PadInHand pad = default;
             float reach = _config != null ? _config.SignReach : 7.5f;
             if (_joinManager != null && !AbilityGuideState.ShouldSuppress(GamePause.IsPaused, StageTravel.IsTravelling, false, false) && (_guide == null || !_guide.Shown.HasValue))
             {
@@ -245,13 +263,13 @@ namespace Echo.Tutorial
                         continue;
                     }
 
-                    bool onPad = AwakeningDirector.UsesGamepad(player);
+                    PadInHand onPad = HudCorner.InHand(player.InputSource);
                     if (onPad && !pad)
                     {
+                        pad = onPad;
                         _sign.PadOf = player.PlayerIndex;
                     }
 
-                    pad |= onPad;
                     keyboard |= !onPad;
                     near |= !player.IsDead && (player.transform.position - transform.position).sqrMagnitude < reach * reach;
                 }

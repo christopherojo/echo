@@ -18,8 +18,8 @@ using Object = UnityEngine.Object;
 namespace Echo.Editor
 {
     /// <summary>
-    /// Generates the great ferry on Fenlight's marsh and the guard who steers it (docs/gameplay/guard-boss-ferry/DESIGN.md): only the
-    /// fight, not yet part of the journey, and not among the scenes of the build. The land and the ferry are Art/Blender/Claude/FenFerry.
+    /// Generates the great ferry on Fenlight's marsh and the guard who steers it (docs/gameplay/guard-boss-ferry/DESIGN.md): a stage
+    /// that is only its guard, from Fenlight over to the lost valley. The land and the ferry are Art/Blender/Claude/FenFerry.
     /// The ferry never moves: the marsh is carried past it and leaned about it (<see cref="LeaningWorld"/>), so nothing of the marsh is static.
     /// Run with -executeMethod Echo.Editor.FenFerrySceneBuilder.Build.
     /// </summary>
@@ -28,7 +28,7 @@ namespace Echo.Editor
         public const string ScenePath = "Assets/Echo/Scenes/FenFerry.unity";
         const string Source = "Art/Blender/Claude/FenFerry/FBX";
         const string Folder = "Assets/Echo/Art/Environments/FenFerry";
-        const string Stage = "FenFerry";
+        const string Stage = Echo.Menus.SceneNames.FenFerry;
 
         static readonly string[] Marsh = { "FF_Land", "FF_Cliff", "FF_Stone", "FF_Plants", "FF_Light", "FF_Far", "FF_Sky", "FF_Cloud", "FF_Water", "FF_Afloat" };
         static readonly string[] Unshadowed = { "FF_Light", "FF_Far", "FF_Sky", "FF_Cloud" };
@@ -86,12 +86,7 @@ namespace Echo.Editor
             FerryWarden warden = FerryWardenBuilder.Build(ferry, Middle, DeckHeight, Post, joinManager, hud, leaning, rails, loads, ballast);
             Arena(warden, rails[Array.FindLastIndex(deck.Rails.ToArray(), rail => rail.IsRamp && rail.Side == 2)].transform, joinManager, hud);
 
-            // Over the ramp and up the landing, and back to the title: where the journey would lead from here is not decided.
-            StageExit exit = WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(LandingFrom - Crossing + 3.4f, -4.8f, LandingTo - Crossing + 3f, 4.8f), "", null);
-            var way = new SerializedObject(exit);
-            way.FindProperty("_onward").vector2Value = new Vector2(0.55f, 0f);
-            way.FindProperty("_fade").floatValue = 1.3f;
-            way.ApplyModifiedPropertiesWithoutUndo();
+            WayInAndOut(ferry, config, joinManager, hud);
 
             hud.AddComponent<SceneFadeIn>();
             Camera camera = GameObject.FindWithTag("MainCamera").GetComponent<Camera>();
@@ -108,6 +103,27 @@ namespace Echo.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] The fen ferry written to {ScenePath}");
+        }
+
+        // ---- the way in and out -------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// They come aboard at the western ramp, which is drawn up behind them, and the fire there is where they come back to: nearer to
+        /// the mast the fight begins. They leave over the eastern ramp and up the landing, once it is down. Beside that ramp nothing
+        /// holds them but these ropes, nor at the landing's edge.
+        /// </summary>
+        static void WayInAndOut(Transform ferry, FerryWardenConfig config, PlayerJoinManager joinManager, GameObject hud)
+        {
+            WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Ferry Checkpoint", new Vector3(-12.2f, DeckHeight, 0f), 1);
+            float edge = config.DeckHalf.x, shore = LandingFrom - Crossing, beside = RampWidth * 0.5f + 0.15f;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Block("Ramp Rope", ferry, new Vector3(edge + 0.1f, DeckHeight, side * beside - 0.1f), new Vector3(shore + 0.1f, DeckHeight + 3f, side * beside + 0.1f));
+                Block("Shore Rope", ferry, new Vector3(shore - 0.1f, DeckHeight, side > 0f ? beside : -5.2f), new Vector3(shore + 0.1f, DeckHeight + 3f, side > 0f ? 5.2f : -beside));
+            }
+
+            JourneyBuilder.WayPastAGuard(Stage, Object.FindAnyObjectByType<BossGround>(), joinManager, hud,
+                Rect.MinMaxRect(shore + 3.4f, -4.8f, LandingTo - Crossing + 3f, 4.8f), new Vector3(shore + 5f, DeckHeight, 0f), new Vector2(0.55f, 0f));
         }
 
         // ---- the marsh ----------------------------------------------------------------------------------------------------------

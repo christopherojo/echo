@@ -39,8 +39,8 @@ namespace Echo.Session
         /// <summary>They take back what they have said.</summary>
         public bool BackPressedThisFrame => _back.WasPressedThisFrame() || _k.WasPressedThisFrame();
 
-        /// <summary>Whether to draw a pad's button: what they used last, of what they have.</summary>
-        public bool OnPad { get; private set; }
+        /// <summary>Whether to draw a pad's button, and which: what they used last, of what they have.</summary>
+        public PadInHand OnPad { get; private set; }
 
         /// <summary>Somebody holds something to press.</summary>
         public bool HasDevice { get; private set; }
@@ -87,7 +87,7 @@ namespace Echo.Session
                 HasDevice |= devices[i] is Gamepad || devices[i] is Keyboard;
             }
 
-            OnPad = LastInput.OnPad(devices);
+            OnPad = LastInput.InHand(devices);
         }
 
         public void Dispose()

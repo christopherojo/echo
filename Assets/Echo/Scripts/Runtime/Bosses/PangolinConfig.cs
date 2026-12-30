@@ -24,7 +24,7 @@ namespace Echo.Bosses
         [Min(0f)] public float CoatShare = 0.3f;
         [Min(0f)] public float BareShare = 0.85f;
 
-        [Tooltip("With so many blades gone, broken or thrown, it is bare.")]
+        [Tooltip("With so many blades gone, broken or thrown, it is bare. As many more with three or four players as it throws more.")]
         [Min(1)] public int BladesToBare = 10;
 
         [Tooltip("What a blow does while it lies on its back.")]
@@ -46,7 +46,7 @@ namespace Echo.Bosses
         [Min(0.01f)] public float RegrowEach = 0.3f;
         [Min(0.1f)] public float RegrowMost = 2.4f;
 
-        [Tooltip("So much damage while they grow stops it and fells it, with two players and with one; then it waits so long before it tries again (s).")]
+        [Tooltip("So much damage while they grow stops it and fells it, with two players (half of it again for each more on their feet) and with one; then it waits so long before it tries again (s).")]
         [Min(1f)] public float RegrowStop = 60f;
         [Min(1f)] public float RegrowStopAlone = 32f;
         [Min(0f)] public float RegrowAgain = 6f;
@@ -75,6 +75,10 @@ namespace Echo.Bosses
 
         [Tooltip("After a row that ends on its feet it sits back, out of breath and open: this long, and longer for each attack beyond the first (s).")]
         [Min(1f)] public float WindedOpen = 1.2f;
+
+        [Tooltip("With three or four on their feet it sits there, out of breath or dazed by its own rolling, so many times as long: the last of them " +
+            "has a way to come.")]
+        [Min(1f)] public float ManyOpen = 1.3f;
 
         [Header("Claws: right, then left. A parry stops the first and fells it on the second")]
         [Min(0f)] public float RakeReach = 4.7f;
@@ -182,6 +186,9 @@ namespace Echo.Bosses
         [Header("Blades thrown from its back. They stand in the floor, then fly home")]
         [Min(1)] public int Blades = 8;
         [Min(1)] public int BladesAlone = 5;
+
+        [Tooltip("At three or four at least so many for each: with fewer none goes straight at whoever stands still.")]
+        [Min(1)] public int BladesEach = 3;
 
         [Tooltip("To either side of whoever it throws at (degrees).")]
         [Range(0f, 90f)] public float BladeSpread = 24f;

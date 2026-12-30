@@ -22,6 +22,7 @@ namespace Echo.Bosses
         float _reapRest;
         float _mirrorRest;
         int _ringNumber;
+        int _mirrorsFollow;
 
         static readonly float[] AllRound = { 0f, 15f, 30f, 45f, 60f, 75f, 90f, 105f, 120f, 135f, 150f, 165f, 180f, 195f, 210f, 225f, 240f, 255f, 270f, 285f, 300f, 315f, 330f, 345f };
 
@@ -226,7 +227,7 @@ namespace Echo.Bosses
                 _mirrorRest = act == KeeperAct.Mirror ? _config.MirrorRest : _mirrorRest;
                 _leapRest = act == KeeperAct.Leap || act == KeeperAct.Away ? _config.LeapRest : _leapRest;
                 _callRest = act == KeeperAct.Call ? _config.CallRest : _callRest;
-                _calls = act == KeeperAct.Call ? _config.Calls(Share, Pair) : _calls;
+                _calls = act == KeeperAct.Call ? _config.Calls(Share, Pair, Beyond) : _calls;
                 _awayRest = act == KeeperAct.Away ? _config.AwayRest : _awayRest;
                 _foesGone = _onlyOnce = false;
                 Attack(act);
@@ -281,7 +282,7 @@ namespace Echo.Bosses
                 case KeeperAct.Palm:
                     if (Time < KeeperMoves.PalmFrom - 0.35f)
                     {
-                        Face(OneIsDown && found ? Flat(target) : Between(), _config.EchoTurn, dt);
+                        Face(OneIsDown && found ? Flat(target) : BeforeMost(KeeperMoves.PalmTurn * 0.5f), _config.EchoTurn, dt);
                     }
 
                     TickPalm();
@@ -554,7 +555,7 @@ namespace Echo.Bosses
                     }
 
                     AddMirror(player, KeeperMoves.MirrorStrikes + later);
-                    if (!Pair || IsLast)
+                    if (!Pair || IsLast && Beyond == 0)
                     {
                         AddMirror(player, KeeperMoves.MirrorStrikes + later + (Pair ? KeeperMoves.MirrorAgain : KeeperMoves.MirrorLaterAlone));
                     }
@@ -562,31 +563,40 @@ namespace Echo.Bosses
                     later += KeeperMoves.MirrorLater;
                 }
 
+                _mirrorsFollow = IsLast && Beyond > 0 ? _mirrors.Count : 0;
                 Say(KeeperEventKind.MirrorsCome, _mirrors.Count);
             }
 
             bool over = Time > KeeperMoves.MirrorsCome;
-            foreach (KeeperMirror mirror in _mirrors)
+            for (int i = 0; i < _mirrors.Count; i++)
             {
+                KeeperMirror mirror = _mirrors[i];
                 TickMirror(mirror, dt);
                 over &= mirror.Struck && Time > mirror.StrikesAt + 0.3f;
+                if (i < _mirrorsFollow && Passed(mirror.StrikesAt + KeeperMoves.MirrorFollowsIn) && TryFind(mirror.Player, out BossTarget still) && still.Alive)
+                {
+                    // For three or four each one's second comes only when their first is gone: never more of them than there are players.
+                    AddMirror(still, mirror.StrikesAt + KeeperMoves.MirrorFollows);
+                    over = false;
+                }
             }
 
             if (over)
             {
-                bool any = false, all = _mirrors.Count > 0;
+                int held = 0;
+                bool all = _mirrors.Count > 0;
                 foreach (BossTarget player in _standing)
                 {
                     List<KeeperMirror> own = _mirrors.FindAll(one => one.Player == player.Id);
                     int parried = own.FindAll(one => one.Parried).Count;
-                    any |= parried > 0;
+                    held += parried > 0 ? 1 : 0;
                     all &= own.Count == 0 || parried >= (Pair ? 1 : own.Count);
                 }
 
                 _mirrors.Clear();
-                if (any)
+                if (held > 0)
                 {
-                    OpenUp(all ? KeeperOpening.Mirrored : KeeperOpening.HalfMirrored);
+                    OpenUp(all ? KeeperOpening.Mirrored : KeeperOpening.HalfMirrored, all ? 0f : ForSome(held, _standing.Count, _config.OpenHalfMirrored, _config.OpenMirrored));
                 }
                 else
                 {

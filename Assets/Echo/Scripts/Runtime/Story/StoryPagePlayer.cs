@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Echo.Audio;
 using Echo.Capital;
+using Echo.Menus;
 using Echo.Session;
 using Echo.UI;
 using UnityEngine;
@@ -40,6 +41,8 @@ namespace Echo.Story
         readonly List<SoundHandle> _sounds = new List<SoundHandle>();
         StoryPageConfig _config;
         CanvasGroup _group;
+        int _players;
+        int _left;
         float _time;
 
         public StoryClock Clock { get; private set; }
@@ -47,10 +50,14 @@ namespace Echo.Story
         /// <summary>Panels to be seen now.</summary>
         public int Shown => Clock.Shown;
 
-        public static StoryPagePlayer Create(Transform parent, StoryPageConfig config)
+        /// <param name="players">How many play: a third and a fourth figure of a picture are only there if they do. 0: only the two of the story.</param>
+        /// <param name="left">Who is in the pictures, as <see cref="WhoIsLeft.Only"/>; null: just that.</param>
+        public static StoryPagePlayer Create(Transform parent, StoryPageConfig config, int players = 0, int? left = null)
         {
             StoryPagePlayer player = InkUi.Child<StoryPagePlayer>("Story Page", parent);
             InkUi.Stretch(player);
+            player._players = players;
+            player._left = left ?? WhoIsLeft.Only;
             player.Build(config);
             return player;
         }
@@ -67,10 +74,12 @@ namespace Echo.Story
             InkUi.Stretch(paper);
 
             var seconds = new float[config.Pages.Length][];
+            var asks = new bool[config.Pages.Length][];
             for (int p = 0; p < config.Pages.Length; p++)
             {
                 StoryPageConfig.Panel[] panels = config.Pages[p].Panels;
                 seconds[p] = new float[panels.Length];
+                asks[p] = new bool[panels.Length];
                 CanvasGroup page = InkUi.Child<CanvasGroup>($"Page {p + 1}", transform);
                 InkUi.Place(page, 0f, PageLift, Wide, High).localScale = new Vector3(PageScale, PageScale, 1f);
                 page.gameObject.SetActive(p == 0);
@@ -78,6 +87,7 @@ namespace Echo.Story
                 for (int i = 0; i < panels.Length; i++)
                 {
                     seconds[p][i] = panels[i].Seconds;
+                    asks[p][i] = panels[i].Asks;
                     cuts[i] = Build(page.transform, panels[i], i);
                 }
 
@@ -85,7 +95,7 @@ namespace Echo.Story
                 _pageGroups.Add(page);
             }
 
-            Clock = new StoryClock(seconds, config.Stand, config.Turn);
+            Clock = new StoryClock(seconds, config.Stand, config.Turn, asks, config.Patience);
         }
 
         Cut Build(Transform page, StoryPageConfig.Panel panel, int index)
@@ -106,11 +116,18 @@ namespace Echo.Story
             StoryCut back = Add(group.transform, "Paper", shape, box, null, false);
             back.color = _config.Paper;
             back.Set(Vector3.forward, 1f, 1f);
+            int[] cast = StoryCast.For(panel, _left, _players);
+            int there = 0;
+            for (int i = 0; i < cast.Length; i++)
+            {
+                there |= cast[i] >= 0 ? 1 << i : 0;
+            }
+
             for (int i = 0; i < panel.Layers.Length; i++)
             {
                 cut.Layers[i] = Add(group.transform, "Layer", shape, box, panel.Layers[i].Picture, panel.Layers[i].Adds);
-                cut.Layers[i].color = Dyed(panel.Layers[i]);
-                cut.Layers[i].enabled = panel.Layers[i].Picture != null && panel.Layers[i].IsFor(WhoIsLeft.Has(0), WhoIsLeft.Has(1));
+                cut.Layers[i].color = Dyed(panel.Layers[i], cast);
+                cut.Layers[i].enabled = panel.Layers[i].Picture != null && panel.Layers[i].IsFor(there);
             }
 
             cut.Ink = InkUi.Child<StoryInk>("Ink", group.transform);
@@ -122,15 +139,16 @@ namespace Echo.Story
             return cut;
         }
 
-        /// <summary>The two in the pictures wear what the two in front of them chose.</summary>
-        static Color Dyed(StoryPageConfig.Layer layer)
+        /// <summary>Those in the pictures wear what those in front of them chose.</summary>
+        static Color Dyed(StoryPageConfig.Layer layer, int[] cast)
         {
             if (layer.Dye <= 0)
             {
                 return Color.white;
             }
 
-            Color worn = CloakColours.For(layer.Dye - 1);
+            int seat = cast[layer.Dye - 1];
+            Color worn = CloakColours.For(seat >= 0 ? seat : layer.Dye - 1);
             return layer.Adds ? worn : Color.Lerp(Color.white, worn, Cloth);
         }
 
@@ -147,6 +165,7 @@ namespace Echo.Story
         {
             _time += deltaTime;
             _group.alpha = alpha;
+            Clock.Speed = SettingsService.Current.PageSpeed;
             if (running)
             {
                 Clock.Tick(deltaTime);
@@ -228,8 +247,9 @@ namespace Echo.Story
 
             cut.Place.anchoredPosition = shift;
             cut.Group.alpha = seen;
-            float eased = InkUi.Out(InkUi.Part(time, 0f, panel.Seconds));
-            float after = Mathf.Max(0f, time - panel.Seconds);
+            float seconds = panel.Seconds * Clock.Longer;
+            float eased = InkUi.Out(InkUi.Part(time, 0f, seconds));
+            float after = Mathf.Max(0f, time - seconds);
             // Never quite still: back toward where it came from and forth again, very slowly.
             float drift = 0.1f * (0.5f - 0.5f * Mathf.Cos(after * 0.45f));
             for (int i = 0; i < cut.Layers.Length; i++)
@@ -241,7 +261,7 @@ namespace Echo.Story
                     alpha *= 0.93f + 0.07f * Mathf.Sin(_time * 1.9f + i * 1.3f);
                 }
 
-                float come = layer.Come(time / panel.Seconds);
+                float come = layer.Come(time / seconds);
                 if (!layer.Drawn)
                 {
                     alpha *= InkUi.InOut(come);

@@ -4,7 +4,7 @@
   {
    "panels": [
     {
-     "name": "memory",
+     "name": "won",
      "shape": [
       [
        0.0135,
@@ -23,12 +23,12 @@
        0.9759
       ]
      ],
-     "enter": "fade",
-     "seconds": 4.0,
-     "ink": 0.0,
+     "enter": "left",
+     "seconds": 2.8,
+     "ink": 0.007,
      "layers": [
       {
-       "file": "memory_a.png",
+       "file": "won_a.png",
        "from": [
         0,
         0,
@@ -46,64 +46,27 @@
        ]
       },
       {
-       "file": "memory_b.png",
+       "file": "won_b.png",
        "from": [
-        -0.01,
         0,
-        1.1628
+        0,
+        1.14
        ],
        "to": [
         0,
         0,
         1.14
        ],
-       "blend": "normal",
+       "blend": "add",
        "alpha": [
-        1,
+        0.1,
         1
        ]
       },
       {
-       "file": "memory_c.png",
-       "from": [
-        -0.01,
-        0,
-        1.1628
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ],
-       "dye": 2
-      },
-      {
-       "file": "memory_d.png",
+       "file": "won_c.png",
        "from": [
         0,
-        0,
-        1.1742
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "memory_e.png",
-       "from": [
-        -0.03,
         0,
         1.1856
        ],
@@ -119,47 +82,11 @@
        ]
       },
       {
-       "file": "memory_f.png",
+       "file": "won_d.png",
        "from": [
         0,
         0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        0.4,
-        1
-       ]
-      },
-      {
-       "file": "memory_g.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        0.3,
-        1
-       ]
-      },
-      {
-       "file": "memory_h.png",
-       "from": [
-        -0.02,
-        -0.03,
-        1.197
+        1.1856
        ],
        "to": [
         0,
@@ -170,14 +97,34 @@
        "alpha": [
         1,
         1
-       ]
+       ],
+       "dye": 1
       },
       {
-       "file": "memory_i.png",
+       "file": "won_e.png",
        "from": [
         0,
         0,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
         1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "dye": 2
+      },
+      {
+       "file": "won_f.png",
+       "from": [
+        0.05,
+        -0.05,
+        1.2768
        ],
        "to": [
         0,
@@ -185,42 +132,6 @@
         1.14
        ],
        "blend": "add",
-       "alpha": [
-        0,
-        1
-       ]
-      },
-      {
-       "file": "memory_j.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        0.95,
-        0
-       ]
-      },
-      {
-       "file": "memory_k.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
        "alpha": [
         1,
         1
@@ -228,7 +139,7 @@
       }
      ],
      "shake": 0.0,
-     "sound": "WakingGather"
+     "sound": "Reform"
     },
     {
      "name": "map",
@@ -437,6 +348,42 @@
       {
        "file": "map_k.png",
        "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "map_l.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "map_m.png",
+       "from": [
         0.03,
         0,
         1.14
@@ -453,7 +400,7 @@
        ]
       },
       {
-       "file": "map_l.png",
+       "file": "map_n.png",
        "from": [
         0,
         0,
@@ -476,7 +423,7 @@
        "drawn": false
       },
       {
-       "file": "map_m.png",
+       "file": "map_o.png",
        "from": [
         0,
         0,
@@ -499,7 +446,7 @@
        "drawn": false
       },
       {
-       "file": "map_n.png",
+       "file": "map_p.png",
        "from": [
         0,
         0,
@@ -522,7 +469,7 @@
        "drawn": false
       },
       {
-       "file": "map_o.png",
+       "file": "map_q.png",
        "from": [
         0,
         0,
@@ -545,7 +492,7 @@
        "drawn": false
       },
       {
-       "file": "map_p.png",
+       "file": "map_r.png",
        "from": [
         0,
         0,
@@ -568,7 +515,7 @@
        "drawn": false
       },
       {
-       "file": "map_q.png",
+       "file": "map_s.png",
        "from": [
         0,
         0,
@@ -591,7 +538,7 @@
        "drawn": false
       },
       {
-       "file": "map_r.png",
+       "file": "map_t.png",
        "from": [
         0,
         0,
@@ -614,7 +561,7 @@
        "drawn": false
       },
       {
-       "file": "map_s.png",
+       "file": "map_u.png",
        "from": [
         0,
         0,
@@ -637,7 +584,7 @@
        "drawn": false
       },
       {
-       "file": "map_t.png",
+       "file": "map_v.png",
        "from": [
         0,
         0,
@@ -660,7 +607,7 @@
        "drawn": false
       },
       {
-       "file": "map_u.png",
+       "file": "map_w.png",
        "from": [
         0,
         0,
@@ -683,7 +630,7 @@
        "drawn": false
       },
       {
-       "file": "map_v.png",
+       "file": "map_x.png",
        "from": [
         0,
         0,

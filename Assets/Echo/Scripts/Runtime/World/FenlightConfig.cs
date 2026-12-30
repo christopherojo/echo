@@ -45,6 +45,9 @@ namespace Echo.World
         [Min(0f)] public float BurnTime = 6f;
         [Min(0f)] public float BurnTimeAlone = 13f;
 
+        [Tooltip("With three or four players it burns so long in the same hands (s); then it goes out. Only somebody who hasn't had it since the last fire, or since it last went round, makes it burn well again.")]
+        [Min(0f)] public float HandTime = 9f;
+
         [Tooltip("So many touches of a Snuffwing put it out, no two of them closer together than that (s).")]
         [Min(1)] public int Touches = 2;
         [Min(1)] public int TouchesAlone = 3;
@@ -65,6 +68,9 @@ namespace Echo.World
         [Tooltip("Someone has to stay this near a wheel (m) for so long (s).")]
         [Min(0.1f)] public float WheelReach = 1.8f;
         [Min(0.1f)] public float WheelTime = 3f;
+
+        [Tooltip("With three or four players it takes so many of them to turn one. A single one keeps it where it is.")]
+        [Min(1)] public int WheelHands = 2;
 
         [Tooltip("Left alone, a wheel holds for so long before it runs back (s). Two players can't be at both: the camera keeps them together.")]
         [Min(0f)] public float WheelHold = 8f;

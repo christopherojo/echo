@@ -56,10 +56,34 @@ namespace Echo.Tests.EditMode
             }
         }
 
+        /// <summary>Until theirs is painted their page is dark: no other land's road is shown for it.</summary>
+        [Test]
+        public void ARoadNobodyHasPainted_IsDark([Values(SceneNames.MusterGround, SceneNames.LastSpan, SceneNames.FenFerry)] string stage)
+        {
+            var road = AssetDatabase.LoadAssetAtPath<StageTravelConfig>($"Assets/Echo/Config/{stage}Travel.asset");
+            Assert.That(road, Is.Not.Null, "Run the Journey builder.");
+            if (road.Picture != null)
+            {
+                Assert.That(AssetDatabase.GetAssetPath(road.Picture), Is.EqualTo($"Assets/Echo/Art/UI/Travel/{stage}/road.png"));
+                return;
+            }
+
+            var parent = new GameObject("Way", typeof(RectTransform));
+            try
+            {
+                Assert.That(TravelRoad.Create(parent.transform, road, new[] { Color.white, Color.white }), Is.Not.Null, "The page is there all the same.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(parent);
+            }
+        }
+
         [Test]
         public void EveryRoad_HasItsOwnPicture_AndTheRunnersStayOnIt(
             [Values(SceneNames.WarFront, SceneNames.SaltPans, SceneNames.Greenwood, SceneNames.Highmarch, SceneNames.BuriedPass,
-                SceneNames.Ashforge, SceneNames.Fenlight, SceneNames.LostValley, SceneNames.OldCapital)] string stage)
+                SceneNames.Ashforge, SceneNames.Fenlight, SceneNames.LostValley, SceneNames.OldCapital,
+                SceneNames.MusterGround, SceneNames.LastSpan, SceneNames.FenFerry)] string stage)
         {
             var road = AssetDatabase.LoadAssetAtPath<StageTravelConfig>($"Assets/Echo/Config/{stage}Travel.asset");
             Assert.That(road, Is.Not.Null, "Run the Journey builder.");

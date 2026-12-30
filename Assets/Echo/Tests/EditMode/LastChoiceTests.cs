@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Echo.Tests.EditMode
 {
-    /// <summary>The plain rules of the end: the choice, the two visions, the fight between the two, and how the friend comes in.</summary>
+    /// <summary>The plain rules of the end: the choice, what one sees of it beforehand, the time nobody decides in, the fight between the two, and how the friend comes in.</summary>
     public class LastChoiceTests
     {
         const float Step = 0.02f;
@@ -140,8 +140,8 @@ namespace Echo.Tests.EditMode
             Sign(choice, 1, Side.LetGo);
             Assert.That(choice.Divides, Is.True);
             Assert.That(choice.Ending, Is.EqualTo(Side.None));
-            choice.Win(1);
-            choice.Win(0);
+            choice.Win(Side.LetGo);
+            choice.Win(Side.HoldOn);
             Assert.That(choice.Ending, Is.EqualTo(Side.LetGo));
         }
 
@@ -158,30 +158,190 @@ namespace Echo.Tests.EditMode
             Assert.That(choice.IsSeen, Is.True);
         }
 
-        // ---- What would come of it ------------------------------------------------------------------------------------------
+        // ---- What one sees beforehand ---------------------------------------------------------------------------------------
 
         [Test]
-        public void AtTheThrone_EverybodyStays_AndStandsStill()
+        public void AtTheThrone_TheRingHoldsTheVioletOff_AndTheFriendTurnsRound_AndStays()
         {
-            VisionBeats first = VisionBeats.Of(Side.HoldOn, 0.5f, 2.5f), last = VisionBeats.Of(Side.HoldOn, 60f, 2.5f);
-            Assert.That(first.Walks, Is.EqualTo(1f));
-            Assert.That(last.Walks, Is.Zero);
-            Assert.That(last.People, Is.EqualTo(1f));
-            Assert.That(last.Grown, Is.EqualTo(1f));
-            Assert.That(last.Petals, Is.Zero);
+            float length = _config.VisionTime;
+            VisionBeats early = VisionBeats.Of(Side.HoldOn, 0.2f * length, length), late = VisionBeats.Of(Side.HoldOn, 0.75f * length, length), last = VisionBeats.Of(Side.HoldOn, 60f, length);
+            Assert.That(early.Ring, Is.GreaterThan(0f));
+            Assert.That(early.Friend, Is.Zero, "First the land");
+            Assert.That(late.Ring, Is.EqualTo(1f));
+            Assert.That(late.Turned, Is.EqualTo(1f), "He sees them");
+            Assert.That(late.Offers, Is.LessThan(0.2f), "Before he holds out the kite");
+            Assert.That(new[] { last.There, last.Ring, last.Friend, last.Turned, last.Offers }, Is.All.EqualTo(1f), "And all of it stays, and waits");
         }
 
         [Test]
-        public void AtTheTree_TheyGoAsPetals_AndItIsGreen()
+        public void AtTheTree_TheCrownSinks_TheLightGoesOut_AndNothingComesAfterIt()
         {
-            VisionBeats middle = VisionBeats.Of(Side.LetGo, 2.5f * 0.55f, 2.5f), last = VisionBeats.Of(Side.LetGo, 60f, 2.5f);
-            Assert.That(middle.Petals, Is.GreaterThan(0.9f));
-            Assert.That(last.People, Is.Zero);
-            Assert.That(last.Grown, Is.EqualTo(1f));
-            Assert.That(last.Petals, Is.Zero.Within(0.001f));
+            float length = _config.VisionTime;
+            VisionBeats early = VisionBeats.Of(Side.LetGo, 0.2f * length, length), last = VisionBeats.Of(Side.LetGo, 60f, length);
+            Assert.That(early.Light, Is.EqualTo(1f));
+            Assert.That(early.Sunk, Is.Zero);
+            Assert.That(last.There, Is.EqualTo(1f), "Dark earth");
+            Assert.That(last.Sunk, Is.EqualTo(1f));
+            Assert.That(last.Light, Is.Zero);
+            Assert.That(new[] { last.Ring, last.Friend, last.Offers }, Is.All.Zero, "Nobody, and nothing green");
+        }
+
+        // ---- Nobody decides -------------------------------------------------------------------------------------------------
+
+        /// <summary>Tells how it changes from frame to frame until so long has gone by.</summary>
+        void Wait(LongWait wait, float until, System.Action each = null)
+        {
+            while (wait.Time < until)
+            {
+                wait.Tick(Step);
+                each?.Invoke();
+            }
+        }
+
+        [Test]
+        public void TheMinute_IsAMinute_AndNothingIsSeenInItsFirstMoments()
+        {
+            var wait = new LongWait(_config);
+            Assert.That(_config.Undecided, Is.EqualTo(60f));
+            Wait(wait, _config.Undecided * _config.UndecidedQuiet, () =>
+            {
+                wait.Stand(0, Vector2.zero, true, Step);
+                Assert.That(wait.Night + wait.Dull + wait.Moss(0) + Mathf.Abs(wait.Sun), Is.LessThan(0.01f));
+            });
+            Wait(wait, _config.Undecided - 0.1f);
+            Assert.That(wait.IsOver, Is.False);
+            Wait(wait, _config.Undecided);
+            Assert.That(wait.IsOver, Is.True);
+        }
+
+        [Test]
+        public void TheDays_GoByFasterAndFaster_AndItIsDayWhenTheTimeIsOver()
+        {
+            var wait = new LongWait(_config);
+            var nights = new System.Collections.Generic.List<float>();
+            float before = 0f, darkest = 0f;
+            bool falls = true;
+            Wait(wait, _config.Undecided, () =>
+            {
+                if (falls && wait.Night < before && before > 0.9f)
+                {
+                    nights.Add(wait.Time);
+                }
+
+                falls = wait.Night >= before;
+                Assert.That(Mathf.Abs(wait.Night - before), Is.LessThan(0.05f), "It never flickers");
+                before = wait.Night;
+                darkest = Mathf.Max(darkest, wait.Night);
+            });
+            Assert.That(nights.Count, Is.EqualTo(_config.UndecidedDays));
+            for (int i = 2; i < nights.Count; i++)
+            {
+                Assert.That(nights[i] - nights[i - 1], Is.LessThan(nights[i - 1] - nights[i - 2]), $"Day {i + 1} is shorter than the one before");
+            }
+
+            Assert.That(nights[nights.Count - 1] - nights[nights.Count - 2], Is.GreaterThan(1.5f), "But nobody gets sick of it");
+            Assert.That(wait.Night, Is.LessThan(0.1f));
+            Assert.That(wait.Dull, Is.EqualTo(1f).Within(0.001f));
+            float days = wait.Days;
+            Wait(wait, _config.Undecided + 2f);
+            Assert.That(wait.Days, Is.GreaterThan(days + 0.5f), "And they go on");
+        }
+
+        [Test]
+        public void TheSun_IsOnTheOtherSideOnlyInTheMiddleOfTheNight()
+        {
+            var wait = new LongWait(_config);
+            float before = 0f;
+            Wait(wait, _config.Undecided, () =>
+            {
+                if (Mathf.Abs(wait.Sun - before) > 1f)
+                {
+                    Assert.That(wait.Night, Is.GreaterThan(0.95f));
+                }
+
+                before = wait.Sun;
+            });
+        }
+
+        [Test]
+        public void WhoeverStandsStill_HasMossRoundTheirFeet_AndItGoesWhenTheyWalk()
+        {
+            var wait = new LongWait(_config);
+            var walks = Vector2.zero;
+            Wait(wait, _config.Undecided * _config.UndecidedQuiet + _config.MossGrows, () =>
+            {
+                walks += Vector2.right * (3f * Step);
+                wait.Stand(0, new Vector2(4f + 0.1f * Mathf.Sin(wait.Time), 2f), true, Step);
+                wait.Stand(1, walks, true, Step);
+            });
+            Assert.That(wait.Moss(0), Is.GreaterThan(0.95f), "They only shift their weight");
+            Assert.That(wait.Moss(1), Is.LessThan(0.02f));
+            Vector2 place = wait.MossAt(0);
+            for (float t = 0f; t < _config.MossGoes * 0.5f; t += Step)
+            {
+                wait.Stand(0, new Vector2(8f, 2f), true, Step);
+            }
+
+            Assert.That(wait.MossAt(0), Is.EqualTo(place), "It stays where it has grown");
+            for (float t = 0f; t < _config.MossGoes; t += Step)
+            {
+                wait.Stand(0, new Vector2(8f, 2f), true, Step);
+            }
+
+            Assert.That(wait.Moss(0), Is.LessThan(0.02f));
+        }
+
+        [Test]
+        public void SomebodyWhoIsJustSigning_IsNotCutOff()
+        {
+            var wait = new LongWait(_config);
+            var choice = new LastChoice(_config, 1);
+            Wait(wait, _config.Undecided - 0.5f);
+            choice.Tick(0, Side.LetGo, true, true, Step);
+            Assert.That(choice.IsBeingSigned, Is.True);
+            for (float t = 0f; t < _config.SignTime * 0.9f; t += Step)
+            {
+                choice.Tick(0, Side.LetGo, false, true, Step);
+                wait.Tick(Step, choice.IsBeingSigned);
+                Assert.That(wait.IsOver, Is.False);
+            }
+
+            choice.Tick(0, Side.LetGo, false, false, Step);
+            Assert.That(choice.IsBeingSigned, Is.False, "They let go");
+            wait.Tick(Step, choice.IsBeingSigned);
+            Assert.That(wait.IsOver, Is.True);
+        }
+
+        [Test]
+        public void WhenTheTimeIsOver_NobodyHasLost_AndNoSignCountsAnyMore()
+        {
+            var choice = new LastChoice(_config, 2);
+            Sign(choice, 0, Side.HoldOn);
+            choice.Miss();
+            Assert.That(choice.IsMade && choice.IsMissed, Is.True);
+            Assert.That(choice.Divides, Is.False);
+            Assert.That(choice.Ending, Is.EqualTo(Side.Neither));
+            Assert.That(new[] { choice.Sign(0), choice.Sign(1) }, Is.All.EqualTo(Side.None));
+            Assert.That(Sign(choice, 1, Side.LetGo), Is.EqualTo(SignChange.None), "Too late");
+            Assert.That(choice.Ending, Is.EqualTo(Side.Neither));
+            Assert.That(CapitalChoice.PageOf(choice.Ending), Is.EqualTo(Echo.Story.Endings.Stone));
+        }
+
+        [Test]
+        public void OnceItIsMade_NothingIsMissedAnyMore()
+        {
+            var choice = new LastChoice(_config, 1);
+            Sign(choice, 0, Side.LetGo);
+            choice.Miss();
+            Assert.That(choice.Ending, Is.EqualTo(Side.LetGo));
+            Assert.That(CapitalChoice.PageOf(Side.LetGo), Is.EqualTo(Echo.Story.Endings.LetGo));
+            Assert.That(CapitalChoice.PageOf(Side.HoldOn), Is.EqualTo(Echo.Story.Endings.HoldOn));
         }
 
         // ---- The fight between the two --------------------------------------------------------------------------------------
+
+        /// <summary>Player 1 for the throne, player 2 for the tree.</summary>
+        DuelBout Two() => new DuelBout(_config, new[] { Side.HoldOn, Side.LetGo });
 
         [Test]
         public void OneBlow_NeverTakesMoreThanItsMost()
@@ -195,7 +355,7 @@ namespace Echo.Tests.EditMode
         {
             float share = DuelBout.ShareOf(_config, 20f, 100f, handicap), usual = DuelBout.ShareOf(_config, 20f, 100f, 1f);
             Assert.That(share, Is.EqualTo(usual * Mathf.Clamp(handicap, _config.DuelHandicap.x, _config.DuelHandicap.y)).Within(0.0001f));
-            var bout = new DuelBout(_config);
+            var bout = Two();
             int blows = 0;
             for (; !bout.IsOver && blows < 1000; blows++)
             {
@@ -203,14 +363,14 @@ namespace Echo.Tests.EditMode
                 bout.Settle(Step);
             }
 
-            Assert.That(bout.Winner, Is.EqualTo(1));
+            Assert.That(bout.Winner, Is.EqualTo(Side.LetGo));
             Assert.That(blows, Is.InRange(2, 60));
         }
 
         [Test]
         public void BlowsInTheSameMoment_NeverTakeBoth()
         {
-            var bout = new DuelBout(_config);
+            var bout = Two();
             bout.Hit(0, 5f);
             bout.Hit(1, 5f);
             bout.Settle(Step);
@@ -219,13 +379,13 @@ namespace Echo.Tests.EditMode
             Assert.That(bout.Left(1), Is.EqualTo(DuelBout.Sliver));
             bout.Hit(1, 0.1f);
             bout.Settle(Step);
-            Assert.That(bout.Winner, Is.EqualTo(0), "The next one decides");
+            Assert.That(bout.Winner, Is.EqualTo(Side.HoldOn), "The next one decides");
         }
 
         [Test]
         public void BothFallenAtOnce_GetUpAgain()
         {
-            var bout = new DuelBout(_config);
+            var bout = Two();
             bout.Down(0);
             bout.Down(1);
             Assert.That(bout.Settle(Step), Is.True);
@@ -237,19 +397,19 @@ namespace Echo.Tests.EditMode
         [Test]
         public void WhoeverIsGone_HasLost_AndItStaysSo([Values(0, 1)] int who)
         {
-            var bout = new DuelBout(_config);
+            var bout = Two();
             bout.Down(who);
             bout.Settle(0f);
-            Assert.That(bout.Winner, Is.EqualTo(1 - who));
+            Assert.That(bout.Winner, Is.EqualTo(bout.SideOf(1 - who)));
             bout.Hit(1 - who, 5f);
             bout.Settle(Step);
-            Assert.That(bout.Winner, Is.EqualTo(1 - who));
+            Assert.That(bout.Winner, Is.EqualTo(bout.SideOf(1 - who)));
         }
 
         [Test]
         public void ItEndsEvenIfNobodyWantsToHit_AfterAWhileOneBlowIsEnough()
         {
-            var bout = new DuelBout(_config);
+            var bout = Two();
             for (float t = 0f; t < _config.DuelTires + 1f / _config.DuelTiring; t += 0.1f)
             {
                 bout.Settle(0.1f);
@@ -259,13 +419,13 @@ namespace Echo.Tests.EditMode
             Assert.That(bout.Left(0), Is.EqualTo(DuelBout.Sliver).Within(0.001f));
             bout.Hit(0, DuelBout.ShareOf(_config, 15f, 100f, 0f) + DuelBout.Sliver);
             bout.Settle(Step);
-            Assert.That(bout.Winner, Is.EqualTo(1));
+            Assert.That(bout.Winner, Is.EqualTo(Side.LetGo));
         }
 
         [Test]
         public void ADrink_FillsNobodyBeyondAWholeLife()
         {
-            var bout = new DuelBout(_config);
+            var bout = Two();
             bout.Hit(0, 0.2f);
             bout.Settle(Step);
             bout.Heal(0, 0.9f);

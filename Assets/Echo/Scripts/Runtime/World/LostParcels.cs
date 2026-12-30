@@ -106,9 +106,7 @@ namespace Echo.World
         /// <summary>The box it lies in; null for one that isn't in a box.</summary>
         public BreakableCrate BoxOf(int thing) => _things[thing].Crate;
 
-        /// <summary>Two bits for each thing: 0 it lies where it was put, 1 and 2 who found it, 3 out of its box or the ground, and nobody has it.</summary>
-        const int Bits = 2, Out = 3;
-
+        /// <summary>How each of them stands (<see cref="FindMarks"/>).</summary>
         public int Done
         {
             get
@@ -118,7 +116,7 @@ namespace Echo.World
                 {
                     Thing thing = _things[i];
                     bool isOut = thing.Loose && (thing.Spot.Kind == FindKind.Boxed || thing.Spot.Kind == FindKind.Sealed);
-                    done |= (thing.TakenBy >= 0 ? thing.TakenBy + 1 : isOut ? Out : 0) << Bits * i;
+                    done |= FindMarks.Of(i, thing.TakenBy, isOut);
                 }
 
                 return done;
@@ -130,8 +128,9 @@ namespace Echo.World
             for (int i = 0; i < _things.Count; i++)
             {
                 Thing thing = _things[i];
-                int how = done >> Bits * i & Out;
-                if (how == 0)
+                int finder = FindMarks.Finder(done, i);
+                bool isOut = FindMarks.IsOut(done, i);
+                if (finder < 0 && !isOut)
                 {
                     continue;
                 }
@@ -142,18 +141,18 @@ namespace Echo.World
                     Destroy(thing.Box.gameObject);
                 }
 
-                if (how == Out)
+                if (isOut)
                 {
                     thing.Body.position = thing.Place;
                 }
                 else
                 {
-                    thing.TakenBy = how - 1;
+                    thing.TakenBy = finder;
                     thing.Gone = 1f;
                     Found++;
                 }
 
-                thing.Body.gameObject.SetActive(how == Out);
+                thing.Body.gameObject.SetActive(isOut);
             }
         }
 

@@ -284,6 +284,16 @@ namespace Echo.Tutorial
         [Tooltip("The remembered guard stays away this long after somebody struck it (s).")]
         [Min(0f)] public float LessonPause = 5f;
 
+        [Header("The bridge that is hauled out")]
+        [Tooltip("Blows on the lever of its winch that bring all of it, the same part with each. Anybody's will do.")]
+        [Min(1)] public int BridgeStrokes = 3;
+
+        [Tooltip("What one blow brings is on its way for so long (s); until then the lever is down.")]
+        [Min(0.05f)] public float BridgeHaulTime = 0.95f;
+
+        [Tooltip("The drum goes round so many times for all of it.")]
+        [Min(0f)] public float BridgeDrumTurns = 4f;
+
         [Header("The first upgrade")]
         [Tooltip("Memory for each of the six lessons, until the party has its first level (ProgressionConfig.FirstLevelMemory).")]
         [Min(0)] public int LessonMemory = 10;

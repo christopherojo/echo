@@ -103,8 +103,17 @@ namespace Echo.Bosses
         [Tooltip("Rings of water, one this often (s).")]
         [Min(0.1f)] public float TogetherWaveEvery = 1.6f;
 
-        [Tooltip("A struck bell stays silent this long (s): each must strike one, at nearly the same moment.")]
+        [Tooltip("The first bell struck stays silent this long (s): by then each must have struck their own.")]
         [Min(0.1f)] public float TogetherQuietTime = 0.9f;
+
+        [Tooltip("So much longer for the third and for the fourth player (s).")]
+        [Min(0f)] public float QuietTimeEach = 0.15f;
+
+        [Tooltip("Before the first joint stroke the bells change owners as they walk, if that saves all of them together this much way (m).")]
+        [Min(0f)] public float BellSwap = 4f;
+
+        [Tooltip("The ring of light round every bell closes at this point between two of her rings of water (0 to 1): the moment to strike together.")]
+        [Range(0.1f, 0.95f)] public float BellBeat = 0.7f;
 
         [Tooltip("So many joint strokes until the ward breaks ...")]
         [Min(1)] public int TogetherStrokes = 2;
@@ -172,6 +181,9 @@ namespace Echo.Bosses
 
         [Tooltip("Who hasn't struck her for this long (s) is mostly overlooked while the other one strikes.")]
         [Min(0f)] public float IdleAfter = 7f;
+
+        [Tooltip("Of three or four somebody whom she has left alone for this long while she fought (s) is next, whoever cuts at her.")]
+        [Min(0f)] public float LeftAlone = 9f;
 
         [Tooltip("While her ward is up each bell that feeds it gives her back this share of her resolve a second ...")]
         [Range(0f, 0.1f)] public float RegainRate = 0.006f;

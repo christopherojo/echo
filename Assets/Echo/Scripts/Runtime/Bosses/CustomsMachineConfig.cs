@@ -27,6 +27,9 @@ namespace Echo.Bosses
         [Tooltip("It stays on one player while they are this near (m), so that a partner can go round. After an opening it turns to the nearest again.")]
         [Min(0f)] public float KeepRange = 8f;
 
+        [Tooltip("Against three and four it goes after whoever is next, however far off they are, for this long (s). Then the nearest will do.")]
+        [Min(0f)] public float TurnPatience = 3f;
+
         [Tooltip("It waits at least this long behind the shield between bashes (s).")]
         [Min(0f)] public float BashPause = 0.7f;
 

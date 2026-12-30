@@ -9,6 +9,7 @@ namespace Echo.Tests.EditMode
     {
         const float Ring = 0.5f;
         const float RingTogether = 0.55f;
+        const float RingMany = 0.8f;
         const bool Blade = false;
         const bool Echo = true;
 
@@ -87,6 +88,61 @@ namespace Echo.Tests.EditMode
             bells.Together = true;
             Assert.That(bells.IsOpen, Is.True);
             Assert.That(bells.Lit, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void FromThreeOn_EachHasABellOfTheirOwn_AndItTakesABladeAndAnEchoOfEverybody([Values(3, 4)] int players)
+        {
+            var bells = new BellVoices(Ring, RingTogether, RingMany) { Players = players };
+            Assert.That(bells.HasOwners, Is.True);
+            Assert.That(bells.Hanging, Is.EqualTo(players));
+            Assert.That(bells.Needed, Is.EqualTo(players * 2));
+            for (int one = 0; one < players; one++)
+            {
+                Assert.That(bells.Strike(one, Blade, one), Is.False);
+            }
+
+            Assert.That(bells.Share, Is.EqualTo(0.5f), "The blades are half of it.");
+            bells.Tick(RingMany * 0.6f);
+            for (int one = 0; one < players - 1; one++)
+            {
+                Assert.That(bells.Strike(one, Echo, one), Is.False, "Nobody can be spared.");
+            }
+
+            Assert.That(bells.Sounding(players - 1, echo: true), Is.Zero, "One sees whose is missing.");
+            Assert.That(bells.Strike(players - 1, Echo, players - 1), Is.True);
+            Assert.That(bells.Sounding(players - 1, echo: true), Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void ABellOfTheirOwn_AnswersToNobodyElse_AndThoseNobodyNeedsAreDumb()
+        {
+            var bells = new BellVoices(Ring, RingTogether, RingMany) { Players = 3 };
+            Assert.That(bells.AnswersTo(1, 0), Is.False);
+            bells.Strike(1, Blade, 0);
+            bells.Strike(1, Echo, 2);
+            bells.Strike(1, Blade, BellVoices.Anybody);
+            bells.Strike(3, Blade, 3);
+            Assert.That(bells.Lit, Is.Zero);
+            bells.Strike(1, Blade, 1);
+            Assert.That(bells.Lit, Is.EqualTo(1));
+
+            bells.Players = 2;
+            Assert.That(bells.Lit, Is.Zero, "A try belongs to those who began it.");
+            Assert.That(bells.AnswersTo(1, 0), Is.True, "Two strike whichever they like.");
+            Assert.That(bells.Needed, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void ForThreeAndFour_ItSoundsLonger_AndThenDiesAwayToo()
+        {
+            var bells = new BellVoices(Ring, RingTogether, RingMany) { Players = 4 };
+            bells.Strike(2, Blade, 2);
+            bells.Tick(RingMany - 0.01f);
+            Assert.That(bells.Lit, Is.EqualTo(1));
+            bells.Tick(0.02f);
+            Assert.That(bells.Lit, Is.Zero);
+            Assert.That(bells.Misses, Is.EqualTo(1));
         }
 
         [Test]

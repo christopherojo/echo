@@ -171,6 +171,28 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void HalfGone_OfThreeEachRushIsAtAnother()
+        {
+            Awake();
+            _brain.HealthLeft = _config.WildFrom - 0.01f;
+            Stand(new Vector3(-6f, 0f, -3f), new Vector3(6f, 0f, 3f), new Vector3(-6f, 0f, 3f));
+            var at = new List<int>();
+            MachinePhase was = _brain.Phase;
+            for (float t = 0f; t < 16f && at.Count < 3; t += Step)
+            {
+                _brain.Tick(Step, _party);
+                if (_brain.Phase == MachinePhase.ChargeWindup && was != MachinePhase.ChargeWindup && _brain.Chains > 0)
+                {
+                    at.Add(_brain.TargetId);
+                }
+
+                was = _brain.Phase;
+            }
+
+            Assert.That(at, Is.EquivalentTo(new[] { 0, 1, 2 }));
+        }
+
+        [Test]
         public void AloneAsForTwo_ItNeverWaitsForASecondOne()
         {
             Awake();

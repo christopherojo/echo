@@ -44,21 +44,10 @@ namespace Echo.Bosses
 
         public bool Stands(int index) => !_broken[index];
 
-        public bool AnyStands
-        {
-            get
-            {
-                foreach (bool broken in _broken)
-                {
-                    if (!broken)
-                    {
-                        return true;
-                    }
-                }
+        public bool AnyStands => Fallen < Count;
 
-                return false;
-            }
-        }
+        /// <summary>So many of them are broken.</summary>
+        public int Fallen { get; private set; }
 
         public Vector2 At(int index) => From + Way * Gone + new Vector2(Way.y, -Way.x) * ((index - (Count - 1) * 0.5f) * Spacing);
 
@@ -70,6 +59,7 @@ namespace Echo.Bosses
             }
 
             _broken[index] = true;
+            Fallen++;
             return true;
         }
 

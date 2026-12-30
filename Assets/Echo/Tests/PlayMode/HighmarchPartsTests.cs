@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using Echo.Combat;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Menus;
 using Echo.Player;
 using Echo.UI;
@@ -283,13 +284,14 @@ namespace Echo.Tests.PlayMode
             Winch winch = BuildWinch(out LiftGate gate, out GuardPost relief, out WinchLever[] levers);
             Put(One, At(-3.9f, 0f, -11f));
             yield return For(0.3f);
-            Assert.That(levers.Any(lever => lever.Nods), Is.False, "Nobody is near.");
+            Assert.That(levers.Count(lever => lever.Glows), Is.EqualTo(1), "One of them, from however far off.");
             for (int i = 0; i < _config.WinchStrokes; i++)
             {
                 int side = i % 2;
                 Assert.That(gate.IsOpen, Is.False);
                 yield return WalkTo(Pad, One, Site + BeforeTheLevers[side]);
-                Assert.That(levers[side].Nods, Is.True, "The one whose turn it is nods.");
+                Assert.That(levers[side].Glows, Is.True, "The one whose turn it is glows.");
+                Assert.That(levers[1 - side].Glows, Is.False, "Never both.");
                 Pad.Stick = Vector2.up;
                 yield return For(0.08f);
                 Pad.Stick = Vector2.zero;
@@ -303,7 +305,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(winch.IsTurned, Is.True);
             Assert.That(gate.IsOpen, Is.True);
             yield return Frame();
-            Assert.That(levers.Any(lever => lever.Nods), Is.False, "Its work is done.");
+            Assert.That(levers.Any(lever => lever.Glows), Is.False, "Its work is done.");
             Assert.That(relief.Alive, Is.Empty, "Nobody comes running for one player.");
             yield return For(1f);
             Assert.That(gate.WayClear, Is.True);
@@ -333,13 +335,69 @@ namespace Echo.Tests.PlayMode
             for (int i = 0; i < 60 && !winch.IsTurned; i++)
             {
                 float before = winch.Share;
-                yield return Tap(i % 2 == 0 ? Keys : Pad, Act.Light, () => winch.Share > before, 2f, $"Stroke {i + 1}");
+                yield return Tap(levers[0].Glows ? Keys : Pad, Act.Light, () => winch.Share > before, 2f, $"Stroke {i + 1}");
                 yield return For(0.3f);
             }
 
             Assert.That(winch.IsTurned, Is.True, "A pair winds it.");
             Assert.That(gate.IsOpen, Is.True);
             Assert.That(relief.Cleared, Is.True);
+        }
+
+        /// <summary>Whoever struck one sees the other light up, and so on. Never both, never none.</summary>
+        [UnityTest]
+        public IEnumerator TheGlow_RunsOverToTheOtherLever_WithEveryStroke([Values(1, 2)] int players)
+        {
+            yield return Begin();
+            if (players == 2)
+            {
+                yield return Join();
+                Put(Two, At(6f, 0f, -6f));
+            }
+
+            Winch winch = BuildWinch(out _, out _, out WinchLever[] levers);
+            Put(One, At(-6f, 0f, -6f));
+            yield return Frame();
+            var blow = new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0f);
+            int needed = players == 2 ? _config.WinchStrokesTogether : _config.WinchStrokes;
+            for (int stroke = 0; stroke < needed; stroke++)
+            {
+                int turn = stroke % 2;
+                Assert.That(winch.Next, Is.EqualTo(turn), $"Stroke {stroke + 1}");
+                Assert.That(levers[turn].Glows && !levers[1 - turn].Glows, Is.True, $"Before stroke {stroke + 1}: exactly the one that is next.");
+                float before = winch.Share;
+                levers[1 - turn].ReceiveHit(blow);
+                Assert.That(winch.Share, Is.EqualTo(before), "The other one doesn't count,");
+                Assert.That(levers[turn].Glows && !levers[1 - turn].Glows, Is.True, "and the light stays where it is.");
+                levers[turn].ReceiveHit(blow);
+                Assert.That(winch.Share, Is.GreaterThan(before));
+                bool last = stroke == needed - 1;
+                Assert.That(levers[turn].Glows, Is.False, "It goes out at the very blow,");
+                Assert.That(levers[1 - turn].Glows, Is.EqualTo(!last), "and the other one lights up, as long as there is something to do.");
+                Assert.That(levers[turn].PassesOn, Is.EqualTo(!last), "A spark runs over.");
+                yield return Frame();
+                Assert.That(levers.Count(lever => lever.Glows), Is.EqualTo(last ? 0 : 1));
+            }
+
+            Assert.That(winch.IsTurned, Is.True);
+        }
+
+        /// <summary>The testing page's way past it (<see cref="IRiddle"/>): everything happens that happens when it is wound.</summary>
+        [UnityTest]
+        public IEnumerator TheWinch_CanBeSolved_AndOpensItsGate()
+        {
+            yield return Begin();
+            Winch winch = BuildWinch(out LiftGate gate, out _, out WinchLever[] levers);
+            Put(One, At(0f, 0f, -6f));
+            yield return For(0.2f);
+            IRiddle riddle = winch;
+            Assert.That(riddle.IsSolved, Is.False);
+            riddle.Solve();
+            Assert.That(riddle.IsSolved, Is.True);
+            Assert.That(winch.Done, Is.EqualTo(2), "The save has it.");
+            Assert.That(levers.Any(lever => lever.Glows), Is.False);
+            yield return For(1f);
+            Assert.That(gate.WayClear, Is.True);
         }
 
         [UnityTest]
@@ -358,7 +416,7 @@ namespace Echo.Tests.PlayMode
             levers[0].ReceiveHit(new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0f));
             yield return For(0.2f);
             Assert.That(winch.Share, Is.Zero, "A blow only chips the ice.");
-            Assert.That(levers[0].Nods, Is.False);
+            Assert.That(levers.Any(lever => lever.Glows), Is.False, "Nothing glows while it can't be thrown.");
 
             yield return Until(() =>
             {
@@ -369,7 +427,11 @@ namespace Echo.Tests.PlayMode
 
                 return guard.Cleared;
             }, 5f, "The hall is free");
+            Assert.That(levers.Any(lever => lever.Glows), Is.False, "Not before the ice is gone.");
             yield return Until(() => !winch.IsFrozen, _config.WinchThaw + 0.5f, "The ice melts");
+            yield return Frame();
+            Assert.That(levers[0].Glows, Is.True, "Now one of them glows,");
+            Assert.That(levers[1].Glows, Is.False, "and only one.");
             yield return Until(() => ice.IsGone && !lump.gameObject.activeSelf, _config.WinchThaw, "All of it goes");
             levers[0].ReceiveHit(new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0f));
             yield return For(0.2f);

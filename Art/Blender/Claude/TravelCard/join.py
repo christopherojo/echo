@@ -16,6 +16,8 @@ from mathutils import Matrix, Vector as V
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
+import loosekit
+
 WIDE = 9.                                                   # each ground bends and mixes this far from the seam (m)
 FARAWAY = ("sky", "cloud", "far", "glow")
 
@@ -112,6 +114,9 @@ class Joint:
         self.over = (self.along + ahead * how.get("turn", .45)).normalized()
         self.eye, self.ahead, self.far = eye, ahead, deep + how.get("back", 26)
         self.gone = deep + how.get("gone", how.get("back", 26))  # the new land is taken away as far as this on the old one's side
+        self.front = how.get("front", 3)                    # the old land's loose pieces begin this far from the camera (m)
+        self.beyond = how.get("over", 0)                    # the old land's loose pieces (a bridge's planks) go on this far beyond the seam
+        self.posts = how.get("posts")                       # the new land's landing stands on posts in the water (not for a land with trees at the seam)
         self.shore = how.get("shore")                       # the old ground lies no lower than this under its road (m)
         new = [o for o in scene.objects if o.type == "MESH" and not o.hide_render and kind(o) not in ("sky", "cloud", "far", "unseen", "water", "sea", "molten")]
         old = self.fetch(file, how, scene)
@@ -124,6 +129,10 @@ class Joint:
             under = self.surface([o for o in old if is_ground(o)], 90)[0]
             for o in old:
                 self.raise_(o, under)
+        if how.get("low"):
+            under = self.surface([o for o in old if is_ground(o)], 90)[0]
+            for o in old:
+                self.press(o, under)
         self.heights = [self.surface([o for o in some if is_ground(o)], 26) for some in (new, old)]
         for o in new:
             self.fit(o, False)
@@ -133,7 +142,7 @@ class Joint:
         n = len(found) - 1
         self.points = [V((p.x, p.y, sum(q.z for q in (found[max(0, min(n, i + k))] for k in range(-3, 4))) / 7)) for i, p in enumerate(found)]
         self.clear(new, scene, cam)
-        self.clear(old, scene, cam, .1, .95)
+        self.clear(old, scene, cam, how.get("clear", .1), .95)
 
     def stand(self, p, some):
         """The road's own height, now that the ground has moved: on whatever lies there within a step up or down."""
@@ -162,6 +171,9 @@ class Joint:
             scene.collection.objects.link(o)
             old.append(o)
         bpy.context.view_layer.update()
+        if how.get("loose"):                                # pieces that the game puts in place itself
+            old += loosekit.put(old, **how["loose"])
+            old = [o for o in old if not o.hide_render]
         for o in old:
             o.matrix_world = turn @ o.matrix_world
         bpy.context.view_layer.update()
@@ -185,9 +197,29 @@ class Joint:
         else:
             hits = [under.ray_cast(V((-a, -b, 400)), V((0, 0, -1)))[0] for a, b in zip(x, z)]
             y = np.array([h.z if h else np.nan for h in hits])
+            foot = np.full(len(many), 1e9)
+            np.minimum.at(foot, piece, co[:, 2])
+            y = np.where(foot > y + 3, np.nan, y)           # what is built into a wall, high over the ground, stays where it is and goes under
         low = self.road_at(x, z)[1] - self.shore
         up = np.where(y < low, (low - y) * .97, 0)
         co[:, 2] += np.nan_to_num(up)[piece]
+        write(o.data, co)
+
+    def press(self, o, under):
+        """Between the camera and the road the old ground lies no higher than the road, and what stands on it comes down with it."""
+        co = read(o.data)
+        piece = np.arange(len(co)) if is_ground(o) else islands(o.data)
+        many = np.bincount(piece)
+        x, z = -np.bincount(piece, co[:, 0]) / many, -np.bincount(piece, co[:, 1]) / many
+        hits = [None] * len(x) if is_ground(o) else [under.ray_cast(V((-a, -b, 400)), V((0, 0, -1)))[0] for a, b in zip(x, z)]
+        y = co[:, 2] if is_ground(o) else np.array([h.z if h else np.nan for h in hits])
+        off, road = self.road_at(x, z)
+        near = np.array([tuple(p) for p in self.road])
+        i = ((x[:, None] - near[None, :, 0]) ** 2 + (z[:, None] - near[None, :, 1]) ** 2).argmin(1)
+        before = (near[i, 0] - x) * self.ahead.x + (near[i, 1] - z) * self.ahead.y     # how much nearer to the camera than the road
+        high = road - .12 * np.clip(before - 2, 0, None)
+        down = np.where((before > 0) & (y > high), (y - high) * smooth(before / 3), 0)
+        co[:, 2] -= np.nan_to_num(down)[piece]
         write(o.data, co)
 
     def surface(self, grounds, wide=WIDE + 6):
@@ -282,9 +314,13 @@ class Joint:
             many = np.bincount(piece)
             px, pz = np.bincount(piece, x) / many, np.bincount(piece, z) / many
             ps, pd = self.side(px, pz), (px - self.eye.x) * self.ahead.x + (pz - self.eye.y) * self.ahead.y
-            out = ((ps > 0) | (pd > self.far + 5) | (pd < 3)) if was_old else ((ps < 0) & (pd < self.gone))
+            out = ((ps > self.beyond) | (pd > self.far + 5) | (pd < self.front)) if was_old else ((ps < 0) & (pd < self.gone))
             up = np.zeros(len(many))
             stands = None if was_old or self.level is None else np.nan_to_num(self.height(0, px[~out], pz[~out]), nan=1e3)
+            if stands is not None and self.posts:           # a landing's planks stand on posts: the shore that comes up leaves them where they are
+                foot = np.full(len(many), 1e9)
+                np.minimum.at(foot, piece, co[:, 2])
+                stands[foot[~out] > stands + 1.2] = 1e3
             up[~out] = self.lift(px[~out], pz[~out], ps[~out], was_old, stands)
             co[:, 2] += up[piece]
             gone = out[piece]

@@ -104,6 +104,8 @@ namespace Echo.Tests.EditMode
             Assert.That(AmbienceState.BedForScene(SceneNames.Ashforge), Is.EqualTo(AmbienceBed.HighWind));
             Assert.That(AmbienceState.BedForScene(SceneNames.Greenwood), Is.EqualTo(AmbienceBed.HighWind));
             Assert.That(AmbienceState.BedForScene(SceneNames.LastSpan), Is.EqualTo(AmbienceBed.HighWind));
+            Assert.That(AmbienceState.BedForScene(SceneNames.MusterGround), Is.EqualTo(AmbienceBed.HighWind));
+            Assert.That(AmbienceState.BedForScene(SceneNames.FenFerry), Is.EqualTo(AmbienceBed.UnderSalt));
 
             Assert.That(AmbienceState.GullsForScene(SceneNames.WarFront), Is.True);
             Assert.That(AmbienceState.GullsForScene(SceneNames.SaltPans), Is.True);
@@ -198,6 +200,8 @@ namespace Echo.Tests.EditMode
             Assert.That(MusicState.TrackForScene(SceneNames.WarFront), Is.EqualTo(MusicTrack.Coast));
             Assert.That(MusicState.TrackForScene(SceneNames.SaltPans), Is.EqualTo(MusicTrack.Coast));
             Assert.That(MusicState.TrackForScene(SceneNames.Fenlight), Is.EqualTo(MusicTrack.Dusk));
+            Assert.That(MusicState.TrackForScene(SceneNames.FenFerry), Is.EqualTo(MusicTrack.Awakening), "The valley's, that they are on the way to.");
+            Assert.That(MusicState.TrackForScene(SceneNames.MusterGround), Is.EqualTo(MusicTrack.None), "Her drum is all there is to hear.");
             Assert.That(MusicState.TrackForScene("UnknownScene"), Is.EqualTo(MusicTrack.None));
         }
 

@@ -10,7 +10,7 @@ using UnityEngine;
 namespace Echo.World
 {
     /// <summary>
-    /// The snowballs of the gale road in the scene (<see cref="SnowballRun"/>), only while two play. One hears them and sees the
+    /// The snowballs of the gale road in the scene (<see cref="SnowballRun"/>), only while two or more play. One hears them and sees the
     /// snow trickle first. They bowl over players and guards, and a wagon that is hit rolls back. Cut them or jump them.
     /// </summary>
     public sealed class GaleSnowballs : MonoBehaviour
@@ -61,7 +61,7 @@ namespace Echo.World
             _run ??= new SnowballRun(_config, _wagon.Gale, Random.Range(0, 100000));
             float dt = Time.deltaTime;
             IReadOnlyList<PlayerController> players = _joinManager.Players;
-            _run.Tick(dt, players.Count > 1 && !_wagon.IsThrough && _wagon.IsNear(players));
+            _run.Tick(dt, players.Count > 1 && !_wagon.IsThrough && _wagon.IsNear(players), players.Count);
             foreach (SnowballRun.Ball ball in _run.Balls)
             {
                 if (!_shown.Exists(one => one.Ball == ball))

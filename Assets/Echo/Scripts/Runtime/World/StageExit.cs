@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Bosses;
 using Echo.Menus;
 using Echo.Player;
 using Echo.Session;
@@ -24,7 +25,10 @@ namespace Echo.World
         [SerializeField] string _nextScene = "";
 
         [Tooltip("Where the party earns the shard it carries on. Shut until they have it (optional).")]
-        [SerializeField] Echo.Bosses.MillHareArena _arena;
+        [SerializeField] MillHareArena _arena;
+
+        [Tooltip("Whoever keeps the way here. It leads nowhere before they are beaten (optional).")]
+        [SerializeField] BossGround _guard;
 
         [Tooltip("Where they walk on by themselves while the picture goes dark (x, z; length 0 to 1). Zero: they stand still.")]
         [SerializeField] Vector2 _onward;
@@ -45,6 +49,9 @@ namespace Echo.World
         public LeadingLights Lights => _lights;
         public string NextScene { get => _nextScene; set => _nextScene = value; }
 
+        /// <summary>Nobody keeps it, or whoever did is beaten and the way is clear: over the ferry's ramp only once it has landed.</summary>
+        public bool IsOpen => _guard == null || _guard.State == CourtState.Won && _guard.WayOnOpen && (!(_guard is FerryArena ferry) || ferry.HasLanded);
+
         /// <summary>The picture that stands at the top of the screen, or null: a missing player's mask or the shard.</summary>
         public Sprite Sign => _sign != null ? _sign.Shown : null;
 
@@ -55,7 +62,7 @@ namespace Echo.World
 
         void Update()
         {
-            if (GamePause.IsPaused || StageTravel.IsTravelling)
+            if (GamePause.IsPaused || StageTravel.IsTravelling || !IsOpen)
             {
                 return;
             }

@@ -30,6 +30,7 @@ namespace Echo.Tests.PlayMode
         {
             ["Mill Hare"] = new Vector2(13f, 208f), ["Customs Machine"] = new Vector2(12f, 365f), ["Guard-lord"] = new Vector2(24.5f, 434f), ["Mirror Ray"] = new Vector2(6f, 104f),
             ["Belfry Stag"] = new Vector2(13f, 191f), ["Clockhorn Ram"] = new Vector2(30f, 134f), ["Kiln Pangolin"] = new Vector2(-40f, 110f), ["Lantern Heron"] = new Vector2(2f, 164f),
+            ["Drum Captain"] = new Vector2(0f, 0f), ["Cablewright"] = new Vector2(0f, 112f), ["Ferry Warden"] = new Vector2(4f, 0f),
             ["The two Hounds"] = new Vector2(4f, 200f), ["Bridge Runner"] = new Vector2(44f, 71f), ["The Double"] = new Vector2(0f, 198f), ["Lantern Keeper"] = new Vector2(0f, 198f),
         };
 

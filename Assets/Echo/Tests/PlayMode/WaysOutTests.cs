@@ -19,7 +19,7 @@ namespace Echo.Tests.PlayMode
         [UnityTest]
         [Timeout(120000)]
         public IEnumerator TheWayOut_IsWalkedWithoutAJump(
-            [Values("Awakening", "WarFront", "SaltPans", "Greenwood", "Highmarch", "BuriedPass", "Ashforge", "Fenlight", "LostValley")] string stage)
+            [Values("Awakening", "WarFront", "SaltPans", "Greenwood", "Highmarch", "MusterGround", "BuriedPass", "Ashforge", "LastSpan", "Fenlight", "FenFerry", "LostValley")] string stage)
         {
             yield return Load(stage);
             yield return For(0.3f);
@@ -33,6 +33,18 @@ namespace Echo.Tests.PlayMode
 
             // It only says where the way out is: left to itself it would take the party on its journey while the next stage loads.
             exit.enabled = false;
+            if (!exit.IsOpen)
+            {
+                // As after Continue: its guard lies beaten, the great bridge hangs, and the ferry has landed.
+                foreach (BossGround ground in Object.FindObjectsByType<BossGround>(FindObjectsSortMode.None))
+                {
+                    ground.SetDone(2);
+                }
+
+                yield return For(0.3f);
+                Assert.That(exit.IsOpen, Is.True, "Beaten: the way is open.");
+            }
+
             OpenTheWay();
 
             (float x, float y, float z)[] way = Way(stage);
@@ -56,8 +68,11 @@ namespace Echo.Tests.PlayMode
                 case "SaltPans": return new[] { (-24f, 40f, 123f), (-33f, 0f, 123f), (-39f, 0f, 123f) };
                 case "Greenwood": return new[] { (-1f, 40f, 214f), (-2.2f, 0f, 218f), (-2.2f, 0f, 225f) };
                 case "Highmarch": return new[] { (32f, 29f, 140f), (32f, 0f, 149f), (32f, 0f, 158f) };
+                case "MusterGround": return new[] { (0f, 2f, 12.5f), (0f, 0f, 16f), (-0.4f, 0f, 21f), (0.4f, 0f, 26f), (0.4f, 0f, 28.5f) };
                 case "BuriedPass": return new[] { (24f, 14f, 142f), (15.6f, 0f, 147.2f), (11f, 0f, 151.4f), (6.4f, 0f, 156.4f), (2f, 0f, 161.4f), (0f, 0f, 165f), (0f, 0f, 173.5f) };
                 case "Ashforge": return new[] { (-42f, 23f, 126f), (-42f, 0f, 130f), (-43.6f, 0f, 134.6f), (-42f, 0f, 140f), (-42f, 0f, 151.5f) };
+                case "LastSpan": return new[] { (0f, 12f, 125.5f), (0f, 0f, 132f), (0f, 0f, 138f), (0f, 0f, 142f) };
+                case "FenFerry": return new[] { (11.5f, 3f, 0.8f), (16.5f, 0f, 0.4f), (21f, 0f, 0f), (24.5f, 0f, 0f) };
                 case "Fenlight": return new[] { (2f, 2f, 182f), (2f, 0f, 186f), (0.6f, 0f, 189.6f), (-0.6f, 0f, 194f), (-1f, 0f, 198f), (-1f, 0f, 208f) };
                 default: return new[] { (6f, 21f, 214f), (8.4f, 0f, 221.4f), (8f, 0f, 229f), (6f, 0f, 240f) };
             }

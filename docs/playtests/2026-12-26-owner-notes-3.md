@@ -196,3 +196,33 @@ Word for word, numbers added; they go on from the [second notes](2026-12-25-owne
 * **N358** yes, merge the four player version after the build
 * **N359** now that we added 4 players as an options, in the difficulty settings, we don't need to write evil and impossible beside the player number, and maybe we will just have 2 game modes afterwards tht represent the difficulty if we had 5 or 6 players even thoug htats not the case, and we can name them appropriately.
 * **N360** explain what the difficulty changes and if it can spawn in more echoes for 3, 4, 5, and 6 difficulty settings, or enemies and such *(answered 2026-12-28: more foes and helpers already come; the double's echoes are three at most on every setting. Proposed: 3, 4, 5 and 6 at once, two hunters on Evil and Impossible. Waiting for the owner's word)*
+* **N361** update the riddles for the 3 and 4 player version
+* **N362** also add playstation controller support
+* **N363** also for the salt coast guard area its difficult to recognize you need 2 people to hit the bell at the same time then roll and hit the next. that riddle needs an update for guidance and for 3 and 4 people
+* **N364** also update the boss fights *(for three and four players)*
+* **N365** the last duel with 4 players should just be a 3 on 1 or 2 on 2 if they disagree.
+* **N366** also the ending scene should be choosing between the crown protecting the main areas like the king scene at the beginning and getting your friend back vs burying the crown and we don't know what will happen. that makes the decision much harder
+* **N367** then we can reveal if you stay as king then the world stays in its current state, or maybe the crown rejects you as well, the tangled grows, and the network creates another version of you at the tangled zone to do it all over again, or maybe the network creates a tangled zone version fo the assassin in the final boss area and he looks at his hands then looks at you with anger.
+* **N368** and if yo uchoose to bury the crown, then the tangled gets worse and covers the whole land and consumes the crown, but then green patches randomly start showing up, and then flowers grow, and animals spawn, and the ecosystem remembers how it was before the tangled.
+* **N369** what do you think about these potential endings? i gave a few so analyze them and maybe pitch a few more, then ask me whats best
+* **N370** then work on adding the new areas and draft boss guards to the main game
+* **N371** i think the endings you suggested are king of bad *(the ones pitched for N369)*
+* **N372** but i do like the idea of maybe having a third ending where if they spend like 1 min without makign adeicions then they get a new cutscene.
+* **N373** try and be more creative and think of more unique but impactful endings
+* **N374** and also add a setting that adjusts the comic book reading speed
+* **N375** I also like the idea of only those who win are in the ending.
+* **N376** also for any puzzle, i think in testing there should be a button that allows you to clear next puzzle on the stage, so that if i am playing in a group and we really can't figure out a riddle, then if i click clear next puzzle, they can still continue the level without losing progress and teleporting to a boss.
+* **N377** also for the winches that you must hit alternately, it is better to have it glow yellow alternately so they know after they hit one the other glows, then when they hit that the other glwos again.
+* **N378** maybe in the tutorial you could have a winch by bridge by the river that glows yellow, and only when you hit it does the bridge extend or something like that.
+* **N379** ok for bury, the tangled was healing us plot with the green shoot breaking through the names is a great ending.
+* **N380** for the throne, i do like the idea that only 1 can be king, so if throne wins, or if everyone picks throne, then whoever survivedmust fight each other to take the crown. then the sit down and you save the city, and you create your friend back but the crown cracks a little, then he grows old and dies, then you bring him back again, and the crown cracks a little more, then you keep doing it and the crown shatters all over again, and this time a new version of you spawns at your original location, to do it all again.
+* **N381** for the took too long, I think i need some more ideas from you. more unique ideas, one i had was too have them arguing as a cutscnee and thats why it took to long, but i dont know what happens next
+* **N382** I like the 1st one and showing the statues. it should be like the bury option and the town can only grow after that. *(The third ending, "a hundred years": they argue so long that they turn to stone; the title shows the statues afterwards.)*
+* **N383** I think the combat arena and training grounds could use a spruce up, maybe teh bell test as well. or the bell test may just be unnecessary and can be deleted.
+* **N384** both areas could use an update to their terrain, just more hills and platforms to jump from and such and colour and textures
+* **N385** then combat arena could have more enemies
+* **N386** maybe we can work towards having an endless combat mode where you just fight enemies and you see how many enemies and bosses you can kill and what wave you get too, when the enemies and bosses come in waves
+* **N387** the training ground could be expanded to have more obstacles for everything thats in the tutorial
+* **N388** some obstacles for jump hits, for dash attacks, for echo attacks, for parry timing, for dodge timing, and more
+* **N389** health pots, parkour, echo charges, jumping over low attacks, rolling under arrows, obstacle course
+* **N390** spawning in all kinds of enemies, potentially even different bosses

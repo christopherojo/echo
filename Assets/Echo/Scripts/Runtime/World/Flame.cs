@@ -11,7 +11,8 @@ namespace Echo.World
 {
     /// <summary>
     /// The one lantern the party has (<see cref="FlameWork"/>). It is lit at any fire that burns, and whoever carries it can't strike:
-    /// Attack throws it, to a partner if one stands that way, and anything else they do with their hands sets it down.
+    /// Attack throws it, to a partner if one stands that way, and anything else they do with their hands sets it down. Where three or
+    /// four carry it, it has to go round: over it hangs a light for each of them, large for whoever has had it (<see cref="HandLight"/>).
     /// </summary>
     public sealed class Flame : MonoBehaviour, ILure, ILoad
     {
@@ -29,6 +30,9 @@ namespace Echo.World
 
         /// <summary>The ring round it, how near they come before the firefly does, and how much nearer another fire has to be to get it (m).</summary>
         const float RingRadius = 0.85f, ShowReach = 13f, Keeps = 1.5f;
+
+        /// <summary>The lights over it: so high over its fire, and so far apart (m). The last part of its time in the same hands, in which it flickers.</summary>
+        const float LightsHigh = 1.35f, LightsApart = 0.42f, Low = 0.35f;
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] FenlightConfig _config;
@@ -61,6 +65,8 @@ namespace Echo.World
         FireSpot _by;
         float _there;
         bool _wasTaken;
+        readonly List<int> _standing = new List<int>();
+        HandLight[] _hands;
 
         public FlameWork Work { get; private set; }
         public float Reach => _reach;
@@ -100,6 +106,12 @@ namespace Echo.World
             _ring = new StandRing(transform, _ringMaterial, RingRadius);
             _show = new FireflyShow();
             _firefly = Firefly();
+            _hands = new HandLight[PlayerDeviceRoster.MaxPlayers];
+            for (int i = 0; i < _hands.Length; i++)
+            {
+                _hands[i] = new HandLight(transform, 0.24f);
+            }
+
             _model.gameObject.SetActive(false);
         }
 
@@ -123,6 +135,16 @@ namespace Echo.World
             float dt = Time.deltaTime;
             IReadOnlyList<PlayerController> players = _joinManager.Players;
             Work.Alone = players.Count < 2;
+            _standing.Clear();
+            foreach (PlayerController player in players)
+            {
+                if (!player.IsDead)
+                {
+                    _standing.Add(player.PlayerIndex);
+                }
+            }
+
+            Work.Among(_standing);
             if (_lagoon != null && Shines && _lagoon.IsWet(_model.position + Vector3.down * LanternTall))
             {
                 Dip();
@@ -140,8 +162,15 @@ namespace Echo.World
 
             FlamePhase before = Work.Phase;
             Work.Tick(dt);
-            if (before == FlamePhase.Lying && Work.Phase == FlamePhase.Out)
+            if (before != FlamePhase.Out && Work.Phase == FlamePhase.Out)
             {
+                if (_bearer != null)
+                {
+                    PlayerController tired = _bearer;
+                    _bearer = null;
+                    tired.LetGo(this);
+                }
+
                 Gone();
             }
             else if (before == FlamePhase.Out && Work.Phase == FlamePhase.Home)
@@ -184,7 +213,9 @@ namespace Echo.World
 
             // It burns low while it waits, and grows as somebody stands there.
             float taking = Mathf.Max(Work.Taking, _show.Share), grown = Shines && Work.Phase != FlamePhase.Lying ? 1f : 0.5f + 0.6f * taking;
-            FireSpot.Dance(_fire, _size * (grown * (0.45f + 0.55f * Work.Life) * (Work.Strength < Work.Full ? 0.75f : 1f)), 3f);
+            float gutters = Work.Phase == FlamePhase.Carried && Work.GoesRound && Work.InHands < Low ? 0.75f + 0.25f * Mathf.Sin(Time.time * 27f) : 1f;
+            FireSpot.Dance(_fire, _size * (grown * gutters * (0.45f + 0.55f * Work.Life) * (Work.Strength < Work.Full ? 0.75f : 1f)), 3f);
+            ShowHands(Time.deltaTime);
             _model.localScale = Vector3.one * (waits ? Mathf.SmoothStep(0f, 1f, _there) : 1f);
 
             Vector3 foot = _model.position + Vector3.down * LanternTall;
@@ -194,6 +225,26 @@ namespace Echo.World
             {
                 _firefly.position = Position + _show.Off;
                 _firefly.localScale = Vector3.one * (0.2f * _show.Size * (1f + 0.25f * Mathf.Sin(Time.time * 17f)));
+            }
+        }
+
+        /// <summary>One light for each of them over it: large for whoever has had it this round, small and breathing for whoever it still waits for.</summary>
+        void ShowHands(float dt)
+        {
+            bool shows = Shines && Work.GoesRound;
+            int shown = 0;
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (shown < _hands.Length && !player.IsDead)
+                {
+                    Vector3 at = HandLight.InRow(Position + Vector3.up * LightsHigh, shown, Mathf.Max(1, _standing.Count), LightsApart);
+                    _hands[shown++].Tick(dt, shows, at, Work.HasHadIt(player.PlayerIndex) ? player.Color : (Color?)null, player.Color);
+                }
+            }
+
+            for (; shown < _hands.Length; shown++)
+            {
+                _hands[shown].Tick(dt, false, Position, null);
             }
         }
 

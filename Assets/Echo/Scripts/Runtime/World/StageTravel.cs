@@ -18,7 +18,8 @@ namespace Echo.World
     /// <summary>
     /// Takes the party from one stage to the next: fades out, shows the road with the party on it and what each of them did,
     /// then the coming stage's story, and lets them run in. Nothing goes on by itself: every page waits until all who have
-    /// something to press are ready. After the last stage come the whole journey, the credits and the title screen. The next scene loads meanwhile; if it can't be, the old stage simply comes back.
+    /// something to press are ready. After the last stage come the ending, the numbers and the credits, in the order of that ending
+    /// (<see cref="Endings"/>), and the title screen. The next scene loads meanwhile; if it can't be, the old stage simply comes back.
     /// Lives outside both scenes and removes itself when it is done.
     /// </summary>
     public sealed class StageTravel : MonoBehaviour
@@ -33,12 +34,20 @@ namespace Echo.World
             /// <summary>The whole journey, after the last stage.</summary>
             Journey,
             Credits,
+
+            /// <summary>In the middle of the credits too, if something is told there.</summary>
             Story,
+
+            /// <summary>After the credits of the throne: two eyes in the dark.</summary>
+            Eyes,
             Arriving,
         }
 
         /// <summary>A button held this long leaves the credits (s).</summary>
         const float LeaveCredits = 0.8f;
+
+        /// <summary>From the black of an ending into its credits, and from them into what is told in their middle and back (s).</summary>
+        const float IntoTheDark = 0.9f;
 
         /// <summary>A slow frame while loading must not swallow what should be seen.</summary>
         const float LongestStep = 0.1f;
@@ -56,6 +65,9 @@ namespace Echo.World
         LoadingBuds _loading;
         AsyncOperation _load;
         StoryPageConfig _story;
+        StoryPagePlayer _told;
+        StageSummaryPanel _panel;
+        GuardFigures _figures;
         GameObject _menuInput;
         RectTransform _corner;
         Part _part;
@@ -208,80 +220,105 @@ namespace Echo.World
                 colors.Add(player.Color);
             }
 
-            if (ending != null)
+            string from = _joinManager.gameObject.scene.name;
+            bool over = _scene == Menus.SceneNames.MainMenu && StageCollectiblesCatalog.IsCampaignStage(from);
+            _party = new ReadyParty(players.Count, _config.ReadyBeat, DevicesOf);
+            if (over)
             {
-                yield return End(ending, colors);
+                yield return Finish(ending, colors);
+                yield return Waiting(() => { TickRoad(); TickPanel(); });
+                yield return Arrive();
+                yield break;
             }
 
-            // Whoever lost the last duel is gone and doesn't walk along; they still have their seat at the pages.
-            List<Color> walking = colors.Where((_, seat) => Capital.WhoIsLeft.Has(seat)).ToList();
-            _road = TravelRoad.Create(transform, _config, walking, _joinManager.gameObject.scene.name);
-            _party = new ReadyParty(players.Count, _config.ReadyBeat, DevicesOf);
+            if (ending != null)
+            {
+                yield return End(ending, colors, false);
+            }
+
             StageTally stage = Remember(ending, out StageStatsSnapshot summary, out int[] finders);
-            // The end of the journey: the title is only asked for once the credits have all their pictures.
-            bool over = _scene == Menus.SceneNames.MainMenu && StageCollectiblesCatalog.IsCampaignStage(stage.Scene);
+            yield return Compare(stage, summary, finders, true);
+            if (_story == null)
+            {
+                yield return Waiting(() => { TickRoad(); TickPanel(); });
+                yield return Arrive();
+                yield break;
+            }
+
+            // The comparison goes out to the sides, and the paper comes over the road.
+            StoryPagePlayer story = StoryPagePlayer.Create(transform, _story, players.Count);
+            for (float t = 0f; t < 1f; t += Step / 0.45f)
+            {
+                TickRoad();
+                _panel.Tick(Step, t);
+                story.Tick(Step, InkUi.InOut(t), false);
+                yield return null;
+            }
+
+            Destroy(_panel.gameObject);
+            Destroy(_road.gameObject);
+            _road = null;
+            yield return Tell(story, _story, colors);
+            yield return Waiting(() => story.Tick(Step, 1f, false));
+            yield return Arrive();
+        }
+
+        void TickRoad()
+        {
+            if (_road != null)
+            {
+                _road.Tick(Step, true);
+            }
+        }
+
+        void TickPanel()
+        {
+            if (_panel != null)
+            {
+                _panel.Tick(Step);
+            }
+        }
+
+        /// <summary>The road, with the party on it, and what each of them did in this stage. Until all are ready.</summary>
+        /// <param name="loads">Nothing more is fetched after this page: the next scene is asked for.</param>
+        IEnumerator Compare(StageTally stage, StageStatsSnapshot summary, int[] finders, bool loads)
+        {
+            IReadOnlyList<PlayerController> players = _joinManager.Players;
+            // Whoever lost the last duel is gone and doesn't walk along; they still have their seat at the pages.
+            List<Color> walking = players.Where((_, seat) => Capital.WhoIsLeft.Has(seat)).Select(player => player.Color).ToList();
+            _road = TravelRoad.Create(transform, _config, walking, _joinManager.gameObject.scene.name);
+            _road.Alpha = 0f;
+            _party.Ask();
             ResourceRequest figures = GuardFigures.LoadAsync();
             _part = Part.Comparison;
-            StageSummaryPanel panel = null;
             float shown = 0f;
             while (!_party.Ready.Done)
             {
                 shown += Step;
                 _road.Alpha = InkUi.InOut(InkUi.Part(shown, 0f, 0.35f));
                 _road.Tick(Step, shown >= _config.CompareAfter - 0.35f);
-                if (panel == null && shown >= _config.CompareAfter && figures.isDone)
+                if (_panel == null && shown >= _config.CompareAfter && figures.isDone)
                 {
-                    panel = StageSummaryPanel.Build(transform, summary, figures.asset as GuardFigures);
-                    panel.ShowStage(stage, finders);
+                    _figures = figures.asset as GuardFigures;
+                    _panel = StageSummaryPanel.Build(transform, summary, _figures);
+                    _panel.ShowStage(stage, finders);
                     // Everything the pages need is in memory before the scene is asked for: from then on the queue belongs to it.
-                    if (!over)
+                    if (loads)
                     {
                         StartLoading();
                     }
                 }
 
-                _party.Open = panel != null && shown >= _config.CompareAfter + 0.5f;
+                _party.Open = _panel != null && shown >= _config.CompareAfter + 0.5f;
                 ListenAtSeats();
-                if (panel != null)
+                if (_panel != null)
                 {
-                    ShowSeats(panel, players);
-                    panel.Tick(Step);
+                    ShowSeats(_panel, players);
+                    _panel.Tick(Step);
                 }
 
                 yield return null;
             }
-
-            if (over)
-            {
-                yield return Finish(panel, players, figures.asset as GuardFigures, ending, colors);
-                yield return Waiting(() => _road.Tick(Step, true));
-                yield return Arrive();
-                yield break;
-            }
-
-            if (_story == null)
-            {
-                yield return Waiting(() => { _road.Tick(Step, true); panel.Tick(Step); });
-                yield return Arrive();
-                yield break;
-            }
-
-            // The comparison goes out to the sides, and the paper comes over the road.
-            StoryPagePlayer story = StoryPagePlayer.Create(transform, _story);
-            for (float t = 0f; t < 1f; t += Step / 0.45f)
-            {
-                _road.Tick(Step, true);
-                panel.Tick(Step, t);
-                story.Tick(Step, InkUi.InOut(t), false);
-                yield return null;
-            }
-
-            Destroy(panel.gameObject);
-            Destroy(_road.gameObject);
-            _road = null;
-            yield return Tell(story, _story, colors);
-            yield return Waiting(() => story.Tick(Step, 1f, false));
-            yield return Arrive();
         }
 
         /// <summary>What they did in the stage they leave, kept for the end of the journey too.</summary>
@@ -303,7 +340,7 @@ namespace Echo.World
             JourneyTally.Current.Keep(scene, summary, finds != null ? finds.Found : 0, finders.Length, grown.Level);
             if (onJourney && _scene == Menus.SceneNames.MainMenu && StageCollectiblesCatalog.IsCampaignStage(scene))
             {
-                Progression.JourneySave.OnEnding(ending);
+                Progression.JourneySave.OnEnding(ending, InTheEnd);
             }
 
             return JourneyTally.Current.Of(scene);
@@ -317,69 +354,131 @@ namespace Echo.World
             }
         }
 
-        /// <summary>The end of the journey: all of it on one page, then the credits.</summary>
-        IEnumerator Finish(StageSummaryPanel last, IReadOnlyList<PlayerController> players, GuardFigures figures, string ending, IReadOnlyList<Color> colors)
+        /// <summary>Who is in the pictures of the ending: those who are left of the last choice.</summary>
+        int InTheEnd => StoryCast.AtTheEnd(Capital.WhoIsLeft.Only, _joinManager.Players.Count);
+
+        /// <summary>The end of the journey, in the order of its ending. Written down as soon as that has been told, so that nobody loses it who has seen enough.</summary>
+        IEnumerator Finish(string page, IReadOnlyList<Color> colors)
+        {
+            Ending ending = Endings.Of(page);
+            StageTally stage = null;
+            StageStatsSnapshot summary = default;
+            int[] finders = null;
+            for (int i = 0; i < ending.Order.Count; i++)
+            {
+                // The title is only asked for once nothing else has to be fetched any more. The credits see to that themselves.
+                bool loads = !ending.Order.Skip(i + 1).Contains(EndPart.Credits);
+                switch (ending.Order[i])
+                {
+                    case EndPart.Pages:
+                        if (page != null)
+                        {
+                            yield return End(page, colors, ending.EndsInBlack);
+                        }
+
+                        stage = Remember(page, out summary, out finders);
+                        break;
+                    case EndPart.Comparison:
+                        yield return Compare(stage, summary, finders, loads);
+                        break;
+                    case EndPart.Journey:
+                        yield return WholeJourney();
+                        break;
+                    case EndPart.Credits:
+                        yield return Roll(ending, colors, loads && !ending.Order.Skip(i + 1).Contains(EndPart.Comparison));
+                        break;
+                    case EndPart.Eyes:
+                        yield return Eyes(colors);
+                        break;
+                }
+            }
+        }
+
+        /// <summary>All of the journey on one page.</summary>
+        IEnumerator WholeJourney()
         {
             _part = Part.Journey;
             _party.Ask();
-            StageSummaryPanel panel = StageSummaryPanel.Build(transform, JourneyTally.Current.Sum(_joinManager.PartyConfig), figures);
-            panel.ShowJourney(JourneyTally.Current);
+            StageSummaryPanel last = _panel;
+            _panel = StageSummaryPanel.Build(transform, JourneyTally.Current.Sum(_joinManager.PartyConfig), _figures);
+            _panel.ShowJourney(JourneyTally.Current);
             SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.7f, pitchJitter: 0f, cooldown: 0f);
             for (float shown = 0f; !_party.Ready.Done; shown += Step)
             {
-                _road.Tick(Step, true);
-                if (last != null)
-                {
-                    last.Tick(Step, shown / 0.45f);
-                    if (shown >= 0.45f)
-                    {
-                        Destroy(last.gameObject);
-                        last = null;
-                    }
-                }
-
+                TickRoad();
+                PutAway(ref last, shown);
                 _party.Open = shown >= 1f;
                 ListenAtSeats();
-                ShowSeats(panel, players);
-                panel.Tick(Step);
+                ShowSeats(_panel, _joinManager.Players);
+                _panel.Tick(Step);
                 yield return null;
             }
 
-            yield return Roll(panel, ending, colors);
+            PutAway(ref last, 1f);
         }
 
-        /// <summary>The credits end by themselves, with their music. A press makes them go faster for a while, and whoever holds theirs leaves them for all.</summary>
-        IEnumerator Roll(StageSummaryPanel panel, string ending, IReadOnlyList<Color> colors)
+        /// <summary>A panel goes out to the sides while the next page comes.</summary>
+        static void PutAway(ref StageSummaryPanel panel, float shown)
+        {
+            if (panel == null)
+            {
+                return;
+            }
+
+            panel.Tick(Step, shown / 0.45f);
+            if (shown >= 0.45f)
+            {
+                Destroy(panel.gameObject);
+                panel = null;
+            }
+        }
+
+        /// <summary>
+        /// The credits end by themselves, with their music. A press makes them go faster for a while, and whoever holds theirs leaves them for all.
+        /// If a shoot breaks through them, holding first leads there; then what was under it is told, and the rest of them is green.
+        /// </summary>
+        /// <param name="loads">Nothing is fetched after them: they ask for the title.</param>
+        IEnumerator Roll(Ending ending, IReadOnlyList<Color> colors, bool loads)
         {
             _part = Part.Credits;
             _party.Ask();
-            CreditsPage credits = CreditsPage.Create(transform, CreditsConfig.Load(), ending);
-            var holds = new HoldToSkip[_party.Seats];
+            CreditsPage credits = CreditsPage.Create(transform, CreditsConfig.Load(), ending, InTheEnd);
+            if (_told != null)
+            {
+                // The ending has left everything black: the names stand in the same black.
+                credits.transform.SetSiblingIndex(_told.transform.GetSiblingIndex());
+            }
+
+            ResourceRequest then = ending.Then != null ? StoryPageLink.LoadAsync(ending.Then) : null;
+            CreditsCourse course = credits.Course;
             var marks = new ReadyMark[_party.Seats];
             for (int i = 0; i < marks.Length; i++)
             {
-                holds[i] = new HoldToSkip(LeaveCredits);
                 marks[i] = ReadyMark.Create(credits.transform, colors[i], 804f - (marks.Length - 1 - i) * 76f, -485f, 60f);
             }
 
+            HoldToSkip[] holds = Holds();
             float asked = float.PositiveInfinity;
             bool enough = false;
             for (float shown = 0f; !credits.AtEnd && !enough; shown += Step)
             {
-                _road.Tick(Step, true);
-                if (panel != null)
+                TickRoad();
+                PutAway(ref _panel, shown);
+                PutAwayTold(shown);
+                credits.Tick(Step);
+                if (course.Waits && then.isDone)
                 {
-                    panel.Tick(Step, shown / 0.45f);
-                    if (shown >= 0.45f)
-                    {
-                        Destroy(panel.gameObject);
-                        panel = null;
-                    }
+                    var link = then.asset as StoryPageLink;
+                    yield return InTheMiddle(credits, link != null ? link.Config : null, colors);
+                    // Whoever still holds what they skipped that page with doesn't leave the names with it as well.
+                    holds = Holds();
+                    asked = float.PositiveInfinity;
+                    continue;
                 }
 
-                credits.Tick(Step);
                 ListenAtSeats();
                 asked += Step;
+                bool held = false;
                 for (int i = 0; i < marks.Length; i++)
                 {
                     ConfirmButton button = _party.Button(i);
@@ -389,13 +488,19 @@ namespace Echo.World
                         asked = 0f;
                     }
 
-                    enough |= holds[i].Tick(button.PressedThisFrame, button.Held, Step);
+                    held |= holds[i].Tick(button.PressedThisFrame, button.Held, Step);
                     if (holds[i].Share > 0f)
                     {
                         asked = 0f;
                     }
                 }
 
+                if (held && !course.IsPastShoot)
+                {
+                    course.ToShoot();
+                }
+
+                enough = held && course.IsPastShoot;
                 // The buttons show themselves once somebody has pressed one, and not for long.
                 float visible = 0.7f * (1f - InkUi.Part(asked, 2f, 0.6f));
                 for (int i = 0; i < marks.Length; i++)
@@ -403,27 +508,100 @@ namespace Echo.World
                     marks[i].Show(Step, visible, false, _party.Ready.IsHere(i), _party.Button(i).OnPad, holds[i].Share);
                 }
 
-                AskForTitle(credits, credits.HasAll);
+                AskForTitle(credits, loads && credits.HasAll);
                 yield return null;
             }
 
-            AskForTitle(credits, true);
-            if (panel != null)
-            {
-                Destroy(panel.gameObject);
-            }
-
+            AskForTitle(credits, loads);
+            PutAway(ref _panel, 1f);
+            PutAwayTold(float.PositiveInfinity);
             float fade = credits.AtEnd ? 1.6f : 1.1f;
             SoundPlayer.EndCredits(fade);
             for (float t = 0f; t < 1f; t += Step / fade)
             {
                 credits.Tick(Step, t);
-                _road.Alpha = 1f - t;
+                if (_road != null)
+                {
+                    _road.Alpha = 1f - t;
+                }
+
                 yield return null;
             }
 
             Destroy(credits.gameObject);
+            if (_road != null)
+            {
+                Destroy(_road.gameObject);
+                _road = null;
+            }
         }
+
+        HoldToSkip[] Holds() => Enumerable.Range(0, _party.Seats).Select(_ => new HoldToSkip(LeaveCredits)).ToArray();
+
+        /// <summary>The ending's own page goes once the credits stand behind it in the same black.</summary>
+        void PutAwayTold(float shown)
+        {
+            if (_told == null)
+            {
+                return;
+            }
+
+            float gone = InkUi.Part(shown, IntoTheDark, IntoTheDark);
+            _told.Tick(Step, 1f - InkUi.InOut(gone), false);
+            if (gone >= 1f)
+            {
+                Destroy(_told.gameObject);
+                _told = null;
+            }
+        }
+
+        /// <summary>The shoot stands among the names. What was under it all the time is told, if it is drawn already, and after it nothing is dark any more.</summary>
+        IEnumerator InTheMiddle(CreditsPage credits, StoryPageConfig pages, IReadOnlyList<Color> colors)
+        {
+            if (pages == null)
+            {
+                credits.GoOn(covered: false);
+                yield break;
+            }
+
+            StoryPagePlayer story = StoryPagePlayer.Create(transform, pages, _joinManager.Players.Count, InTheEnd);
+            for (float t = 0f; t < 1f; t += Step / IntoTheDark)
+            {
+                credits.Tick(Step);
+                story.Tick(Step, InkUi.InOut(t), false);
+                yield return null;
+            }
+
+            yield return Tell(story, pages, colors, () => credits.Tick(Step));
+            Destroy(_corner.gameObject);
+            credits.GoOn(covered: true);
+            _part = Part.Credits;
+            _party.Ask();
+            for (float t = 1f; t > 0f; t -= Step / IntoTheDark)
+            {
+                credits.Tick(Step);
+                ListenAtSeats();
+                story.Tick(Step, InkUi.InOut(t), false);
+                yield return null;
+            }
+
+            Destroy(story.gameObject);
+        }
+
+        /// <summary>The throne: after the last name it is dark, and at the stone two eyes light up. The title is waiting at the door, so nothing may be fetched here.</summary>
+        IEnumerator Eyes(IReadOnlyList<Color> colors)
+        {
+            _part = Part.Eyes;
+            int king = Enumerable.Range(0, colors.Count).FirstOrDefault(seat => WhoIsIn(seat));
+            WakingEyes eyes = WakingEyes.Create(transform, colors[king]);
+            while (!eyes.IsOver)
+            {
+                eyes.Tick(Step);
+                yield return null;
+            }
+        }
+
+        bool WhoIsIn(int seat) => Capital.WhoIsLeft.Has(InTheEnd, seat);
 
         void AskForTitle(CreditsPage credits, bool now)
         {
@@ -459,7 +637,7 @@ namespace Echo.World
                 }
 
                 _party = new ReadyParty(seats, _config.ReadyBeat, seat => seats > 1 ? together.Members[seat].Devices.FindAll(device => device.added) : null);
-                StoryPagePlayer story = StoryPagePlayer.Create(transform, _story);
+                StoryPagePlayer story = StoryPagePlayer.Create(transform, _story, seats);
                 for (float t = 0f; t < 1f; t += Step / 0.35f)
                 {
                     story.Tick(Step, InkUi.InOut(t), false);
@@ -501,8 +679,13 @@ namespace Echo.World
             };
         }
 
-        /// <summary>The story page: a press brings the next panel, everybody holding leaves it, and at its end everybody is asked again.</summary>
-        IEnumerator Tell(StoryPagePlayer story, StoryPageConfig pages, IReadOnlyList<Color> colors)
+        /// <summary>
+        /// The story page: a press brings the next panel, everybody holding leaves it, and at its end everybody is asked again. A panel that asks
+        /// (<see cref="StoryPageConfig.Panel.Asks"/>) only hears those who are still in the story.
+        /// </summary>
+        /// <param name="behind">What goes on behind it every frame (optional).</param>
+        /// <param name="endsInBlack">Nobody is asked at its end: it goes on by itself, or with a press.</param>
+        IEnumerator Tell(StoryPagePlayer story, StoryPageConfig pages, IReadOnlyList<Color> colors, Action behind = null, bool endsInBlack = false)
         {
             _part = Part.Story;
             _party.Ask();
@@ -519,7 +702,10 @@ namespace Echo.World
             while (!_party.Ready.Done && !skipped)
             {
                 shown += Step;
-                bool askNow = story.Clock.AtEnd && story.Clock.SinceLast >= 0.7f;
+                behind?.Invoke();
+                bool asks = story.Clock.Asks;
+                bool pressed = false;
+                bool askNow = !endsInBlack && story.Clock.AtEnd && story.Clock.SinceLast >= 0.7f;
                 bool wasOpen = _party.Open;
                 _party.Open = askNow;
                 ListenAtSeats();
@@ -528,11 +714,7 @@ namespace Echo.World
                     ConfirmButton button = _party.Button(i);
                     if (!wasOpen)
                     {
-                        if (button.PressedThisFrame)
-                        {
-                            story.Clock.Next();
-                        }
-
+                        pressed |= button.PressedThisFrame && (!asks || WhoMayAnswer(i));
                         holds.Tick(i, button.PressedThisFrame, button.Held, Step);
                     }
                     else
@@ -541,21 +723,32 @@ namespace Echo.World
                     }
 
                     // Small and dim while the page plays, there to be found; asking, once it is over.
-                    float size = Mathf.MoveTowards(marks[i].transform.localScale.x, askNow ? 1f : 0.7f, Step * 2f);
+                    float size = Mathf.MoveTowards(marks[i].transform.localScale.x, askNow || story.Clock.Waits && (!asks || WhoMayAnswer(i)) ? 1f : 0.7f, Step * 2f);
                     marks[i].transform.localScale = Vector3.one * (shown <= Step ? 0.7f : size);
                     marks[i].Show(Step, InkUi.Part(shown, 0.4f, 0.4f) * Mathf.Lerp(0.6f, 1f, (size - 0.7f) / 0.3f + holds.Share(i)),
                         _party.Ready.IsReady(i), _party.Ready.IsHere(i), button.OnPad, holds.Share(i));
                 }
 
                 skipped = !wasOpen && holds.Agreed(_party.Ready.IsHere);
+                if (endsInBlack && story.Clock.AtEnd)
+                {
+                    skipped |= pressed && story.Clock.SinceLast >= 0.7f || story.Clock.HasPlayed;
+                }
+                else if (pressed)
+                {
+                    story.Clock.Next();
+                }
 
                 story.Tick(Step, 1f, true);
                 yield return null;
             }
         }
 
+        bool WhoMayAnswer(int seat) => _joinManager == null || WhoIsIn(seat);
+
         /// <summary>How it all ended, in pictures.</summary>
-        IEnumerator End(string ending, IReadOnlyList<Color> colors)
+        /// <param name="staysBlack">It ends in black, and stays there until the credits have come behind it (<see cref="PutAwayTold"/>).</param>
+        IEnumerator End(string ending, IReadOnlyList<Color> colors, bool staysBlack)
         {
             ResourceRequest asked = StoryPageLink.LoadAsync(ending);
             yield return asked;
@@ -565,16 +758,21 @@ namespace Echo.World
                 yield break;
             }
 
-            _party = new ReadyParty(colors.Count, _config.ReadyBeat, DevicesOf);
-            StoryPagePlayer story = StoryPagePlayer.Create(transform, link.Config);
+            StoryPagePlayer story = StoryPagePlayer.Create(transform, link.Config, _joinManager.Players.Count, InTheEnd);
             for (float t = 0f; t < 1f; t += Step / 0.6f)
             {
                 story.Tick(Step, InkUi.InOut(t), false);
                 yield return null;
             }
 
-            yield return Tell(story, link.Config, colors);
+            yield return Tell(story, link.Config, colors, null, staysBlack);
             Destroy(_corner.gameObject);
+            if (staysBlack)
+            {
+                _told = story;
+                yield break;
+            }
+
             for (float t = 1f; t > 0f; t -= Step / 0.6f)
             {
                 story.Tick(Step, InkUi.InOut(t), false);
@@ -582,8 +780,6 @@ namespace Echo.World
             }
 
             Destroy(story.gameObject);
-            _party.Dispose();
-            _party = null;
         }
 
         void ListenAtSeats()

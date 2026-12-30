@@ -9,9 +9,11 @@ namespace Echo.Capital
     public sealed class Scales
     {
         public const int Pans = 2;
+        public const int Nobody = -1;
 
         readonly CapitalConfig _config;
         readonly int[] _strands = new int[Pans];
+        readonly int[] _hands = { Nobody, Nobody };
         float _first;
         float _pushed;
         float _levels;
@@ -33,6 +35,9 @@ namespace Echo.Capital
 
         public int Strands(int pan) => _strands[pan];
 
+        /// <summary>Who snapped the last strand there, or <see cref="Nobody"/>.</summary>
+        public int LastHand(int pan) => _hands[pan];
+
         public bool Reaches(int pan, bool alone) => Rise(pan) >= (alone ? _config.KnotRiseAlone : _config.KnotRise);
 
         /// <summary>Both knots were cut long ago, and the pans hang level.</summary>
@@ -41,6 +46,9 @@ namespace Echo.Capital
             _strands[0] = _strands[1] = 0;
             _first = 0f;
         }
+
+        /// <summary>Both knots give at once; the pans still have to come level under whoever stands on them.</summary>
+        public void CutAll() => _strands[0] = _strands[1] = 0;
 
         /// <param name="leaves">Somebody stands before a way off and pushes toward it.</param>
         public void Tick(float dt, float first, float second, bool leaves = false)
@@ -53,15 +61,18 @@ namespace Echo.Capital
         }
 
         /// <summary>A blow at the knot behind that pan.</summary>
+        /// <param name="hand">Who strikes.</param>
+        /// <param name="inTurns">It draws tight against the hand that struck last: another one has to strike next.</param>
         /// <returns>Whether a strand has snapped.</returns>
-        public bool Cut(int pan, bool alone)
+        public bool Cut(int pan, bool alone, int hand = Nobody, bool inTurns = false)
         {
-            if (_strands[pan] == 0 || !Reaches(pan, alone))
+            if (_strands[pan] == 0 || !Reaches(pan, alone) || inTurns && hand != Nobody && hand == _hands[pan])
             {
                 return false;
             }
 
             _strands[pan]--;
+            _hands[pan] = hand;
             return true;
         }
     }

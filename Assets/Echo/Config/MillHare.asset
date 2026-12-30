@@ -43,6 +43,7 @@ MonoBehaviour:
   LandingKnockback: 9
   RecoverDuration: 1.6
   RecoverBare: 1.35
+  ManyOpen: 1.3
   SmallTell: 0.45
   SmallLeap: 0.5
   SmallHeight: 1.6
@@ -81,6 +82,7 @@ MonoBehaviour:
   SweepDizzy: 0.7
   Stones: 3
   StonesBare: 5
+  StonesMore: 2
   StoneSpread: 14
   StoneSpeed: 15
   StoneRadius: 0.5

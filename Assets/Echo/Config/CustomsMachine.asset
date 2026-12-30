@@ -18,6 +18,7 @@ MonoBehaviour:
   BashRange: 3
   BashAim: 20
   KeepRange: 8
+  TurnPatience: 3
   BashPause: 0.7
   BashHitTime: 0.7333
   BashTime: 1.5

@@ -96,6 +96,26 @@ namespace Echo.Bosses
         [Tooltip("At least so many beats between two moves.")]
         public int[] Pauses = { 3, 2, 1 };
 
+        [Header("Her moves in rows, as phrases of the drum (how long they are: BossChains)")]
+        [Tooltip("Within a row she waits at most this long for the beat on which the next move belongs; with none to go on with the row is over (beats).")]
+        [Min(1)] public int RowWaits = 3;
+
+        [Tooltip("After a row of several she gets her breath for so long, longer after a longer one: she marks time, and strikes only the first beat of a bar (beats).")]
+        [Min(0f)] public float BreathBeats = 4f;
+
+        [Header("Three and four")]
+        [Tooltip("So many wrong notes more for each beyond two.")]
+        [Min(0)] public int NotesForEach = 1;
+
+        [Tooltip("Her company comes from the first stage on. With so many of a row broken she trips over it: one wrong note.")]
+        [Min(1)] public int CompanyTrips = 3;
+
+        [Tooltip("Whoever she hasn't gone for in so long is next, however far away (s).")]
+        [Min(0f)] public float LeftAlone = 9f;
+
+        [Tooltip("On the two hardest difficulties the company comes sooner by this share, and by twice as much on the last.")]
+        [Range(0f, 0.45f)] public float CallSooner = 0.2f;
+
         [Header("Every blow")]
         [Tooltip("From so long before it lands she doesn't turn after anybody any more (beats).")]
         [Min(0f)] public float Lock = 0.28f;

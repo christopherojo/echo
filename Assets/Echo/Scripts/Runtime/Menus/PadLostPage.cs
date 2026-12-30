@@ -3,6 +3,7 @@ using Echo.Story;
 using Echo.UI;
 using Echo.World;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -23,6 +24,9 @@ namespace Echo.Menus
         MenuStack _stack;
         Image _button;
         int _shownFor = -1;
+
+        /// <summary>What pad each of them has, or had: when one is gone it can't be asked any more.</summary>
+        readonly PadMake[] _makes = new PadMake[PlayerDeviceRoster.MaxPlayers];
 
         /// <summary>Off in automated runs, which pull devices out for their own reasons; tests of this page turn it on.</summary>
         public static bool Enabled { get; set; }
@@ -61,6 +65,12 @@ namespace Echo.Menus
                 InkUi.Fade(_button, 0.3f + 0.35f * Mathf.Sin(Time.unscaledTime * 3.2f));
                 _stack.Tick();
                 return;
+            }
+
+            for (int i = 0; lost < 0 && i < _party.Players.Count && i < _makes.Length; i++)
+            {
+                Gamepad pad = LastInput.PadOf(_party.Players[i].InputSource?.Devices);
+                _makes[i] = pad != null ? PadInHand.MakeOf(pad) : _makes[i];
             }
 
             // On the pages between two stages nobody is held up by a missing pad, and another menu comes first.
@@ -108,7 +118,7 @@ namespace Echo.Menus
             InkUi.Picture("Light", page, glyphs.Glow, light, 0f, 90f, 1100f, 620f);
             InkUi.Picture("Guard", page, glyphs.Guard, color, -120f, 90f, 230f, 230f);
             InkUi.Picture("Ring", page, glyphs.Ring, InkUi.Cream, 130f, 90f, 190f, 190f);
-            _button = InkUi.Picture("Button", page, glyphs.PadSouth, InkUi.Cream, 130f, 90f, 120f, 120f);
+            _button = InkUi.Picture("Button", page, glyphs.YesOf(new PadInHand(true, _makes[player])), InkUi.Cream, 130f, 90f, 120f, 120f);
             panel.AddButton(GoOnLabel, _party.GoOnWithoutPad);
             _stack.Push(panel);
         }

@@ -28,6 +28,19 @@ namespace Echo.Bosses
         public const float Trip = 26 / Rate, TripOpens = 11 / Rate, TripEnd = 26 / Rate;
         public const float Break = 2.4f, BreakChange = 1f;
         public const float BothLeaves = 0.9f, BothLands = 1f, BothHome = 44 / Rate;
+
+        /// <summary>
+        /// So long after they have landed he has both hooks back in his hands (s). For three or four he throws once more: his arms go back to where he
+        /// wound up, and from there it is the same throw, which lands after so long.
+        /// </summary>
+        public const float BothBack = 0.42f;
+        public static float BothClip(float time, float again)
+        {
+            const float ends = 1.2f, winds = 0.45f;
+            float from = again - (BothLands - winds);
+            return again <= 0f || time < ends ? time : time < from ? Mathf.Lerp(ends, winds, Mathf.SmoothStep(0f, 1f, (time - ends) / (from - ends))) : BothLands + time - again;
+        }
+
         public const float SnatchFrom = 18 / Rate, SnatchTo = 22 / Rate;
         public const float BindAt = 1.42f;
         public const float Hop = 34 / Rate;
@@ -136,6 +149,9 @@ namespace Echo.Bosses
 
         /// <summary>Their echoes stand there after so long and strike after so long; the other one's comes a little later; alone the second one does.</summary>
         public const float MirrorsCome = 0.4f, MirrorStrikes = 1.6f, MirrorLater = 0.25f, MirrorLaterAlone = 0.8f, MirrorAgain = 0.85f, MirrorDash = 0.3f, MirrorFrom = 3f;
+
+        /// <summary>Among three or four the second one of each appears so long after the first has struck, and strikes so long after it (s).</summary>
+        public const float MirrorFollowsIn = 0.1f, MirrorFollows = 1.25f;
 
         /// <summary>The great echo bursts after so long. Then they see him lying there, his lantern goes out, and it is over (s).</summary>
         public const float ShatterAt = 1.6f, ShowsHim = 2.9f, LampDies = 4.7f, Fall = 7f;

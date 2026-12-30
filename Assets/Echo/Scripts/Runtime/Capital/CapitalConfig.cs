@@ -41,6 +41,10 @@ namespace Echo.Capital
         [Min(0f)] public float KnotRiseAlone = 0.85f;
         [Min(1)] public int Strands = 6;
 
+        [Tooltip("With three or four players a strand gives only to another hand than the last one, so two have to be up at the knot. The lights that say so hang this high over its heart, and so far apart (m).")]
+        [Min(0f)] public float KnotLightsHigh = 1.7f;
+        [Min(0f)] public float KnotLightsApart = 0.8f;
+
         [Header("The runner on the round bridge")]
         [Tooltip("How fast it runs, and while the bell rings (m/s). A player runs 7. It gathers speed and loses it this fast (m/s2).")]
         [Min(0.1f)] public float RunnerSpeed = 7.5f;
@@ -139,6 +143,11 @@ namespace Echo.Capital
         [Min(1)] public int RingBlows = 3;
         [Min(0f)] public float FingerTime = 1.6f;
 
+        [Tooltip("With three or four players: so many of them have the pillar and the ring to see to. Each of the others is wanted beside the ring, at a place this wide and so far from it (m), to keep the finger up, or it presses down again.")]
+        [Min(1)] public int FingerHands = 2;
+        [Min(0.1f)] public float FingerReach = 1.25f;
+        [Min(0f)] public float FingerBeside = 2.3f;
+
         [Tooltip("Whoever is in the water comes up again after standing in the well for so long (s). Just passing through it, they stay down.")]
         [Min(0f)] public float TurnTime = 1.1f;
 
@@ -155,8 +164,8 @@ namespace Echo.Capital
         [Min(0.1f)] public float CrownFlies = 2.8f;
 
         [Header("What it is about")]
-        [Tooltip("The camera looks at the throne for so long, and then at the tree, each with what it would become (s).")]
-        [Min(0.1f)] public float VisionTime = 2.6f;
+        [Tooltip("The camera looks at the throne for so long, and then at the tree, each with what one sees of it beforehand (s).")]
+        [Min(0.1f)] public float VisionTime = 3.2f;
 
         [Header("The choice")]
         [Tooltip("Whoever holds their button for so long in a place sets their sign there (s). When everybody has, it can be seen for so long before anything comes of it (s).")]
@@ -166,8 +175,8 @@ namespace Echo.Capital
         [Tooltip("The places reach so far (m).")]
         [Min(0.5f)] public float PlaceRadius = 2.3f;
 
-        [Header("The duel")]
-        [Tooltip("The camera looks at the crown while it rises from its stand, and then at the two (s).")]
+        [Header("The duel: all who want the one thing against all who want the other")]
+        [Tooltip("The camera looks at the crown while it rises from its stand, and then at the two sides (s).")]
         [Min(0.1f)] public float RiseTime = 2.4f;
         [Min(0.1f)] public float FacingTime = 2.4f;
 
@@ -175,26 +184,60 @@ namespace Echo.Capital
         [Min(1f)] public float DuelApart = 5.4f;
         [Min(3f)] public float DuelRadius = 9f;
 
-        [Tooltip("In the duel a blow costs the other one this share of what it would cost an enemy, and never more than this share of a whole life. It pushes so hard (m/s).")]
+        [Tooltip("Several of one side stand in a row: so far apart (y, m), and each one nearer to the camera so much further out (x, m), or they would hide each other.")]
+        public Vector2 DuelRow = new Vector2(0.9f, 1.6f);
+
+        [Tooltip("In the duel a blow costs the other one this share of what it would cost an enemy, and never more than this share of a whole life. It pushes so hard (m/s). "
+            + "Both sides have as much life in all: one against three has three lives in one, so the same blow takes a third of the share from them.")]
         [Range(0f, 1f)] public float DuelShare = 0.4f;
         [Range(0.05f, 1f)] public float DuelMost = 0.22f;
         [Min(0f)] public float DuelPush = 5f;
 
+        [Tooltip("Nobody is struck by two at once: after a blow, landed or parried, only whoever struck it reaches the same one again for so long (s). "
+            + "Each further blow of theirs begins it anew. One against one it means nothing.")]
+        [Range(0f, 3f)] public float DuelTurn = 0.8f;
+
         [Tooltip("A parry hurts nobody. It leaves whoever struck open for so long (s).")]
         [Range(0f, 2f)] public float DuelParryOpens = 0.75f;
 
-        [Tooltip("Both begin it with all their health, every echo, and so many flasks.")]
+        [Tooltip("All begin it with all their health, every echo, and so many flasks.")]
         [Min(0)] public int DuelFlasks = 1;
 
         [Tooltip("How much damage a player takes is a setting (0 to 300 %). Here it counts no less and no more than this, or the duel could go on for ever, or be over at once.")]
         public Vector2 DuelHandicap = new Vector2(0.5f, 2f);
 
-        [Tooltip("After so long both grow tired (s): they lose this share of a life a second, but never the last of it.")]
+        [Tooltip("After so long all grow tired (s): they lose this share of a life a second, but never the last of it.")]
         [Min(1f)] public float DuelTires = 60f;
         [Range(0f, 0.2f)] public float DuelTiring = 0.02f;
 
         [Tooltip("Whoever has lost lies there, flickers, and bursts as an echo after so long (s).")]
         [Min(1f)] public float DuelBursts = 2.3f;
+
+        [Header("The crown: only one can be king, so all who still stand for the throne fight each other")]
+        [Tooltip("The camera looks at the crown for so long, and then at all of them while it sinks down between them (s).")]
+        [Min(0f)] public float CrownSeen = 1.4f;
+        [Min(0.5f)] public float CrownSinks = 2.6f;
+
+        [Tooltip("If nobody has won it after so long, it comes down to them by itself (s). It needs so long for that (s); then whoever is nearest to it has it.")]
+        [Min(1f)] public float CrownWaits = 100f;
+        [Min(0.1f)] public float CrownComes = 10f;
+
+        [Header("Nobody decides")]
+        [Tooltip("If they haven't chosen after so long it is decided without them (s). It counts from when they can choose and stands still in the pause menu.")]
+        [Min(1f)] public float Undecided = 60f;
+
+        [Tooltip("The light behind the hall goes from day to night and back so many times in that time, slowly at first and then faster and faster.")]
+        [Min(1)] public int UndecidedDays = 9;
+
+        [Tooltip("In the first part of that time nobody sees anything of it (share).")]
+        [Range(0f, 0.9f)] public float UndecidedQuiet = 0.2f;
+
+        [Tooltip("Whoever stands still for so long has moss round their feet (s), and it is gone so long after they walk on (s).")]
+        [Min(0.1f)] public float MossGrows = 14f;
+        [Min(0.1f)] public float MossGoes = 0.8f;
+
+        [Tooltip("When the time is over they stand there for so long before anything comes of it (s).")]
+        [Min(0f)] public float UndecidedSeen = 2f;
 
         [Tooltip("From the decision, or from when the crown stands there again, it is so long until the last page (s).")]
         [Min(0f)] public float EndAfter = 2f;

@@ -43,6 +43,7 @@ namespace Echo.Enemies
         BossState _lastAttack;
         int _times;
         float _rest;
+        float _firmness = 1f;
 
         public BossBrain(BossConfig config, Vector2 facing)
         {
@@ -59,6 +60,12 @@ namespace Echo.Enemies
         public bool IsStunned => State == BossState.Stunned;
         public bool IsPhaseTwo { get; private set; }
         public float Poise { get; private set; }
+
+        /// <summary>What its guard holds: more with every player beyond two, so that it breaks no more often.</summary>
+        public float MostPoise => _config.Poise * _firmness;
+
+        /// <summary>Set by the owner: so many are on their feet.</summary>
+        public int Standing { get; set; }
         public Vector2 Facing { get; private set; }
         public Vector2 Velocity { get; private set; }
 
@@ -110,10 +117,14 @@ namespace Echo.Enemies
 
         /// <summary>The fight begins, or begins again: from now on its attacks come in rows, as the difficulty wants it.</summary>
         /// <param name="seed">Of the dice that say how long its rows are.</param>
-        public void Begin(int seed)
+        /// <param name="players">So many play against it.</param>
+        public void Begin(int seed, int players = 2)
         {
             _dice = new System.Random(seed);
             Chain.Set();
+            float was = MostPoise;
+            _firmness = Mathf.Max(1f, players * 0.5f);
+            Poise += MostPoise - was;
         }
 
         public void Tick(float deltaTime, in EnemySenses senses, float healthFraction)
@@ -149,7 +160,7 @@ namespace Echo.Enemies
                 case BossState.Stunned:
                     if (_timer >= _recoverTime)
                     {
-                        Poise = _config.Poise;
+                        Poise = MostPoise;
                         Enter(BossState.Chase);
                     }
 
@@ -332,7 +343,7 @@ namespace Echo.Enemies
         void EndAttack(float recover)
         {
             _rest = recover;
-            StartRecover(Chain.GoesOn ? Chain.Beat : recover * Chain.OpenShare);
+            StartRecover(Chain.GoesOn ? Chain.Beat : recover * Chain.OpenShare * (Standing > 2 ? _config.ManyOpen : 1f));
         }
 
         /// <summary>Nothing follows any more. Caught between two attacks, it rests after all.</summary>
@@ -367,7 +378,7 @@ namespace Echo.Enemies
                 return;
             }
 
-            Poise = Mathf.Min(_config.Poise, Poise + _config.PoiseRegenRate * deltaTime);
+            Poise = Mathf.Min(MostPoise, Poise + _config.PoiseRegenRate * deltaTime);
         }
 
         void Stun(float duration)

@@ -89,7 +89,8 @@ namespace Echo.Bosses
         {
             for (int i = 0; i < _walls.Length; i++)
             {
-                Set(i, true);
+                Set(i, _ram.Court.IsStanding(i));
+                _rubble[i].SetActive(false); // where none has stood yet nothing lies either
             }
         }
 

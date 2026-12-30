@@ -40,7 +40,7 @@ namespace Echo.Bosses
         readonly Dictionary<string, Renderer> _part = new Dictionary<string, Renderer>();
         readonly Transform[][] _arms = new Transform[2][];
         readonly (Vector3 at, Quaternion turn)[][] _raised = new (Vector3, Quaternion)[2][];
-        readonly (Vector3 at, Quaternion turn)[] _struck;
+        readonly (Vector3 at, Quaternion turn)[] _struck, _struckRight;
         readonly Skin[] _skins = new Skin[2];
         readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         readonly ClipPoser _poser;
@@ -78,6 +78,7 @@ namespace Echo.Bosses
             _raised[0] = Held(0, 1.62f * Beat);
             _raised[1] = Held(1, 0.62f * Beat);
             _struck = Held(1, 1f * Beat);
+            _struckRight = Held(0, 0f);
         }
 
         public Transform this[string bone] => _bone[bone];
@@ -117,7 +118,8 @@ namespace Echo.Bosses
         }
 
         /// <summary>After the marching take: an arm stays up where the bar has a hole, and falls twice where it is doubled.</summary>
-        public void KeepBar(BeatClock clock)
+        /// <param name="rests">How far both beaters lie on the skins (0 to 1).</param>
+        public void KeepBar(BeatClock clock, float rests = 0f)
         {
             double near = Math.Round(clock.Beats), whole = Math.Floor(clock.Beats);
             float off = (float)(clock.Beats - near);
@@ -130,6 +132,9 @@ namespace Echo.Bosses
             {
                 Hold(1, _struck, Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs((float)(clock.Beats - whole) - 0.5f) / 0.24f));
             }
+
+            Hold(0, _struckRight, rests);
+            Hold(1, _struck, rests);
         }
 
         // ---- skins ------------------------------------------------------------------------------------------------------------

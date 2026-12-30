@@ -6,6 +6,7 @@ using Echo.Combat;
 using Echo.Level;
 using Echo.Player;
 using Echo.Session;
+using Echo.UI;
 using UnityEngine;
 
 namespace Echo.Tutorial
@@ -75,6 +76,7 @@ namespace Echo.Tutorial
         readonly Dictionary<int, PlayerState> _states = new Dictionary<int, PlayerState>();
         readonly List<TutorialPlayer> _samples = new List<TutorialPlayer>(PlayerDeviceRoster.MaxPlayers);
         readonly List<Vector3> _watchers = new List<Vector3>(PlayerDeviceRoster.MaxPlayers);
+        readonly List<Vector3> _others = new List<Vector3>(PlayerDeviceRoster.MaxPlayers);
         readonly List<int> _gone = new List<int>();
         readonly PlaceSign[] _signs = new PlaceSign[PlayerDeviceRoster.MaxPlayers];
         TutorialProgress _progress;
@@ -179,6 +181,11 @@ namespace Echo.Tutorial
                 _lights[i] = PupilLight.Create(transform, $"Player Light {i + 1}");
             }
 
+            foreach (Lesson lesson in TutorialProgress.Practised)
+            {
+                gameObject.AddComponent<LessonRiddle>().Is(this, lesson);
+            }
+
             ExpandedMechanicsTrials trials = GetComponentInChildren<ExpandedMechanicsTrials>();
             if (trials != null)
             {
@@ -206,6 +213,14 @@ namespace Echo.Tutorial
         public void SetDone(int done)
         {
             _progress.Restore(done, (done >> CheckpointsFrom) - 1);
+            UpdateSeams();
+        }
+
+        /// <summary>Nobody has to show it any more (<see cref="LessonRiddle"/>): their attackers go, and the way opens.</summary>
+        public void Pass(Lesson lesson)
+        {
+            _progress.Pass(lesson);
+            Burst(SeamPosition(lesson), 40);
             UpdateSeams();
         }
 
@@ -302,7 +317,7 @@ namespace Echo.Tutorial
                     _replay.SetFade(0f);
                 }
 
-                _replay.Show(settings.Take, settings.Origin, settings.Yaw, _progress.DemoTime, settings.FollowsGround);
+                _replay.Show(settings.Take, PlaceOf(demo.Value, settings), settings.Yaw, _progress.DemoTime, settings.FollowsGround);
                 _replay.FadeTowards(1f, 4f, deltaTime);
                 PresentDots(demo.Value, deltaTime);
                 PresentThrust(demo.Value);
@@ -360,6 +375,20 @@ namespace Echo.Tutorial
                 PresentDots(null, deltaTime);
                 _shownHeavy.Hide();
             }
+        }
+
+        /// <summary>Somebody's own memory of the dodge plays where their own attacker comes from: those of the others are at work beside it.</summary>
+        Vector3 PlaceOf(Lesson lesson, LessonSettings settings)
+        {
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (lesson == Lesson.Dodge && _progress.IsOwnMemory && player != null && _progress.IsShownTo(lesson, player.GetInstanceID()))
+                {
+                    return settings.Origin + Vector3.right * (player.PlayerIndex * _config.PartnerSpacing);
+                }
+            }
+
+            return settings.Origin;
         }
 
         /// <summary>The memory of the dodge has the sign on its blade that every blow has which nobody can parry: that is when to roll.</summary>
@@ -803,7 +832,7 @@ namespace Echo.Tutorial
             int id = player.GetInstanceID();
             // A locked thrust is still judged if the player rolls out of the garden.
             bool locked = state.Dodge != null && state.Dodge.Phase == DrillPhase.Locked && !player.IsDead;
-            if ((!IsPupil(Lesson.Dodge, player) && !locked) || _progress.Demo == Lesson.Dodge)
+            if ((!IsPupil(Lesson.Dodge, player) && !locked) || _progress.IsShownTo(Lesson.Dodge, id))
             {
                 // It comes back with a fresh warning, and knows what they had managed.
                 state.Dodge = null;
@@ -883,7 +912,7 @@ namespace Echo.Tutorial
             }
 
             ParryDrill drill = state.Parry;
-            if (_progress.Demo == Lesson.Parry)
+            if (_progress.IsShownTo(Lesson.Parry, id))
             {
                 // The slower replay plays; the drill waits, then starts a fresh ring (keeping a slower next one).
                 drill.Restart();
@@ -988,19 +1017,19 @@ namespace Echo.Tutorial
             }
         }
 
-        /// <summary>The next blow comes from another side, but not from where a partner stands.</summary>
+        /// <summary>The next blow comes from another side, but not from where one of the others stands.</summary>
         void TurnSide(PlayerController player, PlayerState state)
         {
-            Vector3? partner = null;
+            _others.Clear();
             foreach (PlayerController other in _joinManager.Players)
             {
                 if (other != null && other != player && InPractice(Lesson.Parry, other.transform.position))
                 {
-                    partner = other.transform.position;
+                    _others.Add(other.transform.position);
                 }
             }
 
-            state.ParrySide = ParrySides.Next(state.ParrySide, player.transform.position, partner, _config.ParryDistance);
+            state.ParrySide = ParrySides.Next(state.ParrySide, player.transform.position, _others, _config.ParryDistance);
         }
 
         void WatchRubble(PlayerState state, Vector3 position, float deltaTime)
@@ -1045,7 +1074,7 @@ namespace Echo.Tutorial
             return _seams[index].activeSelf && blocker != null && blocker.enabled;
         }
 
-        Vector3 SeamPosition(Lesson lesson)
+        public Vector3 SeamPosition(Lesson lesson)
         {
             LessonSettings settings = _config.Settings(lesson);
             return new Vector3(settings.SeamX, 1f, settings.SeamZ);
@@ -1086,9 +1115,9 @@ namespace Echo.Tutorial
         void ShowSign(PlaceSign sign, PlayerController player, PlayerState state)
         {
             int id = player.GetInstanceID();
-            bool pad = AwakeningDirector.UsesGamepad(player);
+            PadInHand pad = HudCorner.InHand(player.InputSource);
             Vector3 position = player.transform.position;
-            Vector3 over = position + Vector3.up * 2.2f;
+            Vector3 over = position + Vector3.up * 2.2f + Aside(player);
             if (state.StuckTime >= _config.RubbleStuckTime)
             {
                 sign.Show(SignAct.Jump, over, !pad, pad);
@@ -1124,6 +1153,33 @@ namespace Echo.Tutorial
             {
                 sign.Hide();
             }
+        }
+
+        /// <summary>With more than two, the signs of those who stand close together hang beside each other.</summary>
+        Vector3 Aside(PlayerController player)
+        {
+            IReadOnlyList<PlayerController> players = _joinManager.Players;
+            if (players.Count <= 2)
+            {
+                return Vector3.zero;
+            }
+
+            _others.Clear();
+            int who = 0;
+            foreach (PlayerController one in players)
+            {
+                if (one == player)
+                {
+                    who = _others.Count;
+                }
+
+                if (one == player || one != null && one.PlayerIndex < _signs.Length && _signs[one.PlayerIndex].Shown.HasValue)
+                {
+                    _others.Add(one.transform.position);
+                }
+            }
+
+            return Vector3.right * SignRow.Shift(_others, who, Vector3.right, reach: SignRow.Apart);
         }
 
         /// <summary>Who a lesson has been waiting for stands in a light of their own colour, and so does the sign over them.</summary>

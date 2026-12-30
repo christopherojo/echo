@@ -183,7 +183,7 @@ namespace Echo.Tests.EditMode
             string[] scenes =
             {
                 SceneNames.Awakening, SceneNames.LostValley, SceneNames.Highmarch, SceneNames.BuriedPass, SceneNames.Ashforge, SceneNames.Greenwood,
-                SceneNames.WarFront, SceneNames.SaltPans, SceneNames.TideLock, SceneNames.Fenlight, SceneNames.OldCapital, SceneNames.LastSpan,
+                SceneNames.WarFront, SceneNames.SaltPans, SceneNames.TideLock, SceneNames.Fenlight, SceneNames.OldCapital, SceneNames.LastSpan, SceneNames.FenFerry,
             };
             var begun = new HashSet<(MusicTrack, int)>();
             foreach (string scene in scenes)

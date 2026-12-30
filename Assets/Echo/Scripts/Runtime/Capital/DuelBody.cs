@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Menus;
@@ -8,51 +9,62 @@ using UnityEngine;
 namespace Echo.Capital
 {
     /// <summary>
-    /// On both players while they fight each other over the last choice: the partner's blows and their echoes' reach them, and can be
-    /// parried. A blow looks and throws them back as an enemy's does, but what it costs is counted by the <see cref="DuelBout"/>. A parry costs
-    /// nobody anything: it leaves whoever struck open for a moment.
+    /// On every player while they fight each other over the last choice: the blows of the other side and of their echoes reach them, one at a
+    /// time, and can be parried. Those of their own side pass. A blow looks and throws them back as an enemy's does, but what it costs is
+    /// counted by the <see cref="DuelBout"/>. A parry costs nobody anything: it leaves whoever struck open for a moment.
     /// </summary>
     public sealed class DuelBody : MonoBehaviour, IHittable
     {
         static readonly Color Red = new Color(1f, 0.3f, 0.3f);
 
-        PlayerController _self, _other;
+        PlayerController _self;
+        IReadOnlyList<PlayerController> _all;
         CapitalConfig _config;
         DuelBout _bout;
         int _seat;
         bool _parried;
         float _open;
 
-        public static DuelBody Give(PlayerController self, int seat, PlayerController other, DuelBout bout, CapitalConfig config)
+        /// <param name="all">Everybody who fights, by their seats.</param>
+        public static DuelBody Give(IReadOnlyList<PlayerController> all, int seat, DuelBout bout, CapitalConfig config)
         {
-            DuelBody body = self.gameObject.AddComponent<DuelBody>();
-            body._self = self;
+            DuelBody body = all[seat].gameObject.AddComponent<DuelBody>();
+            body._self = all[seat];
             body._seat = seat;
-            body._other = other;
+            body._all = all;
             body._bout = bout;
             body._config = config;
             return body;
         }
 
-        public bool IsHitBy(in HitInfo hit) => !_bout.IsOver && _other != null && hit.AttackerIndex == _other.PlayerIndex && !_self.IsDead && !_other.IsDead;
+        public bool IsHitBy(in HitInfo hit) => _bout.Reaches(hit.AttackerIndex, _seat) && !_self.IsDead && Of(hit.AttackerIndex) != null && !_all[hit.AttackerIndex].IsDead;
+
+        /// <summary>Null for somebody who has left.</summary>
+        PlayerController Of(int seat) => seat >= 0 && seat < _all.Count ? _all[seat] : null;
 
         public bool ReceiveHit(in HitInfo hit)
         {
             bool attacked = _self.IsAttacking;
+            int striker = hit.AttackerIndex;
             Action parried = () => _parried = true;
             if (!hit.IsEcho)
             {
                 parried = () =>
                 {
                     _parried = true;
-                    if (_other != null && _other.TryGetComponent(out DuelBody other))
+                    if (Of(striker) != null && Of(striker).TryGetComponent(out DuelBody other))
                     {
                         other.Open();
                     }
                 };
             }
 
-            Take(hit.Damage, hit.Direction, parried, hit.IsChargedHeavy || hit.Kind == AttackKind.AerialHeavy);
+            if (Take(hit.Damage, hit.Direction, parried, hit.IsChargedHeavy || hit.Kind == AttackKind.AerialHeavy) || _parried)
+            {
+                // Now it is theirs alone for a moment, also if it was turned away: nobody punishes a parry for them.
+                _bout.TakeTurn(striker, _seat);
+            }
+
             return attacked && !_self.IsAttacking;
         }
 
@@ -83,7 +95,8 @@ namespace Echo.Capital
             _self.Life.EndProtection();
         }
 
-        void Take(float damage, Vector3 direction, Action parried, bool throws)
+        /// <returns>It has landed.</returns>
+        bool Take(float damage, Vector3 direction, Action parried, bool throws)
         {
             float usual = TestingCheats.For(_self.PlayerIndex).DamageTaken, scale = TestingCheats.For(_self.PlayerIndex).EffectiveDamageTaken;
             Health health = _self.Life.Health;
@@ -125,6 +138,8 @@ namespace Echo.Capital
                 _self.Flask?.Interrupt();
                 _open = _self.IsThrown ? 0f : _open;
             }
+
+            return landed;
         }
     }
 }

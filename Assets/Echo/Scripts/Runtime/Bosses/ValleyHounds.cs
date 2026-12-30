@@ -34,6 +34,9 @@ namespace Echo.Bosses
         [SerializeField] HoundsConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
 
+        [Tooltip("Called away from its own ground: the camera there isn't theirs to turn.")]
+        [SerializeField] bool _isGuest;
+
         [Tooltip("Dawn, then Dusk.")]
         [SerializeField] ValleyHound[] _hounds = new ValleyHound[0];
 
@@ -376,7 +379,7 @@ namespace Echo.Bosses
                     break;
                 case HoundEventKind.Rescues:
                     SoundPlayer.PlayCue(lib => lib.WakeReturn, volume: 0.55f, pitchJitter: 0.02f, cooldown: 0.3f, worldPos: at);
-                    if (!_shown)
+                    if (!_shown && !_isGuest)
                     {
                         // The first time the camera leans over: this is what the whole fight turns on.
                         _shown = true;

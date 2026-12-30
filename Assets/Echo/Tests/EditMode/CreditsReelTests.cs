@@ -63,6 +63,7 @@ namespace Echo.Tests.EditMode
 
         [TestCase(HoldOn)]
         [TestCase(LetGo)]
+        [TestCase("EndStone")]
         [TestCase(null)]
         public void LeftAlone_EveryPictureComes_AtItsTime_LeftAndRightInTurn_NeverMoreThanTwo(string ending)
         {
@@ -77,6 +78,26 @@ namespace Echo.Tests.EditMode
                 Assert.That(one.To - one.From, Is.GreaterThan(3f), "Long enough to be looked at.");
                 Assert.That(one.To, Is.LessThan(Config.ThanksAt), "Gone before the thanks.");
             }
+        }
+
+        [TestCase(LetGo)]
+        [TestCase("EndStone")]
+        public void InTheSecondHalfOnly_TheWayIsToldInFewer_FromItsBeginningToItsEnd(string ending)
+        {
+            float from = Config.ShootAt + 2f;
+            var reel = new CreditsReel(Config.Reel, ending, Config.ThanksAt, from);
+            string[] all = Reel(ending).Pictures.Select(picture => picture.Picture).ToArray();
+            string[] some = reel.Pictures.Select(picture => picture.Picture).ToArray();
+            Assert.That(some.Length, Is.InRange(10, all.Length - 5));
+            Assert.That(some, Is.Unique);
+            Assert.That(some, Is.EqualTo(all.Where(some.Contains)), "In the story's order.");
+            Assert.That(some[0], Is.EqualTo(all[0]));
+            Assert.That(reel.Pictures[0].At, Is.EqualTo(from).Within(0.01f));
+            Assert.That(some.Skip(some.Length - 2).All(picture => picture.StartsWith(ending == LetGo ? "let_" : "stone_")), Is.True, "The ending's own come last.");
+            List<Seen> seen = Watch(reel, _ => 1f);
+            Assert.That(seen.Count, Is.EqualTo(some.Length));
+            AssertCalm(seen);
+            Assert.That(seen.All(one => one.To < Config.ThanksAt), Is.True, "Gone before the thanks.");
         }
 
         [Test]
@@ -114,6 +135,7 @@ namespace Echo.Tests.EditMode
         {
             CollectionAssert.AreEqual(new[] { "hold_back", "hold_bound" }, Reel(HoldOn).Pictures.Skip(Reel(null).Pictures.Count).Select(picture => picture.Picture));
             CollectionAssert.AreEqual(new[] { "let_goes", "let_morning" }, Reel(LetGo).Pictures.Skip(Reel(null).Pictures.Count).Select(picture => picture.Picture));
+            CollectionAssert.AreEqual(new[] { "stone_still", "stone_square" }, Reel("EndStone").Pictures.Skip(Reel(null).Pictures.Count).Select(picture => picture.Picture));
             Assert.That(Reel(HoldOn).Pictures.Any(picture => picture.Ending == LetGo), Is.False);
             Assert.That(Reel(null).Pictures.All(picture => string.IsNullOrEmpty(picture.Ending)), Is.True, "Without an ending none is shown.");
         }
@@ -142,7 +164,7 @@ namespace Echo.Tests.EditMode
         public void WhoIsLeftAlone_HasPicturesOfTheirOwn_AtTheirEnding([Values(1, 2)] int left)
         {
             ReelPicture[] alone = Config.Reel.Where(picture => picture.Alone).ToArray();
-            CollectionAssert.AreEquivalent(new[] { "hold_back", "hold_bound", "let_morning" }, alone.Select(picture => picture.Picture));
+            CollectionAssert.AreEquivalent(new[] { "hold_back", "hold_bound", "let_morning", "stone_still", "stone_square" }, alone.Select(picture => picture.Picture));
             foreach (ReelPicture picture in alone)
             {
                 string name = $"{picture.Picture}_alone{left}";

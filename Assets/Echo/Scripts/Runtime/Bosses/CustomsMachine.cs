@@ -24,6 +24,9 @@ namespace Echo.Bosses
         [SerializeField] ShieldConfig _shield;
         [SerializeField] PlayerJoinManager _joinManager;
 
+        [Tooltip("Away from its yard, on open round ground: how far that reaches from where it stands (m). 0: at home.")]
+        [Min(0f)] [SerializeField] float _openGround;
+
         [Header("Model")]
         [SerializeField] Animator _animator;
         [SerializeField] AnimationClip _wake;
@@ -48,6 +51,9 @@ namespace Echo.Bosses
         [SerializeField] BossBar _bar;
 
         const float StrideStepDistance = 1.65f;
+
+        /// <summary>On open ground its middle stays this far inside the edge (m).</summary>
+        const float EdgeKeep = 1.2f;
 
         /// <summary>From one attack of a row straight on to the next it blends into its guard for this long (s): within the beat between them.</summary>
         const float RowFade = 0.14f;
@@ -109,6 +115,13 @@ namespace Echo.Bosses
 
         void Awake()
         {
+            if (_openGround > 0f)
+            {
+                _config = Instantiate(_config);
+                _config.MaxRoamRadius = _openGround - EdgeKeep;
+                _config.RoamHalfExtents = Vector2.one * _config.MaxRoamRadius;
+            }
+
             _homeY = transform.position.y;
             _bodyCollider = GetComponent<CapsuleCollider>();
             if (_bodyCollider != null)
@@ -142,6 +155,10 @@ namespace Echo.Bosses
         void OnDestroy()
         {
             _poser?.Destroy();
+            if (_openGround > 0f)
+            {
+                Destroy(_config);
+            }
         }
 
         /// <summary>Somebody walked in.</summary>

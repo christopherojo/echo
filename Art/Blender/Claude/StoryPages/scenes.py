@@ -139,7 +139,7 @@ class Board(Panel):
 
 
 # ---- the lands ----------------------------------------------------------------------------------------------------------
-# file and how it is painted; haze, sun (strength, colour) and air as in the pictures between the stages.
+# file and how it is painted; loose: pieces that the game puts in place itself (loosekit.put); haze, sun (strength, colour) and air as in the pictures between the stages.
 LANDS = {
     "Roof": dict(file="StoryPages/Figures/Roof.blend"),
     "Room": dict(file="StoryPages/Figures/Room.blend"),
@@ -151,9 +151,14 @@ LANDS = {
     "Wood": dict(file="Greenwood/Greenwood.blend", paint=dict(water="5f9f9a"), haze=("dfe6c4", .75, 45, 110), sun=(3.6, "ffecb8"), air=("bfd2c0", .8)),
     "Grove": dict(file="Greenwood/GreenwoodUpper.blend", paint=dict(water="5f9f9a"), haze=("dfe6c4", .75, 45, 110), sun=(3.6, "ffecb8"), air=("bfd2c0", .8)),
     "March": dict(file="HighmarchLand/HighmarchLand.blend", paint=dict(water="8fb8dc"), haze=("ead9ea", .6, 70, 330), sun=(3.2, "ffe2c4"), air=("b4c0ee", .85)),
+    "Muster": dict(file="MusterGroundLand/MusterGroundLand.blend", paint=dict(water="8fb8dc"), haze=("d5dcf0", .6, 70, 330), sun=(3.2, "ffe2c4"), air=("b4c0ee", .85)),
     "Pass": dict(file="BuriedPassLand/BuriedPassLand.blend", paint=dict(water="8fa8dc"), haze=("cdc6ea", .62, 60, 280), sun=(2.8, "ffe4dc"), air=("a9aee6", .85)),
     "Forge": dict(file="AshforgeLand/AshforgeLand.blend", paint=dict(water="6fa8b0"), haze=("f2d6cc", .8, 48, 170), sun=(3.3, "ffdcb0"), air=("d6b8d2", .75)),
+    "Span": dict(file="LastSpanLand/LastSpanLand.blend", loose=dict(land="LastSpan"), paint=dict(water="6fa8b0"), haze=("dcc8c4", .6, 60, 300), sun=(3.2, "ffd8a8"), air=("c8b4d8", .85)),
     "Fen": dict(file="FenlightLand/FenlightLand.blend", paint=dict(water="6f86c8", mirror=.6), haze=("8f8cc4", .6, 60, 300), sun=(2.8, "ffc08c"), air=("9a9ee0", 1.)),
+    # The ferry waiting at the landing, under way, and where it lands at last.
+    **{name: dict(file="FenFerry/FenFerry.blend", loose=dict(land="FenFerry", **how), paint=dict(water="6f86c8", mirror=.6), haze=("8f8cc4", .6, 60, 300), sun=(2.8, "ffc08c"), air=("9a9ee0", 1.))
+       for name, how in dict(Ferry=dict(down="west"), Crossing=dict(x=26.), Landed=dict(x=60., down="east")).items()},
     "Valley": dict(file="LostValleyLand/LostValleyLand.blend", paint=dict(water="6f9fc8"), haze=("e6d2ee", .5, 70, 330), sun=(3.6, "ffe2c0"), air=("c4b8ec", .8)),
     "Capital": dict(file="OldCapitalLand/OldCapitalLand.blend", paint=dict(water="7a68b8", mirror=.8), haze=("b49ad6", .5, 70, 300), sun=(3., "fff0dc"), air=("b3a2ea", .8)),
 }
@@ -163,6 +168,9 @@ def opened(land):
     how = LANDS.get(land, {})
     s = Stage(how.get("file"), **how.get("paint", {}))
     s.haze = how.get("haze")
+    if "loose" in how:
+        import loosekit
+        s.land += loosekit.put(s.land, **how["loose"])
     if land == "Capital":
         settle(s)
     if land == "Forge":                                     # parts that the game puts in place itself lie round the origin

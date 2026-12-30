@@ -284,14 +284,37 @@ namespace Echo.Progression
 
         /// <summary>The party has seen how it ends: that journey can't be continued any more.</summary>
         /// <param name="page">The page that told it, to be looked at again.</param>
-        public static void OnEnding(string page = null)
+        /// <param name="left">Who is in its pictures, as <see cref="Echo.Capital.WhoIsLeft.Only"/>; null: just that.</param>
+        public static void OnEnding(string page = null, int? left = null)
         {
             if (IsOnJourney)
             {
                 Current.Finished = true;
                 Current.Ending = page ?? string.Empty;
-                Current.EndingAlone = Echo.Capital.WhoIsLeft.Only;
+                Current.EndingAlone = left ?? Echo.Capital.WhoIsLeft.Only;
+                if (page == Echo.Story.Endings.Stone)
+                {
+                    Current.Statues = Math.Max(1, Echo.Story.StoryCast.Count(Current.EndingAlone));
+                }
+
                 Save();
+            }
+        }
+
+        /// <summary>
+        /// How many statues the title shows (<see cref="JourneySaveData.Statues"/>): those of the journey that was played last, or else of another; 0: there are none.
+        /// </summary>
+        public static int Statues
+        {
+            get
+            {
+                int statues = Current.Statues;
+                for (int i = 0; i < Slots && statues == 0; i++)
+                {
+                    statues = Peek(i).Statues;
+                }
+
+                return statues;
             }
         }
 

@@ -10,6 +10,7 @@ using Echo.Player;
 using Echo.Session;
 using Echo.Tutorial;
 using Echo.UI;
+using Echo.World;
 using UnityEngine;
 
 namespace Echo.Capital
@@ -20,9 +21,10 @@ namespace Echo.Capital
     /// Whoever is in the water keeps standing on the same floor. Only the mirror sees them, and only for them the pillars and gates are there.
     /// Above, their outline of light goes where they go. A column of light stands on what has to be done next.
     /// Each finger that has let go calls a group of its own, larger and more mixed than the last, and the hand holds what is next until
-    /// they have nearly beaten it (N254).
+    /// they have nearly beaten it (N254). With three or four players the finger lets go only while the others keep it up, one or two of
+    /// them beside the ring (<see cref="HandSpots"/>): one is in the water, one strikes, and nobody looks on.
     /// </summary>
-    public sealed class CapitalHand : MonoBehaviour, IStageWork
+    public sealed class CapitalHand : MonoBehaviour, IStageWork, IRiddle
     {
         static readonly Color Pale = new Color(0.86f, 0.74f, 1f), Gold = new Color(1f, 0.82f, 0.45f);
 
@@ -87,9 +89,12 @@ namespace Echo.Capital
         LightWay _leads;
         MoveSign _sign;
         float[] _winced;
+        float[] _curls;
         float _sunk, _idle, _calledFor;
         int _wave = -1;
         bool _looked, _hopped;
+        HandSpots _keep;
+        readonly Vector3[] _keepAt = new Vector3[PlayerDeviceRoster.MaxPlayers];
 
         /// <summary>Called, and not there after so long (s): then nobody waits for them. With two, so many may be left when the hand gives the next one free.</summary>
         const float ComeWithin = 9f;
@@ -99,6 +104,9 @@ namespace Echo.Capital
 
         /// <summary>Those whom the last finger called are still at it: the next pillar is dark until they are nearly beaten.</summary>
         public bool IsGuarded => _wave >= 0;
+        /// <summary>Who keeps the finger up, with three or four players, and where.</summary>
+        public HandSpots Keepers => _keep;
+        public Vector3 KeeperAt(int hand) => _keepAt[hand];
         public MirrorWell Turns => _turns ??= new MirrorWell(_config.TurnTime);
         public Vector3 Well => _well;
 
@@ -126,6 +134,7 @@ namespace Echo.Capital
             _rest = Array.ConvertAll(_fingers, finger => finger.rotation);
             _fallen = new float[_pillars.Length];
             _winced = new float[_fingers.Length];
+            _curls = new float[_fingers.Length];
             foreach (HandPart part in _pillars)
             {
                 part.Present(false);
@@ -149,6 +158,7 @@ namespace Echo.Capital
             _overWell.transform.position = _well;
             _overPart = LightColumn.Create(transform, "Over What Is Next", _light, 11f, 1.9f);
             _leads = LightWay.Create(transform, "To What Is Next", _light, 1.9f, 4.5f, 0.8f);
+            _keep = new HandSpots(transform, _config.FingerReach);
         }
 
         void OnDestroy() => Destroy(_outline);
@@ -177,6 +187,24 @@ namespace Echo.Capital
             }
         }
 
+        public bool IsSolved => Hand.IsOpen;
+        public Vector3 Place => _well;
+
+        /// <summary>All of it lets go at once: the pillars in the water fall, the fingers curl up, and whoever is down there comes up.</summary>
+        public void Solve()
+        {
+            if (Hand.IsOpen)
+            {
+                return;
+            }
+
+            Hand.Finish();
+            _looked = true;
+            CameraShake.Add(0.4f);
+            SoundPlayer.PlayCue(lib => lib.RootTear, volume: 1f, pitchJitter: 0f, cooldown: 0.2f, worldPos: _well);
+            _isle.LoosenNext();
+        }
+
         void Update()
         {
             if (GamePause.IsPaused)
@@ -185,7 +213,8 @@ namespace Echo.Capital
             }
 
             float dt = Time.deltaTime;
-            Hand.Tick(dt);
+            Keep(dt);
+            Hand.Tick(dt, _keep.AreAllHeld);
             Watch(dt);
             foreach (PlayerController player in _joinManager.Players)
             {
@@ -211,6 +240,27 @@ namespace Echo.Capital
                     outline.enabled = false;
                 }
             }
+        }
+
+        /// <summary>The pillar has fallen: now the others are wanted on both sides of the ring, or the finger comes down on it again.</summary>
+        void Keep(float dt)
+        {
+            IReadOnlyList<PlayerController> players = _joinManager.Players;
+            bool wanted = !Hand.IsOpen && !Hand.Stands(Hand.Turn);
+            if (wanted)
+            {
+                Vector3 ring = _rings[Hand.Turn].transform.position, out_ = ring - _well;
+                out_.y = 0f;
+                Vector3 across = Vector3.Cross(Vector3.up, out_.normalized) * _config.FingerBeside;
+                for (int i = 0; i < _keepAt.Length; i++)
+                {
+                    // One on each side of it, and should there ever be more, further out.
+                    _keepAt[i] = new Vector3(ring.x, _well.y, ring.z) + across * ((i % 2 == 0 ? 1f : -1f) * (1 + i / 2));
+                }
+            }
+
+            // Whoever is in the water isn't there for the finger.
+            _keep.Tick(dt, wanted ? HandPlaces.LeftOver(HandPlaces.Standing(players), _config.FingerHands) : 0, _keepAt, players, player => player.PlayerIndex != Turns.Below);
         }
 
         // ---- Into the water and out of it ------------------------------------------------------------------------------
@@ -388,6 +438,7 @@ namespace Echo.Capital
             {
                 Vector3 out_ = Quaternion.Euler(0f, i * 36f, 0f) * Vector3.forward;
                 ShardBurst.Spawn(_debrisMaterial, at + out_, out_ + Vector3.up, Gold, Pale, 5, 5f, 0.2f);
+                GreenCore.Spill(_debrisMaterial, at + out_, out_ + Vector3.up, 1, 5f, 0.18f);
             }
 
             if (Hand.IsOpen)
@@ -466,7 +517,8 @@ namespace Echo.Capital
                     }
                 }
 
-                float curl = Hand.Curl(i);
+                // Each lets go before it is the next one's turn; only when the whole hand opens at once do several have to come up from where they are.
+                float curl = _curls[i] = Hand.IsOpen ? Mathf.MoveTowards(_curls[i], 1f, dt / Mathf.Max(0.05f, _config.FingerTime)) : Hand.Curl(i);
                 Vector3 across = _fingers[i].position - _well;
                 across.y = 0f;
                 float bend = Mathf.SmoothStep(0f, 1f, curl) + 0.06f * Mathf.Sin(Mathf.Min(1f, curl) * Mathf.PI * 3f) * (1f - curl);
@@ -609,7 +661,7 @@ namespace Echo.Capital
                 }
 
                 _sign ??= MoveSign.Create(transform);
-                bool pad = HudCorner.OnPad(under.InputSource);
+                PadInHand pad = HudCorner.InHand(under.InputSource);
                 _sign.PadOf = under.PlayerIndex;
                 _sign.Show(PlayerAbility.PlungingSmash, !pad, pad);
             }

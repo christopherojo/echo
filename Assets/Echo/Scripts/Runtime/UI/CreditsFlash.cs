@@ -36,7 +36,8 @@ namespace Echo.UI
         /// <param name="picture">The picture, and the cloth of the two (white, or null).</param>
         /// <param name="side">Where it drifts: -1, 0 or 1.</param>
         /// <param name="stay">How long it is there (s); infinity: it remains.</param>
-        public static CreditsFlash Create(Transform parent, Texture2D[] picture, Material material, Vector2 at, float width, int side, float stay)
+        /// <param name="left">Who may be in it, as <see cref="Capital.WhoIsLeft.Only"/>.</param>
+        public static CreditsFlash Create(Transform parent, Texture2D[] picture, Material material, Vector2 at, float width, int side, float stay, int left)
         {
             CreditsFlash flash = InkUi.Child<CreditsFlash>("Picture", parent);
             float height = width * picture[0].height / picture[0].width;
@@ -46,6 +47,7 @@ namespace Echo.UI
             flash._stay = stay;
             var box = new Rect(-width * 0.5f, -height * 0.5f, width, height);
             Vector2[] shape = { box.min, new Vector2(box.xMax, box.yMin), box.max, new Vector2(box.xMin, box.yMax) };
+            int[] cast = Story.StoryCast.Of(Story.StoryCast.Usual, left, 0);
             for (int i = 0; i < flash._cuts.Length; i++)
             {
                 if (picture[i] == null || (i > 0 && material == null))
@@ -56,7 +58,7 @@ namespace Echo.UI
                 StoryCut cut = InkUi.Child<StoryCut>(i == 0 ? "Paint" : "Cloth", flash.transform);
                 InkUi.Stretch(cut);
                 cut.Init(shape, box, picture[i], i > 0, material);
-                cut.color = i > 0 ? Dyed(CloakColours.For(i - 1)) : Color.white;
+                cut.color = i > 0 ? Dyed(CloakColours.For(cast[i - 1] >= 0 ? cast[i - 1] : i - 1)) : Color.white;
                 flash._cuts[i] = cut;
             }
 

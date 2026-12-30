@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Echo.Audio;
+using Echo.Bosses;
 using Echo.CameraRig;
+using Echo.Combat;
 using Echo.Enemies;
 using Echo.Level;
 using Echo.Player;
@@ -12,9 +15,10 @@ namespace Echo.Capital
 {
     /// <summary>
     /// The first root's job (<see cref="Scales"/>): the two pans, whoever stands on them, and the ropes they hang on. Nobody is locked in
-    /// on them: whoever walks against a way off is let off.
+    /// on them: whoever walks against a way off is let off. With three or four players the knot wants two of them by turns, so weight alone
+    /// never does it: with three one holds out over there among the guests for both, with four it is two and two.
     /// </summary>
-    public sealed class CapitalScales : MonoBehaviour, IStageWork
+    public sealed class CapitalScales : MonoBehaviour, IStageWork, IRiddle
     {
         // Feet this far below or above a pan's floor still ride it; riders are pressed onto it after each move, or they would report
         // leaving the ground (m).
@@ -87,11 +91,31 @@ namespace Echo.Capital
 
         bool Alone => _joinManager.Players.Count < 2;
 
-        public bool Reaches(int pan) => Rules.Reaches(pan, Alone);
+        /// <summary>A pan has to rise less for one alone, and for three: there one lifts two.</summary>
+        bool IsEasier => Alone || HandPlaces.Standing(_joinManager.Players) == 3;
 
-        public bool Cut(int pan)
+        /// <summary>Three or four stand: a strand gives only to another hand than the last one.</summary>
+        public bool TakesTurns => HandPlaces.Standing(_joinManager.Players) > 2;
+
+        public bool Reaches(int pan) => Rules.Reaches(pan, IsEasier);
+
+        /// <summary>The cloak of whoever snapped the last strand there.</summary>
+        public Color? LastAt(int pan)
         {
-            bool cut = Rules.Cut(pan, Alone);
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player.PlayerIndex == Rules.LastHand(pan))
+                {
+                    return player.Color;
+                }
+            }
+
+            return null;
+        }
+
+        public bool Cut(int pan, int hand = Scales.Nobody)
+        {
+            bool cut = Rules.Cut(pan, IsEasier, hand, TakesTurns);
             if (cut && Rules.IsFree && !_done)
             {
                 _done = true;
@@ -112,6 +136,28 @@ namespace Echo.Capital
             {
                 _bridge.Lie();
             }
+        }
+
+        public bool IsSolved => _done;
+        public Vector3 Place => (_pans[0].position + _pans[1].position) / 2f;
+
+        /// <summary>Both knots snap at once. Then it goes on as always: the pans come level with whoever rides them, and the bridge comes down.</summary>
+        public void Solve()
+        {
+            if (_done)
+            {
+                return;
+            }
+
+            _done = true;
+            Rules.CutAll();
+            foreach (Transform heart in _hearts)
+            {
+                SoundPlayer.PlayCue(lib => lib.GateLatch, volume: 0.9f, pitchJitter: 0.06f, cooldown: 0.05f, worldPos: heart.position);
+                ShardBurst.Spawn(ShardBurst.DefaultMaterial, heart.position, Vector3.up, KeeperLight.Pale, KeeperLight.Warm, 22, 6f, 0.2f);
+            }
+
+            _isle.LoosenNext();
         }
 
         /// <summary>The pan somebody stands on; -1 for neither.</summary>

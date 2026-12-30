@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: LastSpan
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.LastSpanConfig
   TurnSpeed: {x: 95, y: 74}
+  TurnSpeedCross: 42
   SpinUp: 0.9
   LineLength: 6.3
   Trail: 16

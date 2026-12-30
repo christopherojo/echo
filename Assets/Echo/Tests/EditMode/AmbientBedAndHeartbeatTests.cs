@@ -113,7 +113,7 @@ namespace Echo.Tests.EditMode
         // ---- AmbientBedLogic (Pure C# Biome Mapping, Fade-In & Pause Ducking) ----------------------------------
 
         [Test]
-        public void AmbientBedLogic_MapsAllNineGameplayScenes_AndSilencesMenuArenaTraining()
+        public void AmbientBedLogic_MapsAllGameplayScenes_AndSilencesMenuArenaTraining()
         {
             Assert.That(AmbientBedLogic.ForScene(SceneNames.Awakening), Is.EqualTo(BiomeAmbienceKind.MeadowWind));
             Assert.That(AmbientBedLogic.ForScene(SceneNames.Greenwood), Is.EqualTo(BiomeAmbienceKind.MeadowWind));
@@ -127,6 +127,8 @@ namespace Echo.Tests.EditMode
 
             Assert.That(AmbientBedLogic.ForScene(SceneNames.Ashforge), Is.EqualTo(BiomeAmbienceKind.ForgeEmbers));
             Assert.That(AmbientBedLogic.ForScene(SceneNames.Fenlight), Is.EqualTo(BiomeAmbienceKind.MarshNight));
+            Assert.That(AmbientBedLogic.ForScene(SceneNames.MusterGround), Is.EqualTo(BiomeAmbienceKind.AlpineWind));
+            Assert.That(AmbientBedLogic.ForScene(SceneNames.FenFerry), Is.EqualTo(BiomeAmbienceKind.MarshNight));
 
             // Case-insensitive and whitespace-tolerant.
             Assert.That(AmbientBedLogic.ForScene("  ashforge "), Is.EqualTo(BiomeAmbienceKind.ForgeEmbers));

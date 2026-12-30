@@ -190,9 +190,10 @@ namespace Echo.Bosses
         float _speed;
         float _runLeft;
         float _wary;
-        float _near;
-        float _behind;
-        float _temper;
+        readonly BossPatience _near = new BossPatience();
+        readonly BossPatience _behind = new BossPatience();
+        readonly BossPatience _temper = new BossPatience();
+        int _standing;
         float _tossRest;
         float _kickRest;
         float _rainNext;
@@ -275,10 +276,13 @@ namespace Echo.Bosses
         /// <summary>How long it scrapes, swings round between two runs, and needs to get up after its last leap: quicker from peal to peal.</summary>
         public float ScrapeFor => Mathf.Lerp(_config.ScrapeTime, _config.ScrapeTimeLate, Form);
         public float TurnFor => _back ? _config.BackTime : Mathf.Lerp(_config.TurnTime, _config.TurnTimeLate, Form);
-        public float LandFor => Mathf.Lerp(_config.LandOpen, _config.LandOpenLate, Form) * Chain.OpenShare;
+        public float LandFor => Mathf.Lerp(_config.LandOpen, _config.LandOpenLate, Form) * Chain.OpenShare * ForMany;
 
         /// <summary>How long it stands and blows, the longer the more attacks there were in its row.</summary>
-        float BlowFor => Mathf.Lerp(_config.BrakeOpen, _config.BrakeOpenLate, Form) * Chain.OpenShare;
+        float BlowFor => Mathf.Lerp(_config.BrakeOpen, _config.BrakeOpenLate, Form) * Chain.OpenShare * ForMany;
+
+        /// <summary>With three or four on their feet the last of them has a way to come.</summary>
+        float ForMany => _standing > 2 ? _config.ManyOpen : 1f;
 
         /// <summary>0 before its first peal, 1 after the last.</summary>
         float Form => _config.Stages.Length > 0 ? Mathf.Clamp01((float)_done / _config.Stages.Length) : 0f;
@@ -362,7 +366,10 @@ namespace Echo.Bosses
             _turnedBack = _ranOn = true;
             _targetId = _snaggedOn = -1;
             _cursor = _step = _left = _done = _waves = _rain = _same = 0;
-            _speed = _wary = _near = _behind = _temper = _tossRest = _kickRest = 0f;
+            _speed = _wary = _tossRest = _kickRest = 0f;
+            _near.Clear();
+            _behind.Clear();
+            _temper.Clear();
             _ambientBranchTimer = 2.6f;
             _bait.Reset();
             _rang = 0f;
@@ -419,11 +426,12 @@ namespace Echo.Bosses
         }
 
         /// <summary>It lost so much health. On its guard, it puts up with only so much.</summary>
-        public void Hurt(float damage)
+        /// <param name="by">Whose blow it was; -1 if nobody knows.</param>
+        public void Hurt(float damage, int by = -1)
         {
             if (!IsOpen)
             {
-                _temper += damage;
+                _temper.Add(by, damage);
             }
         }
 
@@ -714,7 +722,7 @@ namespace Echo.Bosses
         /// <summary>Where everyone is going, and who has stayed close to it, or behind it, for how long.</summary>
         void Watch(float dt, IReadOnlyList<BossTarget> players)
         {
-            bool near = false, behind = false;
+            _standing = _near.Standing = _behind.Standing = _temper.Standing = BossPrey.Standing(players);
             foreach (BossTarget player in players)
             {
                 Vector2 at = Flat(player.Position);
@@ -725,13 +733,13 @@ namespace Echo.Bosses
                 }
 
                 _lastSeen[player.Id] = at;
-                near |= player.Alive && (at - Position).magnitude < _config.CloseRange;
-                behind |= player.Alive && IsBehind(at, _config.KickReach * 0.85f, _config.KickAngle * 0.85f);
+                _near.See(player.Id, player.Alive && (at - Position).magnitude < _config.CloseRange);
+                _behind.See(player.Id, player.Alive && IsBehind(at, _config.KickReach * 0.85f, _config.KickAngle * 0.85f));
             }
 
             bool onGuard = Phase == StagPhase.Stalk || Phase == StagPhase.Scrape;
-            _near = near && onGuard ? _near + dt : Mathf.Max(0f, _near - dt);
-            _behind = behind && onGuard ? _behind + dt : Mathf.Max(0f, _behind - dt);
+            _near.Tick(dt, onGuard);
+            _behind.Tick(dt, onGuard);
         }
 
         bool IsBehind(Vector2 at, float reach, float angle)
@@ -769,10 +777,14 @@ namespace Echo.Bosses
             return false;
         }
 
-        /// <summary>Everyone living has their turn.</summary>
+        /// <summary>Everyone living has their turn; of three or four whoever helps somebody up comes first.</summary>
         void Next(IReadOnlyList<BossTarget> players)
         {
-            _targetId = -1;
+            if (BossPrey.Helps(players, out _targetId))
+            {
+                return;
+            }
+
             for (int i = 0; i < players.Count; i++)
             {
                 int index = (_cursor + i) % players.Count;
@@ -826,7 +838,7 @@ namespace Echo.Bosses
         void Stalk(IReadOnlyList<BossTarget> players)
         {
             _speed = 0f;
-            _temper = 0f;
+            _temper.Clear();
             Height = 0f;
             IsLured = false;
             Chain.End();
@@ -953,29 +965,35 @@ namespace Echo.Bosses
                 }
             }
 
-            bool sore = _temper >= _config.Temper;
-            if ((sore || _behind >= _config.BehindTime && _kickRest <= 0f) && SomebodyIsBehind(players))
+            bool sore = _temper.IsOver(_config.Temper);
+            if ((sore || _behind.IsOver(_config.BehindTime) && _kickRest <= 0f) && SomebodyIsBehind(players))
             {
                 Kick();
                 return true;
             }
 
-            if (Phase != StagPhase.Stalk || !sore && _near < _config.CloseTime)
+            if (Phase != StagPhase.Stalk || !sore && !_near.IsOver(_config.CloseTime))
             {
                 return false;
             }
 
-            // Before it, its rack; beside it, its hooves.
+            // Before it, its rack; beside it, its hooves. Of several before it whoever it has had enough of.
+            int before = -1, enough = sore ? _temper.Who : _near.Who;
             foreach (BossTarget player in players)
             {
                 Vector2 off = Flat(player.Position) - Position;
                 if (player.Alive && off.magnitude < _config.RakeReach && Vector2.Angle(Forward, off) < 70f)
                 {
-                    _targetId = player.Id;
-                    Rake();
-                    _step += Attack == Order[_step % Order.Length] ? 1 : 0;
-                    return true;
+                    before = before < 0 || player.Id == enough ? player.Id : before;
                 }
+            }
+
+            if (before >= 0)
+            {
+                _targetId = before;
+                Rake();
+                _step += Attack == Order[_step % Order.Length] ? 1 : 0;
+                return true;
             }
 
             Slam();
@@ -987,7 +1005,9 @@ namespace Echo.Bosses
         {
             Kicks++;
             _kickRest = _config.KickRest;
-            _behind = _temper = _speed = 0f;
+            _behind.Clear();
+            _temper.Clear();
+            _speed = 0f;
             _same = 0;
             Count();
             Enter(StagPhase.Kick);
@@ -1006,7 +1026,9 @@ namespace Echo.Bosses
             _same = Phase == StagPhase.Shift && attack == Attack ? _same + 1 : 1;
             Attack = attack;
             _attacks[(int)attack]++;
-            _near = _temper = _speed = 0f;
+            _near.Clear();
+            _temper.Clear();
+            _speed = 0f;
             _struck.Clear();
             Count();
             Enter(phase);

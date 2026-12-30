@@ -1,8 +1,9 @@
-using Echo.Awakening;
+using System.Collections.Generic;
 using Echo.Echoes;
 using Echo.Level;
 using Echo.Player;
 using Echo.Session;
+using Echo.UI;
 using UnityEngine;
 
 namespace Echo.Tutorial
@@ -37,6 +38,7 @@ namespace Echo.Tutorial
         PlaceSign _echoSign;
         PlaceSign[] _drinkSigns;
         readonly bool[] _drank = new bool[PlayerDeviceRoster.MaxPlayers];
+        readonly List<Vector3> _thirsty = new List<Vector3>(PlayerDeviceRoster.MaxPlayers);
 
         public WayBarrier[] Barriers => _barriers;
         public EchoGate Gate => _gate;
@@ -144,7 +146,7 @@ namespace Echo.Tutorial
             _gateTaught = gate;
             if (barrier != null)
             {
-                AnyoneBefore(barrier.transform, out bool keyboard, out bool pad);
+                AnyoneBefore(barrier.transform, out bool keyboard, out PadInHand pad);
                 BarrierState state = barrier.State;
                 _sign.Show(ActFor(barrier.Needs), barrier.transform.position + Vector3.up * SignHeight, keyboard, pad, state.Taken, state.Blows > 1 ? state.Blows : 0);
                 Remember(barrier.Lesson, barrier.LastStruck, loop, null);
@@ -224,7 +226,7 @@ namespace Echo.Tutorial
         /// <summary>The next thing to do for the gate: plant and strike at the violet disc; then strike the golden one.</summary>
         void ShowGateSign(bool empty)
         {
-            AnyoneBefore(_gate.transform, out bool keyboard, out bool pad);
+            AnyoneBefore(_gate.transform, out bool keyboard, out PadInHand pad);
             bool planted = false;
             bool charged = false;
             bool rings = false;
@@ -257,20 +259,21 @@ namespace Echo.Tutorial
         }
 
         /// <summary>Somebody living is near and hasn't passed it yet; and what they play with.</summary>
-        bool AnyoneBefore(Transform thing, out bool keyboard, out bool pad)
+        bool AnyoneBefore(Transform thing, out bool keyboard, out PadInHand pad)
         {
-            keyboard = pad = false;
+            keyboard = false;
+            pad = default;
             foreach (PlayerController player in _joinManager.Players)
             {
                 if (player != null && !player.IsDead && IsBefore(thing, player))
                 {
-                    bool plays = AwakeningDirector.UsesGamepad(player);
+                    PadInHand plays = HudCorner.InHand(player.InputSource);
                     if (plays && !pad)
                     {
+                        pad = plays;
                         _sign.PadOf = player.PlayerIndex;
                     }
 
-                    pad |= plays;
                     keyboard |= !plays;
                 }
             }
@@ -346,9 +349,32 @@ namespace Echo.Tutorial
                     continue;
                 }
 
-                bool pad = AwakeningDirector.UsesGamepad(player);
-                _drinkSigns[i].Show(SignAct.Drink, player.transform.position + Vector3.up * 2.2f, !pad, pad);
+                PadInHand pad = HudCorner.InHand(player.InputSource);
+                _drinkSigns[i].Show(SignAct.Drink, player.transform.position + Vector3.up * 2.2f + Aside(player), !pad, pad);
             }
+        }
+
+        /// <summary>With more than two, the signs of those who stand close together hang beside each other.</summary>
+        Vector3 Aside(PlayerController player)
+        {
+            if (_joinManager.Players.Count <= 2)
+            {
+                return Vector3.zero;
+            }
+
+            _thirsty.Clear();
+            int who = 0;
+            for (int i = 0; i < _drinkSigns.Length; i++)
+            {
+                PlayerController one = PlayerAt(i);
+                if (one != null && (one == player || _drinkSigns[i].Shown.HasValue))
+                {
+                    who = one == player ? _thirsty.Count : who;
+                    _thirsty.Add(one.transform.position);
+                }
+            }
+
+            return Vector3.right * SignRow.Shift(_thirsty, who, Vector3.right, reach: SignRow.Apart);
         }
 
         bool NeedsFlask(PlayerController player)

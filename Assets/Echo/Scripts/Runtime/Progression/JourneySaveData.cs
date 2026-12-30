@@ -20,7 +20,7 @@ namespace Echo.Progression
     [Serializable]
     public sealed class JourneySaveData
     {
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 6;
 
         /// <summary>Campaign stages in journey order, matching <see cref="LevelsPanel.Stages"/>.</summary>
         public static readonly string[] CampaignStages =
@@ -30,12 +30,18 @@ namespace Echo.Progression
             SceneNames.SaltPans,
             SceneNames.Greenwood,
             SceneNames.Highmarch,
+            SceneNames.MusterGround,
             SceneNames.BuriedPass,
             SceneNames.Ashforge,
+            SceneNames.LastSpan,
             SceneNames.Fenlight,
+            SceneNames.FenFerry,
             SceneNames.LostValley,
             SceneNames.OldCapital,
         };
+
+        /// <summary>Where the ten stages from before version 6 stand now that three guards wait between them.</summary>
+        static readonly int[] BeforeTheGuards = { 0, 1, 2, 3, 4, 6, 7, 9, 11, 12 };
 
         public int Version = CurrentVersion;
         public string CurrentStageScene = SceneNames.Awakening;
@@ -65,8 +71,17 @@ namespace Echo.Progression
         /// <summary>The page that told the end of this journey; empty while it goes on, and in saves from before version 4.</summary>
         public string Ending = string.Empty;
 
-        /// <summary>Who was left at that end: 0 everybody, 1 or 2 only that player (<see cref="Echo.Capital.WhoIsLeft"/>).</summary>
+        /// <summary>
+        /// Who was left at that end, as <see cref="Echo.Capital.WhoIsLeft.Only"/>: 0 everybody, otherwise the sum of 1, 2, 4 and 8 for each player who
+        /// was. The name is from when it could only be one, 1 or 2, which means the same in both.
+        /// </summary>
         public int EndingAlone;
+
+        /// <summary>
+        /// How many stood in the hall until they were stone (<see cref="Echo.Story.Endings.Stone"/>); 0: nobody ever did. Their town has grown and stays,
+        /// also when another journey begins here: the title shows it.
+        /// </summary>
+        public int Statues;
 
         /// <summary>True only when the saved run has got to a checkpoint or to a campaign stage beyond Awakening, and hasn't ended.</summary>
         public bool HasActiveRun => !Finished && (StageIndexFor(CurrentStageScene) > 0 || Checkpoint.Lit);
@@ -124,6 +139,11 @@ namespace Echo.Progression
         public void Sanitize()
         {
             bool fromLevelOne = Version < 5;
+            if (Version < 6)
+            {
+                FurthestStageIndex = BeforeTheGuards[Math.Max(0, Math.Min(BeforeTheGuards.Length - 1, FurthestStageIndex))];
+            }
+
             Version = CurrentVersion;
             if (StageIndexFor(CurrentStageScene) < 0)
             {
@@ -139,15 +159,19 @@ namespace Echo.Progression
             Checkpoint ??= new SavedCheckpoint();
             Checkpoint.Sanitize();
             Ending ??= string.Empty;
-            EndingAlone = Math.Max(0, Math.Min(PlayerDeviceRoster.MaxPlayers, EndingAlone));
+            EndingAlone = EndingAlone < 0 || EndingAlone >= Echo.Capital.WhoIsLeft.Most ? 0 : EndingAlone;
+            Statues = Math.Max(0, Math.Min(PlayerDeviceRoster.MaxPlayers, Statues));
             StagesMet ??= new List<string>();
             StagesMet.RemoveAll(scene => StageIndexFor(scene) < 0);
             if (StagesMet.Count == 0 && !IsBlank)
             {
-                // From before version 4: the journey goes from stage to stage, so it has been to all of them.
+                // From before version 4: the journey goes from stage to stage, so it has been to all of them that there were.
                 for (int i = 0; i <= currentIndex; i++)
                 {
-                    StagesMet.Add(CampaignStages[i]);
+                    if (Array.IndexOf(BeforeTheGuards, i) >= 0)
+                    {
+                        StagesMet.Add(CampaignStages[i]);
+                    }
                 }
             }
 
@@ -313,7 +337,7 @@ namespace Echo.Progression
             return true;
         }
 
-        /// <summary>Starts a fresh journey from Awakening. What was ever found, and which stages were ever reached, stays.</summary>
+        /// <summary>Starts a fresh journey from Awakening. What was ever found, which stages were ever reached, and the statues stay.</summary>
         public void ResetActiveRun()
         {
             CurrentStageScene = SceneNames.Awakening;
@@ -345,6 +369,7 @@ namespace Echo.Progression
                 StagesMet = StagesMet != null ? new List<string>(StagesMet) : new List<string>(),
                 Ending = Ending,
                 EndingAlone = EndingAlone,
+                Statues = Statues,
                 CaughtHareIds = CaughtHareIds != null ? new List<string>(CaughtHareIds) : new List<string>(),
             };
             copy.Sanitize();

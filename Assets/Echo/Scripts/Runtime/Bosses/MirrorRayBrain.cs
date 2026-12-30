@@ -107,6 +107,8 @@ namespace Echo.Bosses
     /// whoever is behind it, and the deep only ever ends such a row.
     /// From its second part on its reflection repeats the last attack from the other side. The waves of a player's own echo draw it
     /// away from the players, and break its reflection. One parry of its wing only takes the blow away; not the first one brings it down.
+    /// With three or four who stand nobody looks on: both relays open every time, so that there is room for all of them, its wings and its
+    /// skips go for two at once, and while it lies there its tail comes round once behind it. Whoever meets that first guards those who strike.
     /// </summary>
     public sealed class MirrorRayBrain
     {
@@ -121,6 +123,9 @@ namespace Echo.Bosses
 
         /// <summary>A wing whose blow was only stopped springs up for so long (s).</summary>
         const float JoltTime = 0.3f;
+
+        /// <summary>A tail that was stopped springs back so far (degrees).</summary>
+        const float TailSprings = 50f;
 
         /// <summary>Its tail, among the attacks of a row; the others go by their <see cref="RayAttack"/>.</summary>
         const int TailKind = -1;
@@ -143,6 +148,8 @@ namespace Echo.Bosses
         readonly Dictionary<int, Vector2> _lastSeen = new Dictionary<int, Vector2>();
         readonly Dictionary<int, Vector2> _going = new Dictionary<int, Vector2>();
         readonly Dictionary<int, Footing> _footing = new Dictionary<int, Footing>();
+        readonly BossPrey _prey = new BossPrey();
+        readonly List<BossTarget> _low = new List<BossTarget>();
         readonly float[] _open = new float[2];
         readonly float[] _room = new float[2];
         readonly int[] _attacks = new int[System.Enum.GetValues(typeof(RayAttack)).Length];
@@ -179,6 +186,17 @@ namespace Echo.Bosses
         int _alike;
         bool _tails;
         bool _deepLast;
+
+        /// <summary>So many stand now. And with three or more: over whom its skip goes on its way to its target (-1: nobody); the last attack was for somebody at the edge; its tail comes round in this opening, and began to so far into it (s; -1: it doesn't now).</summary>
+        int _standing;
+        int _through = -1;
+        bool _charged;
+        bool _sweeps;
+        float _sweepFrom = -1f;
+
+        /// <summary>A sword has stopped its tail: where that was, and when (s of <see cref="TailTime"/>; -1: nobody has).</summary>
+        float _tailMetAt;
+        float _tailMetTime = -1f;
 
         RayFlight _echo;
         RayAttack _echoAttack;
@@ -234,7 +252,7 @@ namespace Echo.Bosses
         /// <summary>The usual length of the wind-up that is running now (s); 0 when none is.</summary>
         public float Tell => Phase == RayPhase.Aim ? AimLength : Phase == RayPhase.Swell ? _config.SwellTime
             : Phase == RayPhase.Leap ? _config.PlungeUp + _config.PlungeFalls : Phase == RayPhase.Strike && Flight.Attack == RayAttack.Plunge ? _config.PlungeFalls
-            : Phase == RayPhase.Lash && PhaseTime < _config.LashTell ? _config.LashTell : Phase == RayPhase.Slap && PhaseTime < _config.SlapTell ? _config.SlapTell : 0f;
+            : TailTime >= 0f && TailTime < _config.LashTell ? _config.LashTell : Phase == RayPhase.Slap && PhaseTime < _config.SlapTell ? _config.SlapTell : 0f;
 
         /// <summary>Attacks of one kind begun.</summary>
         public int Attacks(RayAttack kind) => _attacks[(int)kind];
@@ -283,8 +301,14 @@ namespace Echo.Bosses
         public Vector2 SettledAt { get; private set; }
         RayPose _fallFrom;
 
+        /// <summary>Seconds since its tail began to draw back, in a phase of its own or while it lies open; -1 when it doesn't.</summary>
+        public float TailTime => Phase == RayPhase.Lash ? PhaseTime : Phase == RayPhase.Drift && _sweepFrom >= 0f ? PhaseTime - _sweepFrom : -1f;
+
         /// <summary>Its swing has begun: 0 to 1; -1 when it doesn't swing.</summary>
-        public float LashShare => Phase == RayPhase.Lash && PhaseTime >= _config.LashTell ? Mathf.Min(1f, (PhaseTime - _config.LashTell) / _config.LashTime) : -1f;
+        public float LashShare => TailTime >= _config.LashTell ? Mathf.Min(1f, (TailTime - _config.LashTell) / _config.LashTime) : -1f;
+
+        /// <summary>A sword has stopped this swing of its tail: it catches nobody any more.</summary>
+        public bool TailMet => _tailMetTime >= 0f;
 
         /// <summary>How many of <see cref="MirrorRayConfig.Stages"/> are behind it.</summary>
         public int Stage
@@ -309,6 +333,9 @@ namespace Echo.Bosses
         /// <summary>The flight it is on; null while it still rises.</summary>
         public RayFlight EchoFlight => _echo;
         public RayAttack EchoAttack => _echoAttack;
+
+        /// <summary>Whom it is for; -1 while it isn't there.</summary>
+        public int EchoTargetId => EchoUp ? _echoTarget : -1;
         public RayPose EchoPose { get; private set; }
 
         /// <summary>0 not there, 1 at its clearest.</summary>
@@ -351,8 +378,10 @@ namespace Echo.Bosses
             _atEdge.Clear();
             _lastSeen.Clear();
             _going.Clear();
+            _prey.Clear();
             _open[0] = _open[1] = 0f;
-            _tails = _deepLast = false;
+            _tails = _deepLast = _charged = _sweeps = false;
+            _sweepFrom = _tailMetTime = -1f;
             Chain.End();
             ChargeLeft = 1f;
             StopEcho();
@@ -415,6 +444,21 @@ namespace Echo.Bosses
 
         /// <summary>The same for its reflection, which breaks.</summary>
         public void EchoParried() => StopEcho();
+
+        /// <summary>
+        /// Its tail has met a sword. That takes the blow away from whoever holds it. With three or more who stand it stops the tail as well:
+        /// it gets to nobody who stands farther along its way.
+        /// </summary>
+        public void TailParried()
+        {
+            if (_standing < 3 || LashShare < 0f || TailMet)
+            {
+                return;
+            }
+
+            _tailMetAt = TailAngle;
+            _tailMetTime = TailTime;
+        }
 
         /// <summary>
         /// A wave of a player's echo has run out this far from where the echo stirred the water. It breaks the reflection if it
@@ -520,7 +564,7 @@ namespace Echo.Bosses
         /// <summary>Seconds until its tail reaches this player; -1 if it won't.</summary>
         public float TimeToTail(Vector3 player)
         {
-            if (Phase != RayPhase.Lash || PhaseTime >= _config.LashTell + _config.LashTime)
+            if (TailTime < 0f || TailTime >= _config.LashTell + _config.LashTime || TailMet)
             {
                 return -1f;
             }
@@ -531,14 +575,15 @@ namespace Echo.Bosses
                 return -1f;
             }
 
-            // Its body turns all the while, and the tail with it.
-            float wait = Mathf.Max(0f, _config.LashTell - PhaseTime), from = Mathf.Max(0f, PhaseTime - _config.LashTell);
-            float at = _side * BehindSigned(seen) + LashWinds * wait;
+            // Its body turns all the while, and the tail with it; not while it lies open.
+            bool turns = Phase == RayPhase.Lash;
+            float wait = Mathf.Max(0f, _config.LashTell - TailTime), from = Mathf.Max(0f, TailTime - _config.LashTell);
+            float at = _side * BehindSigned(seen) + (turns ? LashWinds : 0f) * wait;
             const float step = 0.01f;
             for (float t = from; t <= _config.LashTime + step; t += step)
             {
                 float tail = Mathf.Lerp(-_config.LashAngle, _config.LashAngle, Mathf.SmoothStep(0f, 1f, t / _config.LashTime));
-                if (tail + 6f >= at + LashTurns * (t - from))
+                if (tail + 6f >= at + (turns ? LashTurns : 0f) * (t - from))
                 {
                     bool past = t <= from && (from > 0f || at < -_config.LashAngle - 6f);
                     return past ? -1f : Mathf.Max(0.001f, wait + t - from);
@@ -682,6 +727,7 @@ namespace Echo.Bosses
         /// <summary>Where everybody goes, and how long each has kept to the edge.</summary>
         void Watch(float deltaTime, IReadOnlyList<BossTarget> players)
         {
+            _standing = BossPrey.Standing(players);
             foreach (BossTarget player in players)
             {
                 Vector2 at = Flat(player.Position);
@@ -766,6 +812,7 @@ namespace Echo.Bosses
                 // From across the pool, so that it has room to come from.
                 Vector2 off = _pool.Centre - to;
                 goal = _pool.Rim(off.sqrMagnitude > 4f ? off : -_pose.Forward, _plan == RayAttack.Skip ? 0.95f : 0.8f);
+                goal = _plan == RayAttack.Skip && ThroughAnother(players, to, out Vector2 behind) ? behind : goal;
                 there = (goal - _pose.Position).magnitude < 4f || _plan == RayAttack.Rake && away > 9f && away < 15f && _pool.Share(_pose.Position) < 1f;
             }
 
@@ -774,12 +821,46 @@ namespace Echo.Bosses
             bool mayStrike = !EchoUp || EchoTogether && _echo != null;
             if (mayStrike && (there && PhaseTime >= _glideLeast || PhaseTime >= Mathf.Max(BossNumbers.Rest(_config.GlideMost), _glideLeast)))
             {
-                Commence(to);
+                Commence(to, players);
             }
         }
 
+        /// <summary>With three or more who stand: the place at the rim from which a skip at one of them goes over another first. False if there is no room for a run there.</summary>
+        bool ThroughAnother(IReadOnlyList<BossTarget> players, Vector2 to, out Vector2 behind)
+        {
+            behind = to;
+            if (_standing < 3 || _lure.HasValue)
+            {
+                return false;
+            }
+
+            float farthest = _config.ThroughRoom;
+            int through = _through;
+            foreach (BossTarget player in players)
+            {
+                // Once it has chosen one it stays with them, or it would turn to and fro.
+                Vector2 way = Flat(player.Position) - to;
+                if (!player.Alive || player.Id == _targetId || _through >= 0 && player.Id != _through || way.magnitude < _config.SkipHalfWidth)
+                {
+                    continue;
+                }
+
+                // Both of them well ahead of where it sets off.
+                float room = _pool.Exit(to, way.normalized, 0.95f);
+                if (room > farthest && room - way.magnitude > _config.ThroughRoom * 0.5f)
+                {
+                    farthest = room;
+                    through = player.Id;
+                    behind = to + way.normalized * room;
+                }
+            }
+
+            _through = through;
+            return behind != to;
+        }
+
         /// <summary>An attack begins: the next one of a row, or the first of a new one. The deep waits until the row's end.</summary>
-        void Commence(Vector2 to)
+        void Commence(Vector2 to, IReadOnlyList<BossTarget> players)
         {
             bool within = Chain.IsRunning;
             Chain.Attack(RowLot());
@@ -802,15 +883,19 @@ namespace Echo.Bosses
             Enter(_plan == RayAttack.Breach || _plan == RayAttack.Plunge ? RayPhase.Dive : RayPhase.Aim);
             if (Phase == RayPhase.Aim)
             {
-                ChooseSide(to);
+                ChooseSide(to, players);
             }
         }
 
-        /// <summary>The next attack and whom it is for. Two players are gone after in turn; one who keeps to the edge first.</summary>
+        /// <summary>
+        /// The next attack and whom it is for. Everybody is gone after in turn; one who keeps to the edge first, but of three or more somebody
+        /// is nearly always there, so not twice running.
+        /// </summary>
         void Plan(IReadOnlyList<BossTarget> players)
         {
             _second = false;
             _parried = false;
+            _through = -1;
             if (players == null)
             {
                 _targetId = -1;
@@ -843,7 +928,8 @@ namespace Echo.Bosses
             }
 
             _plan = Order[_cursor % Order.Length];
-            if (camper >= 0)
+            _charged = camper >= 0 && !(_charged && alive > 2);
+            if (_charged)
             {
                 _targetId = camper;
                 _atEdge[camper] = 0f;
@@ -852,11 +938,13 @@ namespace Echo.Bosses
             else
             {
                 _cursor++;
-                if (under == alive && _last != RayAttack.Breach && _last != RayAttack.Plunge && _plan == RayAttack.Rake)
+                if (under * 3 >= alive * 2 && _last != RayAttack.Breach && _last != RayAttack.Plunge && _plan == RayAttack.Rake)
                 {
                     _plan = RayAttack.Breach;
                 }
             }
+
+            _prey.Had(_targetId);
         }
 
         // ---- Several attacks in a row (N351) ----------------------------------------------------------------------------------
@@ -879,6 +967,7 @@ namespace Echo.Bosses
             }
 
             _targetId = target.Id;
+            _prey.Had(_targetId);
             _second = false;
             Flight = null;
             Enter(RayPhase.Turn);
@@ -922,7 +1011,7 @@ namespace Echo.Bosses
         /// </summary>
         void Turn(float deltaTime, IReadOnlyList<BossTarget> players)
         {
-            if (!Chain.GoesOn || !Find(players, _targetId, out BossTarget target) && !Any(players, out target))
+            if (!Chain.GoesOn || !Find(players, _targetId, out BossTarget target) && !Anybody(players, out target))
             {
                 LieDown();
                 return;
@@ -947,7 +1036,7 @@ namespace Echo.Bosses
             if (PhaseTime >= Chain.Beat && lacks <= 0f && (!_tails || SomeoneBehind(players)))
             {
                 _plan = runs && Footed(_targetId) > 0f ? RayAttack.Skip : _plan;
-                Commence(to);
+                Commence(to, players);
                 return;
             }
 
@@ -965,7 +1054,7 @@ namespace Echo.Bosses
             // They kept up with it, or are behind it no more: down it goes, which it can from anywhere.
             _tails = false;
             _plan = RayAttack.Breach;
-            Commence(to);
+            Commence(to, players);
         }
 
         /// <summary>The row ends without a strike of its own to rest from: both its relays lie open.</summary>
@@ -977,13 +1066,39 @@ namespace Echo.Bosses
 
         // ---- Rake and skip ------------------------------------------------------------------------------------------------
 
-        /// <summary>The side on which its body keeps nearer the middle of the pool.</summary>
-        void ChooseSide(Vector2 target)
+        /// <summary>The side on which its body keeps nearer the middle of the pool. With three or more who stand: the one on which it goes for more of them.</summary>
+        void ChooseSide(Vector2 target, IReadOnlyList<BossTarget> players)
         {
             Vector2 way = (target - _pose.Position).normalized;
             var right = new Vector2(way.y, -way.x);
+            if (_standing > 2 && _plan == RayAttack.Rake)
+            {
+                int more = InTheWay(players, target, way, right) - InTheWay(players, target, way, -right);
+                if (more != 0)
+                {
+                    _side = more > 0 ? 1 : -1;
+                    return;
+                }
+            }
+
             float left = _pool.Share(target + right * _config.RakeAim), other = _pool.Share(target - right * _config.RakeAim);
             _side = Mathf.Abs(left - other) < 0.12f ? -_side : other < left ? 1 : -1;
+        }
+
+        /// <summary>How many others a rake at one of them sweeps over, body and wing.</summary>
+        /// <param name="wing">To the side of its low wing.</param>
+        int InTheWay(IReadOnlyList<BossTarget> players, Vector2 target, Vector2 way, Vector2 wing)
+        {
+            int count = 0;
+            float far = (target - _pose.Position).magnitude + _config.RakeBeyond;
+            foreach (BossTarget player in players)
+            {
+                Vector2 at = Flat(player.Position);
+                float ahead = Vector2.Dot(at - _pose.Position, way), aside = Vector2.Dot(at - target, wing) + _config.RakeAim;
+                count += player.Alive && player.Id != _targetId && ahead > 1f && ahead < far && aside > -_config.BodyRadius && aside < _config.RakeReach ? 1 : 0;
+            }
+
+            return count;
         }
 
         void Aim(float deltaTime, IReadOnlyList<BossTarget> players)
@@ -1125,23 +1240,16 @@ namespace Echo.Bosses
                     {
                         // Round at once, and back with the other wing: with two of them, for the one who thought it was over.
                         _second = true;
-                        foreach (BossTarget player in players)
-                        {
-                            if (player.Alive && player.Id != _targetId && Footed(player.Id) <= 0f)
-                            {
-                                _targetId = player.Id;
-                                break;
-                            }
-                        }
-
+                        _targetId = Another(players, onTheWater: true);
                         _side = -_side;
                         Flight = null;
                         Enter(RayPhase.Aim);
                         return;
                     }
 
-                    bool both = _second || Chain.Begun > 1;
-                    BeginDrift(_config.RakeOpen, left: both || _side < 0, right: both || _side > 0);
+                    // One relay has room for two of them: with more who stand the other one opens as well, and both take less.
+                    bool both = _second || Chain.Begun > 1, room = _standing > 2;
+                    BeginDrift(_config.RakeOpen, left: both || room || _side < 0, right: both || room || _side > 0, room && !both ? _config.RakeRoomMany : 1f);
                     break;
 
                 case RayAttack.Breach:
@@ -1248,7 +1356,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            Vector2 to = _lure ?? (Find(players, _targetId, out BossTarget target) || Any(players, out target) ? Flat(target.Position) : _pool.Centre);
+            Vector2 to = _lure ?? (Find(players, _targetId, out BossTarget target) || Anybody(players, out target) ? Flat(target.Position) : _pool.Centre);
             _pose.Position = ComesFrom(to, players);
             _pose.Heading = RayPose.HeadingOf(to - _pose.Position);
             Enter(RayPhase.Leap);
@@ -1287,7 +1395,7 @@ namespace Echo.Bosses
                 return _lure.Value;
             }
 
-            if (!Find(players, _targetId, out BossTarget target) && !Any(players, out target))
+            if (!Find(players, _targetId, out BossTarget target) && !Anybody(players, out target))
             {
                 return _pool.Centre;
             }
@@ -1317,7 +1425,7 @@ namespace Echo.Bosses
         {
             Vector2 at = Flight.End;
             float share = _config.PlungeAgain.Length > 0 ? _config.PlungeAgain[Mathf.Min(Stage, _config.PlungeAgain.Length - 1)] : 0f;
-            bool again = !_second && !_lure.HasValue && Chain.Begun < BossChain.Longest && Draw() < share && Any(players, out _);
+            bool again = !_second && !_lure.HasValue && Chain.Begun < BossChain.Longest && Draw() < share && Anybody(players, out _);
             Crashed = HeapAt = at;
             _heapLeft = Mathf.Max(0.001f, _config.PlungeHeap);
             _heapBig = !again;
@@ -1329,15 +1437,7 @@ namespace Echo.Bosses
             }
 
             _second = true;
-            foreach (BossTarget player in players)
-            {
-                if (player.Alive && player.Id != _targetId)
-                {
-                    _targetId = player.Id;
-                    break;
-                }
-            }
-
+            _targetId = Another(players);
             Flight = null;
             Enter(RayPhase.Dive);
         }
@@ -1358,12 +1458,20 @@ namespace Echo.Bosses
 
         // ---- Openings -----------------------------------------------------------------------------------------------------
 
-        /// <summary>It lies on the water. The longer the row before that was, the longer, and the more a relay takes until its lid falls shut.</summary>
-        void BeginDrift(float open, bool left, bool right)
+        /// <summary>
+        /// It lies on the water. The longer the row before that was, the longer, and the more a relay takes until its lid falls shut; and the
+        /// more who strike it, by as much as its charge grows with them.
+        /// </summary>
+        /// <param name="share">Of what a relay usually takes.</param>
+        void BeginDrift(float open, bool left, bool right, float share = 1f)
         {
             open *= Chain.OpenShare;
-            float room = (Together ? _config.RelayRoomTogether : _config.RelayRoom) * Chain.OpenShare;
+            float room = (Together ? _config.RelayRoomTogether * (1f + BossNumbers.MoreForEach * Mathf.Max(0, _standing - 2)) : _config.RelayRoom) * Chain.OpenShare * share;
             _tails = _deepLast = false;
+
+            // Whoever has parried it down or lured it has earned their opening, and its tail never comes twice running.
+            _sweeps = _standing > 2 && !_parried && !_lure.HasValue && _kind != TailKind;
+            _sweepFrom = _tailMetTime = -1f;
             _open[Left] = left ? open : 0f;
             _open[Right] = right ? open : 0f;
             _room[Left] = _room[Right] = room;
@@ -1385,7 +1493,7 @@ namespace Echo.Bosses
         {
             // Slowly on, turning toward the middle.
             float turn = Mathf.DeltaAngle(_pose.Heading, RayPose.HeadingOf(_pool.Centre - _pose.Position));
-            if (_pool.Share(_pose.Position) > 0.35f)
+            if (_pool.Share(_pose.Position) > 0.35f && TailTime < 0f)
             {
                 _pose.Heading += Mathf.Clamp(turn, -32f * deltaTime, 32f * deltaTime);
             }
@@ -1393,10 +1501,11 @@ namespace Echo.Bosses
             _speed = Mathf.MoveTowards(_speed, _pool.Share(_pose.Position + _pose.Forward * 3f) > 0.95f ? 0f : DriftSpeed, 7f * deltaTime);
             _pose.Position += _pose.Forward * (_speed * deltaTime);
             _pose.Height = Mathf.Lerp(_pose.Height, 0.06f + 0.05f * Mathf.Sin(PhaseTime * 3f), 1f - Mathf.Exp(-8f * deltaTime));
+            float tail = _pose.Tail;
             Hold(deltaTime, 13f, -6f, 6f, 0f, 2f);
             Level(deltaTime, 120f);
             bool open = IsOpen(Left) || IsOpen(Right);
-            if (PhaseTime < _driftLength && (open || PhaseTime < 0.55f))
+            if (Sweep(deltaTime, tail, players) || PhaseTime < _driftLength && (open || PhaseTime < 0.55f))
             {
                 return;
             }
@@ -1453,11 +1562,51 @@ namespace Echo.Bosses
 
         void Swing()
         {
+            DrawTailBack();
+            Enter(RayPhase.Lash);
+        }
+
+        void DrawTailBack()
+        {
             _lashed = true;
             Lashes++;
             _struck.Clear();
             _side = -_side;
-            Enter(RayPhase.Lash);
+            _tailMetTime = -1f;
+        }
+
+        /// <summary>
+        /// With three or more who stand: once in an opening its tail comes round behind it, from one side to the other, while its relays are
+        /// open. Never while its reflection is about, which is enough to look out for. True while it does.
+        /// </summary>
+        /// <param name="was">Where its tail was a moment ago (degrees).</param>
+        bool Sweep(float deltaTime, float was, IReadOnlyList<BossTarget> players)
+        {
+            float takes = _config.LashTell + _config.LashTime;
+            if (_sweeps && PhaseTime >= _config.SweepAfter && PhaseTime + takes <= _driftLength && !EchoUp && SomeoneBehind(players))
+            {
+                _sweeps = false;
+                DrawTailBack();
+                _sweepFrom = PhaseTime;
+            }
+
+            if (TailTime < 0f)
+            {
+                return false;
+            }
+
+            if (HoldTail(TailTime - deltaTime, deltaTime, players))
+            {
+                CatchWithTail(was, players);
+            }
+
+            if (TailTime < takes)
+            {
+                return true;
+            }
+
+            _sweepFrom = -1f;
+            return false;
         }
 
         bool SomeoneBehind(IReadOnlyList<BossTarget> players)
@@ -1495,18 +1644,15 @@ namespace Echo.Bosses
         static float BehindSigned(Vector2 seen) => Mathf.Atan2(seen.x, -seen.y) * Mathf.Rad2Deg;
 
         /// <summary>Where the tail points (degrees from straight behind, to its right): drawn back, then through to the other side.</summary>
-        public float TailAngle => Phase != RayPhase.Lash ? 0f
+        public float TailAngle => TailTime < 0f ? 0f
+            : TailMet ? Mathf.Lerp(_tailMetAt, _tailMetAt - _side * TailSprings, Mathf.SmoothStep(0f, 1f, (TailTime - _tailMetTime) / JoltTime))
             : LashShare >= 0f ? _side * Mathf.Lerp(-_config.LashAngle, _config.LashAngle, Mathf.SmoothStep(0f, 1f, LashShare))
-            : -_side * _config.LashAngle * Mathf.SmoothStep(0f, 1f, PhaseTime / (_config.LashTell * 0.8f));
+            : -_side * _config.LashAngle * Mathf.SmoothStep(0f, 1f, TailTime / (_config.LashTell * 0.8f));
 
         void Lash(float before, float deltaTime, IReadOnlyList<BossTarget> players)
         {
-            float was = _pose.Tail;
-            _pose.Tail = TailAngle;
-            float rest = _config.LashTell + _config.LashTime;
-            bool swinging = LashShare >= 0f && before <= rest;
-            bool over = SomeoneUp(players);
-            _pose.TailUp = Mathf.Lerp(_pose.TailUp, swinging ? (over ? 9f : 0f) : PhaseTime < _config.LashTell ? 20f : 4f, 1f - Mathf.Exp(-12f * deltaTime));
+            float was = _pose.Tail, rest = _config.LashTell + _config.LashTime;
+            bool swinging = HoldTail(before, deltaTime, players);
 
             // Its whole body winds up the other way.
             _pose.Heading += _side * (swinging ? LashTurns : PhaseTime < _config.LashTell ? LashWinds : 0f) * deltaTime;
@@ -1514,18 +1660,7 @@ namespace Echo.Bosses
             Wings(deltaTime, 6f, 16f, 16f, -4f, -4f);
             if (swinging)
             {
-                foreach (BossTarget player in players)
-                {
-                    Vector2 seen = _pose.Seen(Flat(player.Position));
-                    float at = BehindSigned(seen), far = seen.magnitude;
-                    bool passed = _side > 0 ? at >= was - 6f && at <= _pose.Tail + 6f : at <= was + 6f && at >= _pose.Tail - 6f;
-                    if (player.Alive && passed && far >= _config.LashInner && far <= _config.LashReach && player.Position.y - _floor - Footed(player.Id) < _config.LashHeight && _struck.Add(player.Id))
-                    {
-                        Vector2 out_ = (Flat(player.Position) - _pose.Position).normalized;
-                        Vector2 along = new Vector2(-out_.y, out_.x) * _side;
-                        _hits.Add(new RayHit(player.Id, RayBlow.Tail, false, (out_ + along).normalized));
-                    }
-                }
+                CatchWithTail(was, players);
             }
 
             if (_tails)
@@ -1542,6 +1677,44 @@ namespace Echo.Bosses
             if (PhaseTime >= rest + _config.LashRest)
             {
                 Rise(players);
+            }
+        }
+
+        /// <summary>Its tail goes where it is by now. True while it swings.</summary>
+        /// <param name="before">What <see cref="TailTime"/> was a moment ago.</param>
+        bool HoldTail(float before, float deltaTime, IReadOnlyList<BossTarget> players)
+        {
+            _pose.Tail = TailAngle;
+            bool swinging = LashShare >= 0f && before <= _config.LashTell + _config.LashTime && !TailMet;
+            bool over = SomeoneUp(players);
+            _pose.TailUp = Mathf.Lerp(_pose.TailUp, swinging ? (over ? 9f : 0f) : TailTime < _config.LashTell ? 20f : 4f, 1f - Mathf.Exp(-12f * deltaTime));
+            return swinging;
+        }
+
+        /// <summary>Whoever it has passed on its way since a moment ago.</summary>
+        /// <param name="was">Where it was then (degrees).</param>
+        void CatchWithTail(float was, IReadOnlyList<BossTarget> players)
+        {
+            int first = _hits.Count;
+            foreach (BossTarget player in players)
+            {
+                Vector2 seen = _pose.Seen(Flat(player.Position));
+                float at = BehindSigned(seen), far = seen.magnitude;
+                bool passed = _side > 0 ? at >= was - 6f && at <= _pose.Tail + 6f : at <= was + 6f && at >= _pose.Tail - 6f;
+                if (player.Alive && passed && far >= _config.LashInner && far <= _config.LashReach && player.Position.y - _floor - Footed(player.Id) < _config.LashHeight && _struck.Add(player.Id))
+                {
+                    Vector2 out_ = (Flat(player.Position) - _pose.Position).normalized;
+                    Vector2 along = new Vector2(-out_.y, out_.x) * _side;
+
+                    // Of three or more whoever stands first on its way comes first: their sword stops it for the others.
+                    int place = _standing > 2 ? first : _hits.Count;
+                    while (place < _hits.Count && _side * BehindSigned(_pose.Seen(_lastSeen[_hits[place].Id])) <= _side * at)
+                    {
+                        place++;
+                    }
+
+                    _hits.Insert(place, new RayHit(player.Id, RayBlow.Tail, false, (out_ + along).normalized));
+                }
             }
         }
 
@@ -1621,17 +1794,11 @@ namespace Echo.Bosses
 
             if (before <= 0f)
             {
-                // For the other one, if there is one; from the side the Ray itself is not on.
-                foreach (BossTarget player in players)
-                {
-                    if (player.Alive && player.Id != _targetId)
-                    {
-                        _echoTarget = player.Id;
-                    }
-                }
+                // For another one, if there is one; from the side the Ray itself is not on.
+                _echoTarget = Another(players);
             }
 
-            if (!Find(players, _echoTarget, out BossTarget target) && !Any(players, out target))
+            if (!Find(players, _echoTarget, out BossTarget target) && !Anybody(players, out target))
             {
                 StopEcho();
                 return;
@@ -1751,9 +1918,17 @@ namespace Echo.Bosses
             PhaseTime = 0f;
         }
 
-        /// <summary>Two are gone after in turn: the other one, or the same again if there is no other; -1 for nobody.</summary>
-        static int Next(IReadOnlyList<BossTarget> players, int before)
+        /// <summary>
+        /// Two are gone after in turn: the other one, or the same again if there is no other; -1 for nobody. Of three or four whoever was left
+        /// alone longest; but every other time whoever helps somebody up, as the one who is left of two has it after them while they do.
+        /// </summary>
+        int Next(IReadOnlyList<BossTarget> players, int before)
         {
+            if (players.Count > 2)
+            {
+                return BossPrey.Helps(players, out int helper) && helper != before ? helper : _prey.LeftAlone(players, _pose.Position, out BossTarget longest) ? longest.Id : -1;
+            }
+
             int next = -1;
             foreach (BossTarget player in players)
             {
@@ -1762,6 +1937,31 @@ namespace Echo.Bosses
 
             return next;
         }
+
+        /// <summary>
+        /// At the same time as the one it is after, or right behind them: another one, and the same again if there is no other. Of several
+        /// whoever helps somebody up, or else whoever was left alone longest.
+        /// </summary>
+        /// <param name="onTheWater">Nobody who stands on a shelf: its wing would pass under them.</param>
+        int Another(IReadOnlyList<BossTarget> players, bool onTheWater = false)
+        {
+            _low.Clear();
+            foreach (BossTarget player in players)
+            {
+                if (!onTheWater || Footed(player.Id) <= 0f)
+                {
+                    _low.Add(player);
+                }
+            }
+
+            int other = BossPrey.Helps(players, out int helper) && helper != _targetId && _low.Exists(one => one.Id == helper) ? helper
+                : _prey.LeftAlone(_low, _pose.Position, out BossTarget longest, _targetId) ? longest.Id : _targetId;
+            _prey.Had(other);
+            return other;
+        }
+
+        /// <summary>Whoever it was after is gone: somebody who still stands. False if nobody does.</summary>
+        bool Anybody(IReadOnlyList<BossTarget> players, out BossTarget found) => players.Count > 2 ? _prey.LeftAlone(players, _pose.Position, out found) : Any(players, out found);
 
         static bool Find(IReadOnlyList<BossTarget> players, int id, out BossTarget found)
         {

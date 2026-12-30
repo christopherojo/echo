@@ -34,6 +34,7 @@ namespace Echo.Bosses
         [Min(0.1f)] [SerializeField] float _scale = 1.6f;
 
         [Header("What goes with the beat")]
+        [Tooltip("The banners round her ground; none where she is a guest.")]
         [SerializeField] BeatCloth _cloth;
         [SerializeField] DrumCompany _company;
 
@@ -72,8 +73,8 @@ namespace Echo.Bosses
         BossHitZones _zones;
         BossHitZones.Zone _right, _left, _heart;
         Quaternion _turned;
-        float _clock, _tapClock, _hopClock, _shine;
-        bool _drumIsDown;
+        float _clock, _tapClock, _hopClock, _shine, _rests;
+        bool _drumIsDown, _breathless;
 
         public DrumCaptainBrain Brain => _brain;
         public DrumCaptainConfig Config => _config;
@@ -123,10 +124,14 @@ namespace Echo.Bosses
 
         public void Begin()
         {
-            _health = new Health(BossNumbers.Health(_config.MaxHealth, _config.PartnerHealth, _joinManager.Players.Count));
+            int players = _joinManager.Players.Count;
+            _health = new Health(BossNumbers.Health(_config.MaxHealth, _config.PartnerHealth, players));
             float left = _progress.Start;
             _health.Set(_health.Max * left);
             _brain.HealthLeft = left;
+            _brain.Chain.Set();
+            _brain.Pressure = Difficulty.Pressure(players);
+            _brain.Tricks = Difficulty.BossTricks;
             _brain.Begin();
             _body.Part("DC_Mantle").enabled = _brain.Stage == 0;
             _bar.Show(_health.Fraction);
@@ -244,10 +249,20 @@ namespace Echo.Bosses
 
         void GhostStruck(DrumRank rank, int index, HitInfo hit)
         {
-            if (_brain.BreakOne(rank, index))
+            int notes = _brain.Notes;
+            if (!_brain.BreakOne(rank, index))
             {
-                SwordSounds.Hit(hit, transform.position, 0.8f);
-                BossSounds.Do(lib => lib.EchoBreak, _company.transform.position, 0.45f, 1.3f);
+                return;
+            }
+
+            SwordSounds.Hit(hit, transform.position, 0.8f);
+            BossSounds.Do(lib => lib.EchoBreak, _company.transform.position, 0.45f, 1.3f);
+            if (_brain.Notes != notes)
+            {
+                // The row is broken, and she stumbles over it as over a wrong note.
+                _sounds.Play(DrumSound.Wrong, _body["Drum"].position, 1f, 0.94f + 0.07f * _brain.Notes);
+                _body.Swing(_brain.TrippedLeft, 1.7f);
+                CameraShake.Add(0.15f);
             }
         }
 
@@ -274,6 +289,7 @@ namespace Echo.Bosses
             _white.Tick(Time.deltaTime);
             float dt = BossNumbers.Clock(Time.deltaTime);
             _brain.Together = Difficulty.Together(alive);
+            _brain.BeyondTwo = Difficulty.BeyondTwo(alive);
             DrumPhase was = _brain.Phase;
             foreach (DrumStrike strike in _brain.Tick(dt, _targets))
             {
@@ -363,6 +379,15 @@ namespace Echo.Bosses
                 _clock = 0f;
             }
 
+            if (_brain.IsBreathless != _breathless)
+            {
+                _breathless = _brain.IsBreathless;
+                if (_breathless)
+                {
+                    BossSounds.Do(lib => lib.WrightBreath, here + Vector3.up * 2f, 0.9f, 1.15f);
+                }
+            }
+
             foreach (DrumHand hand in _brain.Drummed)
             {
                 bool both = hand == DrumHand.Both;
@@ -385,7 +410,11 @@ namespace Echo.Bosses
                 }
 
                 float hard = !fights ? 0.35f : both ? 1f : 0.62f;
-                _cloth.Kick(hard);
+                if (_cloth != null)
+                {
+                    _cloth.Kick(hard);
+                }
+
                 Spring(Mathf.RoundToInt(16f * hard), 0.5f * hard);
             }
 
@@ -668,7 +697,23 @@ namespace Echo.Bosses
             }
 
             _body.Loop(_brain.IsStepping && _brain.Phase == DrumPhase.Marching ? "March" : "Mark", InStep, Fade, dt);
-            _body.KeepBar(_brain.Clock);
+            _rests = Mathf.MoveTowards(_rests, Resting, 5f * dt);
+            _body.KeepBar(_brain.Clock, _rests);
+        }
+
+        /// <summary>Out of breath she lets both beaters lie on the skins, but for the one stroke that is left of a bar (0 to 1).</summary>
+        float Resting
+        {
+            get
+            {
+                if (!_brain.IsBreathless)
+                {
+                    return 0f;
+                }
+
+                float inBar = (float)(_brain.Clock.Beats % BeatClock.BeatsInBar);
+                return Mathf.SmoothStep(0f, 1f, (Mathf.Min(inBar, BeatClock.BeatsInBar - inBar) - 0.5f) / 0.4f);
+            }
         }
 
         void Act(DrumCue cue, float dt)

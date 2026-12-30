@@ -9,7 +9,8 @@ namespace Echo.Tutorial
 {
     /// <summary>
     /// The bolts across a thing in the way, one for each player in the colour of their cloak. Whoever has done their part sees
-    /// their own fall; it rattles under blows that are not for it.
+    /// their own fall; it rattles under blows that are not for it. The scene has some; whatever the party has too few of is made here.
+    /// The more there are, the closer they sit, about the same middle.
     /// </summary>
     public sealed class LessonBolts : MonoBehaviour
     {
@@ -17,6 +18,9 @@ namespace Echo.Tutorial
         const float LieTime = 1.4f;
         const float ShrinkTime = 0.3f;
         const float RattleTime = 0.35f;
+
+        /// <summary>From one to the next with three and with four players, as a share of the room between two.</summary>
+        const float ThreeApart = 0.9f, FourApart = 0.8f;
 
         static readonly int AlbedoId = Shader.PropertyToID("_Albedo");
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -30,6 +34,7 @@ namespace Echo.Tutorial
 
         sealed class Bolt
         {
+            public Transform Body;
             public Vector3 Rest;
             public Renderer[] Renderers;
             public bool Owned;
@@ -40,6 +45,8 @@ namespace Echo.Tutorial
             public Color Color;
         }
 
+        /// <summary>Where the lower of two sits, and from there to the upper one.</summary>
+        Vector3 _lower, _apart;
         Bolt[] _states;
         MaterialPropertyBlock _block;
 
@@ -53,10 +60,14 @@ namespace Echo.Tutorial
                 if (_states == null)
                 {
                     _block = new MaterialPropertyBlock();
-                    _states = new Bolt[_bolts.Length];
-                    for (int i = 0; i < _bolts.Length; i++)
+                    int built = _bolts.Length;
+                    _states = new Bolt[built > 0 ? Mathf.Max(built, PlayerDeviceRoster.MaxPlayers) : 0];
+                    _lower = built > 0 ? _bolts[built - 1].localPosition : Vector3.zero;
+                    _apart = built > 1 ? _bolts[built - 2].localPosition - _lower : Vector3.up * 0.4f;
+                    for (int i = 0; i < _states.Length; i++)
                     {
-                        _states[i] = new Bolt { Rest = _bolts[i].localPosition, Renderers = _bolts[i].GetComponentsInChildren<Renderer>(true) };
+                        Transform body = i < built ? _bolts[i] : Instantiate(_bolts[built - 1], _bolts[built - 1].parent);
+                        _states[i] = new Bolt { Body = body, Rest = _lower, Renderers = body.GetComponentsInChildren<Renderer>(true) };
                     }
                 }
 
@@ -72,12 +83,19 @@ namespace Echo.Tutorial
             {
                 Bolt bolt = States[i];
                 bool plays = false;
+                int row = 0;
                 for (int k = 0; k < players.Count; k++)
                 {
                     plays |= players[k] == i;
+                    row += players[k] < i ? 1 : 0;
                 }
 
                 bool falls = bolt.Fallen >= 0f;
+                if (!falls)
+                {
+                    bolt.Rest = RestOf(row, players.Count);
+                }
+
                 if (!falls && plays && done(i))
                 {
                     bolt.Owned = true;
@@ -89,7 +107,7 @@ namespace Echo.Tutorial
                 bolt.Owned = plays || falls;
                 bolt.Fallen += falls ? deltaTime : 0f;
                 bolt.Rattle = Mathf.Max(0f, bolt.Rattle - deltaTime);
-                Stand(i, players.Count);
+                Stand(i);
                 Paint(bolt, i);
             }
         }
@@ -101,7 +119,7 @@ namespace Echo.Tutorial
             {
                 States[i].Owned = true;
                 States[i].Fallen = FallTime + LieTime + ShrinkTime;
-                _bolts[i].gameObject.SetActive(false);
+                States[i].Body.gameObject.SetActive(false);
             }
         }
 
@@ -116,7 +134,7 @@ namespace Echo.Tutorial
 
         void Drop(int player)
         {
-            Vector3 at = _bolts[player].position;
+            Vector3 at = States[player].Body.position;
             Color color = CloakColours.For(player);
             for (int side = -1; side <= 1; side += 2)
             {
@@ -127,10 +145,17 @@ namespace Echo.Tutorial
             SoundPlayer.PlayCue(lib => lib.GateLatch, volume: 0.9f, worldPos: at);
         }
 
-        void Stand(int index, int players)
+        /// <summary>The first player's on top. A single one hangs in the middle.</summary>
+        Vector3 RestOf(int row, int players)
+        {
+            float apart = players <= 2 ? 1f : players == 3 ? ThreeApart : FourApart;
+            return _lower + _apart * (0.5f + ((players - 1) * 0.5f - row) * apart);
+        }
+
+        void Stand(int index)
         {
             Bolt bolt = States[index];
-            Transform one = _bolts[index];
+            Transform one = bolt.Body;
             float gone = Mathf.Clamp01((bolt.Fallen - FallTime - LieTime) / ShrinkTime);
             one.gameObject.SetActive(bolt.Owned && gone < 1f);
             if (!one.gameObject.activeSelf)
@@ -139,15 +164,9 @@ namespace Echo.Tutorial
             }
 
             Vector3 rest = bolt.Rest;
-            if (players == 1 && _bolts.Length > 1)
-            {
-                // A single one hangs in the middle.
-                rest = (States[0].Rest + States[_bolts.Length - 1].Rest) * 0.5f;
-            }
-
             float fall = Mathf.Clamp01(bolt.Fallen / FallTime);
             float shake = bolt.Rattle / RattleTime;
-            float down = (_low + rest.y - States[_bolts.Length - 1].Rest.y) * fall * fall;
+            float down = (_low + rest.y - _lower.y) * fall * fall;
             one.localPosition = rest + new Vector3(0f, -down + 0.03f * shake * Mathf.Sin(shake * 45f), -0.55f * fall - 0.12f * index * fall);
             one.localRotation = Quaternion.Euler(-70f * fall, (index % 2 == 0 ? 9f : -13f) * fall, (index % 2 == 0 ? 14f : -10f) * Mathf.Sin(fall * Mathf.PI) + 4f * shake * Mathf.Sin(shake * 38f));
             one.localScale = Vector3.one * (1f - gone);

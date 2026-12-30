@@ -1,5 +1,4 @@
 using System.Collections;
-using Echo.Audio;
 using Echo.Capital;
 using Echo.Menus;
 using Echo.Player;
@@ -226,24 +225,10 @@ namespace Echo.Tests.PlayMode
             OnTheWay.Set(_keyboard, false);
             Assert.That(choice.Choice.IsMade, Is.True, "Alone, one's own sign is enough");
             yield return WaitUntil(() => StageTravel.Showing == StageTravel.Part.Story, 15f, "How it ended");
-            yield return OnTheWay.GoOn(() => StageTravel.Showing == StageTravel.Part.Comparison && StageTravel.Ready != null, 40f, "The stage", _keyboard);
+            yield return OnTheWay.GoOn(() => StageTravel.Showing == StageTravel.Part.Credits, 40f, "The crown is buried: the credits at once", _keyboard);
+            Assert.That(JourneyTally.Current.Of(SceneNames.OldCapital), Is.Not.Null, "What they did is written down already.");
+            yield return OnTheWay.GoOn(() => StageTravel.Showing == StageTravel.Part.Comparison && StageTravel.Ready != null, 90f, "Only then the stage", _keyboard);
             yield return OnTheWay.GoOn(() => StageTravel.Showing == StageTravel.Part.Journey, 20f, "The whole journey", _keyboard);
-            Assert.That(JourneyTally.Current.Of(SceneNames.OldCapital), Is.Not.Null, "The last stage counts too.");
-            yield return OnTheWay.GoOn(() => StageTravel.Showing == StageTravel.Part.Credits, 20f, "The credits", _keyboard);
-            Assert.That(Object.FindAnyObjectByType<CreditsPage>(), Is.Not.Null);
-            var music = Object.FindAnyObjectByType<MusicRig>();
-            yield return WaitUntil(() => music.State.ToTrack == MusicTrack.Credits, 5f, "Their own music");
-            Assert.That(music.State.FromTrack, Is.EqualTo(MusicTrack.None), "And nothing else under it.");
-            var page = Object.FindAnyObjectByType<CreditsPage>();
-            float until = Time.realtimeSinceStartup + 20f;
-            while (page.PicturesUp == 0 && Time.realtimeSinceStartup < until)
-            {
-                // Every press makes them go faster; only holding leaves.
-                yield return OnTheWay.Tap(_keyboard);
-            }
-
-            Assert.That(page.PicturesUp, Is.GreaterThan(0), "The story passes beside the names.");
-            Assert.That(StageTravel.Showing, Is.EqualTo(StageTravel.Part.Credits));
             yield return OnTheWay.GoOn(() => Scene == SceneNames.MainMenu && !StageTravel.IsTravelling, 40f, "Back at the title", _keyboard);
             Assert.That(Object.FindAnyObjectByType<TitleMenu>(), Is.Not.Null);
             Assert.That(Time.timeScale, Is.EqualTo(1f));

@@ -238,6 +238,20 @@ namespace Echo.Tests.EditMode
             Assert.That(attacks[2].At, Is.EqualTo(attacks[0].At));
         }
 
+        [TestCase(3)]
+        [TestCase(4)]
+        public void AgainstThreeAndFour_ARowGoesRoundAllOfThem(int count)
+        {
+            _config.SideNotice = _config.SpinFlankTriggerTime = _config.RelayFirst = 99f;
+            Vector3[] round = { new Vector3(0f, 0f, -2.2f), new Vector3(2.2f, 0f, 0f), new Vector3(0f, 0f, 2.2f), new Vector3(-2.2f, 0f, 0f) };
+            List<BossTarget> all = Players(new List<Vector3>(round).GetRange(0, count).ToArray());
+            InRowsOf(count + 1);
+            WakeUp(all);
+            List<int> at = Next(count + 1, () => all, 16f).ConvertAll(one => one.At);
+            Assert.That(new HashSet<int>(at.GetRange(0, count)).Count, Is.EqualTo(count), string.Join(" ", at));
+            Assert.That(at[count], Is.EqualTo(at[0]), "And then from the beginning.");
+        }
+
         [Test]
         public void AnEchoBeforeIt_DrawsItsShieldOutOfARow_AndThatEndsIt()
         {

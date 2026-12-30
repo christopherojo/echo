@@ -14,9 +14,10 @@ namespace Echo.World
     /// <summary>
     /// The wagon that rolls up the gale road by itself as long as somebody keeps it company, in the scene
     /// (<see cref="GaleRoad"/>). The wind pushes and bites everybody who is not in its lee, guards come to stop it on its way,
-    /// and at the top it breaks through the snow that blocks the pass.
+    /// and at the top it breaks through the snow that blocks the pass. With three or four two have to push it from its lee: over its
+    /// tail hang as many lights as it wants hands, in the cloak's colour of whoever is there (<see cref="HandLight"/>).
     /// </summary>
-    public sealed class GaleWagon : MonoBehaviour, IStageWork
+    public sealed class GaleWagon : MonoBehaviour, IStageWork, IRiddle
     {
         [SerializeField] GaleConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
@@ -39,11 +40,16 @@ namespace Echo.World
 
         const float WheelTurn = 24f;
 
+        /// <summary>The lights over its tail: so high over the road, and so far apart (m).</summary>
+        const float LightsHigh = 3.3f, LightsApart = 0.75f;
+
         static readonly Color Snow = new Color(0.97f, 0.98f, 1f);
         static readonly Color SnowShade = new Color(0.74f, 0.72f, 0.98f);
         static readonly Color Gust = new Color(0.5f, 0.46f, 0.92f);
 
         readonly Dictionary<PlayerController, float> _bitten = new Dictionary<PlayerController, float>();
+        readonly HandPlaces _pushing = new HandPlaces(PlayerDeviceRoster.MaxPlayers);
+        HandLight[] _lights;
         GaleRoad _gale;
         DustCloud _drift;
         CameraHaze _haze;
@@ -55,6 +61,10 @@ namespace Echo.World
 
         public GaleRoad Gale => _gale;
         public bool IsThrough { get; private set; }
+
+        /// <summary>With three or four: how many it wants in its lee, and how many are there. One and two are wanted nowhere.</summary>
+        public int PushersWanted => _pushing.Wanted;
+        public int Pushers => _pushing.Held;
 
         /// <summary>How often the wind has bitten somebody, for tests and tuning.</summary>
         public int Bites { get; private set; }
@@ -70,10 +80,31 @@ namespace Echo.World
             IsThrough = true;
         }
 
+        public bool IsSolved => IsThrough;
+
+        /// <summary>What bars the way is the snow at the top of the road.</summary>
+        public Vector3 Place => _block.transform.position;
+
+        /// <summary>The snow gives way and the wind drops, wherever the wagon is. It rolls the rest of the way by itself.</summary>
+        public void Solve()
+        {
+            if (!IsThrough)
+            {
+                _called = _guards.Length;
+                Break();
+            }
+        }
+
         void Awake()
         {
             _gale = new GaleRoad(_config, _road);
             _drift = new DustCloud(transform, _debrisMaterial, Snow, SnowShade, 1200);
+            _lights = new HandLight[_pushing.Most];
+            for (int i = 0; i < _lights.Length; i++)
+            {
+                _lights[i] = new HandLight(transform, 0.42f);
+            }
+
             Stand(0f);
         }
 
@@ -87,7 +118,9 @@ namespace Echo.World
             float dt = Time.deltaTime;
             if (IsThrough)
             {
+                RollHome(dt);
                 CloseIn(0f, dt);
+                ShowHands(null, dt);
                 return;
             }
 
@@ -96,7 +129,9 @@ namespace Echo.World
             bool company = PartyFight.Anyone(players, place => (place - at).sqrMagnitude < _config.Company * _config.Company);
             float before = _gale.Wagon;
             bool blew = _gale.Blows;
-            _gale.Tick(dt, company, slips: players.Count > 1);
+            _pushing.Tick(HandPlaces.Standing(players) > 2 ? _config.Pushers : 0, players.Count,
+                (one, _) => players[one] != null && !players[one].IsDead && _gale.InLee(players[one].transform.position));
+            _gale.Tick(dt, company, slips: players.Count > 1, pushed: _pushing.AreAllHeld);
             float back = Mathf.Min(_knocked, 4f * dt);
             _knocked -= back;
             _gale.Knock(back);
@@ -115,6 +150,7 @@ namespace Echo.World
 
             Blow(players, dt);
             KeepClear(players, Mathf.Abs(rolled), dt);
+            ShowHands(players, dt);
             bool near = Near(players);
             if (near)
             {
@@ -127,6 +163,20 @@ namespace Echo.World
             {
                 Break();
             }
+        }
+
+        /// <summary>The way was cleared before it was up there (<see cref="Solve"/>): nobody has to go with it any more.</summary>
+        void RollHome(float dt)
+        {
+            if (_gale.HasArrived)
+            {
+                return;
+            }
+
+            float before = _gale.Wagon;
+            _gale.Tick(dt, company: true);
+            Stand(_gale.Wagon - before);
+            KeepClear(_joinManager.Players, _gale.Wagon - before, dt);
         }
 
         /// <summary>A snowball breaks on it: it rolls back a little.</summary>
@@ -189,6 +239,18 @@ namespace Echo.World
                 }
 
                 _bitten[player] = since;
+            }
+        }
+
+        /// <summary>As many lights over its tail as it wants hands there.</summary>
+        void ShowHands(IReadOnlyList<PlayerController> players, float dt)
+        {
+            Vector3 tail = _wagon.position - _wagon.forward * _config.HalfLength + Vector3.up * LightsHigh;
+            for (int i = 0; i < _lights.Length; i++)
+            {
+                bool shows = players != null && i < _pushing.Wanted;
+                int holder = shows ? _pushing.HolderOf(i) : HandPlaces.Nobody;
+                _lights[i].Tick(dt, shows, HandLight.InRow(tail, i, Mathf.Max(1, _pushing.Wanted), LightsApart), holder == HandPlaces.Nobody ? (Color?)null : players[holder].Color);
             }
         }
 

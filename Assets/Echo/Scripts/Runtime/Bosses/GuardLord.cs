@@ -23,6 +23,9 @@ namespace Echo.Bosses
         [SerializeField] GuardLordConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
 
+        [Tooltip("Called away from its own ground: no bells hang there, so she raises no ward, and her water runs over a round floor.")]
+        [SerializeField] bool _isGuest;
+
         [Tooltip("Where her feet may be: x min, z min, width, depth.")]
         [SerializeField] Rect _ground;
 
@@ -103,6 +106,7 @@ namespace Echo.Bosses
         readonly List<BossTarget> _targets = new List<BossTarget>();
         readonly List<WaterRing> _rings = new List<WaterRing>();
         readonly bool[] _fed = { true, true };
+        float _feeding;
         readonly List<Renderer> _looks = new List<Renderer>();
         Collider[] _bodies;
         bool _hidden;
@@ -158,7 +162,7 @@ namespace Echo.Bosses
                 rounds[i] = new Vector2(_rounds[i].x, _rounds[i].z);
             }
 
-            _brain = new GuardLordBrain(_config, _ground, transform.position, transform.forward, rounds, new Vector2(_door.x, _door.z), Random.Range(1, int.MaxValue));
+            _brain = new GuardLordBrain(_config, _ground, transform.position, transform.forward, rounds, _isGuest ? (Vector2?)null : new Vector2(_door.x, _door.z), Random.Range(1, int.MaxValue)) { HasBells = !_isGuest };
             _waves = new RingWaves(_config.WaveSpeed, _config.WaveHalfWidth, _config.WaveHeight, _config.WaveReach, _floor, _config.WaveSwell, 0f);
             _resolve = new Health(_config.MaxResolve);
             _progress = new BossProgress(_config.Stages);
@@ -241,20 +245,23 @@ namespace Echo.Bosses
             Present(0f);
         }
 
-        /// <summary>Which bells still feed the ward: left, right. The half of a silent one is gone; a cracked ward flickers.</summary>
-        public void Feed(bool left, bool right, bool cracked)
+        /// <param name="bells">As much as so many of two bells feed the ward, however many there are.</param>
+        /// <param name="left">This half of it is still there, and <paramref name="right"/> the other one.</param>
+        /// <param name="cracked">It flickers.</param>
+        public void Feed(float bells, bool left, bool right, bool cracked)
         {
+            _feeding = bells;
             _fed[0] = left;
             _fed[1] = right;
             _cracked = cracked;
         }
 
-        /// <summary>Two struck together, and it nearly gave way.</summary>
+        /// <summary>All struck together: the east half of it breaks away.</summary>
         public void CrackWard()
         {
-            SoundPlayer.PlayCue(lib => lib.Shield, volume: 1f, pitchJitter: 0f, cooldown: 0.06f, worldPos: transform.position, duckAmbience: true);
-            ShardBurst.Spawn(_debrisMaterial, Chest, Vector3.up, Gold, Color.white, 16, 6f, 0.2f);
-            CameraShake.Add(0.4f);
+            SoundPlayer.PlayCue(lib => lib.ShieldCrack, volume: 1f, pitchJitter: 0f, cooldown: 0.06f, worldPos: transform.position, duckAmbience: true);
+            ShardBurst.Spawn(_debrisMaterial, Chest + Vector3.right * (0.9f * _config.Size), Vector3.right + Vector3.up * 0.5f, Gold, Color.white, 26, 7f, 0.24f);
+            CameraShake.Add(0.45f);
         }
 
         /// <summary>The bells are beaten. True if that broke her ward; the water already on its way rolls on.</summary>
@@ -368,7 +375,7 @@ namespace Echo.Bosses
             if (IsWarded)
             {
                 // Each bell that feeds the ward gives her a little back.
-                _brain.ResolveLeft = _brain.Regain((_fed[0] ? 1 : 0) + (_fed[1] ? 1 : 0), dt);
+                _brain.ResolveLeft = _brain.Regain(_feeding, dt);
                 _resolve.Set(_resolve.Max * _brain.ResolveLeft);
                 _bar.Show(_resolve.Fraction);
             }
@@ -702,7 +709,7 @@ namespace Echo.Bosses
             ParryCue.ShowHeavy(_heavySign, _hook.position, BossNumbers.RealTime(_comes.Left, _brain.Tell));
             while (_rings.Count < _waves.Count)
             {
-                _rings.Add(new WaterRing(transform.parent, _waterMaterial, _foamMaterial, _court, _floor, _config.WaveHeight * CrestOver, spill: EdgeDrop));
+                _rings.Add(new WaterRing(transform.parent, _waterMaterial, _foamMaterial, _court, _floor, _config.WaveHeight * CrestOver, round: _isGuest, spill: _isGuest ? 0f : EdgeDrop));
             }
 
             for (int i = 0; i < _rings.Count; i++)

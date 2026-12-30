@@ -249,6 +249,8 @@ namespace Echo.Tests.PlayMode
             }
 
             Assert.That(Party.Stats.For(0).Finds, Is.EqualTo(5));
+            // Until its guard is beaten the way out stays shut.
+            Object.FindAnyObjectByType<CablewrightArena>().SetDone(2);
             Put(One, new Vector3(0f, 10.5f, 140f));
             StageSummaryPanel panel = null;
             yield return Until(() => (panel = Object.FindAnyObjectByType<StageSummaryPanel>()) != null, 10f, "What they did is shown on the way out");

@@ -90,8 +90,20 @@ namespace Echo.Editor
         const float ChannelDrop = 0.35f;
         public static readonly Vector3 LordPosition = new Vector3(24.5f, CourtHeight, 432.5f);
 
-        /// <summary>20.4 m apart, against the north wall: nobody can stand behind them, and one player can't reach both at once.</summary>
-        static readonly Vector3[] CourtBells = { new Vector3(14.3f, 0f, 440.2f), new Vector3(34.7f, 0f, 440.2f) };
+        /// <summary>
+        /// Once round the court. The first two 20.4 m apart, against the north wall: nobody can stand behind them, and one player can't reach both
+        /// at once. Those for a third and a fourth player against the south wall, either side of the steps, near enough to the others for all to stay together.
+        /// </summary>
+        static readonly Vector3[] CourtBells = { new Vector3(14.3f, 0f, 440.2f), new Vector3(34.7f, 0f, 440.2f), new Vector3(30f, 0f, 423.9f), new Vector3(19f, 0f, 423.9f) };
+        static readonly string[] BellNames = { "Court Bell West", "Court Bell East", "Court Bell South East", "Court Bell South West" };
+
+        /// <summary>So many of them are always there.</summary>
+        const int BellsForTwo = 2;
+
+        /// <summary>What a bell and its stand take up, up to the wall behind it.</summary>
+        static Rect BellStand(Vector3 bell) => bell.z > LordPosition.z
+            ? Blockout.Area(bell.x - 1.2f, bell.x + 1.2f, bell.z - 0.32f, SeaCourt.yMax + 0.1f)
+            : Blockout.Area(bell.x - 1.2f, bell.x + 1.2f, SeaCourt.yMin - 0.1f, bell.z + 0.32f);
 
         /// <summary>Her double door stands in the north arch: where its leaves hang, and where she waits behind them.</summary>
         static readonly Vector3 CourtDoor = new Vector3(24.5f, CourtHeight, 441.4f);
@@ -727,9 +739,9 @@ namespace Echo.Editor
                 Blockout.Solid(collision, "Court Wall", side, 4.2f).transform.position += Vector3.up * climb;
             }
 
-            foreach (Vector3 bell in CourtBells)
+            for (int i = 0; i < BellsForTwo; i++)
             {
-                Blockout.Solid(collision, "Bell Stand", Blockout.Area(bell.x - 1.2f, bell.x + 1.2f, bell.z - 0.32f, SeaCourt.yMax + 0.1f), 5f).transform.position += Vector3.up * climb;
+                Blockout.Solid(collision, "Bell Stand", BellStand(CourtBells[i]), 5f).transform.position += Vector3.up * climb;
             }
 
             collision.position += Vector3.up * Height;
@@ -804,21 +816,7 @@ namespace Echo.Editor
                 overSo.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            (Transform root, Animator animator) = Actor("Customs Machine", MachinePath, MachinePosition, new Vector2(0.85f, 2.5f));
-            var machine = root.gameObject.AddComponent<CustomsMachine>();
-            var serialized = new SerializedObject(machine);
-            serialized.FindProperty("_config").objectReferenceValue = config;
-            serialized.FindProperty("_shield").objectReferenceValue = shield;
-            serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_animator").objectReferenceValue = animator;
-            SetClips(serialized, MachinePath, ("_wake", "Wake"), ("_brace", "Brace"), ("_bash", "Bash"), ("_stagger", "BellStagger"), ("_shutdown", "Shutdown"));
-            SetClips(serialized, MachineMovesPath, ("_slam", "Slam"), ("_round", "Spin"), ("_charge", "Charge"), ("_throw", "Throw"));
-            serialized.FindProperty("_shieldBone").objectReferenceValue = Bone(root, "Shield");
-            serialized.FindProperty("_bellBone").objectReferenceValue = Bone(root, "Bell");
-            serialized.FindProperty("_debrisMaterial").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
-            serialized.FindProperty("_glintMaterial").objectReferenceValue = ArenaSceneBuilder.ParryGlintMaterial();
-            serialized.FindProperty("_bar").objectReferenceValue = Bar(hud, "Customs Machine");
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            CustomsMachine machine = PlaceMachine(null, joinManager, hud, MachinePosition, openGround: 0f);
 
             var ground = new GameObject("Customs Yard").AddComponent<CustomsYard>();
             var yard = new SerializedObject(ground);
@@ -828,6 +826,29 @@ namespace Echo.Editor
             yard.FindProperty("_yard").rectValue = Yard;
             yard.ApplyModifiedPropertiesWithoutUndo();
             return ground;
+        }
+
+        /// <param name="openGround">Away from its yard: how far the open ground round it reaches (m); 0 at home.</param>
+        internal static CustomsMachine PlaceMachine(Transform parent, PlayerJoinManager joinManager, GameObject hud, Vector3 at, float openGround)
+        {
+            (Transform root, Animator animator) = Actor("Customs Machine", MachinePath, at, new Vector2(0.85f, 2.5f));
+            root.SetParent(parent, true);
+            var machine = root.gameObject.AddComponent<CustomsMachine>();
+            var serialized = new SerializedObject(machine);
+            serialized.FindProperty("_config").objectReferenceValue = ArenaSceneBuilder.LoadOrCreateAsset<CustomsMachineConfig>(MachineConfigPath);
+            serialized.FindProperty("_shield").objectReferenceValue = ArenaSceneBuilder.LoadOrCreateAsset<ShieldConfig>(MachineShieldPath);
+            serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            serialized.FindProperty("_openGround").floatValue = openGround;
+            serialized.FindProperty("_animator").objectReferenceValue = animator;
+            SetClips(serialized, MachinePath, ("_wake", "Wake"), ("_brace", "Brace"), ("_bash", "Bash"), ("_stagger", "BellStagger"), ("_shutdown", "Shutdown"));
+            SetClips(serialized, MachineMovesPath, ("_slam", "Slam"), ("_round", "Spin"), ("_charge", "Charge"), ("_throw", "Throw"));
+            serialized.FindProperty("_shieldBone").objectReferenceValue = Bone(root, "Shield");
+            serialized.FindProperty("_bellBone").objectReferenceValue = Bone(root, "Bell");
+            serialized.FindProperty("_debrisMaterial").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
+            serialized.FindProperty("_glintMaterial").objectReferenceValue = ArenaSceneBuilder.ParryGlintMaterial();
+            serialized.FindProperty("_bar").objectReferenceValue = Bar(hud, "Customs Machine");
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return machine;
         }
 
         /// <summary>A stationary actor: a wrapper that turns, the model in it, and a solid body that swords find (radius, height).</summary>
@@ -1220,15 +1241,37 @@ namespace Echo.Editor
             var lines = new List<Object>();
             var halos = new List<Object>();
             var beads = new List<Object>();
+            var stands = new List<Object>();
             Material haze = ArenaSceneBuilder.GlowMaterial("BellGlow", new Color(1f, 0.74f, 0.28f), 0.34f);
             for (int i = 0; i < CourtBells.Length; i++)
             {
                 Vector3 stand = CourtBells[i] + Vector3.up * CourtHeight;
-                MillToSaltcoastBuilder.Place("TL_Stand", court, stand, 0f, TideLockSceneBuilder.Folder);
-                StrikeBell bell = TideLockSceneBuilder.Bell(court, stand, i == 0 ? "Court Bell West" : "Court Bell East");
+                bool north = CourtBells[i].z > LordPosition.z;
+                Transform holds = court;
+                if (i >= BellsForTwo)
+                {
+                    // Stand, bell and what one runs into: all of it is there only with a third and a fourth player.
+                    holds = new GameObject(BellNames[i] + " Stand").transform;
+                    holds.SetParent(court, false);
+                    Blockout.Solid(holds, "Bell Stand", BellStand(CourtBells[i]), 5f).transform.position += Vector3.up * CourtHeight;
+                    stands.Add(holds.gameObject);
+                }
+
+                MillToSaltcoastBuilder.Place("TL_Stand", holds, stand, north ? 0f : 180f, TideLockSceneBuilder.Folder);
+                StrikeBell bell = TideLockSceneBuilder.Bell(holds, stand, BellNames[i]);
+                if (!north)
+                {
+                    bell.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+                }
+
+                if (holds != court)
+                {
+                    holds.gameObject.SetActive(false);
+                }
+
                 bells.Add(bell);
                 Vector3 toBell = (stand - LordPosition).normalized;
-                Transform line = TideLockSceneBuilder.LitLine(court, stand + Vector3.back * 0.45f + Vector3.up * 0.04f, LordPosition + toBell * (1.35f * lord.Config.Size) + Vector3.up * 0.04f, glow);
+                Transform line = TideLockSceneBuilder.LitLine(court, stand + (north ? Vector3.back : Vector3.forward) * 0.45f + Vector3.up * 0.04f, LordPosition + toBell * (1.35f * lord.Config.Size) + Vector3.up * 0.04f, glow);
                 line.gameObject.SetActive(false);
                 lines.Add(line);
 
@@ -1275,6 +1318,7 @@ namespace Echo.Editor
             TutorialStretchBuilder.SetArray(fight.FindProperty("_lines"), lines);
             TutorialStretchBuilder.SetArray(fight.FindProperty("_halos"), halos);
             TutorialStretchBuilder.SetArray(fight.FindProperty("_beads"), beads);
+            TutorialStretchBuilder.SetArray(fight.FindProperty("_stands"), stands);
             fight.FindProperty("_beyond").objectReferenceValue = beyond;
             fight.FindProperty("_crownDrop").objectReferenceValue = crownDrop;
             fight.FindProperty("_door").objectReferenceValue = door;
@@ -1374,9 +1418,19 @@ namespace Echo.Editor
 
         static GuardLord BuildLord(PlayerJoinManager joinManager, GameObject hud, Transform court, Material glow)
         {
+            // Her rounds: she tries one bell, looks down the steps, and tries the other.
+            Vector3[] rounds = { new Vector3(15.5f, CourtHeight, 437.9f), new Vector3(24.5f, CourtHeight, 425.7f), new Vector3(33.5f, CourtHeight, 437.9f) };
+            return PlaceLord(joinManager, hud, court, glow, LordPosition, LordGround, SeaCourt, rounds, guest: false);
+        }
+
+        /// <param name="ground">Where she herself may go.</param>
+        /// <param name="floor">How far her water runs.</param>
+        /// <param name="guest">Away from her court: no bells, no door, a round floor.</param>
+        internal static GuardLord PlaceLord(PlayerJoinManager joinManager, GameObject hud, Transform court, Material glow, Vector3 home, Rect ground, Rect floor, Vector3[] rounds, bool guest)
+        {
             var config = ArenaSceneBuilder.LoadOrCreateAsset<GuardLordConfig>(LordConfigPath);
             // As she is drawn: she and her ward grow by GuardLordConfig.Size when the scene starts.
-            (Transform root, Animator animator) = Actor("Guard-lord", LordPath, LordPosition, new Vector2(0.55f, 2.3f));
+            (Transform root, Animator animator) = Actor("Guard-lord", LordPath, home, new Vector2(0.55f, 2.3f));
             // Her colours are painted on the model itself: one white material shows them.
             Material painted = MillToSaltcoastBuilder.PaintedMaterial("GL_painted", outlined: true, ActorFolder);
             foreach (SkinnedMeshRenderer skin in animator.GetComponentsInChildren<SkinnedMeshRenderer>())
@@ -1399,13 +1453,18 @@ namespace Echo.Editor
             {
                 var half = new GameObject(side < 0f ? "Ward West" : "Ward East", typeof(MeshFilter), typeof(MeshRenderer));
                 half.transform.SetParent(court, false);
-                half.transform.SetPositionAndRotation(LordPosition, Quaternion.Euler(0f, side < 0f ? 180f : 0f, 0f));
+                half.transform.SetPositionAndRotation(home, Quaternion.Euler(0f, side < 0f ? 180f : 0f, 0f));
                 half.GetComponent<MeshFilter>().sharedMesh = WardHalf();
                 var renderer = half.GetComponent<MeshRenderer>();
                 renderer.sharedMaterial = glow;
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 half.SetActive(false);
                 halves.Add(half);
+            }
+
+            if (guest)
+            {
+                root.SetParent(court, true);
             }
 
             var lord = root.gameObject.AddComponent<GuardLord>();
@@ -1416,10 +1475,8 @@ namespace Echo.Editor
             SetClips(serialized, LordPath, ("_guard", "Guard"), ("_walk", "Walk"), ("_sideStep", "Side"), ("_lunge", "Lunge"), ("_reap", "Reap"), ("_reapBack", "ReapBack"),
                 ("_dash", "Dash"), ("_leap", "Leap"), ("_hop", "Backstep"), ("_call", "Call"), ("_reel", "BellBreak"), ("_disarm", "Disarm"),
                 ("_heel", "Heel"), ("_butt", "Butt"), ("_block", "Block"));
-            serialized.FindProperty("_ground").rectValue = LordGround;
-
-            // Her rounds: she tries one bell, looks down the steps, and tries the other.
-            Vector3[] rounds = { new Vector3(15.5f, CourtHeight, 437.9f), new Vector3(24.5f, CourtHeight, 425.7f), new Vector3(33.5f, CourtHeight, 437.9f) };
+            serialized.FindProperty("_ground").rectValue = ground;
+            serialized.FindProperty("_isGuest").boolValue = guest;
             SerializedProperty stops = serialized.FindProperty("_rounds"), tries = serialized.FindProperty("_tries");
             stops.arraySize = tries.arraySize = rounds.Length;
             for (int i = 0; i < rounds.Length; i++)
@@ -1429,7 +1486,7 @@ namespace Echo.Editor
             }
 
             serialized.FindProperty("_door").vector3Value = BehindDoor;
-            serialized.FindProperty("_court").rectValue = SeaCourt;
+            serialized.FindProperty("_court").rectValue = floor;
             serialized.FindProperty("_hook").objectReferenceValue = hook;
             serialized.FindProperty("_trail").objectReferenceValue = trail;
             serialized.FindProperty("_debrisMaterial").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();

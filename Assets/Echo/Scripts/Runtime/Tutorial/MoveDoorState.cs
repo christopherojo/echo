@@ -65,9 +65,18 @@ namespace Echo.Tutorial
                 return DoorAnswer.Wrong;
             }
 
-            IsOpen = true;
-            SinceOpened = 0f;
+            Open();
             return DoorAnswer.Opens;
+        }
+
+        /// <summary>It opens now, whatever struck it.</summary>
+        public void Open()
+        {
+            if (!IsOpen)
+            {
+                IsOpen = true;
+                SinceOpened = 0f;
+            }
         }
 
         /// <summary>Open, and long since.</summary>

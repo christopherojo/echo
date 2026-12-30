@@ -70,6 +70,12 @@ namespace Echo.World
         [Tooltip("Alone, both are this many times as strong.")]
         [Min(0f)] public float AloneBrake = 1.6f;
 
+        [Tooltip("With three or four players: so many of them have the ladle and the guards to see to. Each of the others is wanted at a place of their own beside the tap, to hold it open while it runs, and then beside the right mould, to hold it still. Such a place is this wide (m), and lies this far inside the ring and this far from the next (m, degrees).")]
+        [Min(1)] public int LadleHands = 2;
+        [Min(0.1f)] public float HandReach = 1.25f;
+        [Min(0f)] public float HandInside = 3.1f;
+        [Min(0f)] public float HandApart = 32f;
+
         [Tooltip("Slower than this (degrees a second) and this near (degrees) to a place that wants it, it settles there (degrees a second).")]
         [Min(0f)] public float SettleSpeed = 17f;
         [Min(0f)] public float SettleAngle = 15f;

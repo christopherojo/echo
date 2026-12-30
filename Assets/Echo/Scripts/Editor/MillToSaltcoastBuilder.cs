@@ -264,12 +264,15 @@ namespace Echo.Editor
 
         // ---- The Hare ---------------------------------------------------------------------------------------------
 
-        static MillHare BuildHare(Transform root, PlayerJoinManager joinManager, GameObject hud)
+        static MillHare BuildHare(Transform root, PlayerJoinManager joinManager, GameObject hud) => PlaceHare(root, joinManager, hud, HareHome, CourtCentre, openGround: 0f);
+
+        /// <param name="openGround">Away from its court: how far the open ground round <paramref name="centre"/> reaches (m); 0 at home.</param>
+        internal static MillHare PlaceHare(Transform root, PlayerJoinManager joinManager, GameObject hud, Vector3 home, Vector3 centre, float openGround)
         {
             var config = ArenaSceneBuilder.LoadOrCreateAsset<MillHareConfig>(HareConfigPath);
             var wrapper = new GameObject("Mill Hare");
             wrapper.transform.SetParent(root, false);
-            wrapper.transform.SetPositionAndRotation(HareHome, Quaternion.LookRotation(Vector3.back));
+            wrapper.transform.SetPositionAndRotation(home, Quaternion.LookRotation(Vector3.back));
 
             Animator animator = null;
             SkinnedMeshRenderer body = null;
@@ -345,7 +348,8 @@ namespace Echo.Editor
             var serialized = new SerializedObject(hare);
             serialized.FindProperty("_config").objectReferenceValue = config;
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_arenaCentre").vector3Value = CourtCentre;
+            serialized.FindProperty("_arenaCentre").vector3Value = centre;
+            serialized.FindProperty("_openGround").floatValue = openGround;
             serialized.FindProperty("_animator").objectReferenceValue = animator;
             SerializedProperty clipList = serialized.FindProperty("_clips");
             clipList.arraySize = clips.Length;

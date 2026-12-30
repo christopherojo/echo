@@ -33,6 +33,9 @@ namespace Echo.Bosses
             public GuardMove Move;
             public int Times;
             public float SinceMove = Never;
+
+            /// <summary>How long none of her attacks has been for them, while she fought (s).</summary>
+            public float LeftAlone;
         }
 
         readonly Dictionary<int, Foe> _foes = new Dictionary<int, Foe>();
@@ -219,9 +222,9 @@ namespace Echo.Bosses
         }
 
         /// <summary>While the bells feed her ward her resolve grows back: whoever leaves them alone fights her for longer.</summary>
-        /// <param name="feeding">How many bells feed it now.</param>
+        /// <param name="feeding">As much as so many of two bells give.</param>
         /// <returns>What is left of it now (0 to 1).</returns>
-        public float Regain(int feeding, float deltaTime)
+        public float Regain(float feeding, float deltaTime)
         {
             float most = Mathf.Max(ResolveLeft, _config.Stages[Mathf.Clamp(_warded - 1, 0, _config.Stages.Length - 1)] + _config.RegainMost);
             return Phase == LordPhase.Ward ? Mathf.Min(most, ResolveLeft + _config.RegainRate * feeding * deltaTime) : ResolveLeft;
@@ -269,9 +272,11 @@ namespace Echo.Bosses
                 Vector2 at = Flat(player.Position), offset = at - Position;
                 if (!player.Alive)
                 {
-                    foe.Still = foe.Behind = 0f;
+                    foe.Still = foe.Behind = foe.LeftAlone = 0f;
                     continue;
                 }
+
+                foe.LeftAlone = Attacking && player.Id == _targetId ? 0f : foe.LeftAlone + (OnGuard || Attacking ? deltaTime : 0f);
 
                 Living++;
                 bool stays = (at - foe.At).magnitude <= _config.StillRadius;
@@ -292,16 +297,19 @@ namespace Echo.Bosses
                 return false;
             }
 
-            if (_heelRest <= 0f)
+            int behind = -1;
+            foreach (BossTarget player in players)
             {
-                foreach (BossTarget player in players)
+                if (_heelRest <= 0f && player.Alive && FoeOf(player.Id).Behind >= _config.HeelNotice && (behind < 0 || LeftLonger(player.Id, behind)))
                 {
-                    if (player.Alive && FoeOf(player.Id).Behind >= _config.HeelNotice)
-                    {
-                        Strike(LordPhase.Heel, player.Id);
-                        return true;
-                    }
+                    behind = player.Id;
                 }
+            }
+
+            if (behind >= 0)
+            {
+                Strike(LordPhase.Heel, behind);
+                return true;
             }
 
             if (_answerTo < 0 || !Find(players, _answerTo, out Vector2 to) || to.magnitude > _config.ButtReach + _config.Size)
@@ -368,6 +376,25 @@ namespace Echo.Bosses
             Vector2 at = Local(position, Position);
             float ahead = Phase == LordPhase.Heel ? -at.y : at.y;
             return ahead >= 0f && ahead <= (Phase == LordPhase.Heel ? _config.HeelReach : _config.ButtReach) && Mathf.Abs(at.x) <= _config.ButtHalfWidth;
+        }
+
+        /// <summary>Against three or four she goes by who has had the least of her; one of two is simply the other one.</summary>
+        bool LeftLonger(int id, int than) => Living > 2 && FoeOf(id).LeftAlone > FoeOf(than).LeftAlone;
+
+        /// <summary>Whom of three or four she has left alone longest: their place in the list, or -1.</summary>
+        /// <param name="fighting">Only among those who have struck her lately.</param>
+        int LeftLongest(IReadOnlyList<BossTarget> players, bool fighting)
+        {
+            int longest = -1;
+            for (int i = 0; i < players.Count; i++)
+            {
+                if (players[i].Alive && (!fighting || FoeOf(players[i].Id).SinceStruck <= _config.IdleAfter) && (longest < 0 || LeftLonger(players[i].Id, players[longest].Id)))
+                {
+                    longest = i;
+                }
+            }
+
+            return longest;
         }
 
         /// <summary>

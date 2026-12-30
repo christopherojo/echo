@@ -86,6 +86,10 @@ namespace Echo.Bosses
         [Min(0f)] public float BrakeOpen = 1.5f;
         [Min(0f)] public float BrakeOpenLate = 1.25f;
 
+        [Tooltip("With three or four on their feet it stands and blows, and needs to get up after its last leap, so many times as long: the last of " +
+            "them has a way to come.")]
+        [Min(1f)] public float ManyOpen = 1.3f;
+
         [Header("Chains: one thing goes straight into the next, not every time and never twice running, and only out of an attack that has no row of its own (below)")]
         [Tooltip("After so many peals: against two, and against one. Whoever has slipped behind it during a swing is kicked at once. After its last run it sometimes swings round and comes once more before it stands and blows.")]
         [Min(0)] public int ChainsFrom = 1;

@@ -896,7 +896,7 @@ namespace Echo.Bosses
                     eyeOffset = offset;
                 }
 
-                if (!isEcho && !raisedFound && candidate.Id != _targetId && HoldsCharge(candidate.Id))
+                if (!isEcho && candidate.Id != _targetId && HoldsCharge(candidate.Id) && (!raisedFound || LeftLonger(candidate.Id, raisedId)))
                 {
                     raisedFound = true;
                     raisedId = candidate.Id;
@@ -923,7 +923,7 @@ namespace Echo.Bosses
                     continue;
                 }
 
-                if (candidate.Id == _targetId && dist <= _config.KeepRange)
+                if (candidate.Id == _targetId && (dist <= _config.KeepRange || _living > 2 && PhaseTime < _config.TurnPatience))
                 {
                     keptCurrentPlayer = true;
                     keptPlayerOffset = offset;

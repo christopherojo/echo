@@ -60,7 +60,9 @@ namespace Echo.Tests.PlayMode
                 yield return Learn(lesson);
             }
 
-            yield return Walk("Down the road", W(-9f, 78f), W(-9f, 82.5f), W(-3f, 86f), W(0f, 92f), W(3f, 98.5f), W(6f, 106f));
+            yield return Walk("Down the road", W(-9f, 78f), W(-9f, 82.5f), W(-3f, 86f), W(0f, 92f), W(3f, 98.5f));
+            yield return DrawnBridge();
+            yield return Walk("Over the bridge", W(4f, 100.6f), W(6f, 106f));
             foreach (Step step in Barriers(60f, 135f))
             {
                 yield return step;
@@ -79,6 +81,24 @@ namespace Echo.Tests.PlayMode
             yield return MillShard();
             yield return Walk("Past the mill", W(13f, 216f), W(13.6f, 225f), W(18f, 230f), W(25.4f, 233.6f), W(31.4f, 239f), W(31.6f, 246f), W(29f, 251f));
             yield return Exit(W(28f, 257f));
+        }
+
+        /// <summary>One of them strikes the lever of the winch beside the bridge whenever it glows; the other one waits at the edge.</summary>
+        Step DrawnBridge()
+        {
+            var bridge = The<BridgeWinch>();
+            Vector3 winch = bridge.Lever.GetComponent<Collider>().bounds.center;
+            return Riddle("The drawn bridge", who =>
+            {
+                if (who == 1)
+                {
+                    StandAt(1, bridge.transform.TransformPoint(new Vector3(1.6f, 0f, -2.8f)));
+                }
+                else if (bridge.Lever.Glows)
+                {
+                    StrikeAt(0, winch, 1.9f);
+                }
+            }, () => bridge.IsOut, bridge.Solve, 30f, W(3f, 98.5f));
         }
 
         IEnumerable<Step> Barriers(float from, float to)
@@ -742,7 +762,7 @@ namespace Echo.Tests.PlayMode
                 if (StandAt(who, W(who == 0 ? -28.9f : -21.1f, 10f, 100.4f), 0.5f))
                 {
                     Body(who).Stick = Player(who).IsAttacking ? Vector2.zero : Vector2.up;
-                    Body(who).Held = !levers[who].IsDown && Time.frameCount % 6 < 3 ? Act.Light : Act.None;
+                    Body(who).Held = levers[who].Glows && Time.frameCount % 6 < 3 ? Act.Light : Act.None;
                 }
             }, () => winch.IsTurned, null, 120f);
             yield return Walk("To the cave's far door", W(-20.6f, 10f, 100f), W(-18f, 103f), W(-14.4f, 10.9f, 106.2f));
@@ -1258,7 +1278,8 @@ namespace Echo.Tests.PlayMode
             if (made != null && made.IsMade)
             {
                 _chosen = $"{made.Sign(0)}, {made.Sign(1)}";
-                if (made.Divides)
+                // Two who both want the throne fight for the crown.
+                if (made.Divides || made.Ending == Side.HoldOn)
                 {
                     _dueled = true;
                     var duel = new PairPlaythroughDuel(_skill, _seed, choice.Duel, Party.Players);

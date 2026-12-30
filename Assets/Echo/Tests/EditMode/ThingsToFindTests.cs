@@ -29,8 +29,9 @@ namespace Echo.Tests.EditMode
         public void EveryStage_HasThingsOfItsOwn_WithAModelAndADrawing()
         {
             ThingsToFindConfig config = ThingsToFindConfig.Load();
-            Assert.That(StageCollectiblesCatalog.CampaignStages.Select(stage => stage.CollectibleName), Is.Unique);
-            foreach (StageCollectibleInfo stage in StageCollectiblesCatalog.CampaignStages)
+            StageCollectibleInfo[] stages = StageCollectiblesCatalog.CampaignStages.Where(stage => stage.HasCollectibles).ToArray();
+            Assert.That(stages.Select(stage => stage.CollectibleName), Is.Unique);
+            foreach (StageCollectibleInfo stage in stages)
             {
                 StageFindLook look = config.LookOf(stage.StageScene);
                 Assert.That(look, Is.Not.Null, stage.StageScene);

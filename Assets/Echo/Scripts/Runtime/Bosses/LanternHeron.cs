@@ -332,7 +332,7 @@ namespace Echo.Bosses
             bool folded = _health.Damage(taken);
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, folded, boss: true);
             SwordSounds.Hit(hit, at);
-            _brain.Hurt(damage);
+            _brain.Hurt(damage, hit.AttackerIndex);
             _brain.HealthLeft = _health.Fraction;
             _reel.Hit(hit.HitStop);
             FloatingText.Spawn(at + Vector3.up * 1.2f, Mathf.RoundToInt(taken).ToString(), hit.DisplayColor);

@@ -117,6 +117,9 @@ MonoBehaviour:
   ComboMissesForHint: 4
   BarricadeBlows: 1
   WalledGateBlows: 1
+  BridgeStrokes: 3
+  BridgeHaulTime: 0.95
+  BridgeDrumTurns: 4
   LessonMemory: 10
   FirstUpgradeRange: 11
   Checkpoints:

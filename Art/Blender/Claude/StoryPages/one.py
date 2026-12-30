@@ -14,6 +14,8 @@ moments = [float(a[2:]) for a in sys.argv[3:] if a.startswith("t=")] or [1.]
 for a in sys.argv[3:]:
     if a.startswith("only="):                              # one of you alone: 1 or 2
         Player.THERE = a == "only=1", a == "only=2"
+    if a.startswith("left="):                              # so many of the party are left: 1 to 4
+        Player.THERE = tuple(i < int(a[5:]) for i in range(4))
 player = Player.__new__(Player)
 player.folder, player.cache = OUT / sys.argv[2], {}
 out = []

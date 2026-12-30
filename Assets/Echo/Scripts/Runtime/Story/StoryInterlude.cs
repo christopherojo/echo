@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Echo.Audio;
+using Echo.Capital;
 using Echo.Player;
 using Echo.Session;
 using Echo.UI;
@@ -87,7 +88,7 @@ namespace Echo.Story
         IEnumerator Show(StoryPageConfig pages)
         {
             Canvas canvas = InkUi.Screen(gameObject, Order);
-            StoryPagePlayer story = StoryPagePlayer.Create(transform, pages);
+            StoryPagePlayer story = StoryPagePlayer.Create(transform, pages, _joinManager.Players.Count);
             Hold(true);
             _party = new ReadyParty(_joinManager.Players.Count, ReadyBeat, DevicesOf);
             for (float t = 0f; t < 1f; t += Step / ComesIn)
@@ -122,14 +123,16 @@ namespace Echo.Story
                 for (int i = 0; i < marks.Length; i++)
                 {
                     ConfirmButton button = _party.Button(i);
-                    if (!wasOpen && button.PressedThisFrame)
+                    // A panel that asks is for those who are still in it.
+                    bool counts = !story.Clock.Asks || WhoIsLeft.Has(i);
+                    if (!wasOpen && counts && button.PressedThisFrame)
                     {
                         story.Clock.Next();
                     }
 
                     // Begun before the end, a hold goes on beyond it.
                     holds.Tick(i, !wasOpen && button.PressedThisFrame, button.Held, Step);
-                    float size = Mathf.MoveTowards(marks[i].transform.localScale.x, _party.Open ? 1f : 0.7f, Step * 2f);
+                    float size = Mathf.MoveTowards(marks[i].transform.localScale.x, _party.Open || story.Clock.Waits && counts ? 1f : 0.7f, Step * 2f);
                     marks[i].transform.localScale = Vector3.one * (shown <= 0f ? 0.7f : size);
                     marks[i].Show(Step, InkUi.Part(shown, 0.4f, 0.4f) * Mathf.Lerp(0.6f, 1f, (size - 0.7f) / 0.3f + holds.Share(i)),
                         _party.Ready.IsReady(i), _party.Ready.IsHere(i), button.OnPad, holds.Share(i));

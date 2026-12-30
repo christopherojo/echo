@@ -389,7 +389,7 @@ namespace Echo.Bosses
             Cracks++;
             _cutter = player;
             Say(KeeperEventKind.ArcLoosed, number);
-            if (Cracks >= _config.CutsToBurst(Together) && Act != KeeperAct.Open)
+            if (Cracks >= _config.CutsToBurst(Together, Beyond) && Act != KeeperAct.Open)
             {
                 Burst();
             }

@@ -175,7 +175,7 @@ namespace Echo.Level
         /// <summary>A boss that fell stays down, so what it gave is kept too, as soon as all of it has flown in.</summary>
         void OnFightEnded()
         {
-            if (PartyFight.EveryoneDown(_party.Players))
+            if (BossGround.WasCalledOff || PartyFight.EveryoneDown(_party.Players))
             {
                 return;
             }

@@ -63,7 +63,8 @@ namespace Echo.World
 
         /// <param name="company">A living player is near the wagon.</param>
         /// <param name="slips">Left alone for a while it rolls back.</param>
-        public void Tick(float dt, bool company, bool slips = false)
+        /// <param name="pushed">Enough of them push. Company alone keeps it where it is.</param>
+        public void Tick(float dt, bool company, bool slips = false, bool pushed = true)
         {
             _alone = company ? 0f : _alone + dt;
             _clock += dt;
@@ -72,11 +73,11 @@ namespace Echo.World
                 _clock = 0f;
             }
 
-            if (company)
+            if (company && pushed)
             {
                 Wagon = Mathf.Min(Length - _config.HalfLength, Wagon + (Blows ? _config.RollSpeedInWind : _config.RollSpeed) * dt);
             }
-            else if (slips && _alone > _config.SlipAfter && !HasArrived)
+            else if (!company && slips && _alone > _config.SlipAfter && !HasArrived)
             {
                 Knock(_config.SlipSpeed * dt);
             }

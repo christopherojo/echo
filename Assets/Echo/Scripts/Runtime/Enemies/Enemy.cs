@@ -838,7 +838,9 @@ namespace Echo.Enemies
         public PlayerController Target => _target;
 
         /// <summary>How much denser the fight is meant to be than one for four, however many of them still stand.</summary>
-        int Pressure => _players != null ? Difficulty.Pressure(_players.Count) : 0;
+        /// <summary>So much harder do they press than the party's size asks for: the later waves of the endless arena.</summary>
+        public int ExtraPressure { get; set; }
+        int Pressure => Mathf.Min(2, (_players != null ? Difficulty.Pressure(_players.Count) : 0) + ExtraPressure);
 
         void ReleaseTurn()
         {

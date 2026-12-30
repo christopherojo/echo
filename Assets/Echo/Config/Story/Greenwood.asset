@@ -25,6 +25,7 @@ MonoBehaviour:
       Seconds: 4
       Ink: 0
       Shake: 0
+      Asks: 0
       Sound: {fileID: 8300000, guid: bb6c8644f352a1c4b98c02f0e7e03fb8, type: 3}
       Layers:
       - Picture: {fileID: 2800000, guid: 048b1fb3757644d4da2dae593832bfc5, type: 3}
@@ -36,6 +37,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 7960ef6416d392845ba12c91ec127178, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -45,6 +48,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 3c38820547660a74996242eb453d2410, type: 3}
         From: {x: -0.02, y: 0, z: 1.1628}
         To: {x: 0, y: 0, z: 1.14}
@@ -54,6 +59,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 8fb38c193ba3bdf4f9ff04709593b333, type: 3}
         From: {x: -0.035, y: 0, z: 1.1742}
         To: {x: 0, y: 0, z: 1.14}
@@ -63,6 +70,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 88cb57476b7b42d45968d45f8e2baa4b, type: 3}
         From: {x: -0.035, y: 0, z: 1.1742}
         To: {x: 0, y: 0, z: 1.14}
@@ -72,6 +81,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 2
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 66c41e075ff0379499ac15348ceb9c15, type: 3}
         From: {x: -0.035, y: 0, z: 1.1742}
         To: {x: 0, y: 0, z: 1.14}
@@ -81,6 +92,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 1
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 258f6d7ac1ca4d441a63c06a966412c5, type: 3}
         From: {x: 0.035, y: 0, z: 1.1742}
         To: {x: 0, y: 0, z: 1.14}
@@ -90,6 +103,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 0c4b6fe2c63ae1147ad5e4280f1c4448, type: 3}
         From: {x: 0.035, y: 0, z: 1.1742}
         To: {x: 0, y: 0, z: 1.14}
@@ -99,6 +114,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 588b8b3c1757f3a4d9cbe4f90b6edbf0, type: 3}
         From: {x: 0.03, y: -0.02, z: 1.1856}
         To: {x: 0, y: 0, z: 1.14}
@@ -108,6 +125,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: c64086ea4f0502d4091f2c1a01c5a3e8, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -117,6 +136,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: f6b3775e4ead4bf4f9ea18df9a067b83, type: 3}
         From: {x: 0.08, y: -0.02, z: 1.197}
         To: {x: 0, y: 0, z: 1.14}
@@ -126,6 +147,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: f1ef8a40a94d15f41b354754b5463c56, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -135,6 +158,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 0cc3a01de2ec1fb41a5d118f8ff75be2, type: 3}
         From: {x: -0.02, y: -0.03, z: 1.197}
         To: {x: 0, y: 0, z: 1.14}
@@ -144,6 +169,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: fa021cd5629eeb04084e59b6e5004575, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -153,6 +180,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 39d24b3c676693447883a0d0cbf0905a, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -162,6 +191,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: a96b0f3250da3b446aa6533cdf309df5, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -171,6 +202,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
     - Name: map
       Shape:
       - {x: 0.499, y: 0.5187}
@@ -181,6 +214,7 @@ MonoBehaviour:
       Seconds: 3
       Ink: 0.007
       Shake: 0
+      Asks: 0
       Sound: {fileID: 0}
       Layers:
       - Picture: {fileID: 2800000, guid: 162e4dc2e612e7a46b77900940f198e2, type: 3}
@@ -192,6 +226,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 2ca4d5b0e3783f44ca062950bae0d28a, type: 3}
         From: {x: 0, y: 0, z: 1.197}
         To: {x: 0, y: 0, z: 1.14}
@@ -201,6 +237,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 72f77bfbfcdb0b045b9f4568091ec391, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -210,6 +248,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: d983225685f9f9b40a87169f1408b235, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -219,6 +259,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: d5378d520ff3d8e49a922caf962fecdd, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -228,6 +270,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: fdd1b930ceda35c46a6ab605f6f567bb, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -237,6 +281,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 0247aa589cc551841b9e38eefc8d6e6f, type: 3}
         From: {x: 0.03, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -246,6 +292,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 7d7af88d10ce6a74da83184470a0bf0d, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -255,6 +303,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 7d4d0a2ecb72dc343af613dc69617558, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -264,6 +314,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 127a7fe7d5cbe624c814be764c41aa52, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -273,6 +325,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: b5ae9d458bed8204e92898c80bb258a6, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -282,6 +336,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 485b3cf82345bb244989a7721ebcbb7c, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -291,6 +347,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 983bb9bf6da688849940602f71e9d31a, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -300,6 +358,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: cc35906523fa7ae4f87eaf12becd73e3, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -309,6 +369,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: d676648e3471a4f4d9e7b4c3f9c2c571, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -318,6 +380,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 6602e951ca0e65447a50c6f544714c8f, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -327,6 +391,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: b6994bd08d25bc44b995122cbc5c1d4e, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -336,6 +402,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: c7a47d3203cd9b54795ad98dd2cf9538, type: 3}
         From: {x: 0, y: 0, z: 1.197}
         To: {x: 0, y: 0, z: 1.14}
@@ -345,6 +413,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
     - Name: land
       Shape:
       - {x: 0.0135, y: 0.0241}
@@ -355,6 +425,7 @@ MonoBehaviour:
       Seconds: 3.6
       Ink: 0.007
       Shake: 0
+      Asks: 0
       Sound: {fileID: 8300000, guid: 4d8cb4ea6475c9546984f3510db5605a, type: 3}
       Layers:
       - Picture: {fileID: 2800000, guid: 9ddb5d755dfe4584684e0bbb774d05cc, type: 3}
@@ -366,6 +437,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: df601acf528c3a048b73c034135634bd, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -375,6 +448,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: e03b8cc49d5977f4cba62f0ad28c4a6f, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -384,6 +459,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: f2f090ccc095a6842ad794ee60ff38e2, type: 3}
         From: {x: 0.02, y: -0.02, z: 1.1856}
         To: {x: 0, y: 0, z: 1.14}
@@ -393,6 +470,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: d5038a0df4338b449b39e4677c24f410, type: 3}
         From: {x: 0.02, y: -0.02, z: 1.1856}
         To: {x: 0, y: 0, z: 1.14}
@@ -402,6 +481,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 1
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 9240bcc8249f03149a5e67993d0a32b2, type: 3}
         From: {x: 0.02, y: -0.02, z: 1.1856}
         To: {x: 0, y: 0, z: 1.14}
@@ -411,6 +492,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 2
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 1dc1e6516e88ae64c8d33a6f592528e6, type: 3}
         From: {x: 0.05, y: -0.05, z: 1.2768}
         To: {x: 0, y: 0, z: 1.14}
@@ -420,6 +503,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
     - Name: waits
       Shape:
       - {x: 0.5979, y: 0.0241}
@@ -430,6 +515,7 @@ MonoBehaviour:
       Seconds: 3.2
       Ink: 0.007
       Shake: 0
+      Asks: 0
       Sound: {fileID: 0}
       Layers:
       - Picture: {fileID: 2800000, guid: e7da4b9eef5949e41ac4cdb58c5d7622, type: 3}
@@ -441,6 +527,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 47ad8f50fac84ce43a5ecae894fb0b14, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -450,6 +538,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: ba7bad1a3e1857749bc8b6da6ed2ea72, type: 3}
         From: {x: 0, y: 0, z: 1.197}
         To: {x: 0, y: 0, z: 1.14}
@@ -459,6 +549,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 4ad0fcff3d5731846aee06b83b8306c4, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -468,6 +560,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 3d321e7470587fd4d82d5ecba1b2bece, type: 3}
         From: {x: 0, y: 0.02, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -477,6 +571,8 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
       - Picture: {fileID: 2800000, guid: 1cdffff582f854048aca4582f35727e2, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
@@ -486,7 +582,10 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
+        Needs: 0
+        Lacks: 0
   Material: {fileID: 2100000, guid: 27c2259a5e749e947883fc7b15380241, type: 2}
   Stand: 0.9
   Turn: 0.4
   SkipHold: 0.6
+  Patience: 15

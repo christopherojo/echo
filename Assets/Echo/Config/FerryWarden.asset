@@ -61,6 +61,11 @@ MonoBehaviour:
   TurnSpeed: 200
   Near: 2.7
   Far: 6.5
+  RowWaits: 1.6
+  RowGoes: 3
+  WindedTime: 1.6
+  LeftAlone: 10
+  LanceSooner: 0.2
   Chop:
     Tell: 0.933
     Lock: 0.76

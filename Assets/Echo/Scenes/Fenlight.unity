@@ -28933,15 +28933,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echo.Runtime::Echo.World.StageExit
   _joinManager: {fileID: 1803908824}
-  _config: {fileID: 11400000, guid: ee68a0b411c2ad648bba76bc5fb0133b, type: 2}
+  _config: {fileID: 11400000, guid: 91369c9ef5fb99b4a989234ec477d4d5, type: 2}
   _area:
     serializedVersion: 2
     x: -3.9
     y: 205
     width: 5.8
     height: 10.600006
-  _nextScene: LostValley
+  _nextScene: FenFerry
   _arena: {fileID: 0}
+  _guard: {fileID: 0}
   _onward: {x: 0, y: 0.55}
   _fade: 1.3
 --- !u!4 &909960846

@@ -21,7 +21,7 @@ namespace Echo.Editor
 {
     /// <summary>
     /// Generates the Last Span (docs/gameplay/guard-boss/DESIGN.md): a winding way down a gorge, over two rope bridges one has to
-    /// haul up first, past the runaway winch, and onto the round bridgehead that the Cablewright keeps. A place of its own, not yet part of the journey. The land is
+    /// haul up first, past the runaway winch, and onto the round bridgehead that the Cablewright keeps. Between Ashforge and Fenlight. The land is
     /// Art/Blender/Claude/LastSpanLand, at Unity's own coordinates; its places.json says where the moving parts go.
     /// Run with -executeMethod Echo.Editor.LastSpanSceneBuilder.Build.
     /// </summary>
@@ -93,10 +93,6 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), ++order);
             }
 
-            // Out over the great bridge, and back to the title: where the journey would lead from here is not decided.
-            StageExit exit = WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-3.4f, 137f, 3.4f, 153f), "", null);
-            CaveWay.WalkOn(exit);
-
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Span Message", 1f, -225f);
             Transform guards = new GameObject("Last Span Guards").transform;
             (Enemy cinderfin, Enemy hookhand, Enemy slagtoad) = AshforgeFoeBuilder.Load();
@@ -134,6 +130,7 @@ namespace Echo.Editor
             GameObject back = SaltcoastUpperBuilder.Barrier("Way Back", court, new Vector3(0f, Middle.y, 96.4f), 7.2f, 0f, MistGateBuilder.Snow, low: true);
             GameObject on = SaltcoastUpperBuilder.Barrier("Way On", court, new Vector3(0f, Middle.y, 128.2f), 6.6f, 0f, MistGateBuilder.Snow);
             CablewrightBuilder.Build(court, Middle, Radius, joinManager, hud, words, bridge.transform, places.cable, back, on, "Bridgehead Overlook");
+            WayOut(joinManager, hud);
 
             hud.AddComponent<SceneFadeIn>();
             AtmosphereBuilder.ApplySpan();
@@ -156,9 +153,20 @@ namespace Echo.Editor
             Debug.Log($"[Echo] The Last Span written to {ScenePath}");
         }
 
-        /// <summary>The drum in the wind, and the two pins that can catch its lines.</summary>
+        /// <summary>
+        /// Out over the great bridge the Cablewright kept. They come in at the gate in the south-west, whose unseen walls stay shut
+        /// (<see cref="CliffEdgeBuilder"/>), and rest at the last shelf before the bridgehead; whoever goes over an edge is put back.
+        /// </summary>
+        static void WayOut(PlayerJoinManager joinManager, GameObject hud)
+        {
+            JourneyBuilder.WayPastAGuard(Echo.Menus.SceneNames.LastSpan, Object.FindAnyObjectByType<BossGround>(), joinManager, hud,
+                Rect.MinMaxRect(-3.4f, 137f, 3.4f, 153f), new Vector3(0f, Middle.y, 141f), new Vector2(0f, 0.55f));
+        }
+
+        /// <summary>The drum in the wind, and the two pins that can catch its lines; for three and four players two more, a quarter turn from those.</summary>
         static RunawayWinch BuildWinch(Vector3 place, Vector3[] pinsAt, EchoSpring spring, PlayerJoinManager joinManager)
         {
+            pinsAt = pinsAt.Concat(pinsAt.Select(at => place + Quaternion.Euler(0f, 90f, 0f) * (at - place))).ToArray();
             GameObject root = Child("Runaway Winch", null, place);
             Transform drum = Child("Drum", root.transform, place).transform;
             ClockhornRamBuilder.Part("LS_Drum", drum, Folder);

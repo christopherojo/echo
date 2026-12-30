@@ -38,7 +38,7 @@ namespace Echo.Bosses
         /// <summary>For the first part of its way a blade is still overhead (share).</summary>
         const float Overhead = 0.3f;
 
-        /// <summary>One leaves so much later than the one before it (s).</summary>
+        /// <summary>One leaves so much later than the one before it (s); quicker when there are more than for two, so that the last leaves no later.</summary>
         const float OneByOne = 0.09f;
 
         const float Nearest = 3.5f, FromEdge = 0.9f, HomeAt = 1f;
@@ -119,6 +119,7 @@ namespace Echo.Bosses
         /// <summary>A fan of blades for each of these places.</summary>
         public void Throw(Vector2 from, IReadOnlyList<Vector2> aims, int count)
         {
+            float apart = OneByOne * Mathf.Min(1f, (float)_config.Blades / count);
             for (int i = 0; i < count; i++)
             {
                 int aim = i % aims.Count, each = (count + aims.Count - 1 - aim) / aims.Count, place = i / aims.Count;
@@ -134,7 +135,7 @@ namespace Echo.Bosses
                     far = Mathf.Max(Nearest, off.magnitude + 0.6f);
                 }
 
-                Send(from, from + way * Mathf.Min(far, _court.ToEdge(from, way, FromEdge)));
+                Send(from, from + way * Mathf.Min(far, _court.ToEdge(from, way, FromEdge)), apart);
             }
         }
 
@@ -144,7 +145,7 @@ namespace Echo.Bosses
             return new Vector2(way.x * c + way.y * s, way.y * c - way.x * s);
         }
 
-        void Send(Vector2 from, Vector2 to)
+        void Send(Vector2 from, Vector2 to, float apart)
         {
             Blade blade = _blades.Find(one => one.State == BladeState.Gone);
             if (blade == null)
@@ -155,7 +156,7 @@ namespace Echo.Bosses
 
             blade.State = BladeState.Flies;
             blade.Time = 0f;
-            blade.Wait = OneByOne * Out;
+            blade.Wait = apart * Out;
             blade.Damage = _config.BladeHealth;
             blade.From = blade.At = from;
             blade.To = to;

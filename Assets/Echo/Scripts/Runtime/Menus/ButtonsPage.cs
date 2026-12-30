@@ -45,13 +45,13 @@ namespace Echo.Menus
         };
 
         /// <summary>How the fixed ones are written here, in the order of <see cref="FixedButton.All"/>.</summary>
-        static readonly (string keys, string pad)[] FixedWords =
+        static readonly (string keys, string pad, string playStation)[] FixedWords =
         {
-            ("Arrow keys", "Left stick"),
-            ("Tab, then 1 / 2 / 3", "D-pad down, then left / up / right"),
-            ("Esc", "Start"),
-            ("Enter", "Hold Start"),
-            ("Hold Backspace", "Hold Back"),
+            ("Arrow keys", "Left stick", "Left stick"),
+            ("Tab, then 1 / 2 / 3", "D-pad down, then left / up / right", "D-pad down, then left / up / right"),
+            ("Esc", "Start", "Options"),
+            ("Enter", "Hold Start", "Hold Options"),
+            ("Hold Backspace", "Hold Back", "Hold Create / Share"),
         };
 
         /// <summary>What stands on one side besides the rows.</summary>
@@ -82,6 +82,7 @@ namespace Echo.Menus
         readonly Side[] _side = { new Side(), new Side() };
         readonly Choice[] _choices = { new Choice(), new Choice() };
         readonly ButtonSides _sides = new ButtonSides();
+        readonly PadMake[] _makes = new PadMake[ButtonSides.Count];
         MenuPair _pair;
         IReadOnlyList<IReadOnlyList<InputDevice>> _seats;
         RectTransform _first;
@@ -102,6 +103,9 @@ namespace Echo.Menus
 
         /// <summary>Which column of the plan stands on that side.</summary>
         public int ColumnAt(int side) => _sides.ColumnAt(side);
+
+        /// <summary>What the pad looks like whose buttons stand on that side: that player's own, or the one that was used last.</summary>
+        public PadMake MakeAt(int side) => _makes[side];
 
         /// <summary>Whose doing it is that something happens now.</summary>
         internal int Acting => _sides.AreTwo && _pair != null ? _pair.Acting : 0;
@@ -223,6 +227,15 @@ namespace Echo.Menus
         {
             Draft = OwnButtons.Current.Clone();
             _sides.Begin(LastInput.UsedPad(InputSystem.devices) ? ButtonSides.Right : ButtonSides.Left);
+            LookAtThePads();
+        }
+
+        void LookAtThePads()
+        {
+            for (int i = 0; i < _makes.Length; i++)
+            {
+                _makes[i] = PadInHand.MakeOf(LastInput.PadOf(_sides.AreTwo ? _seats[i] : InputSystem.devices));
+            }
         }
 
         void OnDisable()
@@ -349,6 +362,7 @@ namespace Echo.Menus
             }
 
             Quiet(MenuKeys.Choosing);
+            LookAtThePads();
             Show();
         }
 
@@ -460,7 +474,7 @@ namespace Echo.Menus
                 Lay(side.Panel, i);
                 for (int k = 0; k < side.Fixed.Length; k++)
                 {
-                    Say(side.Fixed[k], ButtonPlan.IsPad(column) ? FixedWords[k].pad : FixedWords[k].keys);
+                    Say(side.Fixed[k], !ButtonPlan.IsPad(column) ? FixedWords[k].keys : MakeAt(i) == PadMake.PlayStation ? FixedWords[k].playStation : FixedWords[k].pad);
                     Tint(side.Fixed[k], Draft.Clashes(column, FixedButton.All[k]));
                 }
 
@@ -470,7 +484,7 @@ namespace Echo.Menus
                 any |= CanSave(two ? i : 0);
                 side.New.enabled = isNew && twice == null && side.New.sprite != null;
                 side.New.color = own;
-                Sprite picture = twice != null ? EchoGlyphs.Load().PictureOf(twice) : null;
+                Sprite picture = twice != null ? EchoGlyphs.Load().PictureOf(twice, MakeAt(i)) : null;
                 foreach (Image one in side.Twice)
                 {
                     one.sprite = picture;

@@ -570,7 +570,7 @@ namespace Echo.Tests.PlayMode
             yield return Until(() => Arena.WayOnOpen, 6f, "The way on opens");
             Assert.That(Arena.Closed, Is.False);
             yield return Walk(30f, (-42f, 22f, 127f), (-42f, 22f, 131f), (-43.6f, 22.6f, 134.6f), (-42f, 23.6f, 140f), (-42f, 23.6f, 144f));
-            Assert.That(Object.FindAnyObjectByType<StageExit>().NextScene, Is.EqualTo(SceneNames.Fenlight), "The arch leads on.");
+            Assert.That(Object.FindAnyObjectByType<StageExit>().NextScene, Is.EqualTo(SceneNames.LastSpan), "The arch leads on.");
         }
 
         [UnityTest]

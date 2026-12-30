@@ -1,5 +1,8 @@
+using System.Collections.Generic;
 using Echo.Audio;
+using Echo.Combat;
 using Echo.Level;
+using Echo.Player;
 using Echo.Session;
 using Echo.World;
 using Unity.Cinemachine;
@@ -18,8 +21,8 @@ namespace Echo.Bosses
     /// The sea court round the Guard-lord. From afar she is seen walking her rounds; as somebody comes near she goes in
     /// through the north door. Walking in starts the duel, brings a partner along and shuts the way back; the bells ring and
     /// she bursts out. A wipe opens the way back and she is behind her door again (players come back at the refuge outside).
-    /// While her ward is up its two bells swing and glow, and light runs from each to her. A struck bell falls silent: its
-    /// half of the ward is gone, and its light creeps back toward her. See <see cref="WardBells"/> for what breaks the ward.
+    /// While her ward is up its bells swing and glow, one for each of them in that player's colour, and light runs from each to her.
+    /// See <see cref="WardBells"/> for what breaks the ward and <see cref="WardLights"/> for how one sees it.
     /// Disarming her ends the duel: she lives, gives no shard, and her door stands open.
     /// </summary>
     public sealed class GuardLordCourt : MonoBehaviour, IStageWork
@@ -39,8 +42,11 @@ namespace Echo.Bosses
         [Tooltip("Shuts the way back while the duel runs.")]
         [SerializeField] GameObject _barrier;
 
-        [Tooltip("Left, right.")]
+        [Tooltip("Once round the court: left, right, and those for a third and a fourth player.")]
         [SerializeField] StrikeBell[] _bells;
+
+        [Tooltip("What the third and the fourth bell hang in: there only with as many players.")]
+        [SerializeField] GameObject[] _stands = new GameObject[0];
 
         [Tooltip("The line on the floor from each bell to her, lit while the bell feeds her ward.")]
         [SerializeField] Transform[] _lines;
@@ -62,7 +68,7 @@ namespace Echo.Bosses
 
         [SerializeField] GuardLordDoor _door;
 
-        [Tooltip("The shared camera's group: while her ward is up both bells belong to it, so that they and everybody are in the picture.")]
+        [Tooltip("The shared camera's group: while her ward is up its bells belong to it, so that they and everybody are in the picture.")]
         [SerializeField] CinemachineTargetGroup _group;
 
         [Tooltip("The camera draws back for them, and closes in again, in this time (s).")]
@@ -77,12 +83,18 @@ namespace Echo.Bosses
         // Her own steps through the door: open while she is this near to it (m).
         const float DoorNear = 3.2f;
 
+        // One chord out of the two notes there are: D, A, F sharp and the D above.
+        static readonly float[] Pitches = { 1f, 1f, 1.26f, 1.335f };
+
+        readonly List<BossTarget> _party = new List<BossTarget>();
         WardBells _quiet;
+        WardLights _lights;
         float _stateTime;
         bool _warded;
         bool _burst;
         bool _tried;
-        float _bellsSeen;
+        float _beat;
+        float[] _bellsSeen;
         BossEntrance _entrance;
 
         public CourtState State { get; private set; }
@@ -93,8 +105,11 @@ namespace Echo.Bosses
         public WardBells Bells => _quiet;
         public int Wipes { get; private set; }
 
-        /// <summary>Whether this bell (0 left, 1 right) feeds a ward now.</summary>
+        /// <summary>Whether this bell (0 left, 1 right, 2 and 3 for a third and a fourth player) feeds a ward now.</summary>
         public bool Feeds(int bell) => _lord.IsWarded && !_quiet.IsSilent(bell);
+
+        /// <summary>The bell with this number; <see cref="WardBells.BellOf"/> says which one waits for whom.</summary>
+        public StrikeBell BellAt(int bell) => _bells[bell];
 
         /// <summary>1: she is beaten, but the piece of the crown still lies there. 2: that is taken too.</summary>
         public int Done => State != CourtState.Won ? 0 : _crownDrop != null && !_crownDrop.IsCollected ? 1 : 2;
@@ -116,12 +131,19 @@ namespace Echo.Bosses
 
         void Awake()
         {
-            _quiet = new WardBells(_lord.Config);
+            var places = new Vector2[_bells.Length];
             for (int i = 0; i < _bells.Length; i++)
             {
-                _bells[i].IsEastBell = i > 0;
+                places[i] = new Vector2(_bells[i].transform.position.x, _bells[i].transform.position.z);
+                _bells[i].IsEastBell = i % 2 == 1;
+                _bells[i].Pitch = Pitches[i % Pitches.Length];
                 _bells[i].Struck += OnStruck;
             }
+
+            _quiet = new WardBells(_lord.Config, places);
+            _lights = new WardLights(transform, _lord.Config, _halos, _lines, _beads, _beadSpeed);
+            _bellsSeen = new float[_bells.Length];
+            ShowStands();
 
             _barrier.SetActive(false);
             _beyond.SetActive(false);
@@ -151,9 +173,28 @@ namespace Echo.Bosses
                 return;
             }
 
-            switch (_quiet.Strike(System.Array.IndexOf(_bells, bell), bell.LastStriker))
+            int struck = System.Array.IndexOf(_bells, bell), theirs = _quiet.BellOf(bell.LastStriker);
+            switch (_quiet.Strike(struck, bell.LastStriker))
             {
+                case WardStroke.NotTheirs:
+                    // It flares in the colour it waits for, and so does the one that waits for them.
+                    _lights.Flash(struck);
+                    if (theirs >= 0)
+                    {
+                        _lights.Flash(theirs);
+                    }
+
+                    SoundPlayer.PlayCue(lib => lib.BellHollow, volume: 0.45f, pitchJitter: 0f, cooldown: 0.1f, worldPos: bell.transform.position, pitch: 1.3f);
+                    break;
+                case WardStroke.Silenced:
+                    _lights.Flash(struck);
+                    break;
                 case WardStroke.Cracked:
+                    for (int i = 0; i < _quiet.Count; i++)
+                    {
+                        _lights.Flash(i);
+                    }
+
                     _lord.CrackWard();
                     break;
                 case WardStroke.Broken:
@@ -176,11 +217,17 @@ namespace Echo.Bosses
             }
 
             _warded = _lord.IsWarded;
-            _quiet.Together = _lord.Together;
-            _quiet.Tick(Time.deltaTime);
+            PartyFight.Collect(_joinManager.Players, _party);
+            _quiet.Stand(_party);
+            if (_quiet.Tick(Time.deltaTime) && _warded)
+            {
+                Missed();
+            }
+
+            ShowStands();
             ShowBells();
             MoveDoor();
-            ShowBothBells(State == CourtState.Fighting && _lord.IsWarded);
+            KeepBellsInView(State == CourtState.Fighting && _lord.IsWarded);
             switch (State)
             {
                 case CourtState.Waiting:
@@ -254,7 +301,7 @@ namespace Echo.Bosses
         {
             _burst = false;
             SoundPlayer.PlayCue(lib => lib.BellWest, volume: 0.9f, pitchJitter: 0f, cooldown: 0.04f, worldPos: _bells[0].transform.position);
-            SoundPlayer.PlayCue(lib => lib.BellEast, volume: 0.9f, pitchJitter: 0f, cooldown: 0.04f, worldPos: _bells[_bells.Length - 1].transform.position);
+            SoundPlayer.PlayCue(lib => lib.BellEast, volume: 0.9f, pitchJitter: 0f, cooldown: 0.04f, worldPos: _bells[1].transform.position);
             if (_lord.Brain.Phase == LordPhase.Entrance)
             {
                 _door.Rattle(_lord.Config.EntranceWait);
@@ -284,9 +331,42 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>The light has come to a bell and nobody had struck it: it shatters there, in the colour of whoever was missed.</summary>
+        void Missed()
+        {
+            for (int i = 0; i < _bells.Length; i++)
+            {
+                int whose = _quiet.Whose(i);
+                if (!_quiet.WasLate(i) || whose < 0 || whose >= _joinManager.Players.Count)
+                {
+                    continue;
+                }
+
+                PlayerController late = _joinManager.Players[whose];
+                _lights.Flash(i);
+                ShardBurst.Spawn(ShardBurst.DefaultMaterial, _halos[i].position, Vector3.up, late.Color, Color.white, 14, 4.5f, 0.16f);
+                SoundPlayer.PlayCue(lib => lib.BellHollow, volume: 0.8f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _bells[i].transform.position, duckAmbience: true);
+            }
+        }
+
+        /// <summary>A bell for everybody who plays: the third and the fourth stand there only for them.</summary>
+        void ShowStands()
+        {
+            for (int i = 0; i < _stands.Length; i++)
+            {
+                bool there = _joinManager.Players.Count > i + 2;
+                if (_stands[i].activeSelf != there)
+                {
+                    _stands[i].SetActive(there);
+                }
+            }
+        }
+
         void ShowBells()
         {
-            _lord.Feed(Feeds(0), Feeds(1), _quiet.Cracks > 0);
+            // Struck together one half of the ward breaks for good. Alone each half is there while its bell feeds it.
+            bool cracked = _quiet.Cracks > 0, joint = _quiet.Together || cracked;
+            _lord.Feed(2f * (_lord.IsWarded ? _quiet.Feeding : 0) / _quiet.Count, joint || Feeds(0), joint ? !cracked : Feeds(1), cracked);
             bool rings = _lord.Brain.Phase == LordPhase.Entrance;
             bool tries = _lord.TriesBell;
             if (tries && !_tried)
@@ -296,56 +376,49 @@ namespace Echo.Bosses
             }
 
             _tried = tries;
-            int each = _beads.Length / _bells.Length;
             for (int i = 0; i < _bells.Length; i++)
             {
-                bool feeds = Feeds(i);
                 Vector3 off = _bells[i].transform.position - _lord.transform.position;
                 bool tried = tries && new Vector2(off.x, off.z).magnitude < 4.5f;
-                _bells[i].Tolling = feeds || rings || tried;
-                _lines[i].gameObject.SetActive(feeds);
-                _halos[i].gameObject.SetActive(feeds);
-                _halos[i].localScale = Vector3.one * (1f + 0.12f * Mathf.Sin(Time.time * 7f + i));
-
-                // A line's pivot is at her end; its length is where the strip starts.
-                float length = Vector3.Distance(_lines[i].position, _halos[i].position);
-                for (int k = 0; k < each; k++)
-                {
-                    Transform bead = _beads[i * each + k];
-                    // Silent: the light creeps back from the bell toward her, and once it is there the bell feeds her again.
-                    bead.gameObject.SetActive(_lord.IsWarded);
-                    float along = feeds ? Mathf.Repeat(Time.time * _beadSpeed / Mathf.Max(0.1f, length) + k / (float)each, 1f)
-                        : _quiet.Back(i) * (k + 1f) / each;
-                    Vector3 from = _halos[i].position;
-                    from.y = _lines[i].position.y;
-                    bead.position = Vector3.Lerp(from, _lines[i].position, along) + Vector3.up * 0.1f;
-                }
+                _bells[i].Tolling = Feeds(i) || rings || tried;
             }
+
+            // Between two rings of water, and not before the first: whoever strikes then has time to jump the next.
+            GuardLordBrain brain = _lord.Brain;
+            float beat = _lord.IsWarded && brain.WavesThisWard > 0 ? brain.WaveBeat / _lord.Config.BellBeat : -1f;
+            if (_beat >= 0f && _beat < 1f && beat >= 1f && _quiet.Together && _quiet.Feeding == _quiet.Count)
+            {
+                SoundPlayer.PlayCue(lib => lib.BellWest, volume: 0.2f, pitchJitter: 0f, cooldown: 0.2f, worldPos: _lord.transform.position);
+            }
+
+            _beat = beat;
+            _lights.Show(Time.deltaTime, _quiet, _lord.IsWarded, beat, _joinManager.Players);
         }
 
-        /// <summary>Takes both bells into what the camera keeps in the picture, or lets go of them, without a jerk.</summary>
-        void ShowBothBells(bool wanted)
+        /// <summary>Takes the bells that feed the ward into what the camera keeps in the picture, or lets go of them, without a jerk.</summary>
+        void KeepBellsInView(bool wanted)
         {
-            if (_group == null || !wanted && _bellsSeen <= 0f)
+            for (int i = 0; _group != null && i < _bells.Length; i++)
             {
-                return;
-            }
-
-            _bellsSeen = Mathf.MoveTowards(_bellsSeen, wanted ? 1f : 0f, Time.deltaTime / _bellView);
-            foreach (StrikeBell bell in _bells)
-            {
-                int place = _group.FindMember(bell.transform);
-                if (_bellsSeen <= 0f)
+                if (_bellsSeen[i] <= 0f && !(wanted && i < _quiet.Count))
                 {
-                    _group.RemoveMember(bell.transform);
+                    continue;
+                }
+
+                _bellsSeen[i] = Mathf.MoveTowards(_bellsSeen[i], wanted && i < _quiet.Count ? 1f : 0f, Time.deltaTime / _bellView);
+                Transform bell = _bells[i].transform;
+                int place = _group.FindMember(bell);
+                if (_bellsSeen[i] <= 0f)
+                {
+                    _group.RemoveMember(bell);
                 }
                 else if (place < 0)
                 {
-                    _group.AddMember(bell.transform, _bellsSeen, BellRadius);
+                    _group.AddMember(bell, _bellsSeen[i], BellRadius);
                 }
                 else
                 {
-                    _group.Targets[place].Weight = Mathf.SmoothStep(0f, 1f, _bellsSeen);
+                    _group.Targets[place].Weight = Mathf.SmoothStep(0f, 1f, _bellsSeen[i]);
                 }
             }
         }

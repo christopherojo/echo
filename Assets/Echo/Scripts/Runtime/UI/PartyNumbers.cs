@@ -99,7 +99,7 @@ namespace Echo.UI
         }
 
         /// <summary>What that player's button does now.</summary>
-        public void Show(int player, bool ready, bool here, bool onPad, float deltaTime)
+        public void Show(int player, bool ready, bool here, PadInHand onPad, float deltaTime)
         {
             int column = _players.IndexOf(player);
             if (column >= 0)

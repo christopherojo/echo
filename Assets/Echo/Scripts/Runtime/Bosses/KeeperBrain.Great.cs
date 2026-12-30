@@ -203,10 +203,9 @@ namespace Echo.Bosses
             if (which + 1 < Leaps && Pair)
             {
                 TargetId = OtherThan(TargetId).Id;
+                HadTheirTurn(TargetId);
             }
         }
-
-        BossTarget OtherThan(int player) => _standing[0].Id == player ? _standing[1] : _standing[0];
 
         /// <summary>Something great comes down there: whoever is under it is crushed, and a ring runs out for all the others.</summary>
         /// <param name="over">Whoever is this high at that moment has jumped over it (m).</param>
@@ -235,6 +234,7 @@ namespace Echo.Bosses
             if (_before <= 0f)
             {
                 _called = _sameOne = 0;
+                _calledFor.Clear();
                 _calledAt = KeeperMoves.CallAt;
                 _ahead = null;
             }
@@ -261,7 +261,10 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>The next one may go for the same one of them again, who has only just rolled, or for the other; never three times for the same.</summary>
+        /// <summary>
+        /// The next one may go for the same one of them again, who has only just rolled, or for the other; never three times for the same. Of three or
+        /// four each has one of their own first.
+        /// </summary>
         BossTarget WhomNext(in BossTarget target)
         {
             if (_ahead == null || !TryFind(_ahead.TargetId, out BossTarget same) || !same.Alive)
@@ -269,9 +272,9 @@ namespace Echo.Bosses
                 return target;
             }
 
-            bool turns = Pair && (_sameOne >= 2 || Roll() < _config.CallTurns);
+            bool turns = Pair && (Beyond > 0 || _sameOne >= 2 || Roll() < _config.CallTurns);
             _sameOne = turns ? 0 : _sameOne;
-            return turns ? OtherThan(same.Id) : same;
+            return turns ? OtherThan(same.Id, _calledFor) : same;
         }
 
         /// <summary>Any of them, but never the same one twice in a row, nor two of the same at once. The last of several is one whose blow a blade holds: that is the one to parry.</summary>
@@ -298,6 +301,8 @@ namespace Echo.Bosses
             _called++;
             _sameOne++;
             _calledAt = Time;
+            _calledFor.Add(target.Id);
+            HadTheirTurn(target.Id);
 
             // Nobody can count it: never about as long as the last time.
             _lastNext = Mathf.Repeat(_lastNext + 0.3f + 0.4f * Roll(), 1f);
@@ -456,6 +461,7 @@ namespace Echo.Bosses
             {
                 _caught.Clear();
                 ChooseTarget();
+                HadTheirTurn(TargetId);
                 _leapTo = TryFind(TargetId, out BossTarget first) ? Flat(first) : Vector2.zero;
                 Say(KeeperEventKind.StrikesIn, _leapTo, 0);
             }

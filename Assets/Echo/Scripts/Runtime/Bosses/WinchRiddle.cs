@@ -18,21 +18,28 @@ namespace Echo.Bosses
     /// <summary>
     /// The runaway winch before the Cablewright's bridge. Its lines go round at the height of a knee; a pin that is nailed fast
     /// catches one, and with all lines caught it hauls the bridge up. One line for one player, two opposite ones for two, so
-    /// that both have a pin of their own. Angles run from x toward z. Engine-free for tests.
+    /// that both have a pin of their own. For three and four there are four lines in a cross and two more pins, and as many must be fast
+    /// as there are players on their feet. Angles run from x toward z. Engine-free for tests.
     /// </summary>
     public sealed class WinchRiddle
     {
-        public const int MostLines = 2;
+        public const int MostLines = 4;
+
+        /// <summary>For one and two only the first two pins are there.</summary>
+        const int Few = 2;
+
+        // Where the lines leave the drum, seen from the first (degrees).
+        static readonly float[] Offsets = { 0f, 180f, 90f, 270f };
 
         readonly LastSpanConfig _config;
         readonly Vector2[] _places;
         readonly WrightPin[] _pins;
-        readonly float[] _grown = { 1f, 0f };
+        readonly float[] _grown = { 1f, 0f, 0f, 0f };
         readonly float[] _sparedFor = new float[4];
         readonly List<int> _wrenched = new List<int>(), _torn = new List<int>(), _caught = new List<int>();
         float _before;
 
-        /// <param name="places">Where its pins stand, seen from the winch: opposite each other.</param>
+        /// <param name="places">Where its pins stand, seen from the winch: two opposite each other, and two more a quarter turn from those, if it is to do for more than two.</param>
         public WinchRiddle(LastSpanConfig config, params Vector2[] places)
         {
             _config = config;
@@ -45,11 +52,15 @@ namespace Echo.Bosses
                 _pins[i].Fly(0f);
             }
 
+            PinsUp = Mathf.Min(Few, places.Length);
             _before = Angle = AngleOf(places[0]) + 30f;
         }
 
         public WinchState State { get; private set; } = WinchState.Spins;
         public IReadOnlyList<WrightPin> Pins => _pins;
+
+        /// <summary>So many of its pins are there: the others only for more than two.</summary>
+        public int PinsUp { get; private set; }
 
         /// <summary>How many lines it swings.</summary>
         public int Lines { get; private set; } = 1;
@@ -77,9 +88,9 @@ namespace Echo.Bosses
         public static float AngleOf(Vector2 place) => Mathf.Atan2(place.y, place.x) * Mathf.Rad2Deg;
 
         /// <summary>Where a line is, so far from the drum: its end trails behind.</summary>
-        public float LineAngle(int line, float distance) => Angle + 180f * line - Behind(distance);
+        public float LineAngle(int line, float distance) => Angle + Offsets[line] - Behind(distance);
 
-        float Full => Lines > 1 ? _config.TurnSpeed.y : _config.TurnSpeed.x;
+        float Full => Lines > Few ? _config.TurnSpeedCross : Lines > 1 ? _config.TurnSpeed.y : _config.TurnSpeed.x;
 
         float Behind(float distance)
         {
@@ -88,7 +99,8 @@ namespace Echo.Bosses
         }
 
         /// <param name="players">How many are there and on their feet.</param>
-        public void Tick(float deltaTime, int players)
+        /// <param name="party">How many are there at all, if that is more.</param>
+        public void Tick(float deltaTime, int players, int party = 0)
         {
             _wrenched.Clear();
             _torn.Clear();
@@ -99,18 +111,22 @@ namespace Echo.Bosses
             }
 
             _before = Angle;
-            int wanted = Mathf.Clamp(players, 1, MostLines);
             switch (State)
             {
                 case WinchState.Spins:
-                    Lines = wanted;
-                    _grown[1] = Mathf.MoveTowards(_grown[1], Lines - 1, deltaTime);
+                    PinsUp = Mathf.Max(players, party) > Few && _places.Length >= MostLines ? MostLines : Mathf.Min(Few, _places.Length);
+                    Lines = players > Few ? PinsUp : Mathf.Clamp(players, 1, PinsUp);
+                    for (int line = 1; line < MostLines; line++)
+                    {
+                        _grown[line] = Mathf.MoveTowards(_grown[line], line < Lines ? 1f : 0f, deltaTime);
+                    }
+
                     Speed = Mathf.MoveTowards(Speed, Full, Full / _config.SpinUp * deltaTime);
-                    Spin(Speed * deltaTime);
+                    Spin(Speed * deltaTime, players);
                     break;
                 case WinchState.Strains:
                     Strained += deltaTime;
-                    if (Nailed >= Mathf.Min(wanted, Lines))
+                    if (Nailed >= Wanted(players))
                     {
                         State = WinchState.Held;
                     }
@@ -126,6 +142,9 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>So many pins must be fast: one for each who is on their feet.</summary>
+        int Wanted(int players) => Mathf.Clamp(players, 1, Lines);
+
         int Nailed
         {
             get
@@ -140,8 +159,9 @@ namespace Echo.Bosses
             }
         }
 
-        void Spin(float step)
+        void Spin(float step, int players)
         {
+            int first = 0;
             for (int line = 0; line < MostLines; line++)
             {
                 if (_grown[line] < 1f)
@@ -149,7 +169,7 @@ namespace Echo.Bosses
                     continue;
                 }
 
-                for (int i = 0; i < _pins.Length; i++)
+                for (int i = 0; i < PinsUp; i++)
                 {
                     float ahead = Mathf.Repeat(AngleOf(_places[i]) - LineAngle(line, _places[i].magnitude), 360f);
                     if (ahead <= 0f || ahead > step)
@@ -159,6 +179,7 @@ namespace Echo.Bosses
 
                     if (_pins[i].State == PinState.Nailed)
                     {
+                        first = _caught.Count == 0 ? line : first;
                         _caught.Add(i);
                     }
                     else
@@ -176,15 +197,11 @@ namespace Echo.Bosses
             }
 
             // The line snaps straight from the drum to the pin.
-            Angle = Nearest(AngleOf(_places[_caught[0]]));
+            Angle = Mathf.Repeat(AngleOf(_places[_caught[0]]) - Offsets[first], 360f);
             Speed = 0f;
             Strained = 0f;
-            State = _caught.Count >= Lines ? WinchState.Held : WinchState.Strains;
+            State = _caught.Count >= Wanted(players) ? WinchState.Held : WinchState.Strains;
         }
-
-        /// <summary>Of the two ways the drum can stand with a line on this pin, the one that is nearer.</summary>
-        float Nearest(float place) =>
-            Mathf.Repeat(Lines > 1 && Mathf.Abs(Mathf.DeltaAngle(Angle, place)) > 90f ? place + 180f : place, 360f);
 
         void TearLoose()
         {
@@ -230,15 +247,21 @@ namespace Echo.Bosses
         /// <summary>Done at once: held, and the bridge up.</summary>
         public void Finish()
         {
+            Hold();
+            Hauled = 1f;
+        }
+
+        /// <summary>Its pins are fast and hold it, whoever hammered what. Now it winds the bridge up as always.</summary>
+        public void Hold()
+        {
             foreach (WrightPin pin in _pins)
             {
                 pin.Hammer(pin.Needed);
             }
 
             Speed = 0f;
-            _before = Angle = Nearest(AngleOf(_places[0]));
+            _before = Angle = Mathf.Repeat(AngleOf(_places[0]), 360f);
             State = WinchState.Held;
-            Hauled = 1f;
         }
     }
 }

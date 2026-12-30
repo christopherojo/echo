@@ -9,7 +9,7 @@ namespace Echo.Menus
 {
     /// <summary>
     /// The first thing the game shows (N341): its name in the middle of the painting, and what to press. Whoever begins with
-    /// Enter is player 1 on the keyboard, whoever begins with A is player 1 on that controller (N342). Then the name goes up to
+    /// Enter is player 1 on the keyboard, whoever begins with A (or cross) is player 1 on that controller (N342). Then the name goes up to
     /// its place on the title and the choices come in around it.
     /// </summary>
     public sealed class StartPage : MonoBehaviour
@@ -24,6 +24,7 @@ namespace Echo.Menus
 
         CanvasGroup _group;
         CanvasGroup _line;
+        Image _yes;
         TitleLetters _letters;
         Transform _to;
         Func<InputDevice, TitleLetters> _begin;
@@ -69,7 +70,7 @@ namespace Echo.Menus
             DrawLine(line);
         }
 
-        static void DrawLine(RectTransform line)
+        void DrawLine(RectTransform line)
         {
             const float gap = 20f, picture = 78f;
             EchoGlyphs glyphs = EchoGlyphs.Load();
@@ -77,7 +78,8 @@ namespace Echo.Menus
             Word(PressWord);
             Button("Enter", glyphs.PictureOf("<Keyboard>/enter"));
             Word(OrWord);
-            Button("A", glyphs.PadSouth);
+            _yes = Button("A", glyphs.PadSouth);
+            ShowPad();
             Word(BeginWords);
             // Written from the left, and then the whole of it in the middle.
             foreach (RectTransform part in line)
@@ -94,12 +96,17 @@ namespace Echo.Menus
             }
 
             // Its drawing alone says which it is.
-            void Button(string name, Sprite drawing)
+            Image Button(string name, Sprite drawing)
             {
-                InkUi.Picture(name, line, drawing, InkUi.Gold, x + picture * 0.5f, 0f, picture, picture).preserveAspect = true;
+                Image button = InkUi.Picture(name, line, drawing, InkUi.Gold, x + picture * 0.5f, 0f, picture, picture);
+                button.preserveAspect = true;
                 x += picture + gap;
+                return button;
             }
         }
+
+        /// <summary>It is for everybody: the button as it looks on the pad that was used last, or on the first that is connected.</summary>
+        void ShowPad() => _yes.sprite = EchoGlyphs.Load().YesOf(new PadInHand(true, PadInHand.MakeOf(LastInput.PadOf(InputSystem.devices))));
 
         /// <summary>The keyboard whose Enter, or the pad whose A or Start, was pressed in this frame.</summary>
         static InputDevice Pressed()
@@ -109,7 +116,7 @@ namespace Echo.Menus
                 if (device is Keyboard keys && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame)
                     || device is Gamepad pad && (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame))
                 {
-                    return device;
+                    return PadTwins.Really(device);
                 }
             }
 
@@ -123,6 +130,7 @@ namespace Echo.Menus
             {
                 float here = InkUi.InOut(InkUi.Part(_time, 0.9f, 0.6f));
                 _line.alpha = here * (0.8f + 0.2f * Mathf.Cos(_time * 2.4f));
+                ShowPad();
                 InputDevice with = Pressed();
                 if (with == null)
                 {

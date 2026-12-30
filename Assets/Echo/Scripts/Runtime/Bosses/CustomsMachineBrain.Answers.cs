@@ -337,6 +337,7 @@ namespace Echo.Bosses
                 return false;
             }
 
+            int beside = -1;
             foreach (BossTarget player in players)
             {
                 if (!player.Alive || player.Id >= EchoIdOffset || player.Id == _targetId || StanceOf(player.Id).Beside < _config.SideNotice)
@@ -351,17 +352,25 @@ namespace Echo.Bosses
                     continue;
                 }
 
-                SideBlows++;
-                Count(MachineAttackKind.Side);
-                SideTargetId = player.Id;
-                SideWay = offset.normalized;
-                _sideRest = _config.SideRest;
-                _landed = false;
-                Enter(MachinePhase.SideBlow);
-                return true;
+                if (beside < 0 || LeftLonger(player.Id, beside))
+                {
+                    beside = player.Id;
+                    SideWay = offset.normalized;
+                }
             }
 
-            return false;
+            if (beside < 0)
+            {
+                return false;
+            }
+
+            SideBlows++;
+            Count(MachineAttackKind.Side);
+            SideTargetId = beside;
+            _sideRest = _config.SideRest;
+            _landed = false;
+            Enter(MachinePhase.SideBlow);
+            return true;
         }
 
         /// <summary>The shield keeps following the one it faces, all through it.</summary>
@@ -434,17 +443,19 @@ namespace Echo.Bosses
             }
         }
 
-        static int Other(IReadOnlyList<BossTarget> players, int than)
+        /// <summary>Another one who stands: of several whoever it has left alone longest. -1 for nobody.</summary>
+        int Other(IReadOnlyList<BossTarget> players, int than)
         {
+            int other = -1;
             foreach (BossTarget player in players)
             {
-                if (player.Alive && player.Id != than && player.Id < EchoIdOffset)
+                if (player.Alive && player.Id != than && player.Id < EchoIdOffset && (other < 0 || LeftLonger(player.Id, other)))
                 {
-                    return player.Id;
+                    other = player.Id;
                 }
             }
 
-            return -1;
+            return other;
         }
 
         // ---- Several in a row ----------------------------------------------------------------------------------------------

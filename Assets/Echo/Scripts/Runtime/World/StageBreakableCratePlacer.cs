@@ -53,7 +53,7 @@ namespace Echo.World
                 return 0;
             }
 
-            if (scene.name == SceneNames.MainMenu || scene.name == SceneNames.Training)
+            if (scene.name == SceneNames.MainMenu || scene.name == SceneNames.Training || scene.name == SceneNames.CombatArena || scene.name == SceneNames.TrainingGround)
             {
                 return 0;
             }

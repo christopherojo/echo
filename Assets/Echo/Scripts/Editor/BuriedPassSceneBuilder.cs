@@ -28,7 +28,7 @@ namespace Echo.Editor
         public const string ScenePath = "Assets/Echo/Scenes/BuriedPass.unity";
         const string Source = "Art/Blender/Claude/BuriedPassLand/FBX";
         const string P0FixSource = "Art/Blender/Antigravity/p0_fixes/FBX";
-        const string Folder = "Assets/Echo/Art/Environments/BuriedPassLand";
+        internal const string Folder = "Assets/Echo/Art/Environments/BuriedPassLand";
         const string LandName = "Buried Pass Land";
 
         static readonly string[] Modules = { "BP_Land", "BP_Cliff", "BP_Stone", "BP_Plants", "BP_Light", "BP_Far", "BP_Sky", "BP_Cloud", "BP_Glow", "BP_Rail" };

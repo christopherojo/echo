@@ -17,6 +17,9 @@ namespace Echo.Bosses
         [Min(1f)] public float RelayRoom = 105f;
         [Min(1f)] public float RelayRoomTogether = 85f;
 
+        [Tooltip("With three or more who stand a rake opens both relays, so that there is room for all of them. Each then takes this share of what it usually does.")]
+        [Range(0f, 1f)] public float RakeRoomMany = 0.6f;
+
         [Tooltip("What is left of its charge when it begins to rake twice, and when it hurries.")]
         public float[] Stages = { 0.6f, 0.3f };
 
@@ -132,6 +135,9 @@ namespace Echo.Bosses
         [Tooltip("A player this long at the pool's edge draws it.")]
         [Min(0f)] public float CampTime = 3f;
 
+        [Tooltip("With three or more who stand it sets off where it goes over a second one on its way, if it has so much room there (m).")]
+        [Min(0f)] public float ThroughRoom = 11f;
+
         [Header("Tail: for whoever stays behind it")]
         [Min(0f)] public float LashTell = 0.5f;
         [Min(0.05f)] public float LashTime = 0.34f;
@@ -144,6 +150,9 @@ namespace Echo.Bosses
         [Min(0f)] public float LashHeight = 0.6f;
         [Min(0f)] public float LashDamage = 18f;
         [Min(0f)] public float LashKnockback = 11f;
+
+        [Tooltip("With three or more who stand its tail also comes round once while it lies open: it draws back so long after it has come to rest (s).")]
+        [Min(0f)] public float SweepAfter = 0.8f;
 
         [Header("Slap: both wings on the water, once its relays have given all they could")]
         [Tooltip("Its wings go up this long before.")]

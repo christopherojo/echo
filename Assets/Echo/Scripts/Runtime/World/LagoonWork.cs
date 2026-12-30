@@ -26,6 +26,9 @@ namespace Echo.World
         /// <summary>How long a wheel stays where it is once nobody is at it (s).</summary>
         public float Hold { get; set; }
 
+        /// <summary>The water stops rising while this is set: somebody down there still has to climb out.</summary>
+        public bool Waits { get; set; }
+
         /// <summary>Both wheels were home at once.</summary>
         public bool IsOpen { get; private set; }
 
@@ -36,12 +39,14 @@ namespace Echo.World
         /// <summary>0 to 1.</summary>
         public float Turned(int wheel) => _turned[wheel];
 
+        /// <param name="held">For each wheel, whether as many are at it as it takes to turn it.</param>
+        /// <param name="kept">For each wheel, whether somebody at least keeps it where it is.</param>
         /// <returns>True on the tick the sluice opens.</returns>
-        public bool Tick(float deltaTime, bool[] held)
+        public bool Tick(float deltaTime, bool[] held, bool[] kept = null)
         {
             if (IsOpen)
             {
-                _risen = Math.Min(1f, _risen + deltaTime / _riseTime);
+                _risen = Waits ? _risen : Math.Min(1f, _risen + deltaTime / _riseTime);
                 return false;
             }
 
@@ -51,6 +56,10 @@ namespace Echo.World
                 if (held[i])
                 {
                     _turned[i] = Math.Min(1f, _turned[i] + deltaTime / _wheelTime);
+                    _left[i] = Hold;
+                }
+                else if (kept != null && kept[i])
+                {
                     _left[i] = Hold;
                 }
                 else if (_left[i] > 0f)
@@ -67,6 +76,16 @@ namespace Echo.World
 
             IsOpen = all;
             return all;
+        }
+
+        /// <summary>Both wheels are home at once, whoever is at them. From now on it rises.</summary>
+        public void Open()
+        {
+            IsOpen = true;
+            for (int i = 0; i < _turned.Length; i++)
+            {
+                _turned[i] = 1f;
+            }
         }
 
         /// <summary>High at once, for whoever begins further on.</summary>

@@ -824,6 +824,7 @@ namespace Echo.Enemies
             if (_snare.Struggle())
             {
                 StarFlash.Spawn(_glintMaterial, LightAt, 1.1f, 0.25f, StarHue.Gold);
+                GreenCore.Spill(_debrisMaterial, LightAt, Vector3.up, 4, 4.5f, 0.11f);
                 LetGoOfPrisoner();
                 return;
             }

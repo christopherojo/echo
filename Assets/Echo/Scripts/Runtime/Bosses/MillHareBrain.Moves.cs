@@ -428,7 +428,7 @@ namespace Echo.Bosses
             if (Passes(before, StonesAt))
             {
                 _volleyHit.Clear();
-                int count = IsBare ? _config.StonesBare : _config.Stones;
+                int count = (IsBare ? _config.StonesBare : _config.Stones) + _config.StonesMore * Mathf.Max(0, _standing - 2);
                 Vector3 feet = Position - Facing * 1.4f;
                 for (int i = 0; i < count; i++)
                 {

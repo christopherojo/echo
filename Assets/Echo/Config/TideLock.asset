@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Echo.Runtime::Echo.World.TideLockConfig
   RingTime: 0.5
   RingTimeTogether: 0.55
+  RingTimeMany: 0.8
   GateTime: 1.4
   GateDrop: 3.6
   GateClearAt: 0.85
@@ -22,4 +23,6 @@ MonoBehaviour:
   ShakeTime: 0.9
   Light: {r: 1.9, g: 1.2, b: 0.4, a: 1}
   EchoLight: {r: 1.1, g: 0.6, b: 2.3, a: 1}
+  BellRise: 0.9
+  BellRoom: 1.4
   SpringRadius: 1.8

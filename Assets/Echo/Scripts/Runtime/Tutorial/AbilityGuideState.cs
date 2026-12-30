@@ -136,6 +136,7 @@ namespace Echo.Tutorial
                     return Unsettled(PlayerAbility.RollingLunge);
                 case "Training":
                 case "Arena":
+                case "CombatArena":
                     // Opened directly: any move not yet done or shown.
                     return FirstUnsettled();
                 default:

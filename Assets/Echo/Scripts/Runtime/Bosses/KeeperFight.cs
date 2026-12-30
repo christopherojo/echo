@@ -118,7 +118,7 @@ namespace Echo.Bosses
         bool _slowed;
         int _foes;
         DustCloud _dust;
-        KeeperChain _tie;
+        readonly KeeperChain[] _ties = new KeeperChain[2];
         KeeperBeams _beams;
         KeeperGrip _grip;
         MeshRenderer _figure, _figureLight, _echo;
@@ -188,7 +188,11 @@ namespace Echo.Bosses
             _outline = KeeperLight.Made(_light, 3, 0.3f, 0.15f, 0.8f);
             _echoLight = KeeperLight.Made(_light, 3, 0.25f, 0.4f, 0.4f);
             _halo = KeeperLight.Made(_light, 1, 0.12f, 0.4f, 0.1f);
-            _tie = new KeeperChain(transform, "Between Them", KeeperChain.Link, _chainMaterial);
+            for (int i = 0; i < _ties.Length; i++)
+            {
+                _ties[i] = new KeeperChain(transform, "Between Them", KeeperChain.Link, _chainMaterial);
+            }
+
             _beams = new KeeperBeams(transform, _light);
             _grip = new KeeperGrip(transform, _light);
             _calls = new KeeperCompany(_config);
@@ -954,20 +958,29 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>One chain, or two among three or four; at one of them at most hangs an echo.</summary>
         void Tie(IReadOnlyList<PlayerController> players)
         {
-            bool echo = _brain.IsTied && _brain.TiedToEcho;
             _echo.enabled = false;
-            if (!_brain.IsTied)
+            for (int i = 0; i < _ties.Length; i++)
             {
-                _tie.Hide();
-                return;
+                if (i < _brain.Ties.Count)
+                {
+                    Tie(players, _brain.Ties[i], _ties[i]);
+                }
+                else
+                {
+                    _ties[i].Hide();
+                }
             }
+        }
 
-            Vector3 from = players[_brain.TiedA].transform.position + Vector3.up * 0.95f, to;
-            if (echo)
+        void Tie(IReadOnlyList<PlayerController> players, KeeperTie tie, KeeperChain chain)
+        {
+            Vector3 from = players[tie.A].transform.position + Vector3.up * 0.95f, to;
+            if (tie.ToEcho)
             {
-                var at = new Vector3(_brain.TieTo.x, 0f, _brain.TieTo.y);
+                var at = new Vector3(tie.To.x, 0f, tie.To.y);
                 to = Middle + at + Vector3.up * 0.95f;
                 _echo.transform.localPosition = at;
                 Vector3 look = from - to;
@@ -977,11 +990,11 @@ namespace Echo.Bosses
             }
             else
             {
-                to = players[_brain.TiedB].transform.position + Vector3.up * 0.95f;
+                to = players[tie.B].transform.position + Vector3.up * 0.95f;
             }
 
-            float tight = _brain.TieTight;
-            _tie.Show(from, to, _brain.TieLength, Middle.y, 0.22f + 0.78f * Mathf.Clamp01((tight - _config.TieTightens) / (1f - _config.TieTightens)));
+            float tight = tie.Tight;
+            chain.Show(from, to, tie.Length, Middle.y, 0.22f + 0.78f * Mathf.Clamp01((tight - _config.TieTightens) / (1f - _config.TieTightens)));
         }
 
         void Lighthouse() =>

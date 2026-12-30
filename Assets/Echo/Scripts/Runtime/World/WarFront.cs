@@ -17,7 +17,7 @@ namespace Echo.World
     /// living player is past <see cref="_endZ"/> (the Silent Road), the memory ends. The clock stands still until an
     /// arriving party has control. How loud all of it is goes by how near the party has come (<see cref="BattleHearing"/>).
     /// </summary>
-    public sealed class WarFront : MonoBehaviour, IStageWork
+    public sealed class WarFront : MonoBehaviour, IStageWork, IRiddle
     {
         [System.Serializable]
         public sealed class Strip
@@ -162,6 +162,21 @@ namespace Echo.World
             _sinceEnd = 2f;
             Present();
         }
+
+        public bool IsSolved => Ended;
+
+        /// <summary>The first strip that has to be crossed.</summary>
+        public Vector3 Place
+        {
+            get
+            {
+                float ground = _strips.Length > 0 && _strips[0].Formation != null ? _strips[0].Formation.position.y : transform.position.y;
+                return new Vector3(_field.center.x, ground, _field.yMin);
+            }
+        }
+
+        /// <summary>The memory ends as when everybody is across: the ranks fade, and nothing hits any more.</summary>
+        public void Solve() => Ended = true;
 
         void OnDestroy()
         {

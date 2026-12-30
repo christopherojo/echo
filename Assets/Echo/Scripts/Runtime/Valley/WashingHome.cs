@@ -16,9 +16,10 @@ namespace Echo.Valley
     /// The washing line has lost its pole and lies in the grass; she holds on to it, waves toward the pole and calls. The wind has blown
     /// the pole down to the steps: there it leans with a sheet caught on its end, an empty hold at each end and a ring of light under it.
     /// It is five metres long: two carry it up over the terraces between them (<see cref="PoleWork"/>), one alone can only drag it.
-    /// Left on the way it goes back (<see cref="WayBack"/>). Once it stands, the wind is back.
+    /// Left on the way it goes back (<see cref="WayBack"/>). Once it stands, the wind is back. With three or four players the others
+    /// keep the enemies off on the way and then hold the line up, or the pole can't be put under it (<see cref="HandSpots"/>).
     /// </summary>
-    public sealed class WashingHome : MonoBehaviour, ILoad, IStageWork
+    public sealed class WashingHome : MonoBehaviour, ILoad, IStageWork, IRiddle
     {
         const float HandHeight = 0.98f, Lying = 0.02f, RingRadius = 1f;
 
@@ -81,6 +82,9 @@ namespace Echo.Valley
         float _raised = -1f;
         float _wind;
         bool _found;
+        HandSpots _lifting;
+        Vector3[] _liftAt;
+        float _lifted;
 
         public PoleWork Pole { get; private set; }
         public int Bearers => (_at[0] != null ? 1 : 0) + (_at[1] != null ? 1 : 0);
@@ -89,7 +93,11 @@ namespace Echo.Valley
         public Vector3 HandAt(int end) => OnGround(end);
 
         /// <summary>1: the line lies in the grass. 0: it hangs as it should.</summary>
-        public float Broken => _raised < 0f ? 1f : Mathf.Pow(1f - _raised, 3f);
+        public float Broken => (1f - _lifted * _config.LineLift) * (_raised < 0f ? 1f : Mathf.Pow(1f - _raised, 3f));
+
+        /// <summary>Who holds the line up, with three or four players, and where.</summary>
+        public HandSpots Lifting => _lifting;
+        public Vector3 LiftAt(int hand) => _liftAt[hand];
 
         /// <summary>It was left on the way and is going back to where it was found.</summary>
         public bool GoesBack => _back.IsUnderWay;
@@ -117,6 +125,7 @@ namespace Echo.Valley
             _calling = new LightStream(transform, _moteMaterial, 30);
             _lineStands = _line.transform.position;
             _lineTurn = _line.transform.rotation;
+            _lifting = new HandSpots(transform, _config.LineReach, 2.7f);
         }
 
         public int Done => Stands ? 1 : 0;
@@ -132,6 +141,29 @@ namespace Echo.Valley
             }
         }
 
+        public bool IsSolved => _raised >= 0f;
+
+        /// <summary>The pole goes up by itself from wherever it lies, out of whosever hands it was in.</summary>
+        public void Solve()
+        {
+            if (_raised < 0f)
+            {
+                _found = true;
+                GoUp();
+            }
+        }
+
+        void GoUp()
+        {
+            Release(0);
+            Release(1);
+            _from = _pole.position;
+            _fromTurn = _pole.rotation;
+            _raised = 0f;
+            _back.Rest();
+            SoundPlayer.PlayCue(lib => lib.Winch, volume: 0.6f, worldPos: _place, pitch: 0.8f);
+        }
+
         void Update()
         {
             if (GamePause.IsPaused)
@@ -143,6 +175,7 @@ namespace Echo.Valley
             _back.Tick(dt);
             if (_raised >= 0f)
             {
+                Lift(dt);
                 Raise(dt);
             }
             else
@@ -151,15 +184,11 @@ namespace Echo.Valley
                 Move(dt);
                 Return(dt);
                 Take(dt);
-                if (Bearers > 0 && (Pole.Middle - new Vector2(_place.x, _place.z)).magnitude < _config.RaiseReach)
+                // Only now: picked up again beside its place, it mustn't go up before the others are asked for.
+                Lift(dt);
+                if (Bearers > 0 && _lifting.AreAllHeld && (Pole.Middle - new Vector2(_place.x, _place.z)).magnitude < _config.RaiseReach)
                 {
-                    Release(0);
-                    Release(1);
-                    _from = _pole.position;
-                    _fromTurn = _pole.rotation;
-                    _raised = 0f;
-                    _back.Rest();
-                    SoundPlayer.PlayCue(lib => lib.Winch, volume: 0.6f, worldPos: _place, pitch: 0.8f);
+                    GoUp();
                 }
             }
 
@@ -174,6 +203,32 @@ namespace Echo.Valley
             {
                 _washer.Watches = _raised < 0f ? _pole : null;
             }
+        }
+
+        /// <summary>As soon as somebody has the pole the others are wanted at the line, all but two. It comes up for each of them who is there.</summary>
+        void Lift(float dt)
+        {
+            _liftAt ??= UnderTheLine();
+            IReadOnlyList<PlayerController> players = _joinManager.Players;
+            bool waits = _raised < 0f;
+            _lifting.Tick(dt, waits && Bearers > 0 ? HandPlaces.LeftOver(HandPlaces.Standing(players), 2) : 0, _liftAt, players);
+            if (waits)
+            {
+                _lifted = Mathf.MoveTowards(_lifted, _lifting.Wanted > 0 ? (float)_lifting.Held / _lifting.Wanted : 0f, dt * 2f);
+            }
+        }
+
+        /// <summary>To the right of its middle, where it lies, on the ground a little in front of it.</summary>
+        Vector3[] UnderTheLine()
+        {
+            var at = new Vector3[PlayerDeviceRoster.MaxPlayers - 2];
+            for (int i = 0; i < at.Length; i++)
+            {
+                Vector3 over = _lineStands + _lineTurn * new Vector3(_config.LineFrom + _config.LineApart * i, 0f, -0.9f);
+                at[i] = new Vector3(over.x, Ground(new Vector3(over.x, _place.y + 2.4f, over.z), _place.y), over.z);
+            }
+
+            return at;
         }
 
         /// <summary>Whoever is needed sees where: an empty hold and a ring at each free end, and light that rises where the pole's foot goes.</summary>
@@ -335,7 +390,12 @@ namespace Echo.Valley
         Vector3 OnGround(int end)
         {
             Vector2 at = Pole.Hand(end);
-            var from = new Vector3(at.x, _ground[end] + 2.4f, at.y);
+            _ground[end] = Ground(new Vector3(at.x, _ground[end] + 2.4f, at.y), _ground[end]);
+            return new Vector3(at.x, _ground[end], at.y);
+        }
+
+        static float Ground(Vector3 from, float otherwise)
+        {
             float best = float.NegativeInfinity;
             int count = Physics.RaycastNonAlloc(from, Vector3.down, Under, 6f, Physics.AllLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
@@ -346,12 +406,7 @@ namespace Echo.Valley
                 }
             }
 
-            if (best > float.NegativeInfinity)
-            {
-                _ground[end] = best;
-            }
-
-            return new Vector3(at.x, _ground[end], at.y);
+            return best > float.NegativeInfinity ? best : otherwise;
         }
 
         void Raise(float dt)

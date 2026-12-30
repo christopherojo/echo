@@ -3,7 +3,6 @@ using Echo.Combat;
 using Echo.Level;
 using Echo.Player;
 using Echo.Session;
-using Echo.UI;
 using UnityEngine;
 
 namespace Echo.Bosses
@@ -13,7 +12,7 @@ namespace Echo.Bosses
     /// a loose pin. Every blow that drives the pin in hauls the bridge up a step, and nailed fast it holds: what a pin is for is
     /// seen here before it is needed. A second one hangs on a <see cref="RunawayWinch"/> instead of a pin, which winds it up.
     /// </summary>
-    public sealed class HangingBridge : MonoBehaviour, IStageWork
+    public sealed class HangingBridge : MonoBehaviour, IStageWork, IRiddle
     {
         [SerializeField] CablewrightConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
@@ -67,6 +66,19 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>One that hangs on a winch is that one's work.</summary>
+        public bool IsSolved => _winch != null || IsUp || _state.State == PinState.Nailed;
+        public Vector3 Place => _pinAt;
+
+        /// <summary>Its pin goes in all the way at one blow, and hauls it up.</summary>
+        public void Solve()
+        {
+            if (!IsSolved)
+            {
+                Drive(_state.Needed, Vector3.forward);
+            }
+        }
+
         void Awake()
         {
             _ropes = new[] { Rope("Haul", 0.075f), Rope("Fall West", 0.05f), Rope("Fall East", 0.05f), Rope("Hand West", 0.045f), Rope("Hand East", 0.045f) };
@@ -103,14 +115,18 @@ namespace Echo.Bosses
                 return false;
             }
 
-            bool nailed = _state.Hammer(hit.IsHeavy ? 2 : 1);
+            Drive(hit.IsHeavy ? 2 : 1, hit.Direction);
+            return true;
+        }
+
+        void Drive(int notches, Vector3 along)
+        {
+            bool nailed = _state.Hammer(notches);
             Vector3 at = _pin.Eye;
             BossSounds.Do(lib => nailed ? lib.WrightPinFast : lib.WrightPinBlow, at, 0.9f, nailed ? 1f : 0.85f + 0.4f * _state.Depth);
             BossSounds.Do(lib => lib.WrightStrain, _posts[0], 0.8f);
-            ShardBurst.Spawn(_debrisMaterial, at, Vector3.up - hit.Direction * 0.4f, Gold, Color.white, nailed ? 26 : 9, nailed ? 7f : 4.5f, nailed ? 0.2f : 0.12f);
-            FloatingText.Spawn(at + Vector3.up * 0.7f, $"{_state.Notches}/{_state.Needed}", nailed ? Gold : Color.white);
+            ShardBurst.Spawn(_debrisMaterial, at, Vector3.up - along * 0.4f, Gold, Color.white, nailed ? 26 : 9, nailed ? 7f : 4.5f, nailed ? 0.2f : 0.12f);
             Echo.CameraRig.CameraShake.Add(nailed ? 0.4f : 0.12f);
-            return true;
         }
 
         void Update()

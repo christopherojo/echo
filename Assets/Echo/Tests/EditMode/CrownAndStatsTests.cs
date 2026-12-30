@@ -47,14 +47,15 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void StageCollectiblesCatalog_MapsAllTenCampaignStages_AndTrustsLiveZeroCount()
+        public void StageCollectiblesCatalog_MapsAllCampaignStages_AndTrustsLiveZeroCount()
         {
-            Assert.That(StageCollectiblesCatalog.CampaignStages.Count, Is.EqualTo(10));
+            Assert.That(StageCollectiblesCatalog.CampaignStages.Count, Is.EqualTo(13));
             foreach (StageCollectibleInfo info in StageCollectiblesCatalog.CampaignStages)
             {
                 Assert.That(info.StageScene, Is.Not.Empty);
                 Assert.That(info.CollectibleName, Is.Not.Empty);
-                Assert.That(info.ExpectedCount, Is.GreaterThanOrEqualTo(1), $"{info.StageScene} expected collectible count.");
+                bool onlyAFight = info.StageScene == SceneNames.MusterGround || info.StageScene == SceneNames.FenFerry;
+                Assert.That(info.ExpectedCount, onlyAFight ? Is.Zero : Is.GreaterThanOrEqualTo(1), $"{info.StageScene} expected collectible count.");
             }
 
             Assert.That(StageCollectiblesCatalog.ForStage(SceneNames.Awakening).ExpectedCount, Is.EqualTo(5));

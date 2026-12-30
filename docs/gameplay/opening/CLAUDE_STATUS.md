@@ -9,7 +9,7 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-In `echo-merge`: the version for one to four players is in the game (see the last entry). Next: a simulated pair on Evil and Impossible. On side branches, each in its own worktree (please leave those alone): the guard boss Cablewright at the Last Span, finished (`claude/new-guard-boss-0f32ed`); since 2026-12-27 drafts of two more, the Drum Captain (`claude/guard-boss-drum-23fdda`) and the Ferry Warden (`claude/guard-boss-ferry-b11b2c`). All three are finished and committed there, none is merged.
+In `echo-merge`, since 2026-12-29 (N383 to N390, D94): two new places to practise, the CombatArena scene with endless waves and the TrainingGround scene with an obstacle course (`Art/Blender/Claude/CombatArenaLand`, `TrainingGroundLand`, `Scripts/Runtime/Arena`, `Scripts/Runtime/Training`, their builders), and the level selector's list. Please leave these alone for now.
 <!-- /working-now -->
 
 ---
@@ -1182,14 +1182,49 @@ The simulated pair's playthrough and the comparison with Dark Souls, Hades and H
 - **The double** learns everybody's style and fights three and four.
 - **Repaired on the way:** a controller plugged in late could not join as a third; one blow of the Lantern Heron had no echo to be seen with four; foes could miss somebody when much stood close together; players who were held still while the camera showed something could be struck.
 
-**Checks:** all 2398 EditMode tests passed before the last repair. Of 527 PlayMode tests of everything the merge touches (menus, joining, bosses, foes, the double, the Old Capital, the lessons) 526 passed; the last showed that players who are held still could be struck. After that repair 33 tests around it passed, that one among them. The other 298, mostly walks through whole stages, follow.
+**Checks:** all 2398 EditMode tests passed before the last repair. Of 527 PlayMode tests of everything the merge touches (menus, joining, bosses, foes, the double, the Old Capital, the lessons) 526 passed; the last showed that players who are held still could be struck. After that repair 33 tests around it passed, that one among them. The other 298, mostly walks through whole stages, passed as well, and all 2398 EditMode tests once more after it.
 
 **Still made for two:** riddles, several bosses, the last duel, the choice and the ending ([list](../four-players/FINDINGS.md)).
 
-**Not checked:** three or four people with real controllers, and how fair Evil and Impossible feel.
+**Measured:** two simulated players on Evil and Impossible ([part 3](../four-players/FINDINGS.md)): twice as many foes, no more of them at once, still to be won; bosses far harder; between Evil and Impossible little difference against ordinary foes.
 
-**Windows build:** 2026-12-28 16:31, `Builds/Windows/Echo.exe`, with everything above except the last repair (players who are held still). It ran for 30 s without errors, hidden and without graphics.
+**Not checked:** three or four people with real controllers, and how fair Evil and Impossible feel to people.
+
+**Windows build:** 2026-12-28 18:31, `Builds/Windows/Echo.exe`, with everything above, and packed for friends as `Builds/Echo.zip` (799 MB). It ran for 30 s without errors, hidden and without graphics.
 
 **Picture:** [01-title-settings-difficulty.jpg](claude-status/2026-12-28-four-players/01-title-settings-difficulty.jpg): three icons, four who play, their colours in the settings, the difficulty.
 
 **ChatGPT:** please verify the art style of the four icons and of the settings page.
+
+## 2026-12-29 · The owner's notes N361–N382: three endings, one king, three guards on the way, everybody has a part · Ready for art review, awaiting the owner's playtest
+
+**Done** (`docs/DECISIONS.md` D84 to D93; groups P5, I, Z, R, M and G3 on [the board](../../issues/PLAYTEST-4.md)):
+- **Three endings, and nothing gives them away.** The throne: one king, who brings the friend back again and again until the crown bursts and all begins anew. The tree: the tangled swallows the crown and the land, the credits begin, and halfway a green shoot breaks through the names. A minute without a choice: they argue until they are stone, the tangled heals the land, and a town grows round them. From then on the title shows their statues.
+- **Only whoever won is in the ending,** one to four of them, in their own cloaks. 13 pages are drawn anew for it.
+- **The last duel** is side against side with three and four; if the throne wins, those left of its side fight each other for the crown.
+- **Three guard bosses in the journey:** the Drum Captain, the Cablewright and the Ferry Warden, each with a story page, a sign and a place on the map. The journey has thirteen stages.
+- **Riddles and bosses for three and four,** and the coast's bells show whose turn it is and when to strike.
+- **PlayStation controllers** show their own buttons.
+- **Comic pages:** how fast they go on is a setting, from by hand to very fast.
+- **Testing:** "Clear next puzzle" does the next riddle of the stage where they stand.
+- **Winches** glow yellow in turn; in the tutorial a yellow winch puts out the bridge over the brook.
+
+**Checks:** all 3222 EditMode tests pass but the 53 that wait for scenes not built yet; one of them, about old saves, was corrected and run again. About 800 PlayMode tests passed today: the endings and all story pages, the last duel, the hall, every boss and riddle, the three new stages, the menus, controllers, saves and the walks through the stages. The tests follow each ending through its pages and the names to the numbers at the end.
+
+**Not checked:** three or four people with real controllers, a real PlayStation controller, and how fair the new fights feel to people. The pages before the choice still show two figures with three and four players.
+
+**Windows build:** 2026-12-29 19:01, `Builds/Windows/Echo.exe`, with everything above, and packed for friends as `Builds/Echo.zip` (906 MB). It ran for 30 s without errors, hidden and without graphics.
+
+**Begun, not in the game yet** (N383 to N390, D94): a new Combat Arena with endless waves and a new Training Ground. Their code and models are in the project; their scenes are not built. Of the 41 first tests of bosses and foes that can be called there, four still fail (Kiln Pangolin, Valley Hounds, Pipback, Leafwing).
+
+**Pictures,** in [claude-status/2026-12-29-endings/](claude-status/2026-12-29-endings/), all from the game:
+
+| Picture | What to check |
+|---|---|
+| `01-the-throne.jpg` | The choice, then the king's four pages. The crown cracks a little more each time. |
+| `02-the-tree.jpg` | The burial for four and for the two who won, then the shoot and the forest for three. The black pictures are meant: this page ends in darkness. |
+| `03-a-hundred-years.jpg` | The quarrel through the seasons, alone with one's echo and with four; then the town round the statues. |
+| `04-title-and-new-stages.jpg` | The title with one, two and four statues; the pages of the three new stages; the king in another cloak. |
+| `05-the-hall.jpg` | The fight for the crown with four; the minute by day and by night, with moss growing. |
+
+**ChatGPT:** please verify the art style of the new pages and of the title with its statues.

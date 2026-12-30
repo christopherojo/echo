@@ -56,9 +56,6 @@ namespace Echo.World
         [Tooltip("Strokes it then loses per second.")]
         [Min(0f)] public float WinchRunBack = 3f;
 
-        [Tooltip("While a player is this near, the lever whose turn it is nods and shines (m).")]
-        [Min(0f)] public float WinchHintRange = 13f;
-
         [Tooltip("Half way, somebody alone is shown the gate for so long (s).")]
         [Min(0.1f)] public float WinchGlance = 1.4f;
 

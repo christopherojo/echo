@@ -33,6 +33,7 @@ namespace Echo.Awakening
         readonly Dictionary<int, int> _teleports = new Dictionary<int, int>();
         AwakeningProgress _progress;
         readonly PlaceSign[] _moveSigns = new PlaceSign[PlayerDeviceRoster.MaxPlayers];
+        readonly List<Vector3> _standing = new List<Vector3>(PlayerDeviceRoster.MaxPlayers);
         readonly bool[] _woke = new bool[PlayerDeviceRoster.MaxPlayers];
         float _strikeTime;
         float _moteTimer;
@@ -260,21 +261,21 @@ namespace Echo.Awakening
             }
         }
 
-        /// <summary>Two who stand close together have their signs further apart, or keys and stick would read as one.</summary>
+        /// <summary>Two who stand close together have their signs further apart, or keys and stick would read as one; and so do more.</summary>
         Vector3 Beside(PlayerController player)
         {
-            const float Apart = 3.4f;
-            foreach (PlayerController other in _joinManager.Players)
+            _standing.Clear();
+            int who = 0;
+            foreach (PlayerController one in _joinManager.Players)
             {
-                float away = other != null ? player.transform.position.x - other.transform.position.x : 0f;
-                if (other != null && other != player && Mathf.Abs(away) < Apart)
+                if (one != null)
                 {
-                    float side = away != 0f ? Mathf.Sign(away) : player.PlayerIndex == 0 ? -1f : 1f;
-                    return Vector3.right * (side * (Apart - Mathf.Abs(away)) * 0.5f);
+                    who = one == player ? _standing.Count : who;
+                    _standing.Add(one.transform.position);
                 }
             }
 
-            return Vector3.zero;
+            return Vector3.right * SignRow.Shift(_standing, who, Vector3.right);
         }
 
         PlayerController TrailingPlayer()

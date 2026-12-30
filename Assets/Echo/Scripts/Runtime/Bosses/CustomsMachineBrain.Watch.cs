@@ -29,6 +29,9 @@ namespace Echo.Bosses
             public Vector2 At;
             public float Still;
             public float Beside;
+
+            /// <summary>How long none of its attacks has been for them (s).</summary>
+            public float LeftAlone;
         }
 
         const float WatchAngle = 80f;
@@ -117,6 +120,31 @@ namespace Echo.Bosses
             return stance;
         }
 
+        /// <summary>The attack it makes now is for this player.</summary>
+        bool Means(int id)
+        {
+            switch (Phase)
+            {
+                case MachinePhase.SideBlow:
+                    return id == SideTargetId;
+                case MachinePhase.ThrowWindup:
+                case MachinePhase.Thrown:
+                    return id == _throwAt || id == _passTo;
+                case MachinePhase.Bashing:
+                case MachinePhase.Jabbing:
+                case MachinePhase.Slamming:
+                case MachinePhase.Furrow:
+                case MachinePhase.ChargeWindup:
+                case MachinePhase.Charging:
+                    return id == _targetId;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>Against three or four it goes by who has had the least of it; one of two is simply the other one.</summary>
+        bool LeftLonger(int id, int than) => _living > 2 && StanceOf(id).LeftAlone > StanceOf(than).LeftAlone;
+
         void ForgetPlayers()
         {
             _stances.Clear();
@@ -143,11 +171,12 @@ namespace Echo.Bosses
                 if (!player.Alive)
                 {
                     stance.Charging = false;
-                    stance.Seen = stance.Still = stance.Beside = 0f;
+                    stance.Seen = stance.Still = stance.Beside = stance.LeftAlone = 0f;
                     continue;
                 }
 
                 _living++;
+                stance.LeftAlone = Means(player.Id) ? 0f : stance.LeftAlone + deltaTime;
                 Vector2 at = Flat(player.Position);
                 Vector2 offset = at - Position;
                 bool inSight = offset.sqrMagnitude < 0.01f || Vector2.Angle(Facing, offset) <= WatchAngle;

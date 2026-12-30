@@ -22,7 +22,7 @@ namespace Echo.Capital
         [SerializeField] float _from = 136f;
         [SerializeField] float _to = 178f;
 
-        [Tooltip("Whom it shows: taller, in a dark cloak, a small lamp in the hand. One for each player.")]
+        [Tooltip("Whom it shows: taller, in a dark cloak, a small lamp in the hand. One for each player; for a third and a fourth the first is copied.")]
         [SerializeField] NightFigure[] _others = Array.Empty<NightFigure>();
         [SerializeField] AnimationClip _stand;
         [SerializeField] AnimationClip _walk;
@@ -53,14 +53,14 @@ namespace Echo.Capital
         static readonly string[] Takes = { "Pursuit", "Combo", "Parry", "Death" };
 
         readonly Dictionary<PlayerController, List<(GameObject part, int layer)>> _hidden = new Dictionary<PlayerController, List<(GameObject, int)>>();
-        readonly Vector3[] _last = new Vector3[2];
-        readonly float[] _pace = new float[2];
+        readonly Vector3[] _last = new Vector3[PlayerDeviceRoster.MaxPlayers];
+        readonly float[] _pace = new float[PlayerDeviceRoster.MaxPlayers];
         readonly float[] _time = { -1f, -1f, -1f };
 
         /// <summary>Which of the three moments has played, for tests.</summary>
         public bool Seen(int moment) => _time[moment] >= 0f;
 
-        public bool ShowsOther(int player) => _others[player].Fade > 0.5f;
+        public bool ShowsOther(int player) => player < _others.Length && _others[player].Fade > 0.5f;
 
         void Start()
         {
@@ -103,10 +103,12 @@ namespace Echo.Capital
         void Other(PlayerController player, float dt)
         {
             int i = player.PlayerIndex;
-            if (i >= _last.Length)
+            while (i >= _others.Length)
             {
-                // The lake knows two others only: a third and a fourth see themselves.
-                return;
+                // Nobody sees themselves in this lake.
+                Array.Resize(ref _others, _others.Length + 1);
+                _others[_others.Length - 1] = Instantiate(_others[0], _others[0].transform.parent);
+                _others[_others.Length - 1].name = $"Other {_others.Length - 1}";
             }
 
             Vector3 at = player.transform.position;

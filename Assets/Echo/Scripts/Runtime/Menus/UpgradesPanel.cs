@@ -202,9 +202,9 @@ namespace Echo.Menus
                 offered |= offer[i] == PlayerUpgrades.All[side.At];
             }
 
-            bool pad = HudCorner.OnPad(InputOf(side));
+            PadInHand pad = HudCorner.InHand(InputOf(side));
             EchoGlyphs glyphs = EchoGlyphs.Load();
-            side.Button.sprite = pad ? glyphs.PadSouth : glyphs.KeySpace;
+            side.Button.sprite = glyphs.YesOf(pad);
             side.Button.enabled = offered && side.Button.sprite != null;
             side.Button.rectTransform.sizeDelta = pad ? new Vector2(56f, 56f) : new Vector2(84f, 42f);
             side.Button.rectTransform.anchoredPosition = side.Cells[side.At].anchoredPosition + new Vector2(78f, -26f);

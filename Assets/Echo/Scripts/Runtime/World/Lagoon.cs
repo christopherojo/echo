@@ -14,9 +14,10 @@ namespace Echo.World
     /// <summary>
     /// The lagoon's one water and the sluice that raises it (<see cref="LagoonWork"/>). Low, the bed between the piles is a road and the
     /// floats lie in the mud; high, the floats are the road. Whoever goes under lies at the checkpoint until helped up; alone they stand on dry ground again, hurt;
-    /// enemies are gone.
+    /// enemies are gone. With three or four players a wheel takes two of them to turn and one to keep; over it hangs a light for each hand
+    /// it wants (<see cref="HandLight"/>).
     /// </summary>
-    public sealed class Lagoon : MonoBehaviour, IWaterside, IStageWork
+    public sealed class Lagoon : MonoBehaviour, IWaterside, IStageWork, IRiddle
     {
         const float EnemyCheck = 0.25f;
 
@@ -27,6 +28,9 @@ namespace Echo.World
 
         /// <summary>A wheel's middle is this high over the ground, its ring is this wide, and its light this big (m).</summary>
         const float WheelHigh = 1.25f, WheelRing = 1.3f, WheelLight = 0.5f;
+
+        /// <summary>The lights over a wheel: so high over its middle, and so far apart (m).</summary>
+        const float HandsHigh = 1.9f, HandsApart = 0.7f;
 
         static readonly Color Spray = new Color(0.72f, 0.8f, 1f), SprayShade = new Color(0.42f, 0.48f, 0.86f);
 
@@ -72,7 +76,9 @@ namespace Echo.World
         readonly Dictionary<PlayerController, Vector3> _firm = new Dictionary<PlayerController, Vector3>(), _dry = new Dictionary<PlayerController, Vector3>();
         readonly Dictionary<PlayerController, int> _falls = new Dictionary<PlayerController, int>();
         readonly List<PlayerController> _settleQueue = new List<PlayerController>();
-        bool[] _held;
+        bool[] _held, _kept;
+        HandPlaces[] _turning;
+        HandLight[][] _hands;
         float[] _dip;
         DustCloud _spray;
         Material _waterMat;
@@ -81,10 +87,20 @@ namespace Echo.World
         StandRing[] _rings;
         CallLight[] _calls;
         float[] _before;
+        bool _waitsForThem;
+
+        /// <summary>Before the water would take somebody it has caught down there, it stops this far short of it (m).</summary>
+        const float Mercy = 0.12f;
+
+        /// <summary>So high over the water a jump may go (m).</summary>
+        const float JumpHigh = 3f;
 
         public LagoonWork Work { get; private set; }
         public float Surface => Mathf.Lerp(_low, _high, Work.Level);
         public Vector3 Wheel(int wheel) => _wheels[wheel].position;
+
+        /// <summary>How many hands a wheel takes and has, with three or four. One and two are asked for none: whoever is there turns it.</summary>
+        public HandPlaces HandsAt(int wheel) => _turning[wheel];
         public IReadOnlyList<Transform> Floats => _floats;
 
         /// <summary>How often the water has taken this player, and how many enemies.</summary>
@@ -96,6 +112,18 @@ namespace Echo.World
         {
             Work = new LagoonWork(_wheels.Length, _config.WheelTime, _config.RiseTime);
             _held = new bool[_wheels.Length];
+            _kept = new bool[_wheels.Length];
+            _turning = Array.ConvertAll(_wheels, _ => new HandPlaces(_config.WheelHands));
+            _hands = Array.ConvertAll(_turning, turning =>
+            {
+                var lights = new HandLight[turning.Most];
+                for (int i = 0; i < lights.Length; i++)
+                {
+                    lights[i] = new HandLight(transform, 0.38f);
+                }
+
+                return lights;
+            });
             _dip = new float[_floats.Length];
             _spray = new DustCloud(transform, _debrisMaterial, Spray, SprayShade, 500);
             if (_afloat != null && _afloat.Length > 0 && _afloat[0] != null)
@@ -117,7 +145,7 @@ namespace Echo.World
 
             _before = new float[_wheels.Length];
             _rings = Array.ConvertAll(_wheels, _ => new StandRing(transform, _ringMaterial, WheelRing));
-            _calls = Array.ConvertAll(_wheels, _ => new CallLight(transform, _ringMaterial, _debrisMaterial, WheelLight));
+            _calls = Array.ConvertAll(_wheels, _ => new CallLight(transform, null, _debrisMaterial, WheelLight));
             Settle();
         }
 
@@ -142,6 +170,51 @@ namespace Echo.World
             }
         }
 
+        public bool IsSolved => Work.IsOpen;
+
+        /// <summary>The wheel that isn't home yet.</summary>
+        public Vector3 Place => Wheel(Work.Turned(0) < 1f ? 0 : _wheels.Length - 1);
+
+        /// <summary>
+        /// Both wheels run home by themselves, and the water rises. Turned by hand nobody is down there then; now somebody may be,
+        /// and it only follows them up as they climb out.
+        /// </summary>
+        public void Solve()
+        {
+            if (!Work.IsOpen)
+            {
+                Work.Open();
+                _waitsForThem = true;
+                Opened();
+            }
+        }
+
+        void Opened()
+        {
+            CameraShake.Add(0.6f);
+            foreach (GuardPost post in _ambush)
+            {
+                post.Call();
+            }
+        }
+
+        /// <summary>It would take somebody if it rose any further. Whoever is in the air is asked again when they land.</summary>
+        bool WouldTake(PlayerController player)
+        {
+            Vector3 at = player.transform.position;
+            if (player.IsDead || IsIn(_sinks, at))
+            {
+                return false;
+            }
+
+            if (!player.IsGrounded)
+            {
+                return Work.Waits && at.y < Surface + JumpHigh;
+            }
+
+            return at.y < Surface + Mercy - (InPool(at) || IsIn(_shallows, at) ? _config.WadeDepth : _config.SwimDepth);
+        }
+
         public int Done => Work.IsOpen ? 1 : 0;
 
         public void SetDone(int done) => Flood();
@@ -163,12 +236,16 @@ namespace Echo.World
             float dt = Time.deltaTime;
             IReadOnlyList<PlayerController> players = _joinManager.Players;
             Work.Hold = players.Count > 1 ? _config.WheelHold : _config.WheelHoldAlone;
+            int wanted = HandPlaces.Standing(players) > 2 && !Work.IsOpen ? _config.WheelHands : 0;
             for (int i = 0; i < _wheels.Length; i++)
             {
                 Vector3 wheel = _wheels[i].position;
                 float before = _before[i] = Work.Turned(i);
-                _held[i] = PartyFight.Anyone(players, at => Mathf.Abs(at.y - wheel.y) < 2.4f && new Vector2(at.x - wheel.x, at.z - wheel.z).magnitude < _config.WheelReach);
-                if (before >= 1f && !_held[i] && !Work.IsOpen)
+                bool IsAt(Vector3 at) => Mathf.Abs(at.y - wheel.y) < 2.4f && new Vector2(at.x - wheel.x, at.z - wheel.z).magnitude < _config.WheelReach;
+                _kept[i] = PartyFight.Anyone(players, IsAt);
+                _turning[i].Tick(wanted, players.Count, (one, _) => !players[one].IsDead && IsAt(players[one].transform.position));
+                _held[i] = _kept[i] && _turning[i].AreAllHeld;
+                if (before >= 1f && !_kept[i] && !Work.IsOpen)
                 {
                     // It shivers while it holds, so that they see it won't for long.
                     _wheels[i].localRotation = Quaternion.Euler(0f, 0f, 2.5f * Mathf.Sin(Time.time * 34f));
@@ -176,13 +253,10 @@ namespace Echo.World
             }
 
             bool wasHigh = Work.IsHigh;
-            if (Work.Tick(dt, _held))
+            Work.Waits = _waitsForThem && AnyoneBelow(players);
+            if (Work.Tick(dt, _held, _kept))
             {
-                CameraShake.Add(0.6f);
-                foreach (GuardPost post in _ambush)
-                {
-                    post.Call();
-                }
+                Opened();
             }
 
             for (int i = 0; i < _wheels.Length; i++)
@@ -194,6 +268,7 @@ namespace Echo.World
             }
 
             ShowWheels(dt);
+            ShowHands(players, dt);
             if (!wasHigh && Work.IsHigh)
             {
                 Risen?.Invoke();
@@ -204,6 +279,19 @@ namespace Echo.World
             Settle();
             Take(players);
             Drown(dt);
+        }
+
+        bool AnyoneBelow(IReadOnlyList<PlayerController> players)
+        {
+            foreach (PlayerController player in players)
+            {
+                if (WouldTake(player))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>A light on each wheel until the sluice is open, and a ring that closes round whoever turns it. One that waits for the other beats faster.</summary>
@@ -229,6 +317,20 @@ namespace Echo.World
                 if (i < _wheelLights.Length && _wheelLights[i] != null)
                 {
                     _wheelLights[i].Glow = Mathf.MoveTowards(_wheelLights[i].Glow, Work.IsOpen ? 0f : 0.7f + 0.3f * Mathf.Sin(Time.time * 3f), dt * 2f);
+                }
+            }
+        }
+
+        /// <summary>As many lights over each wheel as it takes hands to turn it.</summary>
+        void ShowHands(IReadOnlyList<PlayerController> players, float dt)
+        {
+            for (int i = 0; i < _wheels.Length; i++)
+            {
+                for (int hand = 0; hand < _hands[i].Length; hand++)
+                {
+                    int holder = _turning[i].HolderOf(hand);
+                    _hands[i][hand].Tick(dt, hand < _turning[i].Wanted && Work.Turned(i) < 1f, HandLight.InRow(_wheels[i].position + Vector3.up * HandsHigh, hand, _hands[i].Length, HandsApart),
+                        holder == HandPlaces.Nobody ? (Color?)null : players[holder].Color);
                 }
             }
         }

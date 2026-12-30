@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Echo.Audio;
 using Echo.Bosses;
 using Echo.CameraRig;
@@ -18,22 +19,30 @@ namespace Echo.Enemies
         BossState _lastBossState;
         DustCloud _dust;
         bool _swept;
+        readonly BossPrey _turnsOfMany = new BossPrey();
+        readonly List<BossTarget> _party = new List<BossTarget>();
+        PlayerController _oneOfMany;
+        int _pickedAfter = -1;
 
         void TickBoss(float dt, in EnemySenses senses)
         {
+            int players = _players != null ? _players.Count : 0;
             if (senses.HasTarget && _boss.State == BossState.Idle)
             {
                 // It has seen somebody: the fight begins, or begins again.
-                _boss.Begin(System.Environment.TickCount);
+                _boss.Begin(System.Environment.TickCount, players);
+                float most = BossNumbers.Health(_config.MaxHealth, 0f, players);
+                Health.SetMax(most, most - Health.Max);
             }
 
+            _boss.Standing = _standing;
             dt = BossNumbers.Clock(dt, _boss.CurrentWindup);
-            _boss.Tick(dt, senses, Health.Fraction);
+            _boss.Tick(dt, _standing > 2 && senses.HasTarget ? OfMany() : senses, Health.Fraction);
             var config = (BossConfig)_config;
 
             if (_boss.SummonThisTick)
             {
-                SummonRequested?.Invoke(this, config.PhaseTwoSummons);
+                SummonRequested?.Invoke(this, config.PhaseTwoSummons + BossHerd.OneMore(players));
             }
 
             if (_boss.State != _lastBossState)
@@ -108,6 +117,32 @@ namespace Echo.Enemies
                 // Placeholder: slumps forward while stunned.
                 _visual.localRotation = Quaternion.Euler(_boss.IsStunned ? 25f : 0f, 0f, 0f);
             }
+        }
+
+        /// <summary>
+        /// With three or four on their feet it doesn't stay with whoever is nearest. After each attack it goes for whoever helps somebody up,
+        /// else for whoever it has left alone longest: with its leap and its charge it gets to them anywhere.
+        /// </summary>
+        EnemySenses OfMany()
+        {
+            bool between = _boss.State == BossState.Idle || _boss.State == BossState.Chase || _boss.State == BossState.Recover;
+            if (_oneOfMany == null || _oneOfMany.IsDead || between && _pickedAfter != _boss.AttackId)
+            {
+                PartyFight.Collect(_players, _party);
+                Vector3 at = transform.position;
+                if (!BossPrey.Helps(_party, out int id) && _turnsOfMany.LeftAlone(_party, new Vector2(at.x, at.z), out BossTarget next))
+                {
+                    id = next.Id;
+                }
+
+                _oneOfMany = _players[id];
+                _turnsOfMany.Had(id);
+                _pickedAfter = _boss.AttackId;
+            }
+
+            _target = _oneOfMany;
+            Vector3 offset = _target.transform.position - transform.position;
+            return new EnemySenses(true, new Vector2(offset.x, offset.z));
         }
 
         void StartLeap(BossConfig config)

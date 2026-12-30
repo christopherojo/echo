@@ -68,10 +68,13 @@ BOARDS = {
     "SaltPans": journey((540, 500), (1330, 1280), (1130, 1180), ways=("up", "ink", "left"), also=(("won", "left", 2.8, dict(sound="Reform")), (640, 700))),
     "Greenwood": journey((506, 550), (900, 950), (1210, 1140), ways=("right", "ink", "up")),
     "Highmarch": journey((550, 520), (900, 840), (1150, 1200), "HighWind", ways=("down", "left", "fade")),
+    "MusterGround": journey((530, 500), (820, 880), (1180, 1110), "HighWind", ways=("right", "ink", "left"), before="won"),
     "BuriedPass": journey((500, 540), (780, 840), (1200, 1130), "HighWind", ways=("up", "ink", "right"), before="won"),
     "Ashforge": journey((540, 510), (930, 880), (1120, 1180), ways=("right", "left", "up")),
-    "Fenlight": journey((510, 550), (880, 940), (1090, 1030), "Refuge", ways=("down", "ink", "fade")),
-    "LostValley": journey((540, 510), (920, 860), (1110, 1170), "HighWind", ways=("up", "fade", "ink")),
+    "LastSpan": journey((506, 546), (900, 850), (1080, 1150), "HighWind", ways=("up", "ink", "right")),
+    "Fenlight": journey((510, 550), (880, 940), (1090, 1030), "Refuge", ways=("down", "ink", "fade"), before="won"),
+    "FenFerry": journey((546, 510), (890, 950), (1170, 1100), "Refuge", ways=("right", "ink", "up")),
+    "LostValley": journey((540, 510), (920, 860), (1110, 1170), "HighWind", ways=("up", "fade", "ink"), before="won"),
     "OldCapital": journey((516, 552), (900, 960), (1250, 1180), ways=("right", "ink", "fade")),
     "LastWatch": [
         page(rows([TOP, (450, 450), LOW], [(960, 960)], [(1180, 1230)]),
@@ -95,3 +98,5 @@ BOARDS = {
              ("year1", "fade", 2.), ("year2", "fade", 2.), ("year3", "fade", 2.4), ("morning", "ink", 7., dict(sound="Refuge"))),
     ],
 }
+from endboards import ENDINGS  # noqa: E402  the pages of the end, drawn anew: they take the place of those above
+BOARDS.update(ENDINGS)

@@ -92,6 +92,27 @@ namespace Echo.Editor
         /// <param name="post">Where she drums before anybody comes, her back to the ground.</param>
         internal static void Build(Transform court, Vector3 middle, float radius, Vector3 post, BeatCloth cloth, PlayerJoinManager joinManager, GameObject hud, Caption words, GameObject wayBack, GameObject wayOn, string entryView)
         {
+            DrumCaptain captain = Place(court, middle, radius, post, cloth, joinManager, hud);
+            var arena = new SerializedObject(court.gameObject.AddComponent<DrumCaptainArena>());
+            arena.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            arena.FindProperty("_captain").objectReferenceValue = captain;
+            arena.FindProperty("_startZ").floatValue = middle.z - radius + 3.4f;
+            arena.FindProperty("_wayBack").objectReferenceValue = wayBack;
+            arena.FindProperty("_wayOn").objectReferenceValue = wayOn;
+            arena.FindProperty("_view").objectReferenceValue = Overlook(court, middle, joinManager);
+            arena.FindProperty("_entryView").objectReferenceValue = GameObject.Find(entryView).GetComponent<CameraOverlook>();
+            arena.FindProperty("_group").objectReferenceValue = Object.FindAnyObjectByType<CinemachineTargetGroup>();
+            arena.FindProperty("_words").objectReferenceValue = words;
+            arena.FindProperty("_hint").stringValue = "";
+            // She drums one last time, sets the drum down and goes: the way opens behind that.
+            arena.FindProperty("_endTime").floatValue = 7.6f;
+            arena.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>She, her drum and her company; the model is imported by <see cref="Import"/>.</summary>
+        /// <param name="cloth">The banners round her ground; null where there are none.</param>
+        internal static DrumCaptain Place(Transform court, Vector3 middle, float radius, Vector3 post, BeatCloth cloth, PlayerJoinManager joinManager, GameObject hud)
+        {
             var holder = new GameObject("Drum Captain");
             holder.transform.SetParent(court, false);
             holder.transform.position = post;
@@ -135,21 +156,7 @@ namespace Echo.Editor
             serialized.FindProperty("_glintMaterial").objectReferenceValue = ArenaSceneBuilder.ParryGlintMaterial();
             serialized.FindProperty("_bar").objectReferenceValue = SaltcoastUpperBuilder.Bar(hud, "Drum Captain");
             serialized.ApplyModifiedPropertiesWithoutUndo();
-
-            var arena = new SerializedObject(court.gameObject.AddComponent<DrumCaptainArena>());
-            arena.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            arena.FindProperty("_captain").objectReferenceValue = captain;
-            arena.FindProperty("_startZ").floatValue = middle.z - radius + 3.4f;
-            arena.FindProperty("_wayBack").objectReferenceValue = wayBack;
-            arena.FindProperty("_wayOn").objectReferenceValue = wayOn;
-            arena.FindProperty("_view").objectReferenceValue = Overlook(court, middle, joinManager);
-            arena.FindProperty("_entryView").objectReferenceValue = GameObject.Find(entryView).GetComponent<CameraOverlook>();
-            arena.FindProperty("_group").objectReferenceValue = Object.FindAnyObjectByType<CinemachineTargetGroup>();
-            arena.FindProperty("_words").objectReferenceValue = words;
-            arena.FindProperty("_hint").stringValue = "";
-            // She drums one last time, sets the drum down and goes: the way opens behind that.
-            arena.FindProperty("_endTime").floatValue = 7.6f;
-            arena.ApplyModifiedPropertiesWithoutUndo();
+            return captain;
         }
 
         /// <summary>Those she drums for: watchmen of snow with their lances level.</summary>

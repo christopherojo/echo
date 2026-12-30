@@ -29,6 +29,8 @@ MonoBehaviour:
   ValveRunBack: 0.35
   ValveTime: 5
   ValveRadius: 1.7
+  ValveGrip: 7
+  ValveGripBack: 4
   RopeTurn: 6.6
   RopeRound: 1.8
   DeepDepth: 1.3

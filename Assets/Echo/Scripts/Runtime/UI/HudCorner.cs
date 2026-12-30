@@ -52,5 +52,8 @@ namespace Echo.UI
 
         /// <summary>Whether to draw a pad's buttons for this player: what they used last, of what is theirs.</summary>
         public static bool OnPad(PlayerInputSource input) => LastInput.OnPad(input?.Devices);
+
+        /// <summary>The same, and of which make their pad is.</summary>
+        public static PadInHand InHand(PlayerInputSource input) => LastInput.InHand(input?.Devices);
     }
 }

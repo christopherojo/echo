@@ -37,10 +37,16 @@ def box(panel):
     return (max(xs) - min(xs)) * 1920, (max(ys) - min(ys)) * 1080
 
 
-def is_for(only, left):
-    """What Layer.IsFor in StoryPageConfig says. left: 0 both players, else the number of the one who is left."""
+def is_for(layer, left):
+    """
+    What Layer.IsFor in StoryPageConfig says. left: 0 both players, else the number of the one who is left. In a picture for more than two
+    (`needs`, `lacks`) whoever is left alone is its first figure, whatever their number.
+    """
+    if layer.get("needs", 0) or layer.get("lacks", 0):
+        there = 1 if left else 3
+        return there & layer.get("needs", 0) == layer.get("needs", 0) and not there & layer.get("lacks", 0)
     first, second = left != 2, left != 1
-    return (True, first, second, first and second, first and not second, second and not first)[only]
+    return (True, first, second, first and second, first and not second, second and not first)[layer.get("only", 0)]
 
 
 def flat(stage, name, width, height, zoom=1., at=(0., 0.), left=0):
@@ -55,8 +61,9 @@ def flat(stage, name, width, height, zoom=1., at=(0., 0.), left=0):
     px, py = (xx - width / 2) / k + at[0] * bw, (yy - height / 2) / k - at[1] * bh
     pic = np.zeros((height, width, 3), F)
     worn = [np.zeros_like(pic), np.zeros_like(pic)]
+    alone = left and any(layer.get("needs", 0) for layer in panel["layers"]) or left and all(layer.get("dye", 0) < 2 for layer in panel["layers"])
     for layer in panel["layers"]:
-        if not is_for(layer.get("only", 0), left):
+        if not is_for(layer, left):
             continue
         a = read(folder / layer["file"])
         if a.shape[2] == 3:
@@ -75,6 +82,8 @@ def flat(stage, name, width, height, zoom=1., at=(0., 0.), left=0):
         m = q[..., 3:] * layer["alpha"][1] * ((u > -1) & (u < a.shape[1]) & (v > -1) & (v < a.shape[0]))[..., None]
         c = linear(q[..., :3])
         dye = layer.get("dye", 0)
+        if dye and alone:
+            dye = left
         if layer["blend"] == "add":
             light = c ** .8 * m
             if dye:

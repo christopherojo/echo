@@ -28,9 +28,12 @@ namespace Echo.Editor
             (SceneNames.WarFront, "GuardLord"),
             (SceneNames.SaltPans, "MirrorRay"),
             (SceneNames.Greenwood, "BelfryStag"),
+            (SceneNames.MusterGround, "DrumCaptain"),
             (SceneNames.BuriedPass, "ClockhornRam"),
             (SceneNames.Ashforge, "KilnPangolin"),
+            (SceneNames.LastSpan, "Cablewright"),
             (SceneNames.Fenlight, "LanternHeron"),
+            (SceneNames.FenFerry, "FerryWarden"),
             (SceneNames.LostValley, "ValleyHounds"),
             (SceneNames.OldCapital, "LanternKeeper"),
         };
@@ -74,6 +77,10 @@ namespace Echo.Editor
             glyphs.Pressed = Directory.GetFiles($"{Source}/glyphs", "press_*.png").Select(file => Path.GetFileNameWithoutExtension(file).Substring("press_".Length))
                 .OrderBy(name => name, System.StringComparer.Ordinal)
                 .Select(name => new EchoGlyphs.ButtonPicture { Name = name, Picture = Glyph($"press_{name}") }).ToArray();
+            // A path of the input system has a / where the name of the file has a _.
+            glyphs.PlayStation = Directory.GetFiles($"{Source}/glyphs", "ps_*.png").Select(file => Path.GetFileNameWithoutExtension(file).Substring("ps_".Length))
+                .OrderBy(name => name, System.StringComparer.Ordinal)
+                .Select(name => new EchoGlyphs.ButtonPicture { Name = name.Replace('_', '/'), Picture = Glyph($"ps_{name}") }).ToArray();
             glyphs.Flask = Glyph("flask");
             glyphs.FlaskFull = Glyph("flask_full");
             glyphs.Gains = Gains.Select(Glyph).ToArray();

@@ -26,15 +26,33 @@ namespace Echo.Session
             { "<Gamepad>/select", "Back" },
         };
 
-        /// <summary>For people: "Left Shift", "RB".</summary>
-        public static string Of(string path)
+        /// <summary>What is called something else on a PlayStation pad.</summary>
+        static readonly Dictionary<string, string> OnPlayStationPads = new Dictionary<string, string>
+        {
+            { "<Gamepad>/buttonSouth", "Cross" },
+            { "<Gamepad>/buttonEast", "Circle" },
+            { "<Gamepad>/buttonWest", "Square" },
+            { "<Gamepad>/buttonNorth", "Triangle" },
+            { "<Gamepad>/leftShoulder", "L1" },
+            { "<Gamepad>/rightShoulder", "R1" },
+            { "<Gamepad>/leftTrigger", "L2" },
+            { "<Gamepad>/rightTrigger", "R2" },
+            { "<Gamepad>/leftStickPress", "L3" },
+            { "<Gamepad>/rightStickPress", "R3" },
+            { "<Gamepad>/start", "Options" },
+            // The older ones say Share.
+            { "<Gamepad>/select", "Create / Share" },
+        };
+
+        /// <summary>For people: "Left Shift", "RB"; on a PlayStation pad "R1".</summary>
+        public static string Of(string path, PadMake make = PadMake.Usual)
         {
             if (string.IsNullOrEmpty(path))
             {
                 return string.Empty;
             }
 
-            if (OnPads.TryGetValue(path, out string pad))
+            if (make == PadMake.PlayStation && OnPlayStationPads.TryGetValue(path, out string pad) || OnPads.TryGetValue(path, out pad))
             {
                 return pad;
             }

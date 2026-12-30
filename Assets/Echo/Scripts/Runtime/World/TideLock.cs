@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
@@ -12,15 +13,17 @@ namespace Echo.World
     /// The twin-bell lock: strike both bells so that they sound together and the gate sinks for good. Alone, an echo strikes
     /// the first bell again while the player strikes the second. While two play, a violet dial comes out under each golden one:
     /// each bell has to sound from a blade and from an echo at once, so both bring an echo in time (<see cref="BellVoices"/>).
+    /// From three on there is a bell for each: more of them come up out of the floor, every one in the colour of a cloak, and
+    /// each answers only to whoever wears it, to their blade and their echo (<see cref="LockBell"/>).
     /// Nothing says so in words: a voice lights its dial and a line that runs out toward the gate, and the gate shakes harder
     /// and gives further the more of them sound (<see cref="GateShudder"/>). A miss costs nothing but the try.
     /// </summary>
-    public sealed class TideLock : MonoBehaviour, IStageWork
+    public sealed class TideLock : MonoBehaviour, IStageWork, IRiddle
     {
-        static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
-        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Color Dust = new Color(0.86f, 0.8f, 0.72f);
-        const float ComeOut = 0.45f;
+
+        /// <summary>The bells' notes make one chord: a third, a fifth and an octave over the first.</summary>
+        const float Third = 1.26f, Fourth = 1.335f;
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] TideLockConfig _config;
@@ -40,15 +43,20 @@ namespace Echo.World
         [Tooltip("The echoes' lines, beside the others.")]
         [SerializeField] Transform[] _echoLines;
 
+        [Tooltip("Those that come up for three and four: the third of three, then the third and the fourth of four.")]
+        [SerializeField] LockBell[] _moreBells = new LockBell[0];
+
         [SerializeField] Transform _gate;
         [SerializeField] Collider _gateBlock;
+
+        /// <summary>From three on: who has which bell, in the order they joined.</summary>
+        readonly List<PlayerController> _owners = new List<PlayerController>();
+        readonly List<LockBell> _all = new List<LockBell>();
 
         BellVoices _logic;
         GateShudder _shudder;
         MaterialPropertyBlock _block;
         Vector3 _gateShut;
-        Vector3[] _dialSizes;
-        float _shown;
         float _sinceOpen;
         bool _playedChain;
         bool _playedLatch;
@@ -58,34 +66,37 @@ namespace Echo.World
         /// <summary>How hard the gate shakes now (0 to 1).</summary>
         public float Shaking => _logic.IsOpen ? 0f : _shudder.Strength;
 
+        /// <summary>The bell that belongs to this one of them, or null while they are anybody's.</summary>
+        public StrikeBell BellOf(PlayerController player)
+        {
+            int voice = _logic.HasOwners ? _owners.IndexOf(player) : -1;
+            LockBell bell = _all.Find(one => voice >= 0 && VoiceOf(one) == voice);
+            return bell?.Bell;
+        }
+
         /// <summary>The gate no longer blocks the way.</summary>
         public bool WayClear => !_gateBlock.enabled;
 
         void Awake()
         {
-            _logic = new BellVoices(_config.RingTime, _config.RingTimeTogether);
+            _logic = new BellVoices(_config.RingTime, _config.RingTimeTogether, _config.RingTimeMany);
             _shudder = new GateShudder(_config.ShakeWidth, _config.ShakeDrop, _config.ShakeTime);
             _block = new MaterialPropertyBlock();
             _gateShut = _gate.localPosition;
             for (int i = 0; i < _bells.Length; i++)
             {
-                _bells[i].IsEastBell = i > 0;
-                _bells[i].Struck += OnStruck;
+                _all.Add(new LockBell(_bells[i], _dials[i], _lines[i], _echoDials[i], _echoLines[i]));
             }
 
-            _dialSizes = System.Array.ConvertAll(_echoDials, dial => dial.transform.localScale);
-            foreach (Transform line in _echoLines)
+            _all.AddRange(_moreBells);
+            for (int i = 0; i < _all.Count; i++)
             {
-                _block.Clear();
-                _block.SetColor(BaseColorId, new Color(0.66f, 0.36f, 1f));
-                foreach (Renderer strip in line.GetComponentsInChildren<Renderer>(true))
-                {
-                    strip.SetPropertyBlock(_block);
-                }
+                bool isLast = i == _bells.Length + 2;
+                _all[i].Prepare(i == 1 || isLast, isLast ? Fourth : i < _bells.Length ? 1f : Third, _block);
+                _all[i].Bell.Struck += OnStruck;
             }
 
-            _block.Clear();
-            Show();
+            Show(0f);
         }
 
         public int Done => _logic.IsOpen ? 1 : 0;
@@ -99,13 +110,69 @@ namespace Echo.World
             _gateBlock.enabled = false;
         }
 
-        void OnDestroy()
+        public bool IsSolved => _logic.IsOpen;
+        public Vector3 Place => _gate.position;
+
+        /// <summary>All of its bells count as rung, and the gate sinks.</summary>
+        public void Solve()
         {
-            foreach (StrikeBell bell in _bells)
+            if (!_logic.IsOpen)
             {
-                bell.Struck -= OnStruck;
+                _logic.Finish();
+                SoundPlayer.PlayCue(lib => lib.BellWest, volume: 0.95f, pitchJitter: 0f, cooldown: 0.04f, worldPos: _bells[0].transform.position, duckAmbience: true);
+                CameraShake.Add(0.38f);
             }
         }
+
+        void OnDestroy()
+        {
+            foreach (LockBell bell in _all)
+            {
+                if (bell.Bell != null)
+                {
+                    bell.Bell.Struck -= OnStruck;
+                }
+            }
+        }
+
+        /// <summary>
+        /// How many there are, and from three on whose bell is whose. Whoever has no controller in their hands isn't waited for.
+        /// </summary>
+        int Count()
+        {
+            _owners.Clear();
+            IReadOnlyList<PlayerController> players = _joinManager.Players;
+            if (players.Count <= BellVoices.Bells || _moreBells.Length < BellVoices.MostBells - 1)
+            {
+                return Mathf.Min(BellVoices.Bells, players.Count);
+            }
+
+            foreach (PlayerController player in players)
+            {
+                if (player.InputSource.Devices.Count > 0)
+                {
+                    _owners.Add(player);
+                }
+            }
+
+            return _owners.Count;
+        }
+
+        /// <summary>Which of the voices a bell has: the first two always, the others only when there are so many. -1: it isn't wanted.</summary>
+        int VoiceOf(LockBell bell)
+        {
+            int at = _all.IndexOf(bell), more = at - _bells.Length;
+            if (more < 0)
+            {
+                return at;
+            }
+
+            // The third of three hangs in the middle. For four there are two others instead, one to each side.
+            bool isMiddle = more == 0;
+            return isMiddle == (_logic.Hanging == 3) && _logic.Hanging > BellVoices.Bells ? isMiddle ? 2 : more + 1 : -1;
+        }
+
+        PlayerController OwnerOf(int voice) => _logic.HasOwners && voice >= 0 && voice < _owners.Count ? _owners[voice] : null;
 
         void OnStruck(StrikeBell bell)
         {
@@ -115,8 +182,21 @@ namespace Echo.World
             }
 
             // Whoever joined or left on this very frame counts already.
-            _logic.Together = _joinManager.Players.Count > 1;
-            bool opened = _logic.Strike(System.Array.IndexOf(_bells, bell), bell.LastWasEcho);
+            _logic.Players = Count();
+            LockBell struck = _all.Find(one => one.Bell == bell);
+            int voice = VoiceOf(struck), by = _owners.FindIndex(one => one.PlayerIndex == bell.LastStriker);
+            if (voice < 0)
+            {
+                return;
+            }
+
+            if (!_logic.AnswersTo(voice, by))
+            {
+                struck.Refuse(OwnerOf(voice));
+                return;
+            }
+
+            bool opened = _logic.Strike(voice, bell.LastWasEcho, by);
             float share = _logic.Share;
             if (!opened)
             {
@@ -147,20 +227,19 @@ namespace Echo.World
             }
             else
             {
-                bool together = _joinManager.Players.Count > 1;
-                if (together && !_logic.Together)
+                int players = Count();
+                if (players > Mathf.Max(1, _logic.Players))
                 {
                     SoundPlayer.PlayCue(lib => lib.GateLatch, volume: 0.6f, pitchJitter: 0f, cooldown: 0.04f, worldPos: _gate.position);
                 }
 
-                _logic.Together = together;
+                _logic.Players = players;
                 _logic.Tick(Time.deltaTime);
                 _shudder.Tick(Time.deltaTime, _logic.Share);
                 _gate.localPosition = _gateShut + _shudder.Offset;
             }
 
-            _shown = Mathf.MoveTowards(_shown, _logic.Together ? 1f : 0f, Time.deltaTime / ComeOut);
-            Show();
+            Show(Time.deltaTime);
         }
 
         void Sink()
@@ -184,26 +263,13 @@ namespace Echo.World
             }
         }
 
-        void Show()
+        void Show(float deltaTime)
         {
-            for (int i = 0; i < BellVoices.Bells; i++)
+            foreach (LockBell bell in _all)
             {
-                Light(_dials[i], _lines[i], _logic.Sounding(i), _config.Light, 0f);
-
-                // Dimly violet while it waits, so that it tells whose blow it is for.
-                Light(_echoDials[i], _echoLines[i], _logic.Sounding(i, echo: true), _config.EchoLight, 0.16f);
-                _echoDials[i].gameObject.SetActive(_shown > 0f);
-                _echoDials[i].transform.localScale = _dialSizes[i] * Mathf.SmoothStep(0f, 1f, _shown);
+                int voice = VoiceOf(bell);
+                bell.Show(deltaTime, _logic, voice, OwnerOf(voice), _joinManager.Players, _config, _block);
             }
-        }
-
-        void Light(Renderer dial, Transform line, float sounding, Color light, float waiting)
-        {
-            line.gameObject.SetActive(sounding > 0f);
-            line.localScale = new Vector3(1f, 1f, Mathf.Max(0.001f, sounding));
-            light.a = sounding > 0f ? Mathf.Lerp(0.2f, 0.5f, sounding) : waiting;
-            _block.SetColor(FlashColorId, light);
-            dial.SetPropertyBlock(_block);
         }
     }
 }

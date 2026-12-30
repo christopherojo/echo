@@ -52,6 +52,12 @@ namespace Echo.Valley
         [Tooltip("Somebody this near the brake holds it (m).")]
         [Min(0.1f)] public float BrakeReach = 1.6f;
 
+        [Tooltip("With three or four players one of the wheel's seats lies on the crank: somebody lifts it from a place this wide (m), so far beside it (m), while another takes the crank. It turns up this far (degrees), this quickly (s).")]
+        [Min(0.1f)] public float LiftReach = 1.1f;
+        [Min(0f)] public float LiftBeside = 2.1f;
+        [Range(0f, 90f)] public float LiftTurn = 46f;
+        [Min(0.05f)] public float LiftTime = 0.5f;
+
         [Tooltip("The crank is taken up from this near and put in its place from this near (m). Whoever carries it keeps this share of their speed.")]
         [Min(0.1f)] public float TakeReach = 1.3f;
         [Min(0.1f)] public float SetReach = 2.3f;
@@ -75,11 +81,20 @@ namespace Echo.Valley
         [Min(0.1f)] public float LiftSpeed = 2.6f;
         [Min(0.1f)] public float CreakEvery = 1.7f;
 
+        [Tooltip("With three or four players all but the two at the pole hold the line up while it is put under it: each at a place this wide (m), the first so far along the line from its middle and the next so much further (m). The line comes up by this share.")]
+        [Min(0.1f)] public float LineReach = 1.2f;
+        [Min(0f)] public float LineFrom = 3.6f;
+        [Min(0f)] public float LineApart = 2.8f;
+        [Range(0f, 1f)] public float LineLift = 0.45f;
+
         [Header("The guest who never came")]
         [Tooltip("Somebody has to stand this near the place (m) for so long, with two players and alone (s). An attack or a roll holds it up.")]
         [Min(0.1f)] public float GuestReach = 1.25f;
         [Min(0.1f)] public float GuestTime = 14f;
         [Min(0.1f)] public float GuestTimeAlone = 9f;
+
+        [Tooltip("With three or four players there is a guest for each of them, and each of them stands for one, for so long (s).")]
+        [Min(0.1f)] public float GuestTimeEach = 7f;
 
         [Tooltip("Left alone it waits so long (s), then goes back at this share of the pace.")]
         [Min(0f)] public float GuestGrace = 1.6f;

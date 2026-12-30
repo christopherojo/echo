@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Echo.Audio;
-using Echo.Awakening;
 using Echo.Level;
 using Echo.Player;
 using Echo.Progression;
@@ -15,7 +14,7 @@ namespace Echo.Tutorial
     /// of mist waits until everybody has used their first upgrade (<see cref="FirstUpgradeState"/>). Over whoever hasn't, the button
     /// that opens the three; what is in their corner of the screen is <see cref="ProgressionHud"/>'s.
     /// </summary>
-    public sealed class FirstUpgrade : MonoBehaviour, IStageWork
+    public sealed class FirstUpgrade : MonoBehaviour, IStageWork, IRiddle
     {
         static readonly Lesson[] Courts = { Lesson.Combo, Lesson.Dodge, Lesson.Parry };
 
@@ -27,11 +26,9 @@ namespace Echo.Tutorial
         [Tooltip("The mist across the way into the orchard: shut while it is switched on.")]
         [SerializeField] GameObject _gate;
 
-        /// <summary>How much room a sign takes beside another, where the players stand (m).</summary>
-        const float SignWidth = 3.4f;
-
         readonly FirstUpgradeState _state = new FirstUpgradeState();
         readonly PlaceSign[] _signs = new PlaceSign[PlayerDeviceRoster.MaxPlayers];
+        readonly List<Vector3> _standing = new List<Vector3>(PlayerDeviceRoster.MaxPlayers);
         PlaceSign _gateSign;
         ProgressionHud _hud;
 
@@ -47,6 +44,19 @@ namespace Echo.Tutorial
         {
             _state.SetDone(done);
             _gate.SetActive(!_state.IsOpen);
+        }
+
+        public bool IsSolved => _state.IsOpen;
+        public Vector3 Place => _gate.transform.position;
+
+        /// <summary>The mist gives way. Whoever still has to choose their first upgrade can do so whenever they like.</summary>
+        public void Solve()
+        {
+            if (!_state.IsOpen)
+            {
+                SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.8f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _gate.transform.position);
+                SetDone(_state.Done | 1);
+            }
         }
 
         void Awake()
@@ -169,35 +179,32 @@ namespace Echo.Tutorial
                 }
                 else
                 {
-                    bool pad = AwakeningDirector.UsesGamepad(player);
+                    PadInHand pad = HudCorner.InHand(player.InputSource);
                     _signs[i].PadOf = player.PlayerIndex;
                     _signs[i].Show(SignAct.Upgrade, player.transform.position + Vector3.up * 2.2f + Aside(player, players), !pad, pad);
                 }
             }
         }
 
-        /// <summary>Two who stand close together: their signs hang beside each other, not one over the other.</summary>
-        static Vector3 Aside(PlayerController player, IReadOnlyList<PlayerController> players)
+        /// <summary>Two who stand close together: their signs hang beside each other, not one over the other. So do more.</summary>
+        Vector3 Aside(PlayerController player, IReadOnlyList<PlayerController> players)
         {
             Camera view = Camera.main;
-            foreach (PlayerController other in players)
+            if (view == null)
             {
-                if (other == player || view == null)
-                {
-                    continue;
-                }
-
-                Vector3 right = view.transform.right;
-                Vector3 off = player.transform.position - other.transform.position;
-                float beside = Vector3.Dot(off, right);
-                if (off.magnitude < SignWidth && Mathf.Abs(beside) < SignWidth)
-                {
-                    bool isRight = Mathf.Abs(beside) > 0.05f ? beside > 0f : player.PlayerIndex > other.PlayerIndex;
-                    return right * ((SignWidth - Mathf.Abs(beside)) * (isRight ? 0.5f : -0.5f));
-                }
+                return Vector3.zero;
             }
 
-            return Vector3.zero;
+            _standing.Clear();
+            int who = 0;
+            foreach (PlayerController one in players)
+            {
+                who = one == player ? _standing.Count : who;
+                _standing.Add(one.transform.position);
+            }
+
+            Vector3 right = view.transform.right;
+            return right * SignRow.Shift(_standing, who, right, reach: SignRow.Apart);
         }
 
         /// <summary>Another lesson has its sign over their head: one thing after the other.</summary>

@@ -75,7 +75,7 @@ namespace Echo.Bosses
             for (int i = 0; i < _posts.Length; i++)
             {
                 Set(i, true);
-                _risen[i] = 1f;
+                _risen[i] = _stag.IsGuest ? 0f : 1f;
                 Stand(i);
             }
         }
@@ -220,6 +220,7 @@ namespace Echo.Bosses
             {
                 Vector3 at = Ground(wood.Root(root).At);
                 ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.2f, Vector3.up, Wood, Heart, 5, 5f, 0.18f);
+                GreenCore.Spill(_debrisMaterial, at + Vector3.up * 0.2f, Vector3.up, 1, 5f, 0.16f);
                 CameraShake.Add(0.07f);
             }
         }

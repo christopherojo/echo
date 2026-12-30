@@ -54,6 +54,9 @@ namespace Echo.Bosses
         [Tooltip("The same for two.")]
         [Min(1)] public int NotchesTogether = 8;
 
+        [Tooltip("So many more for the third one a fight is meant for, and again for the fourth. Never for more than one beyond those who really stand there.")]
+        [Min(0)] public int NotchesForEach = 2;
+
         [Tooltip("With two pins out each needs this share of that.")]
         [Range(0.1f, 1f)] public float NotchesOfTwo = 0.75f;
 
@@ -69,6 +72,9 @@ namespace Echo.Bosses
         [Header("Between moves")]
         [Tooltip("Shortest time between two moves (s).")]
         public float[] Pauses = { 0.85f, 0.6f, 0.42f };
+
+        [Tooltip("After a row of several moves it gets its breath, standing still with its wheel bare (s); longer after a longer row.")]
+        [Min(0f)] public float WindedTime = 1.6f;
 
         [Tooltip("The same, times this, while its line is out.")]
         [Range(0f, 1f)] public float OutPause = 0.7f;

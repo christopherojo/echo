@@ -189,9 +189,11 @@ namespace Echo.Bosses
         float _speed;
         float _runLeft;
         float _wary;
-        float _near;
-        float _behind;
-        float _temper;
+        readonly BossPatience _near = new BossPatience();
+        readonly BossPatience _behind = new BossPatience();
+        readonly BossPatience _temper = new BossPatience();
+        readonly BossPrey _prey = new BossPrey();
+        int _standing;
         float _bouldersIn;
         float _stompBeat;
         bool _doubled;
@@ -243,7 +245,7 @@ namespace Echo.Bosses
         public bool IsSliding => Phase == RamPhase.Shift && _sliding;
 
         /// <summary>How long it stands and sways after its last run, and after a row that left no other opening.</summary>
-        public float SkidFor => _config.SkidOpen * Chain.OpenShare;
+        public float SkidFor => _config.SkidOpen * Chain.OpenShare * (_standing > 2 ? _config.ManyOpen : 1f);
 
         /// <summary>Whom it is after; -1 for nobody.</summary>
         public int TargetId => _targetId;
@@ -257,6 +259,12 @@ namespace Echo.Bosses
         /// <summary>Set by the owner as the fight begins: two play.</summary>
         public bool Together { get; set; }
 
+        /// <summary>
+        /// Set by the owner as the fight begins: how much denser it is than one for four (<see cref="Session.Difficulty.Pressure"/>). Each run then
+        /// shakes so many rocks loose near those it is not after.
+        /// </summary>
+        public int Pressure { get; set; }
+
         public SnowSlides Slides => _slides;
         public RockFall Rocks => _rocks;
         public IReadOnlyList<RamEvent> Events => _events;
@@ -267,6 +275,12 @@ namespace Echo.Bosses
         public int Stops { get; private set; }
         public int Jams { get; private set; }
         public int Avalanches => _done;
+
+        /// <summary>
+        /// On open ground, with no slope to climb: no wall stands there at first, boulders fall soon after it has come, and where an avalanche
+        /// would begin it goes straight on, with stones coming loose and a boulder for each that is broken.
+        /// </summary>
+        public bool StaysDown { get; set; }
 
         /// <summary>A second stamp follows the first.</summary>
         public bool StampsTwice => _doubled;
@@ -320,6 +334,11 @@ namespace Echo.Bosses
         public void Reset()
         {
             _court.RaiseAll();
+            for (int wall = 0; StaysDown && wall < _court.Walls; wall++)
+            {
+                _court.Break(wall);
+            }
+
             _slides.Clear();
             _rocks.Clear();
             _events.Clear();
@@ -334,7 +353,11 @@ namespace Echo.Bosses
             Kicks = Jams = Stops = 0;
             _targetId = -1;
             _cursor = _step = _runsLeft = _done = _sent = _same = 0;
-            _speed = _wary = _near = _behind = _temper = _bouldersIn = _stompBeat = 0f;
+            _speed = _wary = _bouldersIn = _stompBeat = 0f;
+            _near.Clear();
+            _behind.Clear();
+            _temper.Clear();
+            _prey.Clear();
             Chain.End();
             Enter(RamPhase.Buried);
         }
@@ -351,6 +374,10 @@ namespace Echo.Bosses
             if (Phase == RamPhase.Buried)
             {
                 Enter(RamPhase.Rise);
+                if (StaysDown)
+                {
+                    BouldersIn(_config.BoulderWait);
+                }
             }
         }
 
@@ -384,11 +411,12 @@ namespace Echo.Bosses
         }
 
         /// <summary>It lost so much health. On its guard, it puts up with only so much.</summary>
-        public void Hurt(float damage)
+        /// <param name="by">Whose blow it was; -1 if nobody knows.</param>
+        public void Hurt(float damage, int by = -1)
         {
             if (!IsOpen)
             {
-                _temper += damage;
+                _temper.Add(by, damage);
             }
         }
 
@@ -602,7 +630,7 @@ namespace Echo.Bosses
         /// <summary>Where everyone is going, and who has stayed close to it, or behind it, for how long.</summary>
         void Watch(float dt, IReadOnlyList<BossTarget> players)
         {
-            bool near = false, behind = false;
+            _standing = _near.Standing = _behind.Standing = _temper.Standing = BossPrey.Standing(players);
             foreach (BossTarget player in players)
             {
                 Vector2 at = Flat(player.Position);
@@ -613,13 +641,13 @@ namespace Echo.Bosses
                 }
 
                 _lastSeen[player.Id] = at;
-                near |= player.Alive && (at - Position).magnitude < _config.CloseRange;
-                behind |= player.Alive && IsBehind(at, _config.KickReach * 0.85f, _config.KickAngle * 0.85f);
+                _near.See(player.Id, player.Alive && (at - Position).magnitude < _config.CloseRange);
+                _behind.See(player.Id, player.Alive && IsBehind(at, _config.KickReach * 0.85f, _config.KickAngle * 0.85f));
             }
 
             bool onGuard = Phase == RamPhase.Stalk || Phase == RamPhase.Wind;
-            _near = near && onGuard ? _near + dt : Mathf.Max(0f, _near - dt);
-            _behind = behind && onGuard ? _behind + dt : Mathf.Max(0f, _behind - dt);
+            _near.Tick(dt, onGuard);
+            _behind.Tick(dt, onGuard);
         }
 
         bool IsBehind(Vector2 at, float reach, float angle)
@@ -657,10 +685,25 @@ namespace Echo.Bosses
             return false;
         }
 
-        /// <summary>Everyone living has their turn.</summary>
+        /// <summary>
+        /// Everyone living has their turn. Of three or four whoever helps somebody up comes first, then whoever was left alone longest: what it
+        /// does after its runs, and where, is no turn of theirs.
+        /// </summary>
         void Next(IReadOnlyList<BossTarget> players)
         {
-            _targetId = -1;
+            if (BossPrey.Helps(players, out _targetId))
+            {
+                _prey.Had(_targetId);
+                return;
+            }
+
+            if (players.Count > 2)
+            {
+                _targetId = _prey.LeftAlone(players, Position, out BossTarget next) ? next.Id : -1;
+                _prey.Had(_targetId);
+                return;
+            }
+
             for (int i = 0; i < players.Count; i++)
             {
                 int index = (_cursor + i) % players.Count;
@@ -698,8 +741,15 @@ namespace Echo.Bosses
         void Stalk(IReadOnlyList<BossTarget> players)
         {
             _speed = 0f;
-            _temper = 0f;
+            _temper.Clear();
             Chain.End();
+            if (_done < Stage && StaysDown)
+            {
+                _done = Stage;
+                Shake(RocksNow, players);
+                CallBoulders(players);
+            }
+
             if (_done < Stage)
             {
                 Enter(RamPhase.Leave);
@@ -792,14 +842,14 @@ namespace Echo.Bosses
         /// <summary>Whoever stays behind it, beside it, or cuts at it for too long gets an answer.</summary>
         bool Answers(IReadOnlyList<BossTarget> players)
         {
-            bool sore = _temper >= _config.Temper;
-            if ((sore || _behind >= _config.BehindTime) && SomebodyIsBehind(players))
+            bool sore = _temper.IsOver(_config.Temper);
+            if ((sore || _behind.IsOver(_config.BehindTime)) && SomebodyIsBehind(players))
             {
                 Kick();
                 return true;
             }
 
-            if (sore || _near >= _config.CloseTime)
+            if (sore || _near.IsOver(_config.CloseTime))
             {
                 Stamp();
                 return true;
@@ -811,7 +861,9 @@ namespace Echo.Bosses
         void Kick()
         {
             Kicks++;
-            _behind = _temper = _speed = 0f;
+            _behind.Clear();
+            _temper.Clear();
+            _speed = 0f;
             _same = 0;
             Count();
             Enter(RamPhase.Kick);
@@ -868,7 +920,7 @@ namespace Echo.Bosses
         void Shift(IReadOnlyList<BossTarget> players)
         {
             _sliding = _speed > 0f;
-            _temper = 0f;
+            _temper.Clear();
             if (_sliding)
             {
                 Nearest(players);
@@ -892,9 +944,19 @@ namespace Echo.Bosses
             Enter(RamPhase.Pant);
         }
 
-        /// <summary>After its runs it goes for whoever is nearest: only its horns and its hooves follow then.</summary>
+        /// <summary>
+        /// After its runs it goes for whoever is nearest: only its horns and its hooves follow then. Of three or four for whoever of those it can
+        /// get to was left alone longest; the same one always ends up nearest otherwise.
+        /// </summary>
         void Nearest(IReadOnlyList<BossTarget> players)
         {
+            if (_standing > 2 && _prey.LeftAlone(players, Position, out BossTarget next, within: _config.RowSpeed * _config.RowWait * 0.7f))
+            {
+                _targetId = next.Id;
+                _prey.Had(_targetId);
+                return;
+            }
+
             float least = float.MaxValue;
             foreach (BossTarget player in players)
             {
@@ -997,7 +1059,7 @@ namespace Echo.Bosses
         {
             Count(RamAttack.Run);
             _speed = 0f;
-            Runs = Mathf.Min(_config.MostRuns, 1 + _done + (Together ? 1 : 0));
+            Runs = Mathf.Min(_config.MostRuns, 1 + _done + (Together ? 1 : 0) + (_standing > 2 ? 1 : 0));
             if (Chain.Begun > 1)
             {
                 // Within a row no more than are left of it, and its horns click no more often either.
@@ -1047,6 +1109,11 @@ namespace Echo.Bosses
             float along = Find(players, out BossTarget target) ? Vector2.Dot(Flat(target.Position) - Position, Forward) : 0f;
             _runLeft = Mathf.Min(Mathf.Max(_config.RunShortest, along + _config.RunBeyond), _court.ToEdge(Position, Forward, _config.EdgeKeep) - BrakeWay);
             _events.Add(new RamEvent(RamEventKind.Launch, Position));
+            if (_standing > 2)
+            {
+                Shake(Pressure, players);
+            }
+
             Enter(RamPhase.Drive);
         }
 
@@ -1159,7 +1226,9 @@ namespace Echo.Bosses
         {
             Count(RamAttack.Stamp);
             _doubled = _done > 0 || Together;
-            _near = _temper = _speed = 0f;
+            _near.Clear();
+            _temper.Clear();
+            _speed = 0f;
             Enter(RamPhase.Stamp);
         }
 
@@ -1181,7 +1250,7 @@ namespace Echo.Bosses
                 Vector2 hooves = Hooves;
                 _events.Add(new RamEvent(RamEventKind.Hooves, hooves));
                 Crush(players, hooves, _config.StampRadius, RamBlow.Stamp);
-                Shake(_config.RocksPerStamp + _done, players);
+                Shake(RocksNow, players);
 
                 // The walls near it burst under the blow.
                 float breakRange = _config.StampRadius + 3.4f;
@@ -1369,7 +1438,7 @@ namespace Echo.Bosses
                 Position = _court.KeepOut(_to, WallRoom, _config.EdgeKeep);
                 _events.Add(new RamEvent(RamEventKind.Landed, Position));
                 Crush(players, Position, _config.LandRadius, RamBlow.Landing);
-                Shake(_config.RocksPerStamp + _done, players);
+                Shake(RocksNow, players);
                 BouldersIn(_config.BoulderWait);
                 Stalk(players);
             }
@@ -1448,7 +1517,13 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Small rocks come loose: every other one near somebody, the rest anywhere.</summary>
+        /// <summary>So many come loose with a stamp; with three or four on their feet one more for each beyond two.</summary>
+        int RocksNow => _config.RocksPerStamp + _done + Mathf.Max(0, _standing - 2);
+
+        /// <summary>
+        /// Small rocks come loose: every other one near somebody, the rest anywhere. With three or four on their feet there is one near each of
+        /// those it is not after: whoever stands apart has something to look out for too.
+        /// </summary>
         void Shake(int rocks, IReadOnlyList<BossTarget> players)
         {
             for (int i = 0; i < rocks; i++)
@@ -1456,7 +1531,7 @@ namespace Echo.Bosses
                 Vector2 at = _court.Middle;
                 for (int tries = 0; tries < 12; tries++)
                 {
-                    at = i % 2 == 0 && Someone(players, out Vector2 near) ? near + Anywhere(2.8f) : _court.Middle + Anywhere(_court.Radius - 1.6f);
+                    at = (i % 2 == 0 || i < _standing - 1 && _standing > 2) && Someone(players, i, out Vector2 near) ? near + Anywhere(2.8f) : _court.Middle + Anywhere(_court.Radius - 1.6f);
                     at = _court.Inside(at, 1.2f);
                     if (_rocks.IsFree(at, _config.RockRadius))
                     {
@@ -1469,9 +1544,23 @@ namespace Echo.Bosses
             }
         }
 
-        bool Someone(IReadOnlyList<BossTarget> players, out Vector2 at)
+        /// <summary>Somebody by chance; with three or more on their feet those it is not after in turn.</summary>
+        bool Someone(IReadOnlyList<BossTarget> players, int turn, out Vector2 at)
         {
             at = default;
+            if (_standing > 2)
+            {
+                turn %= _standing - 1;
+                foreach (BossTarget player in players)
+                {
+                    if (player.Alive && player.Id != _targetId && turn-- == 0)
+                    {
+                        at = Flat(player.Position);
+                        return true;
+                    }
+                }
+            }
+
             int from = players.Count > 0 ? _chance.Next(players.Count) : 0;
             for (int i = 0; i < players.Count; i++)
             {

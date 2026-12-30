@@ -34,6 +34,9 @@ namespace Echo.World
         [Min(0f)] public float SlipAfter = 1.4f;
         [Min(0f)] public float SlipSpeed = 0.55f;
 
+        [Tooltip("With three or four players: so many of them have to push, in its lee, or it only stands. The others go out and keep the snowballs off it.")]
+        [Min(1)] public int Pushers = 2;
+
         [Tooltip("The lee behind it: this long, and this far to either side of its middle.")]
         [Min(0f)] public float LeeLength = 5.4f;
         [Min(0f)] public float LeeHalfWidth = 1.7f;
@@ -49,6 +52,9 @@ namespace Echo.World
         [Range(0f, 1f)] public float SnowballsFrom = 0.08f;
         [Range(0f, 1f)] public float SnowballPairsFrom = 0.5f;
         [Min(0.2f)] public float SnowballEvery = 3.8f;
+
+        [Tooltip("With three or four players they come in pairs from the first on, and with four in threes from this share on.")]
+        [Range(0f, 1f)] public float SnowballThreesFrom = 0.5f;
 
         [Tooltip("It is heard, and its snow seen to trickle, this long before it rolls (s).")]
         [Min(0f)] public float SnowballWarn = 1.2f;

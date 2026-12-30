@@ -72,6 +72,9 @@ namespace Echo.World
         /// <summary>Set by the owner: two play.</summary>
         public bool Together { get; set; }
 
+        /// <summary>Set by the owner: the tap is held open, or the right mould held still. Without that no metal runs. One and two hold nothing.</summary>
+        public bool IsHeld { get; set; } = true;
+
         public int Needed => Together ? _config.Pours : _config.PoursAlone;
         public int RightIndex => _right;
         public float RightBearing => _moulds[_right];
@@ -80,6 +83,7 @@ namespace Echo.World
         public void Restore()
         {
             Metal = 0f;
+            PouringInto = -1;
             Poured = Needed;
             IsCast = true;
         }
@@ -105,6 +109,12 @@ namespace Echo.World
             IsFilling = false;
             if (PouringInto >= 0)
             {
+                // A mould of the wrong shape needs nobody to be spoiled.
+                if (!IsHeld && PouringInto == _right)
+                {
+                    return LadleEvent.None;
+                }
+
                 Metal = Mathf.Max(0f, Metal - deltaTime / _config.PourTime);
                 return Metal > 0f ? LadleEvent.None : Finish();
             }
@@ -122,6 +132,11 @@ namespace Echo.World
             Spin = Mathf.MoveTowards(Spin, 0f, _config.SettleSpeed * 2f * deltaTime);
             Bearing = Mathf.Repeat(Mathf.MoveTowardsAngle(Bearing, place, _config.SettlePull * deltaTime), 360f);
             if (Spin != 0f || Mathf.Abs(Mathf.DeltaAngle(Bearing, place)) > 0.5f)
+            {
+                return LadleEvent.None;
+            }
+
+            if (!IsHeld && (mould < 0 || mould == _right))
             {
                 return LadleEvent.None;
             }

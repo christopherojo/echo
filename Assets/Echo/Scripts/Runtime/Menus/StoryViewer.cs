@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Echo.Capital;
 using Echo.Session;
 using Echo.Story;
 using Echo.UI;
@@ -50,7 +49,7 @@ namespace Echo.Menus
         public bool BackPressed => Any(Seats(), MenuPress.Back);
 
         /// <param name="page">Name of the pages in <c>Resources/Story</c>.</param>
-        /// <param name="alone">Who is in the pictures: 0 everybody, 1 or 2 only that player.</param>
+        /// <param name="alone">Who is in the pictures, as <see cref="Echo.Capital.WhoIsLeft.Only"/>: 0 everybody.</param>
         /// <param name="seats">The devices of each who plays; with fewer than two, every device counts.</param>
         public static StoryViewer Open(Transform parent, string page, int alone, Func<IReadOnlyList<IReadOnlyList<InputDevice>>> seats)
         {
@@ -104,9 +103,9 @@ namespace Echo.Menus
             for (int i = 0; i < _marks.Length; i++)
             {
                 IReadOnlyList<InputDevice> devices = i < seats.Count ? seats[i] : Array.Empty<InputDevice>();
-                float size = Mathf.MoveTowards(_marks[i].transform.localScale.x, AtEnd ? 1f : 0.7f, step * 2f);
+                float size = Mathf.MoveTowards(_marks[i].transform.localScale.x, AtEnd || _story.Clock.Waits ? 1f : 0.7f, step * 2f);
                 _marks[i].transform.localScale = Vector3.one * size;
-                _marks[i].Show(step, InkUi.Part(_shown, 0.4f, 0.4f) * Mathf.Lerp(0.6f, 1f, (size - 0.7f) / 0.3f), false, devices.Count > 0, LastInput.OnPad(devices), 0f);
+                _marks[i].Show(step, InkUi.Part(_shown, 0.4f, 0.4f) * Mathf.Lerp(0.6f, 1f, (size - 0.7f) / 0.3f), false, devices.Count > 0, LastInput.InHand(devices), 0f);
             }
 
             return true;
@@ -174,11 +173,7 @@ namespace Echo.Menus
                 return false;
             }
 
-            // The page asks who is left as it is put together.
-            int left = WhoIsLeft.Only;
-            WhoIsLeft.Only = _alone;
-            _story = StoryPagePlayer.Create(transform, link.Config);
-            WhoIsLeft.Only = left;
+            _story = StoryPagePlayer.Create(transform, link.Config, seats.Count, _alone);
 
             RectTransform corner = InkUi.Place(InkUi.Child<RectTransform>("Buttons", transform), 0f, 0f, 1920f, 1080f);
             _marks = new ReadyMark[seats.Count];

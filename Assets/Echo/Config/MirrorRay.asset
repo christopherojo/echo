@@ -16,6 +16,7 @@ MonoBehaviour:
   PartnerCharge: 560
   RelayRoom: 105
   RelayRoomTogether: 85
+  RakeRoomMany: 0.6
   Stages:
   - 0.6
   - 0.3
@@ -78,6 +79,7 @@ MonoBehaviour:
   SkipKnockback: 15
   SkipOpen: 2.4
   CampTime: 3
+  ThroughRoom: 11
   LashTell: 0.5
   LashTime: 0.34
   LashRest: 0.45
@@ -87,6 +89,7 @@ MonoBehaviour:
   LashHeight: 0.6
   LashDamage: 18
   LashKnockback: 11
+  SweepAfter: 0.8
   RowRoom: 6.5
   RowMost: 1
   RowRake: 0.4

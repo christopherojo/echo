@@ -121,6 +121,12 @@ namespace Echo.Echoes
 
             bool wanted = AnyoneWithout();
             float takes = wanted && _config != null ? _config.SpringFillTime : GoesIn;
+            if (wanted && _joinManager.Players.Count > 2)
+            {
+                // It gives to one after the other: the last of four shouldn't wait four times as long.
+                takes /= Mathf.Max(1, Without());
+            }
+
             _full = Mathf.MoveTowards(_full, wanted ? 1f : 0f, Time.deltaTime / Mathf.Max(0.1f, takes));
             bool beckons = false;
             if (_joinManager != null && _config != null)
@@ -135,23 +141,20 @@ namespace Echo.Echoes
         }
 
         /// <summary>Somebody could take one: they live and have none left.</summary>
-        bool AnyoneWithout()
+        bool AnyoneWithout() => Without() > 0;
+
+        /// <summary>How many stand there without an echo, and none on its way to them.</summary>
+        int Without()
         {
-            if (_joinManager == null)
+            int without = 0;
+            for (int i = 0; _joinManager != null && i < _joinManager.Players.Count; i++)
             {
-                return false;
+                PlayerController player = _joinManager.Players[i];
+                without += player != null && !player.IsDead && player.PlayerIndex < _giving.Length && !_giving[player.PlayerIndex]
+                    && player.TryGetComponent(out EchoCaster caster) && caster.Charges.Ready == 0 ? 1 : 0;
             }
 
-            foreach (PlayerController player in _joinManager.Players)
-            {
-                if (player != null && !player.IsDead && player.PlayerIndex < _giving.Length && !_giving[player.PlayerIndex]
-                    && player.TryGetComponent(out EchoCaster caster) && caster.Charges.Ready == 0)
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return without;
         }
 
         /// <summary>Gives to them, or calls them. True while they have none and are near.</summary>

@@ -1,4 +1,5 @@
 using System;
+using Echo.Session;
 using UnityEngine;
 
 namespace Echo.Story
@@ -45,10 +46,32 @@ namespace Echo.Story
 
             [Range(0f, 1f)] public float Shake;
 
+            [Tooltip("It asks: once it has played the page waits until somebody presses, however fast it is read.")]
+            public bool Asks;
+
             [Tooltip("Played as it comes (optional).")]
             public AudioClip Sound;
 
             public Layer[] Layers = Array.Empty<Layer>();
+
+            /// <summary>How many players it is drawn for: as many as its layers speak of. One who is there whoever is left stands for any of them.</summary>
+            public int Figures
+            {
+                get
+                {
+                    int most = 1;
+                    foreach (Layer layer in Layers)
+                    {
+                        most = Math.Max(most, layer.Only != 0 ? Math.Max(StoryCast.Usual, layer.Dye) : layer.Dye);
+                        for (int asks = layer.Needs | layer.Lacks, figure = 1; asks != 0; asks >>= 1, figure++)
+                        {
+                            most = Math.Max(most, figure);
+                        }
+                    }
+
+                    return most;
+                }
+            }
         }
 
         [Serializable]
@@ -73,14 +96,23 @@ namespace Echo.Story
             [Tooltip("It is drawn along the panel's longer side as it comes, as with a brush, instead of fading in.")]
             public bool Drawn;
 
-            [Tooltip("A cloak or a light in a player's own colour: 1 the first player's, 2 the second's. 0: painted as it is.")]
-            [Range(0, 2)] public int Dye;
+            [Tooltip("A cloak or a light in a player's own colour: 1 the first player's, 2 the second's, and so on. 0: painted as it is.")]
+            [Range(0, PlayerDeviceRoster.MaxPlayers)] public int Dye;
 
-            [Tooltip("Who has to be left for it. 0 nobody, 1 the first player, 2 the second, 3 both, 4 the first alone, 5 the second alone.")]
+            [Tooltip("In a picture of two, who has to be left for it. 0 nobody, 1 the first player, 2 the second, 3 both, 4 the first alone, 5 the second alone.")]
             [Range(0, 5)] public int Only;
 
+            [Tooltip("In a picture of more than two, who has to be left for it, and who has to be gone. The sum of them: 1 the first player, 2 the second, 4 the third, 8 the fourth. 0: whoever.")]
+            [Range(0, 15)] public int Needs, Lacks;
+
             /// <summary>Whether it belongs in the picture, by who of the two is left.</summary>
-            public bool IsFor(bool first, bool second)
+            public bool IsFor(bool first, bool second) => IsFor((first ? 1 : 0) + (second ? 2 : 0));
+
+            /// <summary>Whether it belongs in the picture.</summary>
+            /// <param name="there">The figures that are there, as a sum like <see cref="Needs"/>.</param>
+            public bool IsFor(int there) => (there & Needs) == Needs && (there & Lacks) == 0 && IsForTwo((there & 1) != 0, (there & 2) != 0);
+
+            bool IsForTwo(bool first, bool second)
             {
                 switch (Only)
                 {
@@ -122,5 +154,8 @@ namespace Echo.Story
 
         [Tooltip("A button held so long leaves the story for good (s).")]
         [Min(0.1f)] public float SkipHold = 0.6f;
+
+        [Tooltip("A panel that asks goes on by itself after so long without a press (s), so that nobody is stuck.")]
+        [Min(1f)] public float Patience = 15f;
     }
 }

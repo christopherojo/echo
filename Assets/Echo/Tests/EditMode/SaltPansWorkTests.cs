@@ -152,6 +152,69 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void Bell_WithThreeOrFour_TakesATollFromEach_AndNobodyTwiceBefore()
+        {
+            var bell = new TollWork(_config);
+            var all = new[] { 0, 1, 2, 3 };
+            bell.TakeTurns(all);
+            Assert.That(bell.Strike(true, 2), Is.True);
+            bell.Tick(5f);
+            bell.TakeTurns(all);
+            Assert.That(bell.MayRing(2), Is.False);
+            Assert.That(bell.Strike(true, 2), Is.False, "They had theirs.");
+            Assert.That(bell.IsStill, Is.True, "Nor does it have to swing out again for that.");
+            foreach (int one in new[] { 0, 3, 1 })
+            {
+                bell.TakeTurns(all);
+                Assert.That(bell.IsDone, Is.False);
+                Assert.That(bell.Strike(true, one), Is.True);
+                bell.Tick(5f);
+            }
+
+            Assert.That(bell.IsDone, Is.True, "One for each of four.");
+        }
+
+        [Test]
+        public void Bell_NeverWaitsForSomebodyWhoIsDown()
+        {
+            var bell = new TollWork(_config);
+            bell.TakeTurns(new[] { 0, 1, 2 });
+            bell.Strike(true, 0);
+            bell.Tick(5f);
+            bell.TakeTurns(new[] { 0, 1, 2 });
+            bell.Strike(true, 1);
+            bell.Tick(5f);
+
+            // The third goes down: those who are left begin a new round.
+            bell.TakeTurns(new[] { 0, 1 });
+            Assert.That(bell.MayRing(0) && bell.MayRing(1), Is.True);
+            Assert.That(bell.Strike(true, 0), Is.True);
+            bell.Tick(5f);
+            bell.TakeTurns(new[] { 0 });
+            Assert.That(bell.Strike(true, 0), Is.True, "Even the last one alone gets it done.");
+            Assert.That(bell.IsDone, Is.True);
+        }
+
+        [Test]
+        public void Bell_ForTwo_IsRungByWhoeverLikes_AndALostTryEndsTheRound()
+        {
+            var bell = new TollWork(_config);
+            var nobody = new int[0];
+            for (int toll = 0; toll < 2; toll++)
+            {
+                bell.TakeTurns(nobody);
+                Assert.That(bell.Strike(true, 1), Is.True, "Again and again, as ever.");
+                bell.Tick(5f);
+            }
+
+            bell.TakeTurns(new[] { 0, 1, 2 });
+            bell.Strike(true, 1);
+            Assert.That(bell.MayRing(1), Is.False);
+            bell.BeginAnew();
+            Assert.That(bell.MayRing(1), Is.True);
+        }
+
+        [Test]
         public void Valves_ForTwo_OpenOnlyWhileBothAreHeld_AndRunBackOtherwise()
         {
             var valves = new ValveWork(_config);

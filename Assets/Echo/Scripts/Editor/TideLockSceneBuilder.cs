@@ -51,6 +51,12 @@ namespace Echo.Editor
         /// </summary>
         public static readonly Vector3[] Bells = { new Vector3(7.5f, 0f, 350f), new Vector3(16.5f, 0f, 350f) };
 
+        /// <summary>
+        /// Those that come up when more than two play: the third of three in the middle, then the third and the fourth of four in the
+        /// court's front corners. So each stands apart, and the way to the gate stays free.
+        /// </summary>
+        public static readonly Vector3[] MoreBells = { new Vector3(12f, 0f, 352f), new Vector3(5.3f, 0f, 346.3f), new Vector3(18.7f, 0f, 346.3f) };
+
         static readonly Vector3 Gate = new Vector3(12f, 0f, 356f);
         const float AxleHeight = 1.7f;
 
@@ -326,9 +332,68 @@ namespace Echo.Editor
             TutorialStretchBuilder.SetArray(serialized.FindProperty("_lines"), lines);
             TutorialStretchBuilder.SetArray(serialized.FindProperty("_echoDials"), echoDials);
             TutorialStretchBuilder.SetArray(serialized.FindProperty("_echoLines"), echoLines);
+            BuildMoreBells(tideLock.transform, serialized.FindProperty("_moreBells"), glow);
             serialized.FindProperty("_gate").objectReferenceValue = gate.transform;
             serialized.FindProperty("_gateBlock").objectReferenceValue = block.GetComponent<Collider>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>
+        /// The bells that only three and four need. They lie ready, switched off and movable, and the lock lets them up out of the
+        /// floor (<see cref="LockBell"/>). Their dials, smaller, are on the beam over the gate.
+        /// </summary>
+        static void BuildMoreBells(Transform tideLock, SerializedProperty list, Material glow)
+        {
+            // Where on the beam the blade's dial is, where the echo's, and where the line ends; the same order as the places.
+            float[] blades = { -0.45f, -1.5f, 1.5f }, echoes = { 0.45f, -0.7f, 0.7f }, ends = { 0f, -4.1f, 4.1f };
+            list.arraySize = MoreBells.Length;
+            for (int i = 0; i < MoreBells.Length; i++)
+            {
+                Transform stand = new GameObject("Bell for More").transform;
+                stand.SetParent(tideLock, false);
+                stand.position = MoreBells[i];
+                Place("TL_Stand", stand, MoreBells[i]);
+                StrikeBell bell = Bell(stand, MoreBells[i], $"Bell {BellVoices.Bells + 1 + Mathf.Max(0, i - 1)} of {(i == 0 ? 3 : BellVoices.MostBells)}");
+                Vector3 place = MoreBells[i];
+                var block = Blockout.Solid(stand, "Bell Stand", Blockout.Area(place.x - 0.92f, place.x + 0.92f, place.z - 0.32f, place.z + 0.32f));
+                foreach (Transform part in stand.GetComponentsInChildren<Transform>())
+                {
+                    Blockout.ClearStatic(part.gameObject);
+                }
+
+                Vector3 from = place + Vector3.forward * 0.45f;
+                var to = new Vector3(Gate.x + ends[i], 0f, 354.9f);
+                Vector3 beside = Vector3.right * (0.34f * (place.x < Gate.x ? -1f : 1f));
+                SerializedProperty one = list.GetArrayElementAtIndex(i);
+                one.FindPropertyRelative("_bell").objectReferenceValue = bell;
+                one.FindPropertyRelative("_stand").objectReferenceValue = stand;
+                one.FindPropertyRelative("_block").objectReferenceValue = block.GetComponent<Collider>();
+                one.FindPropertyRelative("_dial").objectReferenceValue = SmallDial(tideLock, blades[i]);
+                one.FindPropertyRelative("_echoDial").objectReferenceValue = SmallDial(tideLock, echoes[i]);
+                Transform line = LitLine(tideLock, from, to, glow), echoLine = LitLine(tideLock, from + beside, to + beside, glow);
+                one.FindPropertyRelative("_line").objectReferenceValue = line;
+                one.FindPropertyRelative("_echoLine").objectReferenceValue = echoLine;
+                foreach (GameObject hidden in new[] { stand.gameObject, line.gameObject, echoLine.gameObject })
+                {
+                    hidden.SetActive(false);
+                }
+            }
+        }
+
+        /// <summary>A dial on the front of the beam over the gate, so far beside its middle; off until it is needed.</summary>
+        static Renderer SmallDial(Transform tideLock, float aside)
+        {
+            GameObject dial = Place("TL_Receiver", tideLock, new Vector3(Gate.x + aside, 3.86f, 355.47f));
+            dial.transform.localScale *= 0.72f;
+            foreach (Transform part in dial.GetComponentsInChildren<Transform>())
+            {
+                Blockout.ClearStatic(part.gameObject);
+            }
+
+            var face = dial.GetComponentInChildren<Renderer>();
+            face.shadowCastingMode = ShadowCastingMode.Off;
+            face.gameObject.SetActive(false);
+            return face;
         }
 
         internal static Material Glow()

@@ -20,6 +20,7 @@ namespace Echo.Menus
 
             panel.AddText("", 1, TextAnchor.MiddleCenter, 12f);
             panel.AddButton("Back", stack.Back);
+            panel.LetScroll();
             panel.Root.AddComponent<GoneWhenClosed>();
             stack.Push(panel);
             return panel;
