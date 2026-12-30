@@ -21,6 +21,9 @@ namespace Echo.Enemies
         /// <summary>A shade shows no deeper than this under a flyer (m), and hangs about this wide while it only hovers.</summary>
         const float ShadeReach = 9f, RestingShade = 0.5f;
 
+        /// <summary>So far under a falling one its blow still reaches (m).</summary>
+        const float HeadRoom = 0.5f;
+
         /// <summary>A bell hears itself alone when none of the others is this near (times its reach).</summary>
         const float EarShot = 1.3f;
 

@@ -54,9 +54,8 @@ namespace Echo.Menus
 
         public static readonly IReadOnlyList<LevelEntry> Practice = new[]
         {
-            new LevelEntry("Combat Arena", "Waves of enemies", SceneNames.Arena),
-            new LevelEntry("Training Ground", "Dummies, and enemies you place", SceneNames.Training),
-            new LevelEntry("Twin Bells (test)", "The planted echo as a puzzle", SceneNames.TideLock),
+            new LevelEntry("Combat Arena", "Waves without an end, and bosses among them", SceneNames.CombatArena),
+            new LevelEntry("Training Ground", "Every move, a course, and any foe you call", SceneNames.TrainingGround),
         };
 
         public static string TitleOf(string scene)

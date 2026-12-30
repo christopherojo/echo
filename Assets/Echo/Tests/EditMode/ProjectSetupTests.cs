@@ -20,7 +20,7 @@ namespace Echo.Tests.EditMode
         {
             string[] enabled = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
 
-            Assert.That(enabled, Is.EqualTo(new[] { MenuSceneBuilder.ScenePath, AwakeningSceneBuilder.ScenePath, WarFrontSceneBuilder.ScenePath, ArenaSceneBuilder.ScenePath, TrainingSceneBuilder.ScenePath, TideLockSceneBuilder.ScenePath, HighmarchSceneBuilder.ScenePath, SaltPansSceneBuilder.ScenePath, BuriedPassSceneBuilder.ScenePath, AshforgeSceneBuilder.ScenePath, FenlightSceneBuilder.ScenePath, GreenwoodSceneBuilder.ScenePath, LostValleySceneBuilder.ScenePath, OldCapitalSceneBuilder.ScenePath, LastSpanSceneBuilder.ScenePath, MusterGroundSceneBuilder.ScenePath, FenFerrySceneBuilder.ScenePath }));
+            Assert.That(enabled, Is.EqualTo(new[] { MenuSceneBuilder.ScenePath, AwakeningSceneBuilder.ScenePath, WarFrontSceneBuilder.ScenePath, ArenaSceneBuilder.ScenePath, TrainingSceneBuilder.ScenePath, TideLockSceneBuilder.ScenePath, HighmarchSceneBuilder.ScenePath, SaltPansSceneBuilder.ScenePath, BuriedPassSceneBuilder.ScenePath, AshforgeSceneBuilder.ScenePath, FenlightSceneBuilder.ScenePath, GreenwoodSceneBuilder.ScenePath, LostValleySceneBuilder.ScenePath, OldCapitalSceneBuilder.ScenePath, LastSpanSceneBuilder.ScenePath, MusterGroundSceneBuilder.ScenePath, FenFerrySceneBuilder.ScenePath, CombatArenaSceneBuilder.ScenePath, TrainingGroundSceneBuilder.ScenePath }));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(WarFrontSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.WarFront));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(TrainingSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Training));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(TideLockSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.TideLock));
@@ -41,10 +41,12 @@ namespace Echo.Tests.EditMode
         [Test]
         public void LevelSelector_OffersEveryBuildSceneOnce()
         {
-            string[] built = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => System.IO.Path.GetFileNameWithoutExtension(scene.path))
+            string[] built = EditorBuildSettings.scenes.Where(scene => scene.enabled && !BuildScript.TestRooms.Contains(scene.path)).Select(scene => System.IO.Path.GetFileNameWithoutExtension(scene.path))
                 .Where(scene => scene != Echo.Menus.SceneNames.MainMenu).ToArray();
             string[] offered = Echo.Menus.LevelsPanel.Stages.Concat(Echo.Menus.LevelsPanel.Practice).Select(level => level.Scene).ToArray();
             Assert.That(offered, Is.EquivalentTo(built));
+            Assert.That(System.IO.Path.GetFileNameWithoutExtension(CombatArenaSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.CombatArena));
+            Assert.That(System.IO.Path.GetFileNameWithoutExtension(TrainingGroundSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.TrainingGround));
         }
 
         [TestCase(typeof(PlayerJoinManager))]

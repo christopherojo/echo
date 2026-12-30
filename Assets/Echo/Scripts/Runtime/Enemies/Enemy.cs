@@ -1006,8 +1006,10 @@ namespace Echo.Enemies
             }
 
             StrikeLure(attack);
-            Vector3 center = transform.TransformPoint(attack.HitboxCenter);
-            int count = Physics.OverlapBoxNonAlloc(center, attack.HitboxSize * 0.5f, _overlaps, transform.rotation,
+            // Whoever stands right under one that lets itself fall stops it with their head: what is just below it is struck as well.
+            Vector3 below = Vector3.up * (Drops ? HeadRoom : 0f);
+            Vector3 center = transform.TransformPoint(attack.HitboxCenter - below * 0.5f);
+            int count = Physics.OverlapBoxNonAlloc(center, (attack.HitboxSize + below) * 0.5f, _overlaps, transform.rotation,
                 Physics.AllLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {

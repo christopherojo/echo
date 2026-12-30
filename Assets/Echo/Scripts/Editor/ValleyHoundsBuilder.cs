@@ -262,7 +262,8 @@ namespace Echo.Editor
             bar.SetParent(hud.transform, false);
             bar.anchorMin = bar.anchorMax = bar.pivot = new Vector2(0.5f, 0f);
             bar.anchoredPosition = new Vector2(0f, 60f);
-            bar.sizeDelta = new Vector2(980f, 24f);
+            // As wide as the lower two players' own bars leave free.
+            bar.sizeDelta = new Vector2(820f, 24f);
             var fills = new Object[2];
             for (int i = 0; i < 2; i++)
             {

@@ -104,7 +104,7 @@ namespace Echo.Tests.PlayMode
             TestingCheats.AllStages = true;
             Click(title.Stack, LevelsPanel.Name);
             Click(title.Stack, "Training Ground");
-            yield return OnTheWay.GoOn(() => Scene == SceneNames.Training && !StageTravel.IsTravelling, 40f, "In", Keyboard.current, Gamepad.current);
+            yield return OnTheWay.GoOn(() => Scene == SceneNames.TrainingGround && !StageTravel.IsTravelling, 40f, "In", Keyboard.current, Gamepad.current);
             var party = Object.FindAnyObjectByType<PlayerJoinManager>();
             Assert.That(party.Players.Count, Is.EqualTo(2));
             Assert.That(party.Players[0].InputSource.Devices, Does.Contain(Keyboard.current));

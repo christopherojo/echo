@@ -781,7 +781,7 @@ namespace Echo.Editor
             {
                 float share = at + step * i / (float)steps;
                 Vector3 there = from + way * share;
-                if (On(kit, there.x, there.z, level).y < level - 0.35f)
+                if (!(Land(kit, there.x, there.z, level) >= level - 0.35f))
                 {
                     return share;
                 }
@@ -871,6 +871,18 @@ namespace Echo.Editor
         /// <summary>On the land there; the plan's height where no land is.</summary>
         static Vector3 On(Kit kit, float x, float z, float plan)
         {
+            float? land = Land(kit, x, z, plan);
+            if (land == null)
+            {
+                Debug.LogWarning($"[Echo] The training ground has no land at ({x}, {z}); the plan's height is taken.");
+            }
+
+            return new Vector3(x, land ?? plan, z);
+        }
+
+        /// <summary>How high somebody could stand there, nearest to the plan; null where there is nothing, or only a wall.</summary>
+        static float? Land(Kit kit, float x, float z, float plan)
+        {
             float? best = null;
             foreach (RaycastHit hit in Physics.RaycastAll(new Vector3(x, 40f, z), Vector3.down, 60f, ~0, QueryTriggerInteraction.Ignore))
             {
@@ -881,12 +893,7 @@ namespace Echo.Editor
                 }
             }
 
-            if (best == null)
-            {
-                Debug.LogWarning($"[Echo] The training ground has no land at ({x}, {z}); the plan's height is taken.");
-            }
-
-            return new Vector3(x, best ?? plan, z);
+            return best;
         }
 
         static BoxCollider Box(GameObject on, Vector3 size, Vector3 middle)

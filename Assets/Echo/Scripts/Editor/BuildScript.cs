@@ -13,11 +13,14 @@ namespace Echo.Editor
     {
         public const string WindowsOutputPath = "Builds/Windows/Echo.exe";
 
+        /// <summary>Bare rooms the tests use. In the Editor they can be loaded; the game goes without them.</summary>
+        public static readonly string[] TestRooms = { ArenaSceneBuilder.ScenePath, TrainingSceneBuilder.ScenePath, TideLockSceneBuilder.ScenePath };
+
         [MenuItem("Echo/Build/Windows")]
         public static void BuildWindows()
         {
             string[] scenes = EditorBuildSettings.scenes
-                .Where(scene => scene.enabled)
+                .Where(scene => scene.enabled && !TestRooms.Contains(scene.path))
                 .Select(scene => scene.path)
                 .ToArray();
 

@@ -112,6 +112,8 @@ namespace Echo.World
 
         static readonly StageCollectibleInfo[] PracticeEntries =
         {
+            new StageCollectibleInfo(SceneNames.CombatArena, "Combat Arena", null),
+            new StageCollectibleInfo(SceneNames.TrainingGround, "Training Ground", null),
             new StageCollectibleInfo(SceneNames.Arena, "Combat Arena", null),
             new StageCollectibleInfo(SceneNames.Training, "Training Ground", null),
             new StageCollectibleInfo(SceneNames.TideLock, "Twin Bells", null),

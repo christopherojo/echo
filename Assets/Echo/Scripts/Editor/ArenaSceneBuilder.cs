@@ -256,6 +256,16 @@ namespace Echo.Editor
                 scenes.Add(new EditorBuildSettingsScene(FenFerrySceneBuilder.ScenePath, true));
             }
 
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(CombatArenaSceneBuilder.ScenePath) != null)
+            {
+                scenes.Add(new EditorBuildSettingsScene(CombatArenaSceneBuilder.ScenePath, true));
+            }
+
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TrainingGroundSceneBuilder.ScenePath) != null)
+            {
+                scenes.Add(new EditorBuildSettingsScene(TrainingGroundSceneBuilder.ScenePath, true));
+            }
+
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 

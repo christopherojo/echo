@@ -169,7 +169,7 @@ namespace Echo.Arena
             }
 
             Count(_wave, result.Run.Wave, 0f, 0f, 132f, 0.5f);
-            Name(page, "Wave", 0f, 204f);
+            Name(page, "Wave", 0f, 228f);
 
             if (result.Best.IsNone)
             {
@@ -187,7 +187,7 @@ namespace Echo.Arena
 
         void DrawNumbers(Transform page, EndlessResult result)
         {
-            const float y = 152f;
+            const float y = 146f;
             InkUi.Picture("Foes Sign", page, _glyphs.Mask, InkUi.Cream, -420f, y, 74f, 74f).preserveAspect = true;
             Count(page, result.Run.Foes, -368f, y, 66f, 0f);
             Name(page, "Foes", -372f, y - 52f);

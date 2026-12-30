@@ -84,7 +84,7 @@ namespace Echo.Tests.PlayMode
             TestingCheats.AllStages = true;
             Click(LevelsPanel.Name);
             Click("Training Ground");
-            yield return OnTheWay.GoOn(() => SceneManager.GetActiveScene().name == SceneNames.Training && !StageTravel.IsTravelling, 40f, "In",
+            yield return OnTheWay.GoOn(() => SceneManager.GetActiveScene().name == SceneNames.TrainingGround && !StageTravel.IsTravelling, 40f, "In",
                 Title.Pair.Count > 1 ? new InputDevice[] { Gamepad.current, Keyboard.current } : new InputDevice[] { Gamepad.current });
         }
 

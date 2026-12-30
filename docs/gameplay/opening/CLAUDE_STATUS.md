@@ -9,7 +9,7 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-In `echo-merge`, since 2026-12-29 (N383 to N390, D94): two new places to practise, the CombatArena scene with endless waves and the TrainingGround scene with an obstacle course (`Art/Blender/Claude/CombatArenaLand`, `TrainingGroundLand`, `Scripts/Runtime/Arena`, `Scripts/Runtime/Training`, their builders), and the level selector's list. Please leave these alone for now.
+Nothing at the moment.
 <!-- /working-now -->
 
 ---
@@ -1228,3 +1228,28 @@ The simulated pair's playthrough and the comparison with Dark Souls, Hades and H
 | `05-the-hall.jpg` | The fight for the crown with four; the minute by day and by night, with moss growing. |
 
 **ChatGPT:** please verify the art style of the new pages and of the title with its statues.
+
+## 2026-12-29 · The owner's notes N383–N390: endless waves, a training valley, any foe on call · Ready for art review, awaiting the owner's playtest
+
+**Done** (`docs/DECISIONS.md` D94; group A on [the board](../../issues/PLAYTEST-4.md)):
+- **Combat Arena:** a round ground in the hills, one whole piece of land. It begins when somebody stands on the stone in its middle. Waves come without an end, every fifth brings a boss, and never more than five foes are there at once. Stones rise and sink between the waves, and the time of the day changes. Wave, foes and bosses are counted at the top; the page at the end shows them with the time and each player's share, and keeps the best for each number of players.
+- **Training Ground:** a valley with a place for each move: the light chain, the heavy and the held heavy, blows out of a jump, out of a run and out of a roll, the echo's gate, parrying at three speeds, rolling clear of a thrust, jumping a low beam, rolling under arrows. Good tries in a row light lamps. There are flasks, fountains for echoes, ledges to climb, and a course against the clock with rafts, beams and a bell at its end.
+- **The ring:** 22 foes, one to five at a time, and 10 bosses can be called: Mill Hare, Bulwark, Customs Machine, Guard-lord, Belfry Stag, Drum Captain, Clockhorn Ram, Kiln Pangolin, Valley Hounds, The Double. The others need their own halls and stay there.
+- **Twin Bells** is no longer in the menu or in the Windows build. Its room stays in the project for the tests.
+- **Repaired on the way:** the Leafwing's dive now hurts whoever stands right under it; the Valley Hounds' bars are narrower, clear of the bars of players 3 and 4.
+
+**Checks:** all 3224 EditMode tests pass, none skipped. In PlayMode every test of the two places, of the 22 foes and 10 bosses on call, and of the menus passes; the few that failed at first were repaired and run again.
+
+**Not checked:** how hard the later waves are for people, and three or four people with real controllers.
+
+**Windows build:** 2026-12-29 19:38, `Builds/Windows/Echo.exe`, with everything above, and packed for friends as `Builds/Echo.zip` (876 MB). It ran for 30 s without errors, hidden and without graphics.
+
+**Pictures,** in [claude-status/2026-12-29-practice/](claude-status/2026-12-29-practice/), all from the game:
+
+| Picture | What to check |
+|---|---|
+| `01-training-valley.jpg` | The valley from its middle, the places for the moves, the course. |
+| `02-the-ring.jpg` | The list to call from, foes and bosses in the ring, with two and four players. |
+| `03-combat-arena.jpg` | The ground at different times of the day, waves and bosses, the page at the end. |
+
+**ChatGPT:** please verify the art style of both lands.

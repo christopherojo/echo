@@ -81,9 +81,9 @@ namespace Echo.Menus
                 case "The Old Capital":
                     return "Stages/OldCapital";
                 case "Combat Arena":
+                    return "Stages/CombatArena";
                 case "Training Ground":
-                case "Twin Bells (test)":
-                    return "Stages/Arena";
+                    return "Stages/TrainingGround";
                 default:
                     return null;
             }

@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fc22ecde3f8b764fb44b69ecd189e70, type: 3}
+  m_Name: TrainingCourse
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Training.TrainingCourseConfig
+  MendAfter: 3.5
+  MendRoom: 1.5
+  GiftAfter: 12
+  EchoGiftAfter: 5
+  LifeDrops: 3
+  SignReach: 4.5
+  PracticeDamage: 6
+  PracticeKnockback: 4
+  RowWindows:
+  - 1.5
+  - 1.2
+  - 1
+  - 0.85
+  RowRest: 2
+  DiscRings: 1.6
+  GateStaysOpen: 5
+  ShellGrace: 0.15
+  MatReach: 2.8
+  ParryWindups:
+  - 1.15
+  - 0.85
+  - 0.62
+  ParryPauses:
+  - 0.85
+  - 0.6
+  - 0.45
+  GoodStreak: 3
+  BeamTurns: 80
+  BeamQuickens: 8
+  BeamFastest: 170
+  BeamHeight: 0.45
+  BeamHalfWidth: 0.24
+  ArrowSpeed: 15
+  ArrowHeight: 1.2
+  ArrowClear: 1.25
+  ArrowDraw: 0.75
+  ArrowRest: 0.9
+  CourseArrowRest: 0.35
+  CourseBeams:
+  - 78
+  - -52
+  StoneHolds: 0.9
+  StoneSinks: 0.7
+  StoneUnder: 1.4
+  StoneRises: 0.7
+  GongHolds: 9
+  RaftWaits: 0.45
+  RaftCrosses: 2.1
+  RaftRests: 2.2
+  ShuttleCrosses: 1.9
+  ShuttleRests: 0.6
+  FallsFrom: 2.2
+  BackAfter: 0.6
+  PlaceReach: 4.2
+  StrayFrom: 15
+  StrayTime: 4
+  ClockStays: 8
+  MostFoes: 5
+  BossRoom: 3
+  MostShooters: 2
+  SpawnRadius: 9
+  SpawnClearance: 6
+  RingRadius: 14
+  MistCatches: 2.5
+  RingLeftFrom: 26
+  RingLeftFor: 5

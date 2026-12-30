@@ -33,9 +33,8 @@ namespace Echo.Tests.EditMode
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Greenwood"), Is.EqualTo("Stages/Greenwood"));
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("The Lost Valley"), Is.EqualTo("Stages/LostValley"));
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("The Old Capital"), Is.EqualTo("Stages/OldCapital"));
-            Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Combat Arena"), Is.EqualTo("Stages/Arena"));
-            Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Training Ground"), Is.EqualTo("Stages/Arena"));
-            Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Twin Bells (test)"), Is.EqualTo("Stages/Arena"));
+            Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Combat Arena"), Is.EqualTo("Stages/CombatArena"));
+            Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Training Ground"), Is.EqualTo("Stages/TrainingGround"));
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Back"), Is.Null);
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel(null), Is.Null);
         }
@@ -55,7 +54,8 @@ namespace Echo.Tests.EditMode
                 "Stages/Greenwood",
                 "Stages/LostValley",
                 "Stages/OldCapital",
-                "Stages/Arena",
+                "Stages/CombatArena",
+                "Stages/TrainingGround",
             };
 
             foreach (string key in keys)

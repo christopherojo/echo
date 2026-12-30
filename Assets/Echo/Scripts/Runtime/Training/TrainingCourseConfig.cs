@@ -70,7 +70,7 @@ namespace Echo.Training
         [Min(0.1f)] public float BeamHeight = 0.45f;
 
         [Tooltip("Half as wide as the beam strikes (m).")]
-        [Min(0.05f)] public float BeamHalfWidth = 0.3f;
+        [Min(0.05f)] public float BeamHalfWidth = 0.24f;
 
         [Min(1f)] public float ArrowSpeed = 15f;
 

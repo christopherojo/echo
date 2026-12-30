@@ -209,7 +209,8 @@ namespace Echo.Tests.EditMode
         [Test]
         public void FromEveryPlaceInTheValley_AWayLeadsBackToTheHub()
         {
-            const float Step = 0.5f, West = -40f, South = -52f;
+            // A little off the round numbers: a ray that starts right on a corner of the rail doesn't find it.
+            const float Step = 0.5f, West = -40.07f, South = -52.07f;
             const int Wide = 180, Deep = 206;
             var height = new float[Wide, Deep];
             var firm = new bool[Wide, Deep];
@@ -229,13 +230,23 @@ namespace Echo.Tests.EditMode
             Vector2Int hub = new Vector2Int(Mathf.RoundToInt(-West / Step), Mathf.RoundToInt(-South / Step));
             Vector2Int[] beside = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
 
-            // Everything the rail runs round.
+            // Everything the rail runs round. Where it doesn't hold, the way out is told.
+            var cameFrom = new Dictionary<Vector2Int, Vector2Int>();
             int all = Flood(hub, inside, (from, to) =>
             {
                 Vector2 a = At(from), b = At(to);
                 return Rail(a, (b - a).normalized, Mathf.Max(height[from.x, from.y], height[to.x, to.y]) + 0.5f, Step) >= Step;
             });
-            Assert.That(all * Step * Step, Is.InRange(4500f, 6500f), "The size of the valley (square metres)");
+            var way = new List<string>();
+            for (Vector2Int at = Vector2Int.zero; inside[0, 0] && at != hub; at = cameFrom[at])
+            {
+                Vector2 here = At(at);
+                float ahead = Rail(here, (At(cameFrom[at]) - here).normalized, height[at.x, at.y] + 0.5f, 3f);
+                way.Add($"({here.x:0.#}, {here.y:0.#}) at {height[at.x, at.y]:0.0}{(ahead < 3f ? $" rail in {ahead:0.0}" : "")}");
+            }
+
+            Assert.That(all * Step * Step, Is.InRange(4500f, 6500f), $"The size of the valley (square metres); the way out, backwards: {string.Join("; ", way)}");
+            cameFrom.Clear();
 
             // Backwards from the hub: where one could have come from.
             var back = new bool[Wide, Deep];
@@ -270,6 +281,7 @@ namespace Echo.Tests.EditMode
                         if (next.x >= 0 && next.y >= 0 && next.x < Wide && next.y < Deep && !reached[next.x, next.y] && passes(one, next))
                         {
                             reached[next.x, next.y] = true;
+                            cameFrom[next] = one;
                             open.Enqueue(next);
                         }
                     }

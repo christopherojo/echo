@@ -994,7 +994,7 @@ The owner: "it is better to have it glow yellow alternately so they know after t
 - **In Awakening** the middle of the bridge over the brook is missing. A winch with one yellow lever puts it out by a third with each of three blows.
 - **Everywhere else** yellow stays for what is struck. What is held shines pale. *Filled in by Claude.*
 
-## D94 — Two places to practise (2026-12-29; written, not built into the game yet)
+## D94 — Two places to practise (2026-12-29; tested, awaiting the owner's playtest)
 The owner: "I think the combat arena and training grounds could use a spruce up", "just more hills and platforms to jump from", "having an endless combat mode where you just fight enemies and you see how many enemies and bosses you can kill and what wave you get too", "some obstacles for jump hits, for dash attacks, for echo attacks, for parry timing, for dodge timing", "spawning in all kinds of enemies, potentially even different bosses" (N383 to N390).
 - **The Combat Arena** is a round ground in the hills, a land of its own. It begins when somebody stands on the stone in its middle. Waves come without an end, every fifth is a boss, and never more than five foes are there at a time (D62). Stones rise and sink between the waves, and the time of the day changes. The page at the end shows the wave, the foes and the bosses; the best of each number of players is kept.
 - **The Training Ground** is a valley with a place for every move of the tutorial, a course against the clock, and a ring to which any of 22 foes and 10 bosses can be called.

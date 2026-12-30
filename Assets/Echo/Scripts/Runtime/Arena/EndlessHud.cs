@@ -50,7 +50,7 @@ namespace Echo.Arena
             _row.alpha = 0f;
 
             _large = InkUi.Child<CanvasGroup>("Endless New Wave", transform);
-            InkUi.Place(_large, 0f, 190f, 0f, 0f);
+            InkUi.Place(_large, 0f, 130f, 0f, 0f);
             InkUi.Picture("Blot", _large.transform, glyphs.Blot, Alpha(InkUi.Night, 0.62f), 0f, 0f, 340f, 340f);
             InkUi.Picture("Ring", _large.transform, glyphs.Ring, InkUi.Gold, 0f, 0f, 272f, 272f);
             _largeWave = Number("Number", _large.transform, glyphs, 0f, 0f, 150f, 0.5f);

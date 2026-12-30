@@ -136,8 +136,8 @@ namespace Echo.Tutorial
                     return Unsettled(PlayerAbility.RollingLunge);
                 case "Training":
                 case "Arena":
-                case "CombatArena":
-                    // Opened directly: any move not yet done or shown.
+                    // Opened directly: any move not yet done or shown. In the places of the menu nothing is: the training ground has
+                    // its own signs, and in the combat arena the count of the waves stands where the hint would.
                     return FirstUnsettled();
                 default:
                     return null;

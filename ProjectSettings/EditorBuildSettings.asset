@@ -56,5 +56,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Echo/Scenes/FenFerry.unity
     guid: a40a1d441f470ab438330978bf6029fe
+  - enabled: 1
+    path: Assets/Echo/Scenes/CombatArena.unity
+    guid: 06386cbe57704084fa5ca8af368053fc
+  - enabled: 1
+    path: Assets/Echo/Scenes/TrainingGround.unity
+    guid: 6269879c18285e94293aecf6f6f6dea2
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

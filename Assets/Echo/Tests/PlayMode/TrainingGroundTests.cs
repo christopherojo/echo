@@ -137,7 +137,16 @@ namespace Echo.Tests.PlayMode
             ChainDummy dummy = All<ChainDummy>()[1];
             Put(One, dummy.transform.position + new Vector3(0f, 0f, -1.4f));
             yield return For(0.2f);
-            yield return Tap(Keys, Act.Light, () => dummy.Chains > 0, 8f, "Three light blows in their time make a chain.");
+            ComboState combo = One.GetComponent<PlayerCombat>().Combo;
+            for (int cut = 0; cut < 3; cut++)
+            {
+                int now = cut;
+                yield return Do(Keys, Act.Light, () => combo.IsAttacking && combo.StepIndex == now, $"Cut {now + 1}");
+                yield return Until(() => dummy.Lit == now + 1, 0.6f, $"Light {now + 1}");
+                yield return Until(() => combo.Elapsed > 0.42f, 1f, "Not too early: whoever hammers on it gets no chain.");
+            }
+
+            Assert.That(dummy.Chains, Is.EqualTo(1), "Three light blows in their time make a chain.");
         }
 
         [UnityTest, Timeout(120000)]
@@ -281,7 +290,8 @@ namespace Echo.Tests.PlayMode
                     Put(One, place);
                 }
 
-                Keys.Held = comes < 0.27f && comes > 0.15f ? Act.Jump : Act.None;
+                // Held until it has gone by, as for a whole jump.
+                Keys.Held = comes < 0.27f || comes > 180f / Mathf.Abs(beam.Speed) - 0.15f ? Act.Jump : Act.None;
                 yield return Frame();
             }
 

@@ -89,6 +89,7 @@ namespace Echo.Editor
             OptimizeScene(scene, Parts(scene, land).Except(still).Where(part => part.name != StandsStill).Append(guests.transform).ToArray());
 
             EditorSceneManager.SaveScene(scene, ScenePath);
+            ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] The training ground written to {ScenePath}");
         }

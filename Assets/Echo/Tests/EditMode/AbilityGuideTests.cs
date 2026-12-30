@@ -57,6 +57,13 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void InThePlacesToPractise_ItSaysNothing([Values("CombatArena", "TrainingGround")] string scene)
+        {
+            var guide = new AbilityGuideState(shareSession: false, displayDuration: 5f, cooldownDuration: 0f);
+            Assert.That(guide.Tick(0.1f, scene, leadZ: 0f, hasEchoCharge: true), Is.Null);
+        }
+
+        [Test]
         public void HintsKeepQuiet_WhileSomethingBiggerIsGoingOn()
         {
             Assert.That(AbilityGuideState.ShouldSuppress(false, false, false, false), Is.False);

@@ -92,6 +92,7 @@ namespace Echo.Editor
             OptimizeScene(scene, stones.Append(guests.transform).ToArray());
 
             EditorSceneManager.SaveScene(scene, ScenePath);
+            ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] The combat arena written to {ScenePath}");
         }
