@@ -1,0 +1,18 @@
+{
+  "Fishmonger_Resume": {
+    "samples": 61,
+    "maxError": 5.969770438674131e-07
+  },
+  "Fishmonger_Work": {
+    "samples": 91,
+    "maxError": 4.835421067353473e-07
+  },
+  "Porter_Resume": {
+    "samples": 61,
+    "maxError": 4.960654527460726e-07
+  },
+  "Porter_Work": {
+    "samples": 91,
+    "maxError": 4.890215123123508e-07
+  }
+}

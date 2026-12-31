@@ -1,0 +1,7821 @@
+{
+  "modules": {
+    "VillageRoad": {
+      "pivot": "south seam centre, +2 east and +4 north",
+      "triangles": 1056,
+      "bounds_m": [
+        [
+          -2.06,
+          -0.0764,
+          -0.32
+        ],
+        [
+          4.06,
+          4.0764,
+          0.23
+        ]
+      ],
+      "materials": [
+        "pale",
+        "stone",
+        "cool",
+        "chalk"
+      ]
+    },
+    "BrokenLanding": {
+      "pivot": "south seam centre, -2 west and +4 north",
+      "triangles": 1320,
+      "bounds_m": [
+        [
+          -3.9954,
+          -0.0585,
+          -0.44
+        ],
+        [
+          1.9954,
+          4.715,
+          0.44
+        ]
+      ],
+      "materials": [
+        "cool",
+        "pale",
+        "stone"
+      ]
+    },
+    "Hurdle": {
+      "pivot": "base centre",
+      "triangles": 352,
+      "bounds_m": [
+        [
+          -1.0315,
+          -0.345,
+          0.0
+        ],
+        [
+          1.0315,
+          0.345,
+          0.6387
+        ]
+      ],
+      "materials": [
+        "cool",
+        "pale",
+        "stone"
+      ]
+    },
+    "ChainMarks": {
+      "pivot": "three fixed sockets beneath practice FX",
+      "triangles": 96,
+      "bounds_m": [
+        [
+          -0.8884,
+          -0.0148,
+          -0.0133
+        ],
+        [
+          0.8845,
+          0.3398,
+          0.0511
+        ]
+      ],
+      "materials": [
+        "brass"
+      ]
+    },
+    "PracticeLane": {
+      "pivot": "visual footprint, start of 1 x 2.8 m strip",
+      "triangles": 352,
+      "bounds_m": [
+        [
+          -0.5,
+          -0.245,
+          0.0085
+        ],
+        [
+          0.5,
+          2.369,
+          0.0335
+        ]
+      ],
+      "materials": [
+        "mist"
+      ]
+    },
+    "MemoryPost": {
+      "pivot": "base centre",
+      "triangles": 296,
+      "bounds_m": [
+        [
+          -0.372,
+          -0.372,
+          0.013
+        ],
+        [
+          0.372,
+          0.372,
+          1.9589
+        ]
+      ],
+      "materials": [
+        "cool",
+        "stone",
+        "brass",
+        "bronze",
+        "vein"
+      ]
+    },
+    "GrassBank": {
+      "pivot": "scenery edge",
+      "triangles": 284,
+      "bounds_m": [
+        [
+          -1.2372,
+          -1.1644,
+          -0.624
+        ],
+        [
+          1.2372,
+          1.1644,
+          0.11
+        ]
+      ],
+      "materials": [
+        "meadow"
+      ]
+    },
+    "Daisies": {
+      "pivot": "base centre",
+      "triangles": 1188,
+      "bounds_m": [
+        [
+          -0.7423,
+          -0.4422,
+          0.0
+        ],
+        [
+          0.255,
+          0.4077,
+          0.2951
+        ]
+      ],
+      "materials": [
+        "moss",
+        "pearl",
+        "pear"
+      ]
+    },
+    "Cliff": {
+      "pivot": "underside of 2 m terrace",
+      "triangles": 120,
+      "bounds_m": [
+        [
+          -1.5865,
+          -1.3331,
+          -5.936
+        ],
+        [
+          1.5865,
+          1.3331,
+          -0.1141
+        ]
+      ],
+      "materials": [
+        "cliff"
+      ]
+    },
+    "OrchardPennant": {
+      "pivot": "base centre",
+      "triangles": 364,
+      "bounds_m": [
+        [
+          -0.2,
+          -0.1242,
+          0.0
+        ],
+        [
+          1.61,
+          0.1237,
+          3.04
+        ]
+      ],
+      "materials": [
+        "wood",
+        "brass",
+        "oak",
+        "goldcloth"
+      ]
+    },
+    "MarketCanopy": {
+      "pivot": "base centre",
+      "triangles": 1012,
+      "bounds_m": [
+        [
+          -2.1815,
+          -1.7134,
+          0.0
+        ],
+        [
+          2.1815,
+          1.7134,
+          3.201
+        ]
+      ],
+      "materials": [
+        "pear",
+        "goldcloth",
+        "oak"
+      ]
+    },
+    "ValleyHouse": {
+      "pivot": "base centre",
+      "triangles": 344,
+      "bounds_m": [
+        [
+          -1.2458,
+          -1.26,
+          -0.01
+        ],
+        [
+          1.2458,
+          1.26,
+          4.525
+        ]
+      ],
+      "materials": [
+        "cliff",
+        "bright",
+        "root",
+        "cool"
+      ]
+    },
+    "OldSpan": {
+      "pivot": "common fractured lip, entire memory",
+      "triangles": 5516,
+      "bounds_m": [
+        [
+          -45.5822,
+          -1.0492,
+          -2.3998
+        ],
+        [
+          0.5686,
+          18.5656,
+          1.9211
+        ]
+      ],
+      "materials": [
+        "dawn"
+      ]
+    },
+    "FloodSpan": {
+      "pivot": "common fractured lip, entire memory",
+      "triangles": 3204,
+      "bounds_m": [
+        [
+          -12.7894,
+          -0.204,
+          -2.5
+        ],
+        [
+          0.8078,
+          26.4077,
+          1.2064
+        ]
+      ],
+      "materials": [
+        "ice"
+      ]
+    },
+    "SpiralSpan": {
+      "pivot": "common fractured lip, entire memory",
+      "triangles": 1892,
+      "bounds_m": [
+        [
+          -1.8423,
+          -0.3385,
+          -1.873
+        ],
+        [
+          2.9105,
+          26.0916,
+          3.037
+        ]
+      ],
+      "materials": [
+        "violet"
+      ]
+    }
+  },
+  "palette": {
+    "dawn": "ffd785",
+    "ice": "9ce8ed",
+    "violet": "d6a1ff",
+    "meadow": "899059",
+    "goldcloth": "d6923a",
+    "cliff": "615678",
+    "pearl": "efe2cd",
+    "ink": "48384c",
+    "lilac": "a480c5",
+    "mist": "dac0ee",
+    "faint": "b7a6d6",
+    "ghost": "c697ff",
+    "water": "93dafa",
+    "tile": "735168",
+    "plaster": "d6a77f",
+    "chalk": "c3ada4",
+    "stone": "a08c92",
+    "pale": "ac9898",
+    "cool": "908293",
+    "ash": "908481",
+    "joint": "716769",
+    "brass": "dca956",
+    "bright": "ffe097",
+    "bronze": "905a33",
+    "oak": "935e40",
+    "wood": "744636",
+    "bark": "4c3330",
+    "moss": "84904b",
+    "leaf": "b1b94e",
+    "pear": "ead069",
+    "bud": "c4677c",
+    "bloom": "ed939e",
+    "petal": "ffc7be",
+    "root": "412d45",
+    "vein": "d3a1ff",
+    "river": "4e969c",
+    "foam": "bde0d9"
+  },
+  "unity": [
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -2,
+        0,
+        21
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        21
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        2,
+        0,
+        21
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -2.791,
+        0,
+        21
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -2.474,
+        0,
+        21
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -2.04,
+        0,
+        21
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -2.09,
+        -0.28,
+        21
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        2.791,
+        0,
+        21
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        2.474,
+        0,
+        21
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        2.04,
+        0,
+        21
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        2.09,
+        -0.28,
+        21
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        23
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        23
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        2,
+        0,
+        23
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -2.791,
+        0,
+        23
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -2.474,
+        0,
+        23
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -2.09,
+        -0.28,
+        23
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        2.791,
+        0,
+        23
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        2.474,
+        0,
+        23
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        2.09,
+        -0.28,
+        23
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -2,
+        0,
+        25
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        25
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        2,
+        0,
+        25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -2.791,
+        0,
+        25
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -2.474,
+        0,
+        25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -2.04,
+        0,
+        25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -2.09,
+        -0.28,
+        25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        2.791,
+        0,
+        25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        2.474,
+        0,
+        25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        2.04,
+        0,
+        25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        2.09,
+        -0.28,
+        25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        27
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        0,
+        0,
+        27
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        2,
+        0,
+        27
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -2.791,
+        0,
+        27
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -2.474,
+        0,
+        27
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -2.09,
+        -0.28,
+        27
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        2.791,
+        0,
+        27
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        2.474,
+        0,
+        27
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        2.09,
+        -0.28,
+        27
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -2,
+        0,
+        29
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        0,
+        0,
+        29
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        2,
+        0,
+        29
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -2.791,
+        0,
+        29
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -2.474,
+        0,
+        29
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -2.04,
+        0,
+        29
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -2.09,
+        -0.28,
+        29
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        2.791,
+        0,
+        29
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        2.474,
+        0,
+        29
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        2.04,
+        0,
+        29
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        2.09,
+        -0.28,
+        29
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        31
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        31
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        2,
+        0,
+        31
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -2.791,
+        0,
+        31
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -2.474,
+        0,
+        31
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -2.09,
+        -0.28,
+        31
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        2.791,
+        0,
+        31
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        2.474,
+        0,
+        31
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        2.09,
+        -0.28,
+        31
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -6,
+        0,
+        33
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -4,
+        0,
+        33
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        33
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        0,
+        0,
+        33
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        2,
+        0,
+        33
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        4,
+        0,
+        33
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        6,
+        0,
+        33
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -6.791,
+        0,
+        33
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        33
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -6.04,
+        0,
+        33
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        33
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        6.791,
+        0,
+        33
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        33
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        6.04,
+        0,
+        33
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        33
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -6,
+        0,
+        35
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -4,
+        0,
+        35
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -2,
+        0,
+        35
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        35
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        2,
+        0,
+        35
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        4,
+        0,
+        35
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        6,
+        0,
+        35
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -6.791,
+        0,
+        35
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        35
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        35
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        6.791,
+        0,
+        35
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        35
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        35
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -6,
+        0,
+        37
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -4,
+        0,
+        37
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -2,
+        0,
+        37
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        37
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        2,
+        0,
+        37
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        4,
+        0,
+        37
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        6,
+        0,
+        37
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -6.791,
+        0,
+        37
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        37
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -6.04,
+        0,
+        37
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        37
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        6.791,
+        0,
+        37
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        37
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        6.04,
+        0,
+        37
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        37
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -6,
+        0,
+        39
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -4,
+        0,
+        39
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -2,
+        0,
+        39
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        39
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        2,
+        0,
+        39
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        4,
+        0,
+        39
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        6,
+        0,
+        39
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -6.791,
+        0,
+        39
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        39
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        39
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        6.791,
+        0,
+        39
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        39
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        39
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -6,
+        0,
+        41
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -4,
+        0,
+        41
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        41
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        0,
+        0,
+        41
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        2,
+        0,
+        41
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        4,
+        0,
+        41
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        6,
+        0,
+        41
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -6.791,
+        0,
+        41
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        41
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -6.04,
+        0,
+        41
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        41
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        6.791,
+        0,
+        41
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        41
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        6.04,
+        0,
+        41
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        41
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -6,
+        0,
+        43
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -4,
+        0,
+        43
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        43
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        43
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        2,
+        0,
+        43
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        4,
+        0,
+        43
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        6,
+        0,
+        43
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -6.791,
+        0,
+        43
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        43
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        43
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        6.791,
+        0,
+        43
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        43
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        43
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -2,
+        0,
+        45
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        0,
+        0,
+        45
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        2,
+        0,
+        45
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -2.791,
+        0,
+        45
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -2.474,
+        0,
+        45
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -2.04,
+        0,
+        45
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -2.09,
+        -0.28,
+        45
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        2.791,
+        0,
+        45
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        2.474,
+        0,
+        45
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        2.04,
+        0,
+        45
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        2.09,
+        -0.28,
+        45
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        47
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        0,
+        0,
+        47
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        2,
+        0,
+        47
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -2.791,
+        0,
+        47
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -2.474,
+        0,
+        47
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -2.09,
+        -0.28,
+        47
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        2.791,
+        0,
+        47
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        2.474,
+        0,
+        47
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        2.09,
+        -0.28,
+        47
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        49
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        49
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        2,
+        0,
+        49
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -2.791,
+        0,
+        49
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -2.474,
+        0,
+        49
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -2.04,
+        0,
+        49
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -2.09,
+        -0.28,
+        49
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        2.791,
+        0,
+        49
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        2.474,
+        0,
+        49
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        2.04,
+        0,
+        49
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        2.09,
+        -0.28,
+        49
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -6,
+        0,
+        51
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -4,
+        0,
+        51
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        51
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        0,
+        0,
+        51
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        2,
+        0,
+        51
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        4,
+        0,
+        51
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        6,
+        0,
+        51
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -6.791,
+        0,
+        51
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        51
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        51
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        6.791,
+        0,
+        51
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        51
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        51
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -6,
+        0,
+        53
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -4,
+        0,
+        53
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -2,
+        0,
+        53
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        53
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        2,
+        0,
+        53
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        4,
+        0,
+        53
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        6,
+        0,
+        53
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -6.791,
+        0,
+        53
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        53
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -6.04,
+        0,
+        53
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        53
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        6.791,
+        0,
+        53
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        53
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        6.04,
+        0,
+        53
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        53
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -6,
+        0,
+        55
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -4,
+        0,
+        55
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        55
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        55
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        2,
+        0,
+        55
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        4,
+        0,
+        55
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        6,
+        0,
+        55
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -6.791,
+        0,
+        55
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        55
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        55
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        6.791,
+        0,
+        55
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        55
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        55
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -6,
+        0,
+        57
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -4,
+        0,
+        57
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -2,
+        0,
+        57
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        57
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        2,
+        0,
+        57
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        4,
+        0,
+        57
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        6,
+        0,
+        57
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -6.791,
+        0,
+        57
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        57
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -6.04,
+        0,
+        57
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        57
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        6.791,
+        0,
+        57
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        57
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        6.04,
+        0,
+        57
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        57
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -6,
+        0,
+        59
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -4,
+        0,
+        59
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        59
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        59
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        2,
+        0,
+        59
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        4,
+        0,
+        59
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        6,
+        0,
+        59
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -6.791,
+        0,
+        59
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        59
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        59
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        6.791,
+        0,
+        59
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        59
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        59
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -6,
+        0,
+        61
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -4,
+        0,
+        61
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        61
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        0,
+        0,
+        61
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        2,
+        0,
+        61
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        4,
+        0,
+        61
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        6,
+        0,
+        61
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -6.791,
+        0,
+        61
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        61
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -6.04,
+        0,
+        61
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        61
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        6.791,
+        0,
+        61
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        61
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        6.04,
+        0,
+        61
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        61
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        63
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        0,
+        0,
+        63
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        2,
+        0,
+        63
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -2.791,
+        0,
+        63
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -2.474,
+        0,
+        63
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -2.09,
+        -0.28,
+        63
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        2.791,
+        0,
+        63
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        2.474,
+        0,
+        63
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        2.09,
+        -0.28,
+        63
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -2,
+        0,
+        65
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        65
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        2,
+        0,
+        65
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -2.791,
+        0,
+        65
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -2.474,
+        0,
+        65
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -2.04,
+        0,
+        65
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -2.09,
+        -0.28,
+        65
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        2.791,
+        0,
+        65
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        2.474,
+        0,
+        65
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        2.04,
+        0,
+        65
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        2.09,
+        -0.28,
+        65
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -2,
+        0,
+        67
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        0,
+        0,
+        67
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        2,
+        0,
+        67
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -2.791,
+        0,
+        67
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -2.474,
+        0,
+        67
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -2.09,
+        -0.28,
+        67
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        2.791,
+        0,
+        67
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        2.474,
+        0,
+        67
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        2.09,
+        -0.28,
+        67
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -6,
+        0,
+        69
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -4,
+        0,
+        69
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        69
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        0,
+        0,
+        69
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        2,
+        0,
+        69
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        4,
+        0,
+        69
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        6,
+        0,
+        69
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -6.791,
+        0,
+        69
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        69
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -6.04,
+        0,
+        69
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        69
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        6.791,
+        0,
+        69
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        69
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        6.04,
+        0,
+        69
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        69
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -6,
+        0,
+        71
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -4,
+        0,
+        71
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        71
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        0,
+        0,
+        71
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        2,
+        0,
+        71
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        4,
+        0,
+        71
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        6,
+        0,
+        71
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -6.791,
+        0,
+        71
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        71
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        71
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        6.791,
+        0,
+        71
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        71
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        71
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -6,
+        0,
+        73
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -4,
+        0,
+        73
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        73
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        0,
+        0,
+        73
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        2,
+        0,
+        73
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        4,
+        0,
+        73
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        6,
+        0,
+        73
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -6.791,
+        0,
+        73
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        73
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -6.04,
+        0,
+        73
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        73
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        6.791,
+        0,
+        73
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        73
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        6.04,
+        0,
+        73
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        73
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -6,
+        0,
+        75
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -4,
+        0,
+        75
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -2,
+        0,
+        75
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        75
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        2,
+        0,
+        75
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        4,
+        0,
+        75
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        6,
+        0,
+        75
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -6.791,
+        0,
+        75
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        75
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        75
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        6.791,
+        0,
+        75
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        75
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        75
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -6,
+        0,
+        77
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -4,
+        0,
+        77
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -2,
+        0,
+        77
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        0,
+        0,
+        77
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        2,
+        0,
+        77
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        4,
+        0,
+        77
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        6,
+        0,
+        77
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -6.791,
+        0,
+        77
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        77
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -6.04,
+        0,
+        77
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        77
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        6.791,
+        0,
+        77
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        77
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        6.04,
+        0,
+        77
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        77
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -6,
+        0,
+        79
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -4,
+        0,
+        79
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -2,
+        0,
+        79
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        0,
+        0,
+        79
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        2,
+        0,
+        79
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        4,
+        0,
+        79
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        6,
+        0,
+        79
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -6.791,
+        0,
+        79
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -6.474,
+        0,
+        79
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -6.09,
+        -0.28,
+        79
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        6.791,
+        0,
+        79
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        6.474,
+        0,
+        79
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        6.09,
+        -0.28,
+        79
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -2,
+        0,
+        81
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        0,
+        0,
+        81
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        2,
+        0,
+        81
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -2.791,
+        0,
+        81
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -2.474,
+        0,
+        81
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -2.04,
+        0,
+        81
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -2.09,
+        -0.28,
+        81
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        2.791,
+        0,
+        81
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        2.474,
+        0,
+        81
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        2.04,
+        0,
+        81
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        2.09,
+        -0.28,
+        81
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -2,
+        0,
+        83
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        0,
+        0,
+        83
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        2,
+        0,
+        83
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -2.791,
+        0,
+        83
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -2.474,
+        0,
+        83
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -2.09,
+        -0.28,
+        83
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        2.791,
+        0,
+        83
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        2.474,
+        0,
+        83
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        2.09,
+        -0.28,
+        83
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -5,
+        0,
+        85
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -3,
+        0,
+        85
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -1,
+        0,
+        85
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        1,
+        0,
+        85
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        3,
+        0,
+        85
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        5,
+        0,
+        85
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -5.791,
+        0,
+        85
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -5.474,
+        0,
+        85
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -5.04,
+        0,
+        85
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -5.09,
+        -0.28,
+        85
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        5.791,
+        0,
+        85
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        5.474,
+        0,
+        85
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        5.04,
+        0,
+        85
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        5.09,
+        -0.28,
+        85
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -5,
+        0,
+        87
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -3,
+        0,
+        87
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -1,
+        0,
+        87
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        1,
+        0,
+        87
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        3,
+        0,
+        87
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        5,
+        0,
+        87
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -5.791,
+        0,
+        87
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -5.474,
+        0,
+        87
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -5.09,
+        -0.28,
+        87
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        5.791,
+        0,
+        87
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        5.474,
+        0,
+        87
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        5.09,
+        -0.28,
+        87
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -5,
+        0,
+        89
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -3,
+        0,
+        89
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -1,
+        0,
+        89
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        1,
+        0,
+        89
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        3,
+        0,
+        89
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        5,
+        0,
+        89
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        -5.791,
+        0,
+        89
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -5.474,
+        0,
+        89
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        -5.04,
+        0,
+        89
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -5.09,
+        -0.28,
+        89
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_WallBreak",
+      "position": [
+        5.791,
+        0,
+        89
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        5.474,
+        0,
+        89
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Petals",
+      "position": [
+        5.04,
+        0,
+        89
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        5.09,
+        -0.28,
+        89
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone2",
+      "position": [
+        -5,
+        0,
+        91
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone3",
+      "position": [
+        -3,
+        0,
+        91
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        -1,
+        0,
+        91
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        1,
+        0,
+        91
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        3,
+        0,
+        91
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Flagstone1",
+      "position": [
+        5,
+        0,
+        91
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        -5.791,
+        0,
+        91
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        -5.474,
+        0,
+        91
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        -5.09,
+        -0.28,
+        91
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Wall",
+      "position": [
+        5.791,
+        0,
+        91
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Grass",
+      "position": [
+        5.474,
+        0,
+        91
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Cliff",
+      "position": [
+        5.09,
+        -0.28,
+        91
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_Hurdle",
+      "position": [
+        0,
+        0,
+        28
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_MemoryPost",
+      "position": [
+        -3.34,
+        0,
+        39
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_HouseRuin",
+      "position": [
+        -8.39,
+        -0.6,
+        38.2
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_HouseMemory",
+      "position": [
+        -8.87,
+        -0.28,
+        39.42
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_BoundWall",
+      "position": [
+        -5,
+        0,
+        43.72
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_NetworkFlower",
+      "position": [
+        -4.83,
+        0,
+        43.15
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_Splinters",
+      "position": [
+        -7.33,
+        2.78,
+        35.34
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_LanternPost",
+      "position": [
+        -2.68,
+        0,
+        43.49
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_RisingWater",
+      "position": [
+        -8.64,
+        -1.2,
+        43.2
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_MemoryPost",
+      "position": [
+        3.34,
+        0,
+        39
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_HouseRuin",
+      "position": [
+        8.39,
+        -0.6,
+        38.2
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_HouseMemory",
+      "position": [
+        8.87,
+        -0.28,
+        39.42
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_BoundWall",
+      "position": [
+        5,
+        0,
+        43.72
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_NetworkFlower",
+      "position": [
+        4.83,
+        0,
+        43.15
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_Splinters",
+      "position": [
+        7.33,
+        2.78,
+        35.34
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_LanternPost",
+      "position": [
+        2.68,
+        0,
+        43.49
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_RisingWater",
+      "position": [
+        8.64,
+        -1.2,
+        43.2
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_PearSeal",
+      "position": [
+        0,
+        0,
+        39
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_MemoryPost",
+      "position": [
+        -3.34,
+        0,
+        57
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_HouseRuin",
+      "position": [
+        -8.39,
+        -0.6,
+        56.2
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_HouseMemory",
+      "position": [
+        -8.87,
+        -0.28,
+        57.42
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_BoundWall",
+      "position": [
+        -5,
+        0,
+        61.72
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_NetworkFlower",
+      "position": [
+        -4.83,
+        0,
+        61.15
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_Splinters",
+      "position": [
+        -7.33,
+        2.78,
+        53.34
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_LanternPost",
+      "position": [
+        -2.68,
+        0,
+        61.49
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_RisingWater",
+      "position": [
+        -8.64,
+        -1.2,
+        61.2
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_MemoryPost",
+      "position": [
+        3.34,
+        0,
+        57
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_HouseRuin",
+      "position": [
+        8.39,
+        -0.6,
+        56.2
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_HouseMemory",
+      "position": [
+        8.87,
+        -0.28,
+        57.42
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_BoundWall",
+      "position": [
+        5,
+        0,
+        61.72
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_NetworkFlower",
+      "position": [
+        4.83,
+        0,
+        61.15
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_Splinters",
+      "position": [
+        7.33,
+        2.78,
+        53.34
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_LanternPost",
+      "position": [
+        2.68,
+        0,
+        61.49
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_RisingWater",
+      "position": [
+        8.64,
+        -1.2,
+        61.2
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_PearSeal",
+      "position": [
+        0,
+        0,
+        57
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_MemoryPost",
+      "position": [
+        -3.34,
+        0,
+        75
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_HouseRuin",
+      "position": [
+        -8.39,
+        -0.6,
+        74.2
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_HouseMemory",
+      "position": [
+        -8.87,
+        -0.28,
+        75.42
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_BoundWall",
+      "position": [
+        -5,
+        0,
+        79.72
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_NetworkFlower",
+      "position": [
+        -4.83,
+        0,
+        79.15
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_Splinters",
+      "position": [
+        -7.33,
+        2.78,
+        71.34
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_LanternPost",
+      "position": [
+        -2.68,
+        0,
+        79.49
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_RisingWater",
+      "position": [
+        -8.64,
+        -1.2,
+        79.2
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_MemoryPost",
+      "position": [
+        3.34,
+        0,
+        75
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_HouseRuin",
+      "position": [
+        8.39,
+        -0.6,
+        74.2
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_HouseMemory",
+      "position": [
+        8.87,
+        -0.28,
+        75.42
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_BoundWall",
+      "position": [
+        5,
+        0,
+        79.72
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_NetworkFlower",
+      "position": [
+        4.83,
+        0,
+        79.15
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_Splinters",
+      "position": [
+        7.33,
+        2.78,
+        71.34
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_LanternPost",
+      "position": [
+        2.68,
+        0,
+        79.49
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_RisingWater",
+      "position": [
+        8.64,
+        -1.2,
+        79.2
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_PearSeal",
+      "position": [
+        0,
+        0,
+        75
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "FB_ChainMarks",
+      "position": [
+        0,
+        0,
+        36.68
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_MemoryFacade",
+      "position": [
+        -4.65,
+        0.09,
+        23
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Drift",
+      "position": [
+        -5.85,
+        1.25,
+        25.8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_MemoryFacade",
+      "position": [
+        4.65,
+        0.09,
+        23
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Drift",
+      "position": [
+        5.85,
+        1.25,
+        25.8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_MemoryFacade",
+      "position": [
+        -4.65,
+        0.09,
+        46
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Drift",
+      "position": [
+        -5.85,
+        1.25,
+        48.8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_MemoryFacade",
+      "position": [
+        4.65,
+        0.09,
+        46
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Drift",
+      "position": [
+        5.85,
+        1.25,
+        48.8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_MemoryFacade",
+      "position": [
+        -4.65,
+        0.09,
+        64
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Drift",
+      "position": [
+        -5.85,
+        1.25,
+        66.8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_MemoryFacade",
+      "position": [
+        4.65,
+        0.09,
+        64
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Drift",
+      "position": [
+        5.85,
+        1.25,
+        66.8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_MemoryFacade",
+      "position": [
+        -4.65,
+        0.09,
+        81
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Drift",
+      "position": [
+        -5.85,
+        1.25,
+        83.8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_MemoryFacade",
+      "position": [
+        4.65,
+        0.09,
+        81
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_Drift",
+      "position": [
+        5.85,
+        1.25,
+        83.8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_PearTree",
+      "position": [
+        -4.51,
+        0,
+        88
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_PearBloom",
+      "position": [
+        -4.51,
+        0,
+        88
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AW_PearSeal",
+      "position": [
+        0,
+        0,
+        88
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "01   Duel Street",
+      "module": "AX_Breach",
+      "position": [
+        4.3,
+        0,
+        89
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone3",
+      "position": [
+        -5,
+        0,
+        93
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone2",
+      "position": [
+        -3,
+        0,
+        93
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone3",
+      "position": [
+        -1,
+        0,
+        93
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone1",
+      "position": [
+        1,
+        0,
+        93
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone1",
+      "position": [
+        3,
+        0,
+        93
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone2",
+      "position": [
+        5,
+        0,
+        93
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_WallBreak",
+      "position": [
+        -5.791,
+        0,
+        93
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Grass",
+      "position": [
+        -5.474,
+        0,
+        93
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Petals",
+      "position": [
+        -5.04,
+        0,
+        93
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        -5.09,
+        -0.28,
+        93
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_WallBreak",
+      "position": [
+        5.791,
+        0,
+        93
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Grass",
+      "position": [
+        5.474,
+        0,
+        93
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Petals",
+      "position": [
+        5.04,
+        0,
+        93
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        5.09,
+        -0.28,
+        93
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone1",
+      "position": [
+        -5,
+        0,
+        95
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone2",
+      "position": [
+        -3,
+        0,
+        95
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone2",
+      "position": [
+        -1,
+        0,
+        95
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone1",
+      "position": [
+        1,
+        0,
+        95
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone3",
+      "position": [
+        3,
+        0,
+        95
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone2",
+      "position": [
+        5,
+        0,
+        95
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Wall",
+      "position": [
+        -5.791,
+        0,
+        95
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Grass",
+      "position": [
+        -5.474,
+        0,
+        95
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        -5.09,
+        -0.28,
+        95
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Wall",
+      "position": [
+        5.791,
+        0,
+        95
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Grass",
+      "position": [
+        5.474,
+        0,
+        95
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        5.09,
+        -0.28,
+        95
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone1",
+      "position": [
+        -5,
+        0,
+        97
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone1",
+      "position": [
+        -3,
+        0,
+        97
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone3",
+      "position": [
+        -1,
+        0,
+        97
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone2",
+      "position": [
+        1,
+        0,
+        97
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone3",
+      "position": [
+        3,
+        0,
+        97
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone3",
+      "position": [
+        5,
+        0,
+        97
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_WallBreak",
+      "position": [
+        -5.791,
+        0,
+        97
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Grass",
+      "position": [
+        -5.474,
+        0,
+        97
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Petals",
+      "position": [
+        -5.04,
+        0,
+        97
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        -5.09,
+        -0.28,
+        97
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_WallBreak",
+      "position": [
+        5.791,
+        0,
+        97
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Grass",
+      "position": [
+        5.474,
+        0,
+        97
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Petals",
+      "position": [
+        5.04,
+        0,
+        97
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        5.09,
+        -0.28,
+        97
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone1",
+      "position": [
+        -5,
+        0,
+        99
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone2",
+      "position": [
+        -3,
+        0,
+        99
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone3",
+      "position": [
+        -1,
+        0,
+        99
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone3",
+      "position": [
+        1,
+        0,
+        99
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone1",
+      "position": [
+        3,
+        0,
+        99
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone3",
+      "position": [
+        5,
+        0,
+        99
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Wall",
+      "position": [
+        -5.791,
+        0,
+        99
+      ],
+      "yaw": 90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Grass",
+      "position": [
+        -5.474,
+        0,
+        99
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        -5.09,
+        -0.28,
+        99
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Wall",
+      "position": [
+        5.791,
+        0,
+        99
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Grass",
+      "position": [
+        5.474,
+        0,
+        99
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        5.09,
+        -0.28,
+        99
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_BrokenLanding",
+      "position": [
+        -3,
+        0,
+        100
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_OldSpan",
+      "position": [
+        -5,
+        0.028,
+        104
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_FloodSpan",
+      "position": [
+        -5,
+        0.028,
+        104
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_SpiralSpan",
+      "position": [
+        -5,
+        0.028,
+        104
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Marker",
+      "position": [
+        -6.47,
+        0,
+        103.74
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Marker",
+      "position": [
+        -3.56,
+        0,
+        103.74
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_VillageRoad",
+      "position": [
+        3,
+        0,
+        100
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Marker",
+      "position": [
+        1.14,
+        0,
+        100
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        0.97,
+        -0.091,
+        101
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        0.97,
+        -0.34,
+        101
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        0.97,
+        0.02,
+        101
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        1.97,
+        -0.091,
+        103
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        1.97,
+        -0.34,
+        103
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        1.97,
+        0.02,
+        103
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Marker",
+      "position": [
+        4.86,
+        0,
+        100
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        6.03,
+        -0.091,
+        101
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        6.03,
+        -0.34,
+        101
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        6.03,
+        0.02,
+        101
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        7.03,
+        -0.091,
+        103
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        7.03,
+        -0.34,
+        103
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        7.03,
+        0.02,
+        103
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_VillageRoad",
+      "position": [
+        5,
+        0,
+        104
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Marker",
+      "position": [
+        3.14,
+        0,
+        104
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        2.97,
+        -0.091,
+        105
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        2.97,
+        -0.34,
+        105
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        2.97,
+        0.02,
+        105
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        3.97,
+        -0.091,
+        107
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        3.97,
+        -0.34,
+        107
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        3.97,
+        0.02,
+        107
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_OrchardPennant",
+      "position": [
+        2.64,
+        0,
+        105
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Marker",
+      "position": [
+        6.86,
+        0,
+        104
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        8.03,
+        -0.091,
+        105
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        8.03,
+        -0.34,
+        105
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        8.03,
+        0.02,
+        105
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        9.03,
+        -0.091,
+        107
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        9.03,
+        -0.34,
+        107
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        9.03,
+        0.02,
+        107
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_OrchardPennant",
+      "position": [
+        7.36,
+        0,
+        105
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_VillageRoad",
+      "position": [
+        7,
+        0,
+        108
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Marker",
+      "position": [
+        5.14,
+        0,
+        108
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        4.97,
+        -0.091,
+        109
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        4.97,
+        -0.34,
+        109
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        4.97,
+        0.02,
+        109
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        5.97,
+        -0.091,
+        111
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        5.97,
+        -0.34,
+        111
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        5.97,
+        0.02,
+        111
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Marker",
+      "position": [
+        8.86,
+        0,
+        108
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        10.03,
+        -0.091,
+        109
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        10.03,
+        -0.34,
+        109
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        10.03,
+        0.02,
+        109
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        11.03,
+        -0.091,
+        111
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        11.03,
+        -0.34,
+        111
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        11.03,
+        0.02,
+        111
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone3",
+      "position": [
+        11,
+        0,
+        109
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone2",
+      "position": [
+        13,
+        0,
+        109
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone3",
+      "position": [
+        11,
+        0,
+        111
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone3",
+      "position": [
+        13,
+        0,
+        111
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_MarketCanopy",
+      "position": [
+        12,
+        0,
+        110
+      ],
+      "yaw": 28.075
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_VillageRoad",
+      "position": [
+        9,
+        0,
+        112
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Marker",
+      "position": [
+        7.14,
+        0,
+        112
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        6.97,
+        -0.091,
+        113
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        6.97,
+        -0.34,
+        113
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        6.97,
+        0.02,
+        113
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        7.97,
+        -0.091,
+        115
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        7.97,
+        -0.34,
+        115
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        7.97,
+        0.02,
+        115
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_OrchardPennant",
+      "position": [
+        6.64,
+        0,
+        113
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Marker",
+      "position": [
+        10.86,
+        0,
+        112
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        12.03,
+        -0.091,
+        113
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        12.03,
+        -0.34,
+        113
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        12.03,
+        0.02,
+        113
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        13.03,
+        -0.091,
+        115
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        13.03,
+        -0.34,
+        115
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        13.03,
+        0.02,
+        115
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone2",
+      "position": [
+        13,
+        0,
+        113
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone1",
+      "position": [
+        15,
+        0,
+        113
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone2",
+      "position": [
+        13,
+        0,
+        115
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone2",
+      "position": [
+        15,
+        0,
+        115
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_MarketCanopy",
+      "position": [
+        14,
+        0,
+        114
+      ],
+      "yaw": 28.075
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_VillageRoad",
+      "position": [
+        11,
+        0,
+        116
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Marker",
+      "position": [
+        9.14,
+        0,
+        116
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        8.97,
+        -0.091,
+        117
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        8.97,
+        -0.34,
+        117
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        8.97,
+        0.02,
+        117
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        9.97,
+        -0.091,
+        119
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        9.97,
+        -0.34,
+        119
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        9.97,
+        0.02,
+        119
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Marker",
+      "position": [
+        12.86,
+        0,
+        116
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        14.03,
+        -0.091,
+        117
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        14.03,
+        -0.34,
+        117
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        14.03,
+        0.02,
+        117
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_GrassBank",
+      "position": [
+        15.03,
+        -0.091,
+        119
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Cliff",
+      "position": [
+        15.03,
+        -0.34,
+        119
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        15.03,
+        0.02,
+        119
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone3",
+      "position": [
+        15,
+        0,
+        117
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone1",
+      "position": [
+        17,
+        0,
+        117
+      ],
+      "yaw": -270.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone2",
+      "position": [
+        15,
+        0,
+        119
+      ],
+      "yaw": -90.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Flagstone2",
+      "position": [
+        17,
+        0,
+        119
+      ],
+      "yaw": -180.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_MarketCanopy",
+      "position": [
+        16,
+        0,
+        118
+      ],
+      "yaw": 28.075
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AX_Waypost",
+      "position": [
+        0.44,
+        0,
+        99.19
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_PearTree",
+      "position": [
+        5.07,
+        0,
+        96.72
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_PearBloom",
+      "position": [
+        5.07,
+        0,
+        96.72
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        4.187,
+        0,
+        93.959
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        5.272,
+        0,
+        92.814
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        -5.56,
+        0,
+        93.956
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        -5.128,
+        0,
+        95.591
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        5.278,
+        0,
+        95.65
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        4.186,
+        0,
+        96.842
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        -3.408,
+        0,
+        94.729
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        4.935,
+        0,
+        93.152
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        -3.845,
+        0,
+        98.19
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        -4.741,
+        0,
+        98.639
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        4.261,
+        0,
+        95.001
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        3.547,
+        0,
+        94.935
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        -5.003,
+        0,
+        96.303
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        -3.923,
+        0,
+        93.313
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_Daisies",
+      "position": [
+        3.67,
+        0,
+        95.111
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AX_Aqueduct",
+      "position": [
+        -34,
+        -8.88,
+        124
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AX_Aqueduct",
+      "position": [
+        -28,
+        -8.88,
+        124
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AX_Aqueduct",
+      "position": [
+        -22,
+        -8.88,
+        124
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AX_Aqueduct",
+      "position": [
+        -16,
+        -8.88,
+        124
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AX_Aqueduct",
+      "position": [
+        -10,
+        -8.88,
+        124
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AX_Aqueduct",
+      "position": [
+        -4,
+        -8.88,
+        124
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AX_Aqueduct",
+      "position": [
+        2,
+        -8.88,
+        124
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -21.163,
+        -6.891,
+        126.122
+      ],
+      "yaw": -19.557
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -21.163,
+        -3.552,
+        126.122
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -27.326,
+        -4.963,
+        119.363
+      ],
+      "yaw": -12.328
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -27.326,
+        -2.467,
+        119.363
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -25.951,
+        -8.75,
+        119.337
+      ],
+      "yaw": 7.952
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -25.951,
+        0.201,
+        119.337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -4.539,
+        -8.194,
+        127.001
+      ],
+      "yaw": 11.294
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -4.539,
+        0.071,
+        127.001
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -6.372,
+        -8.754,
+        126.761
+      ],
+      "yaw": 8.997
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -6.372,
+        0.503,
+        126.761
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -13.067,
+        -6.769,
+        114.774
+      ],
+      "yaw": -1.809
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -13.067,
+        -4.512,
+        114.774
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -13.042,
+        -5.962,
+        125.916
+      ],
+      "yaw": -17.153
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -13.042,
+        -0.681,
+        125.916
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -9.783,
+        -8.31,
+        116.454
+      ],
+      "yaw": 10.185
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -9.783,
+        -3.251,
+        116.454
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -9.217,
+        -6.727,
+        109.983
+      ],
+      "yaw": -17.238
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -9.217,
+        1.155,
+        109.983
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -29.2,
+        -4.811,
+        123.083
+      ],
+      "yaw": 25.69
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -29.2,
+        -3.558,
+        123.083
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -22.063,
+        -5.084,
+        128.567
+      ],
+      "yaw": 25.591
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -22.063,
+        1.466,
+        128.567
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -7.867,
+        -5.373,
+        121.581
+      ],
+      "yaw": 3.296
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -7.867,
+        0.534,
+        121.581
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -5.549,
+        -6.056,
+        129.574
+      ],
+      "yaw": -25.97
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -5.549,
+        1.544,
+        129.574
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -11.812,
+        -4.629,
+        109.421
+      ],
+      "yaw": -17.369
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -11.812,
+        -3.85,
+        109.421
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -13.428,
+        -5.701,
+        118.421
+      ],
+      "yaw": -5.299
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -13.428,
+        -0.141,
+        118.421
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -23.145,
+        -8.234,
+        123.569
+      ],
+      "yaw": -24.717
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -23.145,
+        -2.549,
+        123.569
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -28.516,
+        -6.312,
+        129.182
+      ],
+      "yaw": -2.085
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -28.516,
+        -2.137,
+        129.182
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -16.327,
+        -4.347,
+        110.043
+      ],
+      "yaw": 2.05
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -16.327,
+        -1.07,
+        110.043
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -16.113,
+        -8.804,
+        125.304
+      ],
+      "yaw": 9.986
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -16.113,
+        -3.274,
+        125.304
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -14.515,
+        -5.328,
+        121.022
+      ],
+      "yaw": 12.793
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -14.515,
+        -3.601,
+        121.022
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -3.484,
+        -6.664,
+        119.34
+      ],
+      "yaw": -9.259
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -3.484,
+        -3.106,
+        119.34
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -12.383,
+        -8.019,
+        119.114
+      ],
+      "yaw": 25.013
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -12.383,
+        -0.822,
+        119.114
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "FB_ValleyHouse",
+      "position": [
+        -4.976,
+        -7.083,
+        118.602
+      ],
+      "yaw": 7.845
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_Drift",
+      "position": [
+        -4.976,
+        0.521,
+        118.602
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AX_RisingWater",
+      "position": [
+        -17,
+        -5,
+        109
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_ArchLeft",
+      "position": [
+        -17,
+        -5,
+        109
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AX_RisingWater",
+      "position": [
+        -9,
+        -5,
+        116
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_ArchLeft",
+      "position": [
+        -9,
+        -5,
+        116
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AX_RisingWater",
+      "position": [
+        -1,
+        -5,
+        113
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_ArchLeft",
+      "position": [
+        -1,
+        -5,
+        113
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AX_RisingWater",
+      "position": [
+        -22,
+        -5,
+        117
+      ],
+      "yaw": -0.0
+    },
+    {
+      "section": "02   Fractured Bridge",
+      "module": "AW_ArchLeft",
+      "position": [
+        -22,
+        -5,
+        117
+      ],
+      "yaw": -0.0
+    }
+  ]
+}

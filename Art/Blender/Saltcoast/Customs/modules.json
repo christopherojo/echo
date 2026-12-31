@@ -1,0 +1,357 @@
+{
+  "unity": [
+    {
+      "module": "TL_Harbour",
+      "position": [
+        12,
+        -2.4,
+        373
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Derrick",
+      "position": [
+        19,
+        0.75,
+        365.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Drum",
+      "position": [
+        19,
+        2.05,
+        365.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_SealedCargo",
+      "position": [
+        22.5,
+        1.65,
+        365.23
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_SealedCargo",
+      "position": [
+        8,
+        0.75,
+        364
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_SealedCargo",
+      "position": [
+        8,
+        0.75,
+        365.2
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_SealedCargo",
+      "position": [
+        8,
+        1.88,
+        364.6
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_SealedCargo",
+      "position": [
+        16,
+        0.75,
+        369
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_PortRow",
+      "position": [
+        -22,
+        -1,
+        364
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_PortRow",
+      "position": [
+        -27,
+        2,
+        368
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_PortRow",
+      "position": [
+        -32,
+        5,
+        372
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Sailboat",
+      "position": [
+        -2,
+        -2.2,
+        370
+      ],
+      "yaw": 42.97183463481174
+    },
+    {
+      "module": "TL_Sailboat",
+      "position": [
+        -5,
+        -2.2,
+        380
+      ],
+      "yaw": 42.97183463481174
+    },
+    {
+      "module": "TL_PortRow",
+      "position": [
+        46,
+        -1,
+        364
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_PortRow",
+      "position": [
+        51,
+        2,
+        368
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_PortRow",
+      "position": [
+        56,
+        5,
+        372
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Sailboat",
+      "position": [
+        26,
+        -2.2,
+        370
+      ],
+      "yaw": -42.97183463481174
+    },
+    {
+      "module": "TL_Sailboat",
+      "position": [
+        29,
+        -2.2,
+        380
+      ],
+      "yaw": -42.97183463481174
+    }
+  ],
+  "modules": {
+    "Derrick": {
+      "pivot": "base centre",
+      "triangles": 932,
+      "bounds_m": [
+        [
+          -1.2,
+          -1.9,
+          -3.2
+        ],
+        [
+          4.0874,
+          1.9,
+          4.9
+        ]
+      ],
+      "materials": [
+        "oak",
+        "wood",
+        "stone",
+        "bark",
+        "brass",
+        "bronze",
+        "bright"
+      ]
+    },
+    "Drum": {
+      "pivot": "local Z axle in Unity",
+      "triangles": 872,
+      "bounds_m": [
+        [
+          -0.72,
+          -1.22,
+          -0.72
+        ],
+        [
+          0.72,
+          0.78,
+          0.72
+        ]
+      ],
+      "materials": [
+        "bark",
+        "sand",
+        "brass",
+        "oak",
+        "bronze"
+      ]
+    },
+    "SealedCargo": {
+      "pivot": "base centre",
+      "triangles": 496,
+      "bounds_m": [
+        [
+          -0.585,
+          -0.61,
+          -0.03
+        ],
+        [
+          0.585,
+          0.61,
+          1.13
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak",
+        "bronze",
+        "salmon",
+        "brass"
+      ]
+    },
+    "Harbour": {
+      "pivot": "base centre",
+      "triangles": 6044,
+      "bounds_m": [
+        [
+          -55.0,
+          -60.0,
+          -0.05
+        ],
+        [
+          55.0,
+          60.0,
+          0.06
+        ]
+      ],
+      "materials": [
+        "river",
+        "foam",
+        "ocean",
+        "turquoise"
+      ]
+    },
+    "PortRow": {
+      "pivot": "base centre",
+      "triangles": 3432,
+      "bounds_m": [
+        [
+          -13.5,
+          -3.5,
+          -4.0
+        ],
+        [
+          13.5,
+          3.5,
+          5.8247
+        ]
+      ],
+      "materials": [
+        "lime",
+        "turquoise",
+        "navy",
+        "chalk",
+        "pearl",
+        "blue",
+        "cool"
+      ]
+    },
+    "Sailboat": {
+      "pivot": "base centre",
+      "triangles": 80,
+      "bounds_m": [
+        [
+          -3.0,
+          -0.83,
+          -0.38
+        ],
+        [
+          3.0,
+          0.83,
+          7.7
+        ]
+      ],
+      "materials": [
+        "oak",
+        "wood",
+        "pearl",
+        "salmon"
+      ]
+    }
+  },
+  "palette": {
+    "turquoise": "238e99",
+    "slate": "42557b",
+    "salmon": "cb664b",
+    "sand": "d8b383",
+    "ocean": "367da3",
+    "navy": "264567",
+    "skin": "ad6d47",
+    "blue": "47799b",
+    "lime": "f4d8ac",
+    "red": "ad5541",
+    "dawn": "ffd785",
+    "ice": "9ce8ed",
+    "violet": "d6a1ff",
+    "meadow": "899059",
+    "goldcloth": "d6923a",
+    "cliff": "615678",
+    "pearl": "efe2cd",
+    "ink": "48384c",
+    "lilac": "a480c5",
+    "mist": "dac0ee",
+    "faint": "b7a6d6",
+    "ghost": "c697ff",
+    "water": "93dafa",
+    "tile": "735168",
+    "plaster": "d6a77f",
+    "chalk": "c3ada4",
+    "stone": "a08c92",
+    "pale": "ac9898",
+    "cool": "908293",
+    "ash": "908481",
+    "joint": "716769",
+    "brass": "dca956",
+    "bright": "ffe097",
+    "bronze": "905a33",
+    "oak": "935e40",
+    "wood": "744636",
+    "bark": "4c3330",
+    "moss": "84904b",
+    "leaf": "b1b94e",
+    "pear": "ead069",
+    "bud": "c4677c",
+    "bloom": "ed939e",
+    "petal": "ffc7be",
+    "root": "412d45",
+    "vein": "d3a1ff",
+    "river": "4e969c",
+    "foam": "bde0d9"
+  }
+}

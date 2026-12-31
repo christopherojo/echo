@@ -1,0 +1,103 @@
+{
+  "fps": 30,
+  "takes": [
+    {
+      "name": "Pursuit",
+      "first": 0,
+      "last": 90,
+      "events": {
+        "lead takeoff": 36,
+        "lead apex": 46,
+        "lead land": 56,
+        "takeoff": 54,
+        "apex": 64,
+        "land": 74,
+        "turn": 73
+      }
+    },
+    {
+      "name": "Combo",
+      "first": 91,
+      "last": 181,
+      "events": {
+        "cut": 16,
+        "return": 38,
+        "finish": 64
+      },
+      "bladeContacts": [
+        {
+          "frame": 16,
+          "distances": [
+            0.62,
+            0.3843895996279005
+          ],
+          "metres": [
+            0.06525570154190063,
+            1.205112099647522,
+            1.3790761232376099
+          ],
+          "error": 2.4405627480386493e-07
+        },
+        {
+          "frame": 38,
+          "distances": [
+            0.64,
+            0.14424297409242953
+          ],
+          "metres": [
+            -0.06490953266620636,
+            1.2342588901519775,
+            1.0963966846466064
+          ],
+          "error": 1.4901161193847656e-08
+        },
+        {
+          "frame": 64,
+          "distances": [
+            0.55,
+            0.14567558515667065
+          ],
+          "metres": [
+            -0.026616618037223816,
+            1.2465946674346924,
+            1.0974037647247314
+          ],
+          "error": 3.725290298461914e-08
+        }
+      ]
+    },
+    {
+      "name": "Dodge",
+      "first": 182,
+      "last": 257,
+      "events": {
+        "tell": 9,
+        "evade": 18,
+        "miss": 29
+      },
+      "torsoGapAtExtension": 1.0746912900358438
+    },
+    {
+      "name": "Parry",
+      "first": 258,
+      "last": 303,
+      "events": {
+        "bind": 18
+      },
+      "axisError": 0.00010812915165401584
+    },
+    {
+      "name": "Death",
+      "first": 304,
+      "last": 424,
+      "events": {
+        "tell": 9,
+        "impact": 29,
+        "memory cut": 32,
+        "fall": 68,
+        "still": 105
+      },
+      "impactError": 2.3071392614381146e-07
+    }
+  ]
+}

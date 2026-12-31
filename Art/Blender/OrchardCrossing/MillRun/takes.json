@@ -1,0 +1,30 @@
+{
+  "fps": 30,
+  "bones": [
+    "Root",
+    "Body",
+    "Head",
+    "EarL",
+    "ForeL",
+    "ForeShinL",
+    "ForePawL",
+    "HindL",
+    "HindShinL",
+    "HindPawL",
+    "EarR",
+    "ForeR",
+    "ForeShinR",
+    "ForePawR",
+    "HindR",
+    "HindShinR",
+    "HindPawR"
+  ],
+  "durations": {
+    "Idle": 40,
+    "Tell": 30,
+    "Leap": 24,
+    "Recover": 44,
+    "Defeat": 50,
+    "BackKick": 54
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "BrokenFall": {
+    "bones": 65,
+    "samples": 53,
+    "maxError": 1.6882430360637363e-06
+  },
+  "WallRelease": {
+    "bones": 65,
+    "samples": 45,
+    "maxError": 1.0221425425661059e-06
+  }
+}

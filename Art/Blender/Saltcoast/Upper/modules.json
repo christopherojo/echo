@@ -1,0 +1,878 @@
+{
+  "unity": [
+    {
+      "module": "TL_Court",
+      "position": [
+        12,
+        0.75,
+        365.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Refuge",
+      "position": [
+        12,
+        0.75,
+        373.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Channel",
+      "position": [
+        12,
+        0.75,
+        379.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Refuge",
+      "position": [
+        12,
+        0.75,
+        385.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Court",
+      "position": [
+        12,
+        0.75,
+        393.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Ward",
+      "position": [
+        12,
+        0.75,
+        393.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Arcade",
+      "position": [
+        6.67,
+        0.75,
+        361.5
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        6.23,
+        0.75,
+        361.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Arcade",
+      "position": [
+        6.67,
+        0.75,
+        365.5
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        6.23,
+        0.75,
+        365.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Arcade",
+      "position": [
+        6.67,
+        0.75,
+        369.5
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        6.23,
+        0.75,
+        369.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        8.77,
+        0.75,
+        373.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        8.77,
+        0.75,
+        385.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Gauge",
+      "position": [
+        8.77,
+        0.75,
+        377.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Gauge",
+      "position": [
+        8.77,
+        0.75,
+        381.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        6.23,
+        0.75,
+        389.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        6.23,
+        0.75,
+        393.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        6.23,
+        0.75,
+        397.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Beacon",
+      "position": [
+        6.78,
+        0.75,
+        388.2
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Beacon",
+      "position": [
+        6.78,
+        0.75,
+        398.8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        8,
+        0.75,
+        359.73
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        8,
+        0.75,
+        371.27
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        8,
+        0.75,
+        387.73
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        8,
+        0.75,
+        399.27
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Stand",
+      "position": [
+        9,
+        0.75,
+        398
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Bell",
+      "position": [
+        9,
+        2.45,
+        398
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Arcade",
+      "position": [
+        17.33,
+        0.75,
+        361.5
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        17.77,
+        0.75,
+        361.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Arcade",
+      "position": [
+        17.33,
+        0.75,
+        365.5
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        17.77,
+        0.75,
+        365.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Arcade",
+      "position": [
+        17.33,
+        0.75,
+        369.5
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        17.77,
+        0.75,
+        369.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        15.23,
+        0.75,
+        373.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        15.23,
+        0.75,
+        385.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Gauge",
+      "position": [
+        15.23,
+        0.75,
+        377.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Gauge",
+      "position": [
+        15.23,
+        0.75,
+        381.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        17.77,
+        0.75,
+        389.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        17.77,
+        0.75,
+        393.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        17.77,
+        0.75,
+        397.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Beacon",
+      "position": [
+        17.22,
+        0.75,
+        388.2
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Beacon",
+      "position": [
+        17.22,
+        0.75,
+        398.8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        16,
+        0.75,
+        359.73
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        16,
+        0.75,
+        371.27
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        16,
+        0.75,
+        387.73
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        16,
+        0.75,
+        399.27
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Stand",
+      "position": [
+        15,
+        0.75,
+        398
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Bell",
+      "position": [
+        15,
+        2.45,
+        398
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Portal",
+      "position": [
+        12,
+        0.75,
+        399.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_LiftGate",
+      "position": [
+        12,
+        0.75,
+        399.5
+      ],
+      "yaw": -0.0
+    }
+  ],
+  "modules": {
+    "Bell": {
+      "pivot": "axle centre, swing about local X",
+      "triangles": 560,
+      "bounds_m": [
+        [
+          -0.66,
+          -0.46,
+          -1.01
+        ],
+        [
+          0.66,
+          0.46,
+          0.065
+        ]
+      ],
+      "materials": [
+        "bronze",
+        "brass",
+        "bright"
+      ]
+    },
+    "Stand": {
+      "pivot": "base centre",
+      "triangles": 584,
+      "bounds_m": [
+        [
+          -0.88,
+          -0.3,
+          0.0
+        ],
+        [
+          0.88,
+          0.3,
+          2.105
+        ]
+      ],
+      "materials": [
+        "wood",
+        "sand",
+        "brass",
+        "bronze",
+        "oak",
+        "turquoise"
+      ]
+    },
+    "Receiver": {
+      "pivot": "face centre, brighten on signal",
+      "triangles": 432,
+      "bounds_m": [
+        [
+          -0.5,
+          -0.2197,
+          -0.5
+        ],
+        [
+          0.5,
+          0.1,
+          0.5
+        ]
+      ],
+      "materials": [
+        "bronze",
+        "navy",
+        "brass",
+        "bright"
+      ]
+    },
+    "LiftGate": {
+      "pivot": "base centre",
+      "triangles": 812,
+      "bounds_m": [
+        [
+          -2.0,
+          -0.3,
+          0.0
+        ],
+        [
+          2.0,
+          0.18,
+          3.48
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak",
+        "navy",
+        "brass",
+        "turquoise"
+      ]
+    },
+    "Portal": {
+      "pivot": "base centre",
+      "triangles": 1056,
+      "bounds_m": [
+        [
+          -3.545,
+          -0.84,
+          0.0
+        ],
+        [
+          3.545,
+          0.84,
+          4.23
+        ]
+      ],
+      "materials": [
+        "plaster",
+        "sand",
+        "lime",
+        "turquoise",
+        "pearl"
+      ]
+    },
+    "Bridge": {
+      "pivot": "base centre",
+      "triangles": 704,
+      "bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.48
+        ],
+        [
+          2.0,
+          2.0,
+          0.0
+        ]
+      ],
+      "materials": [
+        "sand",
+        "chalk",
+        "plaster"
+      ]
+    },
+    "Court": {
+      "pivot": "base centre",
+      "triangles": 6336,
+      "bounds_m": [
+        [
+          -6.0,
+          -6.0,
+          -0.48
+        ],
+        [
+          6.0,
+          6.0,
+          0.0
+        ]
+      ],
+      "materials": [
+        "sand",
+        "plaster",
+        "chalk"
+      ]
+    },
+    "Exit": {
+      "pivot": "base centre",
+      "triangles": 44,
+      "bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.48
+        ],
+        [
+          2.0,
+          2.0,
+          0.0
+        ]
+      ],
+      "materials": [
+        "sand"
+      ]
+    },
+    "Curb": {
+      "pivot": "base centre",
+      "triangles": 220,
+      "bounds_m": [
+        [
+          -0.23,
+          -2.0,
+          0.0
+        ],
+        [
+          0.23,
+          2.0,
+          0.6
+        ]
+      ],
+      "materials": [
+        "plaster",
+        "lime"
+      ]
+    },
+    "Conduit": {
+      "pivot": "base centre",
+      "triangles": 176,
+      "bounds_m": [
+        [
+          -0.164,
+          -2.345,
+          0.0
+        ],
+        [
+          0.164,
+          2.345,
+          0.032
+        ]
+      ],
+      "materials": [
+        "brass",
+        "bright"
+      ]
+    },
+    "Refuge": {
+      "pivot": "base centre",
+      "triangles": 1144,
+      "bounds_m": [
+        [
+          -3.0,
+          -2.0,
+          -0.48
+        ],
+        [
+          3.0,
+          2.0,
+          0.024
+        ]
+      ],
+      "materials": [
+        "turquoise",
+        "blue",
+        "brass"
+      ]
+    },
+    "Channel": {
+      "pivot": "base centre",
+      "triangles": 2112,
+      "bounds_m": [
+        [
+          -3.0,
+          -4.0,
+          -0.48
+        ],
+        [
+          3.0,
+          4.0,
+          0.0
+        ]
+      ],
+      "materials": [
+        "sand",
+        "chalk",
+        "plaster"
+      ]
+    },
+    "Gauge": {
+      "pivot": "base centre",
+      "triangles": 616,
+      "bounds_m": [
+        [
+          -0.27,
+          -2.0,
+          0.0
+        ],
+        [
+          0.27,
+          2.0,
+          1.31
+        ]
+      ],
+      "materials": [
+        "pale",
+        "stone",
+        "cool",
+        "turquoise",
+        "lime",
+        "pearl"
+      ]
+    },
+    "Arcade": {
+      "pivot": "base centre",
+      "triangles": 1300,
+      "bounds_m": [
+        [
+          -2.3857,
+          -0.97,
+          0.0
+        ],
+        [
+          2.3857,
+          0.9697,
+          3.8311
+        ]
+      ],
+      "materials": [
+        "plaster",
+        "lime",
+        "oak",
+        "navy",
+        "turquoise",
+        "brass",
+        "salmon"
+      ]
+    },
+    "Beacon": {
+      "pivot": "base centre",
+      "triangles": 692,
+      "bounds_m": [
+        [
+          -0.5409,
+          -0.5409,
+          0.0
+        ],
+        [
+          0.5409,
+          0.5409,
+          6.09
+        ]
+      ],
+      "materials": [
+        "chalk",
+        "bronze",
+        "plaster",
+        "lime",
+        "brass",
+        "turquoise",
+        "bright",
+        "navy"
+      ]
+    },
+    "Ward": {
+      "pivot": "base centre",
+      "triangles": 3776,
+      "bounds_m": [
+        [
+          -4.7249,
+          -4.7276,
+          -0.0137
+        ],
+        [
+          4.7249,
+          4.7276,
+          0.0417
+        ]
+      ],
+      "materials": [
+        "bronze",
+        "bright",
+        "brass",
+        "turquoise"
+      ]
+    },
+    "Surge": {
+      "pivot": "base centre",
+      "triangles": 2500,
+      "bounds_m": [
+        [
+          -0.466,
+          -4.16,
+          -0.1699
+        ],
+        [
+          0.466,
+          4.16,
+          0.6799
+        ]
+      ],
+      "materials": [
+        "water",
+        "foam"
+      ]
+    }
+  },
+  "palette": {
+    "turquoise": "238e99",
+    "slate": "42557b",
+    "salmon": "cb664b",
+    "sand": "d8b383",
+    "ocean": "367da3",
+    "navy": "264567",
+    "skin": "ad6d47",
+    "blue": "47799b",
+    "lime": "f4d8ac",
+    "red": "ad5541",
+    "dawn": "ffd785",
+    "ice": "9ce8ed",
+    "violet": "d6a1ff",
+    "meadow": "899059",
+    "goldcloth": "d6923a",
+    "cliff": "615678",
+    "pearl": "efe2cd",
+    "ink": "48384c",
+    "lilac": "a480c5",
+    "mist": "dac0ee",
+    "faint": "b7a6d6",
+    "ghost": "c697ff",
+    "water": "93dafa",
+    "tile": "735168",
+    "plaster": "d6a77f",
+    "chalk": "c3ada4",
+    "stone": "a08c92",
+    "pale": "ac9898",
+    "cool": "908293",
+    "ash": "908481",
+    "joint": "716769",
+    "brass": "dca956",
+    "bright": "ffe097",
+    "bronze": "905a33",
+    "oak": "935e40",
+    "wood": "744636",
+    "bark": "4c3330",
+    "moss": "84904b",
+    "leaf": "b1b94e",
+    "pear": "ead069",
+    "bud": "c4677c",
+    "bloom": "ed939e",
+    "petal": "ffc7be",
+    "root": "412d45",
+    "vein": "d3a1ff",
+    "river": "4e969c",
+    "foam": "bde0d9"
+  }
+}

@@ -1,0 +1,444 @@
+{
+  "unity": [
+    {
+      "module": "TL_Brine",
+      "position": [
+        5.51,
+        0.19,
+        371.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        5.51,
+        0.19,
+        379.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Salt",
+      "position": [
+        5.51,
+        0.19,
+        387.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        5.51,
+        0.19,
+        395.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        -0.4900000000000002,
+        -0.27999999999999997,
+        371.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Salt",
+      "position": [
+        -0.4900000000000002,
+        -0.27999999999999997,
+        379.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        -0.4900000000000002,
+        -0.27999999999999997,
+        387.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        -0.4900000000000002,
+        -0.27999999999999997,
+        395.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Salt",
+      "position": [
+        -6.490000000000002,
+        -0.75,
+        371.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        -6.490000000000002,
+        -0.75,
+        379.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        -6.490000000000002,
+        -0.75,
+        387.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Salt",
+      "position": [
+        -6.490000000000002,
+        -0.75,
+        395.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        -12.490000000000002,
+        -1.22,
+        371.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        -12.490000000000002,
+        -1.22,
+        379.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Salt",
+      "position": [
+        -12.490000000000002,
+        -1.22,
+        387.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        -12.490000000000002,
+        -1.22,
+        395.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        18.490000000000002,
+        0.19,
+        371.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Strand",
+      "position": [
+        18.490000000000002,
+        0.19,
+        379.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Salt",
+      "position": [
+        18.490000000000002,
+        0.19,
+        387.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        18.490000000000002,
+        0.19,
+        395.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        24.490000000000002,
+        -0.27999999999999997,
+        371.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Salt",
+      "position": [
+        24.490000000000002,
+        -0.27999999999999997,
+        379.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        24.490000000000002,
+        -0.27999999999999997,
+        387.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        24.490000000000002,
+        -0.27999999999999997,
+        395.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Salt",
+      "position": [
+        30.490000000000002,
+        -0.75,
+        371.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        30.490000000000002,
+        -0.75,
+        379.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        30.490000000000002,
+        -0.75,
+        387.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Salt",
+      "position": [
+        30.490000000000002,
+        -0.75,
+        395.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        36.49,
+        -1.22,
+        371.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        36.49,
+        -1.22,
+        379.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Salt",
+      "position": [
+        36.49,
+        -1.22,
+        387.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Brine",
+      "position": [
+        36.49,
+        -1.22,
+        395.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Skiff",
+      "position": [
+        18.45,
+        0.95,
+        379.5
+      ],
+      "blender_delta_rotation": [
+        0.04,
+        0.28,
+        0.22
+      ]
+    }
+  ],
+  "modules": {
+    "Brine": {
+      "pivot": "base centre",
+      "triangles": 720,
+      "bounds_m": [
+        [
+          -3.0,
+          -4.0,
+          -1.08
+        ],
+        [
+          3.0,
+          4.0,
+          0.21
+        ]
+      ],
+      "materials": [
+        "sand",
+        "turquoise",
+        "chalk",
+        "lime",
+        "foam"
+      ]
+    },
+    "Salt": {
+      "pivot": "base centre",
+      "triangles": 964,
+      "bounds_m": [
+        [
+          -3.0,
+          -4.0,
+          -1.1
+        ],
+        [
+          3.0,
+          4.0,
+          0.9039
+        ]
+      ],
+      "materials": [
+        "chalk",
+        "pearl",
+        "lime"
+      ]
+    },
+    "Strand": {
+      "pivot": "base centre",
+      "triangles": 1020,
+      "bounds_m": [
+        [
+          -3.0,
+          -4.0,
+          -1.2
+        ],
+        [
+          3.0,
+          4.0,
+          2.2
+        ]
+      ],
+      "materials": [
+        "sand",
+        "chalk",
+        "wood",
+        "turquoise"
+      ]
+    },
+    "RecalledTide": {
+      "pivot": "crest at centre",
+      "triangles": 9120,
+      "bounds_m": [
+        [
+          -1.1194,
+          -3.93,
+          -0.25
+        ],
+        [
+          0.7426,
+          3.93,
+          1.4796
+        ]
+      ],
+      "materials": [
+        "river",
+        "water",
+        "foam",
+        "pearl"
+      ]
+    }
+  },
+  "palette": {
+    "turquoise": "238e99",
+    "slate": "42557b",
+    "salmon": "cb664b",
+    "sand": "d8b383",
+    "ocean": "367da3",
+    "navy": "264567",
+    "skin": "ad6d47",
+    "blue": "47799b",
+    "lime": "f4d8ac",
+    "red": "ad5541",
+    "dawn": "ffd785",
+    "ice": "9ce8ed",
+    "violet": "d6a1ff",
+    "meadow": "899059",
+    "goldcloth": "d6923a",
+    "cliff": "615678",
+    "pearl": "efe2cd",
+    "ink": "48384c",
+    "lilac": "a480c5",
+    "mist": "dac0ee",
+    "faint": "b7a6d6",
+    "ghost": "c697ff",
+    "water": "93dafa",
+    "tile": "735168",
+    "plaster": "d6a77f",
+    "chalk": "c3ada4",
+    "stone": "a08c92",
+    "pale": "ac9898",
+    "cool": "908293",
+    "ash": "908481",
+    "joint": "716769",
+    "brass": "dca956",
+    "bright": "ffe097",
+    "bronze": "905a33",
+    "oak": "935e40",
+    "wood": "744636",
+    "bark": "4c3330",
+    "moss": "84904b",
+    "leaf": "b1b94e",
+    "pear": "ead069",
+    "bud": "c4677c",
+    "bloom": "ed939e",
+    "petal": "ffc7be",
+    "root": "412d45",
+    "vein": "d3a1ff",
+    "river": "4e969c",
+    "foam": "bde0d9"
+  }
+}

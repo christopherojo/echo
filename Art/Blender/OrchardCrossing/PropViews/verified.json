@@ -1,0 +1,49 @@
+{
+  "OC_PearCart": {
+    "boundsBlender": [
+      [
+        -0.9100000262260437,
+        -2.320000171661377,
+        0.0
+      ],
+      [
+        0.9100000262260437,
+        0.8799999952316284,
+        1.3619787693023682
+      ]
+    ],
+    "triangles": 10816,
+    "materials": [
+      "FV_wood",
+      "FV_oak",
+      "FV_bronze",
+      "FV_pear",
+      "FV_moss"
+    ]
+  },
+  "OC_Sluice": {
+    "boundsBlender": [
+      [
+        -1.5450000762939453,
+        -0.47999998927116394,
+        0.0
+      ],
+      [
+        1.5450000762939453,
+        0.47999998927116394,
+        2.5969929695129395
+      ]
+    ],
+    "triangles": 1444,
+    "materials": [
+      "OC_pale",
+      "OC_cool",
+      "OC_stone",
+      "OC_chalk",
+      "OC_wood",
+      "OC_oak",
+      "OC_bronze",
+      "OC_brass"
+    ]
+  }
+}

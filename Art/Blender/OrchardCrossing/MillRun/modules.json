@@ -1,0 +1,1813 @@
+{
+  "unity": [
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        8,
+        0,
+        153
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        10,
+        0,
+        153
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        12,
+        0,
+        153
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        14,
+        0,
+        153
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        16,
+        0,
+        153
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        18,
+        0,
+        153
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        7.16,
+        0,
+        153
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        7.78,
+        0,
+        153
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        6,
+        0.52,
+        153
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        4,
+        0.52,
+        153
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        5.25,
+        0.52,
+        153
+      ],
+      "yaw": -145.52955416274938
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        18.84,
+        0,
+        153
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        18.22,
+        0,
+        153
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        20,
+        0.52,
+        153
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        22,
+        0.52,
+        153
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        20.75,
+        0.52,
+        153
+      ],
+      "yaw": -61.21975726377564
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        8,
+        0,
+        155
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        10,
+        0,
+        155
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        12,
+        0,
+        155
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        14,
+        0,
+        155
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        16,
+        0,
+        155
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        18,
+        0,
+        155
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        7.16,
+        0,
+        155
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        7.78,
+        0,
+        155
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        6,
+        0.52,
+        155
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        4,
+        0.52,
+        155
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        18.84,
+        0,
+        155
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        18.22,
+        0,
+        155
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        20,
+        0.52,
+        155
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        22,
+        0.52,
+        155
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        8,
+        0,
+        157
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        10,
+        0,
+        157
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        12,
+        0,
+        157
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        14,
+        0,
+        157
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        16,
+        0,
+        157
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        18,
+        0,
+        157
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Parapet_Broken",
+      "position": [
+        7.16,
+        0,
+        157
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        7.78,
+        0,
+        157
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        6,
+        0.52,
+        157
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        4,
+        0.52,
+        157
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        5.25,
+        0.52,
+        157
+      ],
+      "yaw": -140.04110193708416
+    },
+    {
+      "module": "OC_FallenPears",
+      "position": [
+        8.15,
+        0,
+        157
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Parapet_Broken",
+      "position": [
+        18.84,
+        0,
+        157
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        18.22,
+        0,
+        157
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        20,
+        0.52,
+        157
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        22,
+        0.52,
+        157
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        20.75,
+        0.52,
+        157
+      ],
+      "yaw": -10.705482781976583
+    },
+    {
+      "module": "OC_FallenPears",
+      "position": [
+        17.85,
+        0,
+        157
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        8,
+        0,
+        159
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        10,
+        0,
+        159
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        12,
+        0,
+        159
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        14,
+        0,
+        159
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        16,
+        0,
+        159
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        18,
+        0,
+        159
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        7.16,
+        0,
+        159
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        7.78,
+        0,
+        159
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        6,
+        0.52,
+        159
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        4,
+        0.52,
+        159
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        18.84,
+        0,
+        159
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        18.22,
+        0,
+        159
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Millstream",
+      "position": [
+        20,
+        -0.42,
+        159
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Millstream",
+      "position": [
+        22,
+        -0.42,
+        159
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        8,
+        0,
+        161
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        10,
+        0,
+        161
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        12,
+        0,
+        161
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        14,
+        0,
+        161
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        16,
+        0,
+        161
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        18,
+        0,
+        161
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        7.16,
+        0,
+        161
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        7.78,
+        0,
+        161
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        6,
+        0.52,
+        161
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        4,
+        0.52,
+        161
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        5.25,
+        0.52,
+        161
+      ],
+      "yaw": -16.918412788419108
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        18.84,
+        0,
+        161
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        18.22,
+        0,
+        161
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Millstream",
+      "position": [
+        20,
+        -0.42,
+        161
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Millstream",
+      "position": [
+        22,
+        -0.42,
+        161
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        8,
+        0,
+        163
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        10,
+        0,
+        163
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        12,
+        0,
+        163
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        14,
+        0,
+        163
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        16,
+        0,
+        163
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        18,
+        0,
+        163
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Parapet_Broken",
+      "position": [
+        7.16,
+        0,
+        163
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        7.78,
+        0,
+        163
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        6,
+        0.52,
+        163
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        4,
+        0.52,
+        163
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_FallenPears",
+      "position": [
+        8.15,
+        0,
+        163
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Parapet_Broken",
+      "position": [
+        18.84,
+        0,
+        163
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        18.22,
+        0,
+        163
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Millstream",
+      "position": [
+        20,
+        -0.42,
+        163
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Millstream",
+      "position": [
+        22,
+        -0.42,
+        163
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_FallenPears",
+      "position": [
+        17.85,
+        0,
+        163
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        8,
+        0,
+        165
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        10,
+        0,
+        165
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        12,
+        0,
+        165
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        14,
+        0,
+        165
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        16,
+        0,
+        165
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        18,
+        0,
+        165
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        7.16,
+        0,
+        165
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        7.78,
+        0,
+        165
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        6,
+        0.52,
+        165
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        4,
+        0.52,
+        165
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        5.25,
+        0.52,
+        165
+      ],
+      "yaw": -124.74204627910377
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        18.84,
+        0,
+        165
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        18.22,
+        0,
+        165
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Millstream",
+      "position": [
+        20,
+        -0.42,
+        165
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Millstream",
+      "position": [
+        22,
+        -0.42,
+        165
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        8,
+        0,
+        167
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        10,
+        0,
+        167
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        12,
+        0,
+        167
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        14,
+        0,
+        167
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        16,
+        0,
+        167
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        18,
+        0,
+        167
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        7.16,
+        0,
+        167
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        7.78,
+        0,
+        167
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        6,
+        0.52,
+        167
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        4,
+        0.52,
+        167
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        18.84,
+        0,
+        167
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        18.22,
+        0,
+        167
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Millstream",
+      "position": [
+        20,
+        -0.42,
+        167
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Millstream",
+      "position": [
+        22,
+        -0.42,
+        167
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        8,
+        0,
+        169
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        10,
+        0,
+        169
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        12,
+        0,
+        169
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        14,
+        0,
+        169
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        16,
+        0,
+        169
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        18,
+        0,
+        169
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Parapet_Broken",
+      "position": [
+        7.16,
+        0,
+        169
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        7.78,
+        0,
+        169
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        6,
+        0.52,
+        169
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        4,
+        0.52,
+        169
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        5.25,
+        0.52,
+        169
+      ],
+      "yaw": -130.49189667514912
+    },
+    {
+      "module": "OC_FallenPears",
+      "position": [
+        8.15,
+        0,
+        169
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Parapet_Broken",
+      "position": [
+        18.84,
+        0,
+        169
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        18.22,
+        0,
+        169
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        20,
+        0.52,
+        169
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        22,
+        0.52,
+        169
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        20.75,
+        0.52,
+        169
+      ],
+      "yaw": -144.87580868986805
+    },
+    {
+      "module": "OC_FallenPears",
+      "position": [
+        17.85,
+        0,
+        169
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        8,
+        0,
+        171
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        10,
+        0,
+        171
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        12,
+        0,
+        171
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        14,
+        0,
+        171
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        16,
+        0,
+        171
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        18,
+        0,
+        171
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        7.16,
+        0,
+        171
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        7.78,
+        0,
+        171
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        6,
+        0.52,
+        171
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        4,
+        0.52,
+        171
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        18.84,
+        0,
+        171
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Grass",
+      "position": [
+        18.22,
+        0,
+        171
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        20,
+        0.52,
+        171
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        22,
+        0.52,
+        171
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_HarvestBasket",
+      "position": [
+        8.6,
+        0,
+        154
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_HarvestBasket",
+      "position": [
+        17.3,
+        0,
+        154
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        12,
+        0,
+        173
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        14,
+        0,
+        173
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        12,
+        -0.035,
+        175
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        14,
+        -0.035,
+        175
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        12,
+        -0.035,
+        193
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        14,
+        -0.035,
+        193
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        12,
+        0,
+        195
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_B",
+      "position": [
+        14,
+        0,
+        195
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        12,
+        0,
+        197
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Paving_A",
+      "position": [
+        14,
+        0,
+        197
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        8,
+        0,
+        171.82
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        10,
+        0,
+        171.82
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        16,
+        0,
+        171.82
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_Parapet",
+      "position": [
+        18,
+        0,
+        171.82
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "MH_Court",
+      "position": [
+        13,
+        0,
+        184
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "MH_Race",
+      "position": [
+        13,
+        0,
+        184
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_MillWheel",
+      "position": [
+        21,
+        1.3,
+        163
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_MillWheel",
+      "position": [
+        21.58,
+        1.37,
+        189
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        25.0,
+        -0.7,
+        184.0
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        24.08655439013544,
+        -0.7,
+        188.59220118838107
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        21.48528137423857,
+        -0.7,
+        192.48528137423858
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        17.59220118838108,
+        -0.7,
+        195.08655439013543
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        8.407798811618923,
+        -0.7,
+        195.08655439013543
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        4.5147186257614305,
+        -0.7,
+        192.48528137423858
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        1.91344560986456,
+        -0.7,
+        188.59220118838107
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        1.0,
+        -0.7,
+        184.0
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        1.9134456098645583,
+        -0.7,
+        179.40779881161893
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        4.514718625761429,
+        -0.7,
+        175.51471862576142
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        8.407798811618916,
+        -0.7,
+        172.91344560986457
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        17.59220118838108,
+        -0.7,
+        172.91344560986457
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        21.485281374238568,
+        -0.7,
+        175.51471862576142
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "OC_PearTree",
+      "position": [
+        24.08655439013544,
+        -0.7,
+        179.4077988116189
+      ],
+      "yaw": -0.0
+    }
+  ],
+  "modules": {
+    "Court": {
+      "pivot": "base centre",
+      "triangles": 16300,
+      "bounds_m": [
+        [
+          -9.1093,
+          -9.1093,
+          -0.48
+        ],
+        [
+          9.1093,
+          9.1093,
+          0.0305
+        ]
+      ],
+      "materials": [
+        "pale",
+        "stone",
+        "cool",
+        "brass",
+        "bright"
+      ]
+    },
+    "Race": {
+      "pivot": "base centre",
+      "triangles": 12768,
+      "bounds_m": [
+        [
+          -11.3294,
+          -11.1094,
+          -1.0
+        ],
+        [
+          11.3294,
+          11.1094,
+          1.1313
+        ]
+      ],
+      "materials": [
+        "river",
+        "pale",
+        "chalk",
+        "foam",
+        "stone",
+        "cool",
+        "water"
+      ]
+    },
+    "Shard": {
+      "pivot": "base centre",
+      "triangles": 292,
+      "bounds_m": [
+        [
+          -0.37,
+          -0.133,
+          0.0245
+        ],
+        [
+          0.37,
+          0.105,
+          0.6634
+        ]
+      ],
+      "materials": [
+        "brass",
+        "bright",
+        "ruby"
+      ]
+    }
+  },
+  "palette": {
+    "enamel": "f7e5c6",
+    "iron": "433339",
+    "ruby": "ff352e",
+    "core": "b248ff",
+    "blue": "47799b",
+    "lime": "f4d8ac",
+    "red": "ad5541",
+    "dawn": "ffd785",
+    "ice": "9ce8ed",
+    "violet": "d6a1ff",
+    "meadow": "899059",
+    "goldcloth": "d6923a",
+    "cliff": "615678",
+    "pearl": "efe2cd",
+    "ink": "48384c",
+    "lilac": "a480c5",
+    "mist": "dac0ee",
+    "faint": "b7a6d6",
+    "ghost": "c697ff",
+    "water": "93dafa",
+    "tile": "735168",
+    "plaster": "d6a77f",
+    "chalk": "c3ada4",
+    "stone": "a08c92",
+    "pale": "ac9898",
+    "cool": "908293",
+    "ash": "908481",
+    "joint": "716769",
+    "brass": "dca956",
+    "bright": "ffe097",
+    "bronze": "905a33",
+    "oak": "935e40",
+    "wood": "744636",
+    "bark": "4c3330",
+    "moss": "84904b",
+    "leaf": "b1b94e",
+    "pear": "ead069",
+    "bud": "c4677c",
+    "bloom": "ed939e",
+    "petal": "ffc7be",
+    "root": "412d45",
+    "vein": "d3a1ff",
+    "river": "4e969c",
+    "foam": "bde0d9"
+  }
+}

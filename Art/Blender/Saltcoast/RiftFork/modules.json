@@ -1,0 +1,747 @@
+{
+  "unity": [
+    {
+      "module": "TL_Fault",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        0.8,
+        -0.35,
+        6.25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        0.8,
+        0.55,
+        14.25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Arch",
+      "position": [
+        0.8,
+        0.55,
+        15
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        -8.2,
+        -0.35,
+        6.25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        -8.2,
+        0.55,
+        14.25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Deck",
+      "position": [
+        -3.7,
+        -0.35,
+        6.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Deck",
+      "position": [
+        -3.7,
+        0.55,
+        14.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Ascent",
+      "position": [
+        -8.2,
+        -0.35,
+        10.25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Rack",
+      "position": [
+        -10.549999999999999,
+        0.55,
+        14.15
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Spill",
+      "position": [
+        -13.399999999999999,
+        -0.8,
+        10.25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Hoist",
+      "position": [
+        -1.7299999999999998,
+        0.55,
+        11.97
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Capstan",
+      "position": [
+        -1.17,
+        0.55,
+        13.23
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        9.8,
+        0.55,
+        6.25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        9.8,
+        0.55,
+        14.25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Ascent",
+      "position": [
+        5.3,
+        -0.35,
+        6.25
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "TL_Deck",
+      "position": [
+        5.3,
+        0.55,
+        14.25
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "TL_Deck",
+      "position": [
+        9.8,
+        0.55,
+        10.25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Rack",
+      "position": [
+        12.15,
+        0.55,
+        14.15
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Spill",
+      "position": [
+        15.0,
+        -0.58,
+        10.25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Hoist",
+      "position": [
+        3.33,
+        0.55,
+        11.97
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "TL_Capstan",
+      "position": [
+        2.77,
+        0.55,
+        13.23
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Rack",
+      "position": [
+        12.1,
+        0.55,
+        6.25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Rush",
+      "position": [
+        -10.81,
+        -0.35,
+        4.53
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Rush",
+      "position": [
+        -10.6,
+        -0.35,
+        7
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Rush",
+      "position": [
+        -6.3,
+        -0.35,
+        8.32
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Rush",
+      "position": [
+        -9.4,
+        -0.35,
+        4.2
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Spill",
+      "position": [
+        0.8,
+        -3.15,
+        9.8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Creeper",
+      "position": [
+        -9.8,
+        -0.35,
+        3.77
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Creeper",
+      "position": [
+        -6.7,
+        -0.35,
+        3.77
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Creeper",
+      "position": [
+        11.4,
+        0.55,
+        3.77
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Creeper",
+      "position": [
+        -1,
+        -0.35,
+        3.77
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Creeper",
+      "position": [
+        2.65,
+        -0.35,
+        3.77
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Creeper",
+      "position": [
+        8.53,
+        0.55,
+        11.77
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Creeper",
+      "position": [
+        -9.8,
+        0.55,
+        11.77
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Arch",
+      "position": [
+        -18,
+        -3,
+        1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        -18,
+        -3,
+        1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Arch",
+      "position": [
+        -18,
+        -2,
+        8
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        -18,
+        -2,
+        8
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Arch",
+      "position": [
+        -18,
+        -1,
+        15
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        -18,
+        -1,
+        15
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Arch",
+      "position": [
+        -18,
+        0,
+        22
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        -18,
+        0,
+        22
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Arch",
+      "position": [
+        18,
+        -3,
+        1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        18,
+        -3,
+        1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Arch",
+      "position": [
+        18,
+        -2,
+        8
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        18,
+        -2,
+        8
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Arch",
+      "position": [
+        18,
+        -1,
+        15
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        18,
+        -1,
+        15
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Arch",
+      "position": [
+        18,
+        0,
+        22
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        18,
+        0,
+        22
+      ],
+      "yaw": -90.0
+    }
+  ],
+  "modules": {
+    "Fault": {
+      "pivot": "base centre",
+      "triangles": 3360,
+      "bounds_m": [
+        [
+          -3.2534,
+          -2.7534,
+          -2.7342
+        ],
+        [
+          3.2534,
+          2.7534,
+          0.15
+        ]
+      ],
+      "materials": [
+        "chalk",
+        "pale",
+        "blue",
+        "leaf",
+        "moss",
+        "bud",
+        "lime",
+        "pearl",
+        "cool",
+        "stone",
+        "sand"
+      ]
+    },
+    "Ascent": {
+      "pivot": "base centre",
+      "triangles": 528,
+      "bounds_m": [
+        [
+          -2.0,
+          -1.5,
+          -0.47
+        ],
+        [
+          2.0,
+          1.5,
+          0.9
+        ]
+      ],
+      "materials": [
+        "chalk",
+        "lime"
+      ]
+    },
+    "Arch": {
+      "pivot": "base centre",
+      "triangles": 2248,
+      "bounds_m": [
+        [
+          -2.5365,
+          -0.7476,
+          0.0
+        ],
+        [
+          2.5306,
+          0.68,
+          5.1157
+        ]
+      ],
+      "materials": [
+        "chalk",
+        "lime",
+        "petal",
+        "bud",
+        "leaf",
+        "moss"
+      ]
+    },
+    "Spill": {
+      "pivot": "base centre",
+      "triangles": 3956,
+      "bounds_m": [
+        [
+          -1.965,
+          -6.0272,
+          -10.8011
+        ],
+        [
+          1.965,
+          4.5,
+          0.39
+        ]
+      ],
+      "materials": [
+        "cool",
+        "river",
+        "chalk",
+        "turquoise",
+        "foam",
+        "water"
+      ]
+    },
+    "Deck": {
+      "pivot": "base centre",
+      "triangles": 584,
+      "bounds_m": [
+        [
+          -2.0,
+          -1.5,
+          -0.455
+        ],
+        [
+          2.0,
+          1.5,
+          0.035
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak",
+        "bark",
+        "brass"
+      ]
+    },
+    "Rack": {
+      "pivot": "base centre",
+      "triangles": 1408,
+      "bounds_m": [
+        [
+          -0.7482,
+          -1.8,
+          -0.12
+        ],
+        [
+          0.7482,
+          1.8,
+          2.27
+        ]
+      ],
+      "materials": [
+        "oak",
+        "brass",
+        "wood",
+        "lime",
+        "ice",
+        "pearl",
+        "blue"
+      ]
+    },
+    "Capstan": {
+      "pivot": "base centre",
+      "triangles": 2900,
+      "bounds_m": [
+        [
+          -0.64,
+          -0.73,
+          0.0
+        ],
+        [
+          0.7311,
+          0.73,
+          1.3961
+        ]
+      ],
+      "materials": [
+        "bark",
+        "brass",
+        "oak",
+        "sand"
+      ]
+    },
+    "Hoist": {
+      "pivot": "base centre",
+      "triangles": 856,
+      "bounds_m": [
+        [
+          -0.2766,
+          -0.2766,
+          -4.5
+        ],
+        [
+          2.4209,
+          0.34,
+          3.84
+        ]
+      ],
+      "materials": [
+        "bark",
+        "brass",
+        "oak",
+        "wood",
+        "sand",
+        "blue"
+      ]
+    },
+    "Rush": {
+      "pivot": "base centre",
+      "triangles": 784,
+      "bounds_m": [
+        [
+          -0.8161,
+          -0.5196,
+          -0.2077
+        ],
+        [
+          0.7254,
+          0.5198,
+          1.1869
+        ]
+      ],
+      "materials": [
+        "meadow",
+        "leaf",
+        "moss"
+      ]
+    },
+    "Creeper": {
+      "pivot": "base centre",
+      "triangles": 1896,
+      "bounds_m": [
+        [
+          -1.0297,
+          -0.4814,
+          -1.287
+        ],
+        [
+          1.1425,
+          0.2425,
+          0.16
+        ]
+      ],
+      "materials": [
+        "moss",
+        "leaf",
+        "bloom",
+        "bud"
+      ]
+    }
+  },
+  "palette": {
+    "turquoise": "238e99",
+    "slate": "42557b",
+    "salmon": "cb664b",
+    "sand": "d8b383",
+    "ocean": "367da3",
+    "navy": "264567",
+    "skin": "ad6d47",
+    "blue": "47799b",
+    "lime": "f4d8ac",
+    "red": "ad5541",
+    "dawn": "ffd785",
+    "ice": "9ce8ed",
+    "violet": "d6a1ff",
+    "meadow": "899059",
+    "goldcloth": "d6923a",
+    "cliff": "615678",
+    "pearl": "efe2cd",
+    "ink": "48384c",
+    "lilac": "a480c5",
+    "mist": "dac0ee",
+    "faint": "b7a6d6",
+    "ghost": "c697ff",
+    "water": "93dafa",
+    "tile": "735168",
+    "plaster": "d6a77f",
+    "chalk": "c3ada4",
+    "stone": "a08c92",
+    "pale": "ac9898",
+    "cool": "908293",
+    "ash": "908481",
+    "joint": "716769",
+    "brass": "dca956",
+    "bright": "ffe097",
+    "bronze": "905a33",
+    "oak": "935e40",
+    "wood": "744636",
+    "bark": "4c3330",
+    "moss": "84904b",
+    "leaf": "b1b94e",
+    "pear": "ead069",
+    "bud": "c4677c",
+    "bloom": "ed939e",
+    "petal": "ffc7be",
+    "root": "412d45",
+    "vein": "d3a1ff",
+    "river": "4e969c",
+    "foam": "bde0d9"
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "PearSeller": {
+    "clip": "PearSeller_Offer",
+    "frames": 121,
+    "fps": 30,
+    "bones": 11,
+    "pivot": "actor origin",
+    "triangles": 1432,
+    "bounds_m": [
+      [
+        -0.3931,
+        -0.605,
+        -0.003
+      ],
+      [
+        0.3931,
+        0.3931,
+        1.906
+      ]
+    ],
+    "materials": [
+      "faint",
+      "mist",
+      "ink",
+      "pearl",
+      "lilac",
+      "pear",
+      "wood",
+      "moss"
+    ],
+    "position": [
+      9.88,
+      0,
+      130.1
+    ],
+    "yaw": 90.0
+  },
+  "Baker": {
+    "clip": "Baker_Roll",
+    "frames": 91,
+    "fps": 30,
+    "bones": 11,
+    "pivot": "actor origin",
+    "triangles": 1332,
+    "bounds_m": [
+      [
+        -0.3891,
+        -0.513,
+        -0.003
+      ],
+      [
+        0.3891,
+        0.299,
+        1.839
+      ]
+    ],
+    "materials": [
+      "mist",
+      "ink",
+      "pearl",
+      "lilac",
+      "faint"
+    ],
+    "position": [
+      16.14,
+      0,
+      129
+    ],
+    "yaw": -90.0
+  },
+  "Gardener": {
+    "clip": "Gardener_Water",
+    "frames": 151,
+    "fps": 30,
+    "bones": 11,
+    "pivot": "actor origin",
+    "triangles": 1418,
+    "bounds_m": [
+      [
+        -0.3891,
+        -0.8243,
+        -0.003
+      ],
+      [
+        0.3892,
+        0.299,
+        1.839
+      ]
+    ],
+    "materials": [
+      "ghost",
+      "mist",
+      "ink",
+      "lilac",
+      "pearl",
+      "faint"
+    ],
+    "position": [
+      16.55,
+      0,
+      141
+    ],
+    "yaw": -90.0
+  },
+  "Host": {
+    "clip": "Host_Toast",
+    "frames": 181,
+    "fps": 30,
+    "bones": 11,
+    "pivot": "actor origin",
+    "triangles": 1244,
+    "bounds_m": [
+      [
+        -0.3893,
+        -0.2983,
+        -0.003
+      ],
+      [
+        0.3892,
+        0.2983,
+        1.839
+      ]
+    ],
+    "materials": [
+      "lilac",
+      "mist",
+      "ink",
+      "faint",
+      "pearl"
+    ],
+    "position": [
+      20.79,
+      0.04,
+      137.73
+    ],
+    "yaw": -90.0
+  },
+  "Visitor": {
+    "clip": "Visitor_Threshold",
+    "frames": 181,
+    "fps": 30,
+    "bones": 11,
+    "pivot": "actor origin",
+    "triangles": 1424,
+    "bounds_m": [
+      [
+        -0.3893,
+        -0.2983,
+        -0.003
+      ],
+      [
+        0.3892,
+        0.407,
+        1.987
+      ]
+    ],
+    "materials": [
+      "ghost",
+      "mist",
+      "ink",
+      "lilac",
+      "pearl",
+      "faint"
+    ],
+    "position": [
+      17.28,
+      0.045,
+      137
+    ],
+    "yaw": -90.0
+  }
+}

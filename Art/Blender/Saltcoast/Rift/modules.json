@@ -1,0 +1,233 @@
+{
+  "unity": [
+    {
+      "module": "TL_Fault",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        0.8,
+        -0.35,
+        6.25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Ascent",
+      "position": [
+        0.8,
+        -0.35,
+        10.25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        0.8,
+        0.55,
+        14.25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Arch",
+      "position": [
+        0.8,
+        0.55,
+        15
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Spill",
+      "position": [
+        6.2,
+        -0.88,
+        9
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Spill",
+      "position": [
+        -6,
+        0.27,
+        14
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Fault",
+      "position": [
+        -9,
+        -2,
+        22
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Arch",
+      "position": [
+        -9,
+        -2,
+        22
+      ],
+      "yaw": -0.0
+    }
+  ],
+  "modules": {
+    "Fault": {
+      "pivot": "base centre",
+      "triangles": 3360,
+      "bounds_m": [
+        [
+          -3.2534,
+          -2.7534,
+          -2.7342
+        ],
+        [
+          3.2534,
+          2.7534,
+          0.15
+        ]
+      ],
+      "materials": [
+        "chalk",
+        "pale",
+        "blue",
+        "leaf",
+        "moss",
+        "bud",
+        "lime",
+        "pearl",
+        "cool",
+        "stone",
+        "sand"
+      ]
+    },
+    "Ascent": {
+      "pivot": "base centre",
+      "triangles": 528,
+      "bounds_m": [
+        [
+          -2.0,
+          -1.5,
+          -0.45
+        ],
+        [
+          2.0,
+          1.5,
+          0.9
+        ]
+      ],
+      "materials": [
+        "chalk",
+        "lime"
+      ]
+    },
+    "Arch": {
+      "pivot": "base centre",
+      "triangles": 2248,
+      "bounds_m": [
+        [
+          -2.5365,
+          -0.7476,
+          0.0
+        ],
+        [
+          2.5306,
+          0.68,
+          5.1157
+        ]
+      ],
+      "materials": [
+        "chalk",
+        "lime",
+        "petal",
+        "bud",
+        "leaf",
+        "moss"
+      ]
+    },
+    "Spill": {
+      "pivot": "base centre",
+      "triangles": 3956,
+      "bounds_m": [
+        [
+          -1.965,
+          -6.0272,
+          -10.8011
+        ],
+        [
+          1.965,
+          4.5,
+          0.39
+        ]
+      ],
+      "materials": [
+        "cool",
+        "river",
+        "chalk",
+        "turquoise",
+        "foam",
+        "water"
+      ]
+    }
+  },
+  "palette": {
+    "turquoise": "238e99",
+    "slate": "42557b",
+    "salmon": "cb664b",
+    "sand": "d8b383",
+    "ocean": "367da3",
+    "navy": "264567",
+    "skin": "ad6d47",
+    "blue": "47799b",
+    "lime": "f4d8ac",
+    "red": "ad5541",
+    "dawn": "ffd785",
+    "ice": "9ce8ed",
+    "violet": "d6a1ff",
+    "meadow": "899059",
+    "goldcloth": "d6923a",
+    "cliff": "615678",
+    "pearl": "efe2cd",
+    "ink": "48384c",
+    "lilac": "a480c5",
+    "mist": "dac0ee",
+    "faint": "b7a6d6",
+    "ghost": "c697ff",
+    "water": "93dafa",
+    "tile": "735168",
+    "plaster": "d6a77f",
+    "chalk": "c3ada4",
+    "stone": "a08c92",
+    "pale": "ac9898",
+    "cool": "908293",
+    "ash": "908481",
+    "joint": "716769",
+    "brass": "dca956",
+    "bright": "ffe097",
+    "bronze": "905a33",
+    "oak": "935e40",
+    "wood": "744636",
+    "bark": "4c3330",
+    "moss": "84904b",
+    "leaf": "b1b94e",
+    "pear": "ead069",
+    "bud": "c4677c",
+    "bloom": "ed939e",
+    "petal": "ffc7be",
+    "root": "412d45",
+    "vein": "d3a1ff",
+    "river": "4e969c",
+    "foam": "bde0d9"
+  }
+}

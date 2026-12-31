@@ -1,0 +1,1186 @@
+{
+  "unity": [
+    {
+      "module": "HV_Bay",
+      "position": [
+        12,
+        -1.72,
+        370
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        -61.59949068782467,
+        -2,
+        309
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        -60.60317014812182,
+        -2,
+        335
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        -51.20498859906365,
+        -2,
+        361
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        -52.3519792392071,
+        -2,
+        387
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        -61.19346221588239,
+        -2,
+        413
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        -57.25189820464749,
+        -2,
+        439
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Cove",
+      "position": [
+        -11.502092412043993,
+        -1.65,
+        322
+      ],
+      "yaw": 8.6877007101838
+    },
+    {
+      "module": "HV_Cove",
+      "position": [
+        -21.45545031430369,
+        -1.65,
+        341
+      ],
+      "yaw": -16.415868195885096
+    },
+    {
+      "module": "HV_Cove",
+      "position": [
+        -15.726414206954189,
+        -1.65,
+        360
+      ],
+      "yaw": 2.411021689541323
+    },
+    {
+      "module": "HV_Cove",
+      "position": [
+        -14.75406170556013,
+        -1.65,
+        379
+      ],
+      "yaw": -30.051721776009458
+    },
+    {
+      "module": "HV_Cove",
+      "position": [
+        -11.882904158550613,
+        -1.65,
+        398
+      ],
+      "yaw": -11.157451551728384
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        -24,
+        -1.36,
+        337
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        -24,
+        -1.36,
+        347
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        -24,
+        -1.36,
+        357
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        -24,
+        -1.36,
+        367
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        -24,
+        -1.36,
+        377
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        -24,
+        -1.36,
+        387
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        -24,
+        -1.36,
+        397
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        -24,
+        -1.36,
+        407
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -14.368786493107862,
+        -1.68,
+        330.2236338700912
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -10.148112856632427,
+        -1.68,
+        389.5889905130426
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -18.51871248836662,
+        -1.68,
+        356.8303897155928
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -6.316514964411674,
+        -1.68,
+        360.9451373418082
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -1.9230821264757196,
+        -1.68,
+        318.6470779705532
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -9.179257891543116,
+        -1.68,
+        400.59075483448873
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -14.309991635343074,
+        -1.68,
+        356.9684975308722
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -2.2361471135245434,
+        -1.68,
+        343.197677904769
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -4.24173916015345,
+        -1.68,
+        343.24927374591385
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -1.4482295483292305,
+        -1.68,
+        406.7034420661665
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -16.48888961667943,
+        -1.68,
+        317.92132678525184
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -8.814797830383704,
+        -1.68,
+        319.8889453258051
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -16.870477356580512,
+        -1.68,
+        313.2196345679064
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -16.29687331912154,
+        -1.68,
+        318.6279333815709
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -1.7858324609997958,
+        -1.68,
+        366.2642367125629
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -6.119485778769395,
+        -1.68,
+        320.6154684181583
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -1.4168309780904238,
+        -1.68,
+        352.5390594730856
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -17.53911754366376,
+        -1.68,
+        364.669525892327
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -5.290402323629824,
+        -1.68,
+        339.9299260229414
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -18.860379160588,
+        -1.68,
+        354.45232086760666
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        -3.210311587756939,
+        -1.68,
+        392.526793518652
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        85.15369922963917,
+        -2,
+        309
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        82.84883775741055,
+        -2,
+        335
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        77.28762991595443,
+        -2,
+        361
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        82.08469358158948,
+        -2,
+        387
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        71.52232925958529,
+        -2,
+        413
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        81.58834973580097,
+        -2,
+        439
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Cove",
+      "position": [
+        41.488655040630235,
+        -1.65,
+        322
+      ],
+      "yaw": 22.54626170272284
+    },
+    {
+      "module": "HV_Cove",
+      "position": [
+        35.41751640410476,
+        -1.65,
+        341
+      ],
+      "yaw": -25.41965298005929
+    },
+    {
+      "module": "HV_Cove",
+      "position": [
+        35.17499464761576,
+        -1.65,
+        360
+      ],
+      "yaw": -16.734519529257792
+    },
+    {
+      "module": "HV_Cove",
+      "position": [
+        43.39429164364538,
+        -1.65,
+        379
+      ],
+      "yaw": -0.46076215644319723
+    },
+    {
+      "module": "HV_Cove",
+      "position": [
+        46.69376306217569,
+        -1.65,
+        398
+      ],
+      "yaw": 32.46469444898005
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        48,
+        -1.36,
+        337
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        48,
+        -1.36,
+        347
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        48,
+        -1.36,
+        357
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        48,
+        -1.36,
+        367
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        48,
+        -1.36,
+        377
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        48,
+        -1.36,
+        387
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        48,
+        -1.36,
+        397
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        48,
+        -1.36,
+        407
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        34.70874231546827,
+        -1.68,
+        352.53697807566175
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        30.085506214295435,
+        -1.68,
+        398.5980995727339
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        36.23641724495366,
+        -1.68,
+        402.4559171868667
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        37.796791036640506,
+        -1.68,
+        379.1034194342873
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        37.790284662427766,
+        -1.68,
+        358.41073141454365
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        34.16344072820128,
+        -1.68,
+        359.2355128267579
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        27.961003765491043,
+        -1.68,
+        346.27668420083756
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        36.86555938257554,
+        -1.68,
+        334.8527443647427
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        38.52159493387818,
+        -1.68,
+        336.2236739652132
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        25.49764293195837,
+        -1.68,
+        322.9846485583429
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        30.18334983408592,
+        -1.68,
+        329.4937902204185
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        36.3180661672583,
+        -1.68,
+        338.3889116721938
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        31.423251561130904,
+        -1.68,
+        340.98139434028224
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        29.876105103673343,
+        -1.68,
+        313.3842861326971
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        34.97255185429497,
+        -1.68,
+        412.55551258511156
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        29.308348930880584,
+        -1.68,
+        329.99587092187363
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        29.68512110223469,
+        -1.68,
+        326.59432691704853
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        33.937978611859386,
+        -1.68,
+        394.32232112989993
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        29.429124448837086,
+        -1.68,
+        358.68897673595575
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        41.65542450665514,
+        -1.68,
+        352.0409885383141
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Whitecaps",
+      "position": [
+        37.14343412958863,
+        -1.68,
+        410.9699572366149
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        -28,
+        0,
+        422
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        -18,
+        0,
+        422
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        -8,
+        0,
+        422
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        2,
+        0,
+        422
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        12,
+        0,
+        422
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        22,
+        0,
+        422
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        32,
+        0,
+        422
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        42,
+        0,
+        422
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Arcade",
+      "position": [
+        52,
+        0,
+        422
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        -67,
+        1.0,
+        461.0
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        -51,
+        -1.2984884706593012,
+        454.18877754222865
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        -35,
+        -6.080734182735712,
+        469.90422421961046
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        -19,
+        -8.949962483002228,
+        456.1708437379961
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        -3,
+        -7.268218104318059,
+        458.4088701500144
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        13,
+        -2.5816890726838686,
+        469.21650725654865
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        29,
+        0.8008514332518297,
+        452.8497947419404
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        45,
+        -0.23048872828347688,
+        463.4381520947708
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        61,
+        -4.727500169043068,
+        465.9628401311752
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_HazeBluff",
+      "position": [
+        77,
+        -8.555651309423386,
+        452.07399031901195
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Cove",
+      "position": [
+        -24,
+        -1.65,
+        436.0
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Cove",
+      "position": [
+        -7,
+        -1.65,
+        433.3448773402309
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Cove",
+      "position": [
+        10,
+        -1.65,
+        440.7620071830949
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Cove",
+      "position": [
+        27,
+        -1.65,
+        430.11438261960103
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Cove",
+      "position": [
+        44,
+        -1.65,
+        441.79394665929567
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Beacon",
+      "position": [
+        21,
+        -1.7,
+        430
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "HV_Overflow",
+      "position": [
+        1,
+        8.9,
+        422
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "HV_Overflow",
+      "position": [
+        -22.2,
+        8.9,
+        359
+      ],
+      "yaw": 90.0
+    }
+  ],
+  "modules": {
+    "Cove": {
+      "pivot": "base centre",
+      "triangles": 2828,
+      "bounds_m": [
+        [
+          -6.3868,
+          -6.1883,
+          -7.0
+        ],
+        [
+          6.7894,
+          6.1955,
+          9.0064
+        ]
+      ],
+      "materials": [
+        "cliff",
+        "moss",
+        "cool",
+        "ash",
+        "stone",
+        "pearl",
+        "blue",
+        "navy",
+        "lime",
+        "bud",
+        "leaf",
+        "bloom",
+        "tile"
+      ]
+    },
+    "Beacon": {
+      "pivot": "base centre",
+      "triangles": 1936,
+      "bounds_m": [
+        [
+          -4.8296,
+          -4.8296,
+          -7.0
+        ],
+        [
+          4.8296,
+          4.8296,
+          28.0
+        ]
+      ],
+      "materials": [
+        "cliff",
+        "pearl",
+        "brass",
+        "navy",
+        "blue",
+        "lime",
+        "bright",
+        "salmon"
+      ]
+    },
+    "Arcade": {
+      "pivot": "base centre",
+      "triangles": 880,
+      "bounds_m": [
+        [
+          -6.0,
+          -1.13,
+          -11.1
+        ],
+        [
+          5.5569,
+          1.13,
+          9.41
+        ]
+      ],
+      "materials": [
+        "cool",
+        "chalk",
+        "lime",
+        "stone",
+        "pearl"
+      ]
+    },
+    "HazeBluff": {
+      "pivot": "base centre",
+      "triangles": 456,
+      "bounds_m": [
+        [
+          -14.0813,
+          -11.8169,
+          -12.0
+        ],
+        [
+          15.0598,
+          8.8958,
+          19.9502
+        ]
+      ],
+      "materials": [
+        "slate"
+      ]
+    },
+    "Whitecaps": {
+      "pivot": "base centre",
+      "triangles": 360,
+      "bounds_m": [
+        [
+          -4.8004,
+          -1.7457,
+          -0.022
+        ],
+        [
+          4.1782,
+          1.9875,
+          0.022
+        ]
+      ],
+      "materials": [
+        "foam",
+        "water"
+      ]
+    },
+    "Bay": {
+      "pivot": "base centre",
+      "triangles": 44,
+      "bounds_m": [
+        [
+          -157.5,
+          -165.0,
+          -0.38
+        ],
+        [
+          157.5,
+          165.0,
+          0.0
+        ]
+      ],
+      "materials": [
+        "ocean"
+      ]
+    },
+    "Overflow": {
+      "pivot": "base centre",
+      "triangles": 1696,
+      "bounds_m": [
+        [
+          -0.5294,
+          -0.0877,
+          -10.91
+        ],
+        [
+          3.9908,
+          2.6645,
+          0.1293
+        ]
+      ],
+      "materials": [
+        "water",
+        "foam",
+        "river"
+      ]
+    }
+  },
+  "palette": {
+    "turquoise": "238e99",
+    "slate": "42557b",
+    "salmon": "cb664b",
+    "sand": "d8b383",
+    "ocean": "367da3",
+    "navy": "264567",
+    "skin": "ad6d47",
+    "blue": "47799b",
+    "lime": "f4d8ac",
+    "red": "ad5541",
+    "dawn": "ffd785",
+    "ice": "9ce8ed",
+    "violet": "d6a1ff",
+    "meadow": "899059",
+    "goldcloth": "d6923a",
+    "cliff": "615678",
+    "pearl": "efe2cd",
+    "ink": "48384c",
+    "lilac": "a480c5",
+    "mist": "dac0ee",
+    "faint": "b7a6d6",
+    "ghost": "c697ff",
+    "water": "93dafa",
+    "tile": "735168",
+    "plaster": "d6a77f",
+    "chalk": "c3ada4",
+    "stone": "a08c92",
+    "pale": "ac9898",
+    "cool": "908293",
+    "ash": "908481",
+    "joint": "716769",
+    "brass": "dca956",
+    "bright": "ffe097",
+    "bronze": "905a33",
+    "oak": "935e40",
+    "wood": "744636",
+    "bark": "4c3330",
+    "moss": "84904b",
+    "leaf": "b1b94e",
+    "pear": "ead069",
+    "bud": "c4677c",
+    "bloom": "ed939e",
+    "petal": "ffc7be",
+    "root": "412d45",
+    "vein": "d3a1ff",
+    "river": "4e969c",
+    "foam": "bde0d9"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "fps": 30,
+  "contactFrame": 18,
+  "holdThrough": 21,
+  "pivotBlender": [
+    0.2919476330280304,
+    1.7403099536895752,
+    0.0
+  ],
+  "unityRightForward": [
+    0.2919476330280304,
+    1.7403099536895752
+  ],
+  "bladeOffsets": [
+    0.57,
+    0.47
+  ],
+  "axisErrorMetres": 0.00010788447290492286,
+  "durations": {
+    "WakeHold": 1.6,
+    "WakeRise": 1.4,
+    "MemoryGuard": 1.5,
+    "MemoryAssassin": 1.5
+  }
+}

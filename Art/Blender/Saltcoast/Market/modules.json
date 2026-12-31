@@ -1,0 +1,1856 @@
+{
+  "unity": [
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        309
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        309
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        309
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        309
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        309
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        309
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        309
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        309
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Bollard",
+      "position": [
+        18.59,
+        0,
+        309
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        311
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        311
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        311
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        311
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        311
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        311
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        311
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        311
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        313
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        313
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        313
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        313
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        313
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        313
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        313
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        313
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Bollard",
+      "position": [
+        18.59,
+        0,
+        313
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        315
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        315
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        315
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        315
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        315
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        315
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        315
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        315
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        317
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        317
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        317
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        317
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        317
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        317
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        317
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        317
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Bollard",
+      "position": [
+        18.59,
+        0,
+        317
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        319
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        319
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        319
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        319
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        319
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        319
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        319
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        319
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        321
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        321
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        321
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        321
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        321
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        321
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        321
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        321
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Bollard",
+      "position": [
+        18.59,
+        0,
+        321
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        323
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        323
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        323
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        323
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        323
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        323
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        323
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        323
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        325
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        325
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        325
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        325
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        325
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        325
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        325
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        325
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Bollard",
+      "position": [
+        18.59,
+        0,
+        325
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        327
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        327
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        327
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        327
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        327
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        327
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        327
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        327
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        329
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        329
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        329
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        329
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        329
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        329
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        329
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        329
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Bollard",
+      "position": [
+        18.59,
+        0,
+        329
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        331
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        331
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        331
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        331
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        331
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        331
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        331
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        331
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        333
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        333
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        333
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        333
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        333
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        333
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        333
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        333
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Bollard",
+      "position": [
+        18.59,
+        0,
+        333
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        335
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        335
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        335
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        335
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        335
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        335
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        335
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        335
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Bollard",
+      "position": [
+        18.59,
+        0,
+        337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        5,
+        0,
+        339
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        7,
+        0,
+        339
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        9,
+        0,
+        339
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        11,
+        0,
+        339
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        13,
+        0,
+        339
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        15,
+        0,
+        339
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Square",
+      "position": [
+        17,
+        0,
+        339
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Quay",
+      "position": [
+        19,
+        0,
+        339
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Store",
+      "position": [
+        4,
+        0,
+        311
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "QM_Store",
+      "position": [
+        4,
+        0,
+        317
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "QM_Store",
+      "position": [
+        4,
+        0,
+        323
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "QM_Store",
+      "position": [
+        4,
+        0,
+        329
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "QM_Store",
+      "position": [
+        4,
+        0,
+        335
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "QM_Canvas",
+      "position": [
+        4.32,
+        0,
+        315
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "QM_Catch",
+      "position": [
+        6.45,
+        0,
+        315
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "QM_Salt",
+      "position": [
+        5.27,
+        0,
+        317.24
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Salt",
+      "position": [
+        6.27,
+        0,
+        317.24
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Canvas",
+      "position": [
+        4.32,
+        0,
+        321
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "QM_Catch",
+      "position": [
+        6.45,
+        0,
+        321
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "QM_Salt",
+      "position": [
+        5.27,
+        0,
+        323.24
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Salt",
+      "position": [
+        6.27,
+        0,
+        323.24
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Canvas",
+      "position": [
+        4.32,
+        0,
+        333
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "QM_Catch",
+      "position": [
+        6.45,
+        0,
+        333
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "QM_Salt",
+      "position": [
+        5.27,
+        0,
+        335.24
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Salt",
+      "position": [
+        6.27,
+        0,
+        335.24
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Net",
+      "position": [
+        17.28,
+        0,
+        311
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "QM_Salt",
+      "position": [
+        16,
+        0,
+        309.76
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Salt",
+      "position": [
+        17,
+        0,
+        309.76
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Net",
+      "position": [
+        17.28,
+        0,
+        325
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "QM_Salt",
+      "position": [
+        16,
+        0,
+        323.76
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Salt",
+      "position": [
+        17,
+        0,
+        323.76
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Net",
+      "position": [
+        17.28,
+        0,
+        336
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "QM_Salt",
+      "position": [
+        16,
+        0,
+        334.76
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Salt",
+      "position": [
+        17,
+        0,
+        334.76
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Skiff",
+      "position": [
+        21.78,
+        -0.96,
+        317
+      ],
+      "yaw": -6.875493541569878
+    },
+    {
+      "module": "QM_Skiff",
+      "position": [
+        21.78,
+        -0.96,
+        331
+      ],
+      "yaw": -6.875493541569878
+    },
+    {
+      "module": "QM_Water",
+      "position": [
+        47,
+        -1.24,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Steps",
+      "position": [
+        12,
+        0,
+        333.06
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_SaltGate",
+      "position": [
+        12,
+        0,
+        337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Salt",
+      "position": [
+        5.5,
+        0,
+        337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Salt",
+      "position": [
+        7,
+        0,
+        337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Salt",
+      "position": [
+        16.6,
+        0,
+        337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "QM_Catch",
+      "position": [
+        15.47,
+        0,
+        319
+      ],
+      "yaw": 90.0
+    }
+  ],
+  "modules": {
+    "Square": {
+      "pivot": "base centre",
+      "triangles": 176,
+      "bounds_m": [
+        [
+          -1.0,
+          -1.0,
+          -0.42
+        ],
+        [
+          1.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "materials": [
+        "pale",
+        "chalk"
+      ]
+    },
+    "Quay": {
+      "pivot": "base centre",
+      "triangles": 176,
+      "bounds_m": [
+        [
+          -0.998,
+          -1.0,
+          -1.9
+        ],
+        [
+          0.998,
+          1.0,
+          0.18
+        ]
+      ],
+      "materials": [
+        "stone",
+        "chalk"
+      ]
+    },
+    "Bollard": {
+      "pivot": "base centre",
+      "triangles": 840,
+      "bounds_m": [
+        [
+          -0.2406,
+          -0.244,
+          -1.86
+        ],
+        [
+          0.2406,
+          0.244,
+          0.81
+        ]
+      ],
+      "materials": [
+        "wood",
+        "brass",
+        "sand"
+      ]
+    },
+    "Water": {
+      "pivot": "base centre",
+      "triangles": 9812,
+      "bounds_m": [
+        [
+          -28.0,
+          -29.0,
+          -0.45
+        ],
+        [
+          28.0,
+          29.0,
+          0.021
+        ]
+      ],
+      "materials": [
+        "turquoise",
+        "foam",
+        "water"
+      ]
+    },
+    "Store": {
+      "pivot": "base centre",
+      "triangles": 2756,
+      "bounds_m": [
+        [
+          -3.2895,
+          -0.485,
+          0.0
+        ],
+        [
+          3.2895,
+          5.165,
+          6.7361
+        ]
+      ],
+      "materials": [
+        "lime",
+        "navy",
+        "slate",
+        "blue",
+        "chalk",
+        "pale",
+        "oak",
+        "brass"
+      ]
+    },
+    "Canvas": {
+      "pivot": "base centre",
+      "triangles": 1368,
+      "bounds_m": [
+        [
+          -1.8595,
+          -2.487,
+          0.0
+        ],
+        [
+          1.8595,
+          0.1245,
+          3.1885
+        ]
+      ],
+      "materials": [
+        "pearl",
+        "blue",
+        "wood"
+      ]
+    },
+    "Catch": {
+      "pivot": "base centre",
+      "triangles": 1676,
+      "bounds_m": [
+        [
+          -1.625,
+          -0.566,
+          0.003
+        ],
+        [
+          1.625,
+          0.566,
+          1.139
+        ]
+      ],
+      "materials": [
+        "oak",
+        "wood",
+        "blue",
+        "foam",
+        "navy",
+        "ink"
+      ]
+    },
+    "Salt": {
+      "pivot": "base centre",
+      "triangles": 1332,
+      "bounds_m": [
+        [
+          -0.4857,
+          -0.4898,
+          0.0
+        ],
+        [
+          0.4857,
+          0.4898,
+          1.0
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak",
+        "bronze",
+        "pearl"
+      ]
+    },
+    "Net": {
+      "pivot": "base centre",
+      "triangles": 1940,
+      "bounds_m": [
+        [
+          -1.5801,
+          -0.1507,
+          0.0
+        ],
+        [
+          1.5801,
+          0.0701,
+          2.75
+        ]
+      ],
+      "materials": [
+        "wood",
+        "sand",
+        "salmon"
+      ]
+    },
+    "Skiff": {
+      "pivot": "base centre",
+      "triangles": 1248,
+      "bounds_m": [
+        [
+          -1.1608,
+          -3.1388,
+          -0.92
+        ],
+        [
+          1.1608,
+          3.1388,
+          4.78
+        ]
+      ],
+      "materials": [
+        "sand",
+        "wood",
+        "oak",
+        "pearl",
+        "turquoise"
+      ]
+    },
+    "Steps": {
+      "pivot": "base centre",
+      "triangles": 220,
+      "bounds_m": [
+        [
+          -2.5,
+          -0.17,
+          0.0
+        ],
+        [
+          2.5,
+          1.45,
+          0.77
+        ]
+      ],
+      "materials": [
+        "chalk"
+      ]
+    },
+    "SaltGate": {
+      "pivot": "base centre",
+      "triangles": 648,
+      "bounds_m": [
+        [
+          -3.0,
+          -2.5,
+          0.001
+        ],
+        [
+          3.0,
+          2.5,
+          4.735
+        ]
+      ],
+      "materials": [
+        "pale",
+        "chalk",
+        "pearl",
+        "slate",
+        "brass",
+        "bright"
+      ]
+    }
+  },
+  "palette": {
+    "turquoise": "238e99",
+    "slate": "42557b",
+    "salmon": "cb664b",
+    "sand": "d8b383",
+    "ocean": "367da3",
+    "navy": "264567",
+    "skin": "ad6d47",
+    "blue": "47799b",
+    "lime": "f4d8ac",
+    "red": "ad5541",
+    "dawn": "ffd785",
+    "ice": "9ce8ed",
+    "violet": "d6a1ff",
+    "meadow": "899059",
+    "goldcloth": "d6923a",
+    "cliff": "615678",
+    "pearl": "efe2cd",
+    "ink": "48384c",
+    "lilac": "a480c5",
+    "mist": "dac0ee",
+    "faint": "b7a6d6",
+    "ghost": "c697ff",
+    "water": "93dafa",
+    "tile": "735168",
+    "plaster": "d6a77f",
+    "chalk": "c3ada4",
+    "stone": "a08c92",
+    "pale": "ac9898",
+    "cool": "908293",
+    "ash": "908481",
+    "joint": "716769",
+    "brass": "dca956",
+    "bright": "ffe097",
+    "bronze": "905a33",
+    "oak": "935e40",
+    "wood": "744636",
+    "bark": "4c3330",
+    "moss": "84904b",
+    "leaf": "b1b94e",
+    "pear": "ead069",
+    "bud": "c4677c",
+    "bloom": "ed939e",
+    "petal": "ffc7be",
+    "root": "412d45",
+    "vein": "d3a1ff",
+    "river": "4e969c",
+    "foam": "bde0d9"
+  }
+}

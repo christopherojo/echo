@@ -1312,3 +1312,27 @@ The simulated pair's playthrough and the comparison with Dark Souls, Hades and H
 | `05-foe-list.jpg` | The list of foes with the line one is on. |
 
 **ChatGPT:** please verify the art style of the signs, the dry well and the two lists.
+
+## 2026-12-31 · ChatGPT's work reviewed: paintings and models saved, unused files cleared out
+
+The owner asked what ChatGPT had made and whether to delete or investigate it, and decided: "Save, then delete".
+
+**Saved in git with this entry:** all 101 paintings (`docs/splashart/`, `docs/gameplay/menus/`, and the sheets of Ashforge, Fenlight, Greenwood, Highmarch and Saltcoast), and the models the game is built from (`Art/Blender/`: Saltcoast, Greenwood, OrchardCrossing, ForgottenVillage, FracturedBridge, OpeningCast).
+
+**Removed from the disk after that, on the owner's word; none of it was ever in git unless it says so:**
+- `Art/Blender/OpeningCast/`: Layered, Heavy, Recovery.
+- `Art/Blender/`: Ashforge, Fenlight, Highmarch, LostValley, OldCapital, CombatStudies, Transitions, Walkthrough. The game has its own lands and figures there (`Art/Blender/Claude/`).
+- `docs/gameplay/tutorial-review/`, and `mill-views/`, `orchard-views/`, `prop-views/` in `docs/gameplay/opening/`. D40, the review queue and `TutorialReviewTests.cs` still name the first.
+- `Art/Archive/` (one zip, every file of it is in git's history) and the 77 WAV copies in `Art/Audio/Combat/WAV` and `Art/Audio/Saltcoast/WAV` (all in git's history). `sound.py`, the clip lists and the two previews stay.
+
+**Left alone:** the study pages under `docs/gameplay/`, the board and the plans.
+
+**From the studies, checked against the code of 1.4.0 but not played:**
+- Highmarch's boards fall 0.5 s after the first touch, so with three or four players those behind often meet a hole (`exploration/crossings`).
+- The Snarebloom's gold star means "pull free", elsewhere it means "parry"; its bite can be parried and nothing shows it (`combat/bloom`).
+- With two players, one nailed pin of the Cablewright's looks and sounds like both (`guard-boss/cable78`).
+- Fenlight's river jar probably can't be reached once the water is up (`exploration/height`), and the last jump between the floats is tight with the lantern (`fenlight/arrival`).
+- Ashforge's cast wheel can come to a stop under a press (`ashforge/machines`).
+- Alone, the Guard-lord's ward still opens without an echo (`combat/responses`; see N060 and N231).
+- Smaller: the lantern man in the Buried Pass waits for the nearest player, not the last; a group on the Salt Pans can wake early for one player; the sounds `ReturnHarbour` and `Scuttle` are never played.
+- Not from the studies: the Ram, the Hounds and the Drum Captain leave out the shortest warning (`BossNumbers.ShortestTell`) that every other boss keeps on Impossible.

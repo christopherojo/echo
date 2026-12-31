@@ -1,0 +1,512 @@
+{
+  "unity": [
+    {
+      "module": "TL_Bridge",
+      "position": [
+        12,
+        0.75,
+        341.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Court",
+      "position": [
+        12,
+        0.75,
+        349.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Exit",
+      "position": [
+        12,
+        0.75,
+        357.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Portal",
+      "position": [
+        12,
+        0.75,
+        356
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_LiftGate",
+      "position": [
+        12,
+        0.75,
+        356
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Stand",
+      "position": [
+        9.5,
+        0.75,
+        350
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Bell",
+      "position": [
+        9.5,
+        2.45,
+        350
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Receiver",
+      "position": [
+        9.28,
+        3.5,
+        355.07
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Conduit",
+      "position": [
+        9.5,
+        0.75,
+        352.55
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        9.77,
+        0.75,
+        341.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        9.77,
+        0.75,
+        357.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        6.23,
+        0.75,
+        345.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        6.23,
+        0.75,
+        349.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        6.23,
+        0.75,
+        353.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        8,
+        0.75,
+        343.73
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        8,
+        0.75,
+        355.27
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Stand",
+      "position": [
+        14.5,
+        0.75,
+        350
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Bell",
+      "position": [
+        14.5,
+        2.45,
+        350
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Receiver",
+      "position": [
+        14.72,
+        3.5,
+        355.07
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Conduit",
+      "position": [
+        14.5,
+        0.75,
+        352.55
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        14.23,
+        0.75,
+        341.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        14.23,
+        0.75,
+        357.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        17.77,
+        0.75,
+        345.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        17.77,
+        0.75,
+        349.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        17.77,
+        0.75,
+        353.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        16,
+        0.75,
+        343.73
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "TL_Curb",
+      "position": [
+        16,
+        0.75,
+        355.27
+      ],
+      "yaw": -90.0
+    }
+  ],
+  "modules": {
+    "Bell": {
+      "pivot": "axle centre, swing about local X",
+      "triangles": 560,
+      "bounds_m": [
+        [
+          -0.66,
+          -0.46,
+          -1.01
+        ],
+        [
+          0.66,
+          0.46,
+          0.065
+        ]
+      ],
+      "materials": [
+        "bronze",
+        "brass",
+        "bright"
+      ]
+    },
+    "Stand": {
+      "pivot": "base centre",
+      "triangles": 584,
+      "bounds_m": [
+        [
+          -0.88,
+          -0.3,
+          0.0
+        ],
+        [
+          0.88,
+          0.3,
+          2.105
+        ]
+      ],
+      "materials": [
+        "wood",
+        "sand",
+        "brass",
+        "bronze",
+        "oak",
+        "turquoise"
+      ]
+    },
+    "Receiver": {
+      "pivot": "face centre, brighten on signal",
+      "triangles": 432,
+      "bounds_m": [
+        [
+          -0.5,
+          -0.2197,
+          -0.5
+        ],
+        [
+          0.5,
+          0.1,
+          0.5
+        ]
+      ],
+      "materials": [
+        "bronze",
+        "navy",
+        "brass",
+        "bright"
+      ]
+    },
+    "LiftGate": {
+      "pivot": "base centre",
+      "triangles": 812,
+      "bounds_m": [
+        [
+          -2.0,
+          -0.3,
+          0.0
+        ],
+        [
+          2.0,
+          0.18,
+          3.48
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak",
+        "navy",
+        "brass",
+        "turquoise"
+      ]
+    },
+    "Portal": {
+      "pivot": "base centre",
+      "triangles": 1056,
+      "bounds_m": [
+        [
+          -3.545,
+          -0.84,
+          0.0
+        ],
+        [
+          3.545,
+          0.84,
+          4.23
+        ]
+      ],
+      "materials": [
+        "plaster",
+        "sand",
+        "lime",
+        "turquoise",
+        "pearl"
+      ]
+    },
+    "Bridge": {
+      "pivot": "base centre",
+      "triangles": 704,
+      "bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.48
+        ],
+        [
+          2.0,
+          2.0,
+          0.0
+        ]
+      ],
+      "materials": [
+        "sand",
+        "chalk",
+        "plaster"
+      ]
+    },
+    "Court": {
+      "pivot": "base centre",
+      "triangles": 6336,
+      "bounds_m": [
+        [
+          -6.0,
+          -6.0,
+          -0.48
+        ],
+        [
+          6.0,
+          6.0,
+          0.0
+        ]
+      ],
+      "materials": [
+        "sand",
+        "plaster",
+        "chalk"
+      ]
+    },
+    "Exit": {
+      "pivot": "base centre",
+      "triangles": 44,
+      "bounds_m": [
+        [
+          -2.0,
+          -2.0,
+          -0.48
+        ],
+        [
+          2.0,
+          2.0,
+          0.0
+        ]
+      ],
+      "materials": [
+        "sand"
+      ]
+    },
+    "Curb": {
+      "pivot": "base centre",
+      "triangles": 220,
+      "bounds_m": [
+        [
+          -0.23,
+          -2.0,
+          0.0
+        ],
+        [
+          0.23,
+          2.0,
+          0.6
+        ]
+      ],
+      "materials": [
+        "plaster",
+        "lime"
+      ]
+    },
+    "Conduit": {
+      "pivot": "base centre",
+      "triangles": 176,
+      "bounds_m": [
+        [
+          -0.164,
+          -2.345,
+          0.0
+        ],
+        [
+          0.164,
+          2.345,
+          0.032
+        ]
+      ],
+      "materials": [
+        "brass",
+        "bright"
+      ]
+    }
+  },
+  "palette": {
+    "turquoise": "238e99",
+    "slate": "42557b",
+    "salmon": "cb664b",
+    "sand": "d8b383",
+    "ocean": "367da3",
+    "navy": "264567",
+    "skin": "ad6d47",
+    "blue": "47799b",
+    "lime": "f4d8ac",
+    "red": "ad5541",
+    "dawn": "ffd785",
+    "ice": "9ce8ed",
+    "violet": "d6a1ff",
+    "meadow": "899059",
+    "goldcloth": "d6923a",
+    "cliff": "615678",
+    "pearl": "efe2cd",
+    "ink": "48384c",
+    "lilac": "a480c5",
+    "mist": "dac0ee",
+    "faint": "b7a6d6",
+    "ghost": "c697ff",
+    "water": "93dafa",
+    "tile": "735168",
+    "plaster": "d6a77f",
+    "chalk": "c3ada4",
+    "stone": "a08c92",
+    "pale": "ac9898",
+    "cool": "908293",
+    "ash": "908481",
+    "joint": "716769",
+    "brass": "dca956",
+    "bright": "ffe097",
+    "bronze": "905a33",
+    "oak": "935e40",
+    "wood": "744636",
+    "bark": "4c3330",
+    "moss": "84904b",
+    "leaf": "b1b94e",
+    "pear": "ead069",
+    "bud": "c4677c",
+    "bloom": "ed939e",
+    "petal": "ffc7be",
+    "root": "412d45",
+    "vein": "d3a1ff",
+    "river": "4e969c",
+    "foam": "bde0d9"
+  }
+}

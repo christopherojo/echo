@@ -1,0 +1,17 @@
+{
+  "bones": 65,
+  "takes": [
+    "ComboAssassin",
+    "ComboGuard",
+    "DeathAssassin",
+    "DeathGuard",
+    "DodgeAssassin",
+    "DodgeGuard",
+    "ParryAssassin",
+    "ParryGuard",
+    "PursuitAssassin",
+    "PursuitGuard"
+  ],
+  "frameCount": 425,
+  "maxLandmarkErrorMetres": 3.562842400998701e-06
+}

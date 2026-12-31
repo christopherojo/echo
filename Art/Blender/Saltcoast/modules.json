@@ -1,0 +1,10174 @@
+{
+  "unity": [
+    {
+      "module": "SC_Paving",
+      "position": [
+        12,
+        0,
+        218
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        14,
+        0,
+        218
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        10,
+        0,
+        218
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        0,
+        218
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        12,
+        0,
+        220
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        14,
+        0,
+        220
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        10,
+        0,
+        220
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        0,
+        220
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        12,
+        0,
+        222
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        14,
+        0,
+        222
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        10,
+        0,
+        222
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        0,
+        222
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        12,
+        0,
+        224
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        14,
+        0,
+        224
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        10,
+        0,
+        224
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        0,
+        224
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        12,
+        0,
+        226
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        14,
+        0,
+        226
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        10,
+        0,
+        226
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        0,
+        226
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        12,
+        -0.025,
+        227
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        14,
+        -0.025,
+        227
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        10,
+        0,
+        227
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        0,
+        227
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        229
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        231
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        233
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        235
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        237
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        239
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        241
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        243
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        245
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        247
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        249
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        251
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        253
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        255
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        257
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        6,
+        0,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        8,
+        0,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        18,
+        0,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        20,
+        0,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        0,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -0.14,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        0,
+        -0.42000000000000004,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -2,
+        0.36,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        0.48,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0.6,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        0,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -0.14,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -0.42000000000000004,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.36,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        30,
+        0.48,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        32,
+        0.6,
+        259
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        261
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        261
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        261
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        261
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        8,
+        0,
+        261
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -0.14,
+        261
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -0.42000000000000004,
+        261
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        18,
+        0,
+        261
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        20,
+        -0.14,
+        261
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -0.42000000000000004,
+        261
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        0.36,
+        261
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        0.48,
+        261
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.6,
+        261
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        263
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        263
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        263
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        263
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        8,
+        0,
+        263
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -0.14,
+        263
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -0.42000000000000004,
+        263
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        18,
+        0,
+        263
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        20,
+        -0.14,
+        263
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -0.42000000000000004,
+        263
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        0.36,
+        263
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        0.48,
+        263
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.6,
+        263
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        265
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        265
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        265
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        265
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        8,
+        0,
+        265
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -0.14,
+        265
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -0.42000000000000004,
+        265
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        18,
+        0,
+        265
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        20,
+        -0.14,
+        265
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -0.42000000000000004,
+        265
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        0.36,
+        265
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        0.48,
+        265
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.6,
+        265
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        267
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        267
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        267
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        267
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        8,
+        0,
+        267
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -0.14,
+        267
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -0.42000000000000004,
+        267
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        18,
+        0,
+        267
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        20,
+        -0.14,
+        267
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -0.42000000000000004,
+        267
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        0.36,
+        267
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        0.48,
+        267
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.6,
+        267
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        269
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        269
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        269
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        269
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        8,
+        0,
+        269
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -0.14,
+        269
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -0.42000000000000004,
+        269
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        18,
+        0,
+        269
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        20,
+        -0.14,
+        269
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -0.42000000000000004,
+        269
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        0.36,
+        269
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        0.48,
+        269
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.6,
+        269
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        271
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        271
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        271
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        271
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        8,
+        0,
+        271
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -0.14,
+        271
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -0.42000000000000004,
+        271
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        18,
+        0,
+        271
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        20,
+        -0.14,
+        271
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -0.42000000000000004,
+        271
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        0.36,
+        271
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        0.48,
+        271
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.6,
+        271
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        10,
+        0,
+        273
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        12,
+        0,
+        273
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        14,
+        0,
+        273
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        16,
+        0,
+        273
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        8,
+        0,
+        273
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -0.14,
+        273
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -0.42000000000000004,
+        273
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        18,
+        0,
+        273
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        20,
+        -0.14,
+        273
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -0.42000000000000004,
+        273
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        0.36,
+        273
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        0.48,
+        273
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        28,
+        0.6,
+        273
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        7,
+        0,
+        275
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        9,
+        0,
+        275
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        11,
+        0,
+        275
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        13,
+        0,
+        275
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        5,
+        0,
+        275
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        3,
+        -0.14,
+        275
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -0.42000000000000004,
+        275
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        15,
+        0,
+        275
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -0.14,
+        275
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -0.42000000000000004,
+        275
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        0.36,
+        275
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        23,
+        0.48,
+        275
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        25,
+        0.6,
+        275
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        7,
+        0,
+        277
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        9,
+        0,
+        277
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        11,
+        0,
+        277
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        13,
+        0,
+        277
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        5,
+        0,
+        277
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        3,
+        -0.14,
+        277
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -0.42000000000000004,
+        277
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        15,
+        0,
+        277
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -0.14,
+        277
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -0.42000000000000004,
+        277
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        0.36,
+        277
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        23,
+        0.48,
+        277
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        25,
+        0.6,
+        277
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        7,
+        0,
+        279
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        9,
+        0,
+        279
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        11,
+        0,
+        279
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        13,
+        0,
+        279
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        5,
+        0,
+        279
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        3,
+        -0.14,
+        279
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -0.42000000000000004,
+        279
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        15,
+        0,
+        279
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -0.14,
+        279
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -0.42000000000000004,
+        279
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        0.36,
+        279
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        23,
+        0.48,
+        279
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        25,
+        0.6,
+        279
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        7,
+        0,
+        281
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        9,
+        0,
+        281
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        11,
+        0,
+        281
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        13,
+        0,
+        281
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        5,
+        0,
+        281
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        3,
+        -0.14,
+        281
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -0.42000000000000004,
+        281
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        15,
+        0,
+        281
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -0.14,
+        281
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -0.42000000000000004,
+        281
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        0.36,
+        281
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        23,
+        0.48,
+        281
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        25,
+        0.6,
+        281
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        7,
+        0,
+        283
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        9,
+        0,
+        283
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        11,
+        0,
+        283
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        13,
+        0,
+        283
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        5,
+        0,
+        283
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        3,
+        -0.14,
+        283
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -0.42000000000000004,
+        283
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        15,
+        0,
+        283
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -0.14,
+        283
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -0.42000000000000004,
+        283
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        0.36,
+        283
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        23,
+        0.48,
+        283
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        25,
+        0.6,
+        283
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        7,
+        0,
+        285
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        9,
+        0,
+        285
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        11,
+        0,
+        285
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        13,
+        0,
+        285
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        5,
+        0,
+        285
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        3,
+        -0.14,
+        285
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -0.42000000000000004,
+        285
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        15,
+        0,
+        285
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -0.14,
+        285
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -0.42000000000000004,
+        285
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        0.36,
+        285
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        23,
+        0.48,
+        285
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        25,
+        0.6,
+        285
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        7,
+        0,
+        287
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        9,
+        0,
+        287
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        11,
+        0,
+        287
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        13,
+        0,
+        287
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        5,
+        0,
+        287
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        3,
+        -0.14,
+        287
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -0.42000000000000004,
+        287
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        15,
+        0,
+        287
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -0.14,
+        287
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -0.42000000000000004,
+        287
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        0.36,
+        287
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        23,
+        0.48,
+        287
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        25,
+        0.6,
+        287
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        7,
+        0,
+        289
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        9,
+        0,
+        289
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        11,
+        0,
+        289
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Track",
+      "position": [
+        13,
+        0,
+        289
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        5,
+        0,
+        289
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        3,
+        -0.14,
+        289
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -0.42000000000000004,
+        289
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        15,
+        0,
+        289
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -0.14,
+        289
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -0.42000000000000004,
+        289
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        0.36,
+        289
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        23,
+        0.48,
+        289
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        25,
+        0.6,
+        289
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        3,
+        0,
+        291
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        5,
+        0,
+        291
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        7,
+        0,
+        291
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        9,
+        0,
+        291
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        11,
+        0,
+        291
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        13,
+        0,
+        291
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        15,
+        0,
+        291
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        17,
+        0,
+        291
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        0,
+        291
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        0,
+        291
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        2.26,
+        0,
+        291
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        17.74,
+        0,
+        291
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        3,
+        0,
+        293
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        5,
+        0,
+        293
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        7,
+        0,
+        293
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        9,
+        0,
+        293
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        11,
+        0,
+        293
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        13,
+        0,
+        293
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        15,
+        0,
+        293
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        17,
+        0,
+        293
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        0,
+        293
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        0,
+        293
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        2.26,
+        0,
+        293
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        17.74,
+        0,
+        293
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        3,
+        0,
+        295
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        5,
+        0,
+        295
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        7,
+        0,
+        295
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        9,
+        0,
+        295
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        11,
+        0,
+        295
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        13,
+        0,
+        295
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        15,
+        0,
+        295
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        17,
+        0,
+        295
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        0,
+        295
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        0,
+        295
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        2.26,
+        0,
+        295
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        17.74,
+        0,
+        295
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        3,
+        0,
+        297
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        5,
+        0,
+        297
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        7,
+        0,
+        297
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        9,
+        0,
+        297
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        11,
+        0,
+        297
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        13,
+        0,
+        297
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        15,
+        0,
+        297
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        17,
+        0,
+        297
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        0,
+        297
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        0,
+        297
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        2.26,
+        0,
+        297
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        17.74,
+        0,
+        297
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        3,
+        0,
+        299
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        5,
+        0,
+        299
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        7,
+        0,
+        299
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        9,
+        0,
+        299
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        11,
+        0,
+        299
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        13,
+        0,
+        299
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        15,
+        0,
+        299
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        17,
+        0,
+        299
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        0,
+        299
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        0,
+        299
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        2.26,
+        0,
+        299
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        17.74,
+        0,
+        299
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        3,
+        0,
+        301
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        5,
+        0,
+        301
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        7,
+        0,
+        301
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        9,
+        0,
+        301
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        11,
+        0,
+        301
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        13,
+        0,
+        301
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        15,
+        0,
+        301
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        17,
+        0,
+        301
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        0,
+        301
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        0,
+        301
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        2.26,
+        0,
+        301
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        17.74,
+        0,
+        301
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        3,
+        0,
+        303
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        5,
+        0,
+        303
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        7,
+        0,
+        303
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        9,
+        0,
+        303
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        11,
+        0,
+        303
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        13,
+        0,
+        303
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        15,
+        0,
+        303
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        17,
+        0,
+        303
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        0,
+        303
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        0,
+        303
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        2.26,
+        0,
+        303
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        17.74,
+        0,
+        303
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        3,
+        0,
+        305
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        5,
+        0,
+        305
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        7,
+        0,
+        305
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        9,
+        0,
+        305
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        11,
+        0,
+        305
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        13,
+        0,
+        305
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        15,
+        0,
+        305
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        17,
+        0,
+        305
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        0,
+        305
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        0,
+        305
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        2.26,
+        0,
+        305
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        17.74,
+        0,
+        305
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        3,
+        0,
+        307
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        5,
+        0,
+        307
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        7,
+        0,
+        307
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        9,
+        0,
+        307
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        11,
+        0,
+        307
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        13,
+        0,
+        307
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        15,
+        0,
+        307
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        17,
+        0,
+        307
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        0,
+        307
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        0,
+        307
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        2.26,
+        0,
+        307
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        17.74,
+        0,
+        307
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_West",
+      "position": [
+        6.38,
+        0,
+        232
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Stakes",
+      "position": [
+        6.38,
+        0,
+        233.61
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_West",
+      "position": [
+        6.38,
+        0,
+        244
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Stakes",
+      "position": [
+        6.38,
+        0,
+        245.61
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_West",
+      "position": [
+        6.38,
+        0,
+        256
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Stakes",
+      "position": [
+        6.38,
+        0,
+        257.61
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_East",
+      "position": [
+        19.62,
+        0,
+        232
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Stakes",
+      "position": [
+        19.62,
+        0,
+        233.61
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_East",
+      "position": [
+        19.62,
+        0,
+        244
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Stakes",
+      "position": [
+        19.62,
+        0,
+        245.61
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_East",
+      "position": [
+        19.62,
+        0,
+        256
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Stakes",
+      "position": [
+        19.62,
+        0,
+        257.61
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "SC_Arch",
+      "position": [
+        13,
+        0,
+        258
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Arch",
+      "position": [
+        10,
+        0,
+        307
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_East",
+      "position": [
+        5,
+        0,
+        305
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_East",
+      "position": [
+        15,
+        0,
+        305
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        3,
+        0,
+        307.65
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        5,
+        0,
+        307.65
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        7,
+        0,
+        307.65
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        13,
+        0,
+        307.65
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        15,
+        0,
+        307.65
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Rampart",
+      "position": [
+        17,
+        0,
+        307.65
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Sea",
+      "position": [
+        0,
+        -8,
+        296
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -0.32,
+        309
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -0.32,
+        309
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -0.64,
+        311
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -0.64,
+        311
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -0.96,
+        313
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -0.96,
+        313
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -1.28,
+        315
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -1.28,
+        315
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -1.6,
+        317
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -1.6,
+        317
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -1.92,
+        319
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -1.92,
+        319
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -2.24,
+        321
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -2.24,
+        321
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -2.56,
+        323
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -2.56,
+        323
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -2.88,
+        325
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -2.88,
+        325
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -3.2,
+        327
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -3.2,
+        327
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -3.52,
+        329
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -3.52,
+        329
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -3.84,
+        331
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -3.84,
+        331
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -4.16,
+        333
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -4.16,
+        333
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -4.48,
+        335
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -4.48,
+        335
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -4.8,
+        337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -4.8,
+        337
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -5.12,
+        339
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -5.12,
+        339
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -5.44,
+        341
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -5.44,
+        341
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        8,
+        -5.76,
+        343
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Paving",
+      "position": [
+        10,
+        -5.76,
+        343
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Beacon",
+      "position": [
+        -10,
+        0,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -14,
+        0,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -14,
+        0,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -14,
+        0,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -14,
+        0,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -14,
+        0,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -12,
+        0,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -12,
+        0,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -12,
+        0,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -12,
+        0,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -12,
+        0,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -10,
+        0,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -10,
+        0,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -10,
+        0,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -10,
+        0,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -10,
+        0,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        0,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        0,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        0,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        0,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        0,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        0,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        -6,
+        -3.0,
+        314
+      ],
+      "yaw": -0.5413055263591392
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        -6,
+        -3.93,
+        320
+      ],
+      "yaw": -8.218306858254437
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        -6,
+        -4.86,
+        326
+      ],
+      "yaw": 4.50567873287164
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        -6,
+        -5.79,
+        332
+      ],
+      "yaw": -7.715839454762896
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        -6,
+        -6.720000000000001,
+        338
+      ],
+      "yaw": 0.3488123239257122
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        -6,
+        -7.65,
+        344
+      ],
+      "yaw": -1.9512175527424176
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -8,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -6,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -4,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        -1,
+        -3.0,
+        314
+      ],
+      "yaw": 5.091099192539837
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        -1,
+        -3.93,
+        320
+      ],
+      "yaw": -2.1420869975706895
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        -1,
+        -4.86,
+        326
+      ],
+      "yaw": -7.549910417791254
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        -1,
+        -5.79,
+        332
+      ],
+      "yaw": -8.158438359426349
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        -1,
+        -6.720000000000001,
+        338
+      ],
+      "yaw": 2.65843334299693
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        -1,
+        -7.65,
+        344
+      ],
+      "yaw": -9.389114922207463
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -3,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        -1,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        1,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        4,
+        -3.0,
+        314
+      ],
+      "yaw": -3.342858654658124
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        4,
+        -3.93,
+        320
+      ],
+      "yaw": 5.934155494695008
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        4,
+        -4.86,
+        326
+      ],
+      "yaw": 4.6000629692486905
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        4,
+        -5.79,
+        332
+      ],
+      "yaw": 9.424270171917938
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        4,
+        -6.720000000000001,
+        338
+      ],
+      "yaw": 8.996225448495055
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        4,
+        -7.65,
+        344
+      ],
+      "yaw": 3.942216033319023
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        2,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        4,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        6,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        14,
+        -3.0,
+        314
+      ],
+      "yaw": 0.3137118842528362
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        14,
+        -3.93,
+        320
+      ],
+      "yaw": -3.942306950956166
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        14,
+        -4.86,
+        326
+      ],
+      "yaw": 4.763377964332055
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        14,
+        -5.79,
+        332
+      ],
+      "yaw": 3.9248614668053876
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        14,
+        -6.720000000000001,
+        338
+      ],
+      "yaw": 9.38534713668233
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        14,
+        -7.65,
+        344
+      ],
+      "yaw": -9.105523770652317
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        12,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        14,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        16,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        19,
+        -3.0,
+        314
+      ],
+      "yaw": -5.180664859268489
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        19,
+        -3.93,
+        320
+      ],
+      "yaw": -4.897583295424683
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        19,
+        -4.86,
+        326
+      ],
+      "yaw": 6.607404246088828
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        19,
+        -5.79,
+        332
+      ],
+      "yaw": 4.0335275098961585
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        19,
+        -6.720000000000001,
+        338
+      ],
+      "yaw": -1.116370396538994
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        19,
+        -7.65,
+        344
+      ],
+      "yaw": -5.014291751744776
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        17,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        19,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        21,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        24,
+        -3.0,
+        314
+      ],
+      "yaw": 1.1654073039175756
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -3.06,
+        312
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -3.06,
+        314
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -3.06,
+        316
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        24,
+        -3.93,
+        320
+      ],
+      "yaw": 3.1773958988187334
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -3.99,
+        318
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -3.99,
+        320
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -3.99,
+        322
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        24,
+        -4.86,
+        326
+      ],
+      "yaw": -0.05020021521754932
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -4.92,
+        324
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -4.92,
+        326
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -4.92,
+        328
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        24,
+        -5.79,
+        332
+      ],
+      "yaw": 0.3395506500814509
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -5.85,
+        330
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -5.85,
+        332
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -5.85,
+        334
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        24,
+        -6.720000000000001,
+        338
+      ],
+      "yaw": 0.2572557824003704
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -6.78,
+        336
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -6.78,
+        338
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -6.78,
+        340
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Port",
+      "position": [
+        24,
+        -7.65,
+        344
+      ],
+      "yaw": 8.34415091856646
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        22,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        24,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -7.71,
+        342
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -7.71,
+        344
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Bluff",
+      "position": [
+        26,
+        -7.71,
+        346
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "SC_Sail",
+      "position": [
+        -19,
+        -8,
+        298
+      ],
+      "yaw": -50.99324376664327
+    },
+    {
+      "module": "SC_Sail",
+      "position": [
+        -12,
+        -8,
+        339
+      ],
+      "yaw": -50.99324376664327
+    },
+    {
+      "module": "SC_Sail",
+      "position": [
+        -23,
+        -8,
+        325
+      ],
+      "yaw": -50.99324376664327
+    },
+    {
+      "module": "SC_Sail",
+      "position": [
+        4,
+        -8,
+        357
+      ],
+      "yaw": -50.99324376664327
+    }
+  ],
+  "modules": {
+    "Track": {
+      "pivot": "base centre",
+      "triangles": 132,
+      "bounds_m": [
+        [
+          -1.0,
+          -1.0,
+          -0.42
+        ],
+        [
+          1.0,
+          1.0,
+          0.01
+        ]
+      ],
+      "materials": [
+        "sand",
+        "chalk",
+        "plaster"
+      ]
+    },
+    "Paving": {
+      "pivot": "base centre",
+      "triangles": 176,
+      "bounds_m": [
+        [
+          -1.0,
+          -1.0,
+          -0.42
+        ],
+        [
+          1.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "materials": [
+        "pale",
+        "stone",
+        "cool"
+      ]
+    },
+    "Bluff": {
+      "pivot": "base centre",
+      "triangles": 416,
+      "bounds_m": [
+        [
+          -1.5212,
+          -1.1,
+          -9.0
+        ],
+        [
+          1.5645,
+          1.1,
+          0.5975
+        ]
+      ],
+      "materials": [
+        "cliff",
+        "cool",
+        "ash",
+        "moss",
+        "pear",
+        "leaf"
+      ]
+    },
+    "Stakes": {
+      "pivot": "base centre",
+      "triangles": 588,
+      "bounds_m": [
+        [
+          -1.37,
+          -0.7938,
+          -0.0729
+        ],
+        [
+          1.37,
+          0.7938,
+          1.5632
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak",
+        "bark"
+      ]
+    },
+    "West": {
+      "pivot": "base centre",
+      "triangles": 608,
+      "bounds_m": [
+        [
+          -0.72,
+          -0.2007,
+          0.0
+        ],
+        [
+          0.72,
+          0.1007,
+          4.15
+        ]
+      ],
+      "materials": [
+        "oak",
+        "brass",
+        "goldcloth",
+        "navy"
+      ]
+    },
+    "East": {
+      "pivot": "base centre",
+      "triangles": 636,
+      "bounds_m": [
+        [
+          -0.72,
+          -0.21,
+          0.0
+        ],
+        [
+          0.72,
+          0.1007,
+          4.15
+        ]
+      ],
+      "materials": [
+        "oak",
+        "brass",
+        "navy"
+      ]
+    },
+    "Arch": {
+      "pivot": "base centre",
+      "triangles": 1452,
+      "bounds_m": [
+        [
+          -4.17,
+          -0.735,
+          0.0
+        ],
+        [
+          4.17,
+          0.735,
+          7.975
+        ]
+      ],
+      "materials": [
+        "pale",
+        "cool",
+        "stone",
+        "chalk"
+      ]
+    },
+    "Beacon": {
+      "pivot": "base centre",
+      "triangles": 800,
+      "bounds_m": [
+        [
+          -2.6,
+          -2.6,
+          0.0
+        ],
+        [
+          2.6,
+          2.6,
+          16.5
+        ]
+      ],
+      "materials": [
+        "pearl",
+        "ash",
+        "red",
+        "navy",
+        "bright"
+      ]
+    },
+    "Rampart": {
+      "pivot": "base centre",
+      "triangles": 132,
+      "bounds_m": [
+        [
+          -1.0,
+          -0.37,
+          0.0
+        ],
+        [
+          1.0,
+          0.37,
+          1.13
+        ]
+      ],
+      "materials": [
+        "chalk",
+        "pale"
+      ]
+    },
+    "Port": {
+      "pivot": "base centre",
+      "triangles": 352,
+      "bounds_m": [
+        [
+          -2.2153,
+          -2.71,
+          0.0
+        ],
+        [
+          2.2153,
+          2.71,
+          5.925
+        ]
+      ],
+      "materials": [
+        "lime",
+        "red",
+        "blue",
+        "chalk"
+      ]
+    },
+    "Sea": {
+      "pivot": "base centre",
+      "triangles": 9012,
+      "bounds_m": [
+        [
+          -76.0,
+          -92.0,
+          -0.63
+        ],
+        [
+          76.0,
+          92.0,
+          0.016
+        ]
+      ],
+      "materials": [
+        "ocean",
+        "water"
+      ]
+    },
+    "Sail": {
+      "pivot": "base centre",
+      "triangles": 80,
+      "bounds_m": [
+        [
+          -0.96,
+          -3.0,
+          -0.69
+        ],
+        [
+          0.96,
+          3.0,
+          7.45
+        ]
+      ],
+      "materials": [
+        "wood",
+        "goldcloth",
+        "pearl"
+      ]
+    }
+  },
+  "palette": {
+    "sand": "d8b383",
+    "ocean": "367da3",
+    "navy": "264567",
+    "skin": "ad6d47",
+    "blue": "47799b",
+    "lime": "f4d8ac",
+    "red": "ad5541",
+    "dawn": "ffd785",
+    "ice": "9ce8ed",
+    "violet": "d6a1ff",
+    "meadow": "899059",
+    "goldcloth": "d6923a",
+    "cliff": "615678",
+    "pearl": "efe2cd",
+    "ink": "48384c",
+    "lilac": "a480c5",
+    "mist": "dac0ee",
+    "faint": "b7a6d6",
+    "ghost": "c697ff",
+    "water": "93dafa",
+    "tile": "735168",
+    "plaster": "d6a77f",
+    "chalk": "c3ada4",
+    "stone": "a08c92",
+    "pale": "ac9898",
+    "cool": "908293",
+    "ash": "908481",
+    "joint": "716769",
+    "brass": "dca956",
+    "bright": "ffe097",
+    "bronze": "905a33",
+    "oak": "935e40",
+    "wood": "744636",
+    "bark": "4c3330",
+    "moss": "84904b",
+    "leaf": "b1b94e",
+    "pear": "ead069",
+    "bud": "c4677c",
+    "bloom": "ed939e",
+    "petal": "ffc7be",
+    "root": "412d45",
+    "vein": "d3a1ff",
+    "river": "4e969c",
+    "foam": "bde0d9"
+  }
+}

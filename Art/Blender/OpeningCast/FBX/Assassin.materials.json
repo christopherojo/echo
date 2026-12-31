@@ -1,0 +1,28 @@
+{
+  "taintDark": {
+    "kind": "toon",
+    "color": "#151319",
+    "shade": false
+  },
+  "ash": {
+    "kind": "toon",
+    "color": "#332940",
+    "shade": false
+  },
+  "slate": {
+    "kind": "toon",
+    "color": "#52445f",
+    "shade": false
+  },
+  "loss": {
+    "kind": "toon",
+    "color": "#a98bc1",
+    "shade": false
+  },
+  "rift_1.0": {
+    "kind": "glow",
+    "color": "#ddbdff",
+    "strength": 1.6,
+    "alpha": 1.0
+  }
+}

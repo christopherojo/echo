@@ -1,0 +1,9 @@
+{
+  "bones": 65,
+  "takes": [
+    "LostBattleAssassin",
+    "LostBattleGuard"
+  ],
+  "frameCount": 394,
+  "maxLandmarkErrorMetres": 1.4354699347963686e-06
+}

@@ -1,0 +1,74 @@
+{
+  "Fishmonger": {
+    "clip": "Fishmonger_LookUp",
+    "frames": 46,
+    "fps": 30,
+    "bones": 11,
+    "pivot": "actor origin",
+    "triangles": 912,
+    "bounds_m": [
+      [
+        -0.4409,
+        -0.4177,
+        0.007
+      ],
+      [
+        0.4409,
+        0.3358,
+        1.874
+      ]
+    ],
+    "materials": [
+      "navy",
+      "pearl",
+      "wood",
+      "brass",
+      "skin",
+      "ink",
+      "sand",
+      "chalk"
+    ],
+    "position": [
+      5.56,
+      0,
+      315
+    ],
+    "yaw": -90.0
+  },
+  "Porter": {
+    "clip": "Porter_Hail",
+    "frames": 46,
+    "fps": 30,
+    "bones": 11,
+    "pivot": "actor origin",
+    "triangles": 912,
+    "bounds_m": [
+      [
+        -0.4409,
+        -0.4177,
+        0.007
+      ],
+      [
+        0.4409,
+        0.3358,
+        1.874
+      ]
+    ],
+    "materials": [
+      "salmon",
+      "pearl",
+      "wood",
+      "brass",
+      "skin",
+      "ink",
+      "sand",
+      "chalk"
+    ],
+    "position": [
+      16.46,
+      0,
+      319
+    ],
+    "yaw": 90.0
+  }
+}

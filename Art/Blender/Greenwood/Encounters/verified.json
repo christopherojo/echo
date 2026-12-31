@@ -1,0 +1,83 @@
+{
+  "LastCut": {
+    "samples": 192,
+    "focus": [
+      "Cutter",
+      "SpitterBody"
+    ],
+    "min_screen_margin": 0.2706,
+    "markers": {
+      "Rise": 1,
+      "Tighten": 39,
+      "Pull": 60,
+      "Stump": 72,
+      "Lift axe": 79,
+      "Fell": 106,
+      "Safe return": 115
+    },
+    "pull_m": 3.1
+  },
+  "Brake": {
+    "samples": 276,
+    "focus": [
+      "Heartwood",
+      "Heartwood.010",
+      "Grip",
+      "Drum"
+    ],
+    "min_screen_margin": 0.1171,
+    "markers": {
+      "Wind": 1,
+      "Sweep starts": 42,
+      "Stop": 75,
+      "Brake open": 90,
+      "Traverse": 120,
+      "Lock drop": 148,
+      "Release": 165,
+      "Slam": 177,
+      "Brake exposed": 186,
+      "Lift clear": 223,
+      "Unwind": 230
+    },
+    "impact_xyz": [
+      3,
+      -2,
+      0.39
+    ]
+  },
+  "Hook": {
+    "samples": 134,
+    "focus": [
+      "BelfryStag",
+      "Limb"
+    ],
+    "min_screen_margin": 0.0505,
+    "markers": {
+      "Reach": 1,
+      "Lock": 20,
+      "Hook": 36,
+      "Cancel at band": 72,
+      "Limb down": 84,
+      "Leave snag": 113
+    },
+    "tine_to_post_axis_m": 3e-05
+  },
+  "Vault": {
+    "samples": 134,
+    "focus": [
+      "BelfryStag",
+      "Stump"
+    ],
+    "min_screen_margin": 0.0553,
+    "markers": {
+      "Gather": 1,
+      "Commit": 20,
+      "Vault": 36,
+      "Clear stump": 54,
+      "Land": 72,
+      "Flank open": 73,
+      "Listen": 98
+    },
+    "lowest_vertex_over_stump_m": 0.7932
+  }
+}
