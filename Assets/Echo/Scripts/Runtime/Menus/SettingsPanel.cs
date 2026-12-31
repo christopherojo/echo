@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using Echo.Session;
 using Echo.UI;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Echo.Menus
 {
@@ -17,17 +16,19 @@ namespace Echo.Menus
         public const string NumbersRow = "Damage numbers";
         public const string PagesRow = "Comic reading speed";
 
-        public static MenuPanel Create(Transform canvas, Color background, System.Action back)
+        /// <param name="players">How many play now: each of them, and nobody else, has a row for the colour of their cloak (N398).</param>
+        public static MenuPanel Create(Transform canvas, Color background, System.Action back, System.Func<int> players)
         {
             var panel = new MenuPanel(canvas, Name, "Settings", background, itemHeight: 50f, spacing: 4f, titleHeight: 78f, titleFontSize: 52);
             panel.LetScroll();
-            CloakRow.Add(panel, 0);
-            CloakRow.Add(panel, 1);
-            for (int player = 2; player < PlayerDeviceRoster.MaxPlayers; player++)
+            for (int player = 0; player < PlayerDeviceRoster.MaxPlayers; player++)
             {
-                // With the keyboard two pads make three players.
-                int pads = player;
-                panel.OnlyWhile(CloakRow.Add(panel, player), () => Gamepad.all.Count >= pads);
+                int before = player;
+                CycleRow row = CloakRow.Add(panel, player, players);
+                if (player > 0)
+                {
+                    panel.OnlyWhile(row, () => players() > before);
+                }
             }
 
             panel.AddCycleRow(HintsRow, () => SettingsService.Current.HintsLabel, direction => Change(s => s.StepHints(direction)));
@@ -66,7 +67,18 @@ namespace Echo.Menus
                 _ => Change(s => s.AutoReturnOnDown = !s.AutoReturnOnDown));
             panel.AddCycleRow(NamesRow, () => SymbolNames.Shown ? "On" : "Off", _ => SymbolNames.Shown = !SymbolNames.Shown);
             panel.AddButton("Back", () => back());
+            WriteVersion(panel.Root.transform);
             return panel;
+        }
+
+        /// <summary>Small in the corner, so that whoever reports something can say which build it was (see the list in README.md).</summary>
+        static void WriteVersion(Transform page)
+        {
+            PenText version = PenText.Create("Version", page, $"Version {Application.version}", 22, TextAnchor.LowerRight, new Color(InkUi.Cream.r, InkUi.Cream.g, InkUi.Cream.b, 0.55f));
+            RectTransform at = version.rectTransform;
+            at.anchorMin = at.anchorMax = at.pivot = new Vector2(1f, 0f);
+            at.sizeDelta = new Vector2(320f, 32f);
+            at.anchoredPosition = new Vector2(-38f, 26f);
         }
 
         static void Change(System.Action<GameSettings> edit) => SettingsService.Change(edit);

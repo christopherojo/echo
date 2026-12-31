@@ -44,6 +44,11 @@ namespace Echo.Tests.PlayMode
             Assert.That(Warden.IsBeaten, Is.True, $"Beaten ({Warden.Health.Fraction:P0} left, open {Openings} times)");
             Assert.That(Openings, Is.GreaterThan(0), "She was wide open at least once.");
             Assert.That(Seen, Does.Contain(FerryPhase.TakeYoke));
+            yield return For(0.1f);
+            Vector3 clasp = Object.FindAnyObjectByType<BossCrownDrop>().transform.position - Warden.Middle;
+            Assert.That(clasp.y, Is.Zero.Within(0.02f), "On the planks.");
+            Assert.That(Warden.Boat.Deck.ToEdge(new Vector2(clasp.x, clasp.z)), Is.GreaterThan(1.5f), "Not in the rail, and not in the water.");
+            yield return TakeClasp(Arena, 12);
             yield return Until(() => Arena.HasLanded && Arena.WayOnOpen, 45f, "The ferry goes on, lands, and lets its ramp down");
             Assert.That(Leaning.Lean.magnitude, Is.LessThan(0.05f), "It lies level there.");
             for (int i = 0; i < Party.Players.Count; i++)

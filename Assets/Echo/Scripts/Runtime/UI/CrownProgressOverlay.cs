@@ -12,14 +12,15 @@ using UnityEngine.UI;
 namespace Echo.UI
 {
     /// <summary>
-    /// The crown put together again, as a picture and without a word: when a piece is found, the crown shows for a moment as far
-    /// as it is whole, the new piece settles into its gap, and the next empty place lights up. Play goes on under it. It waits
-    /// while the word for a fallen boss has the screen, and leaves at once if one falls: the two are never there together.
-    /// When it is over, the pieces pull the party on (<see cref="CrownPull"/>).
+    /// The crown put together again, as a picture and without a word: when a part of it is found, the crown shows for a moment as
+    /// far as it is whole, the new piece settles into its gap or the new clasp over its break, and the next empty place lights up.
+    /// Play goes on under it. It waits while the word for a fallen boss has the screen, and leaves at once if one falls: the two
+    /// are never there together. When it is over, the crown pulls the party on (<see cref="CrownPull"/>).
     /// </summary>
     public sealed class CrownProgressOverlay : MonoBehaviour
     {
-        public const int TotalCrownPieces = CrownArt.Pieces;
+        /// <summary>Its nine pieces and three clasps.</summary>
+        public const int TotalCrownParts = CrownArt.Parts;
         public const float DefaultDisplayDuration = CrownShow.DefaultLength;
 
         const float Wide = 880f;
@@ -47,9 +48,12 @@ namespace Echo.UI
             new BossShardInfo(2, SceneNames.WarFront, "GUARD-LORD"),
             new BossShardInfo(3, SceneNames.SaltPans, "MIRROR RAY"),
             new BossShardInfo(4, SceneNames.Greenwood, "BELFRY STAG"),
+            new BossShardInfo(10, SceneNames.MusterGround, "DRUM CAPTAIN"),
             new BossShardInfo(5, SceneNames.BuriedPass, "CLOCKHORN RAM"),
             new BossShardInfo(6, SceneNames.Ashforge, "KILN PANGOLIN"),
+            new BossShardInfo(11, SceneNames.LastSpan, "CABLEWRIGHT"),
             new BossShardInfo(7, SceneNames.Fenlight, "LANTERN HERON"),
+            new BossShardInfo(12, SceneNames.FenFerry, "FERRY WARDEN"),
             new BossShardInfo(8, SceneNames.LostValley, "VALLEY HOUNDS"),
             new BossShardInfo(9, SceneNames.OldCapital, "LANTERN KEEPER"),
         };
@@ -71,19 +75,22 @@ namespace Echo.UI
         bool _closing;
         Action _onFinished;
 
-        /// <summary>True from the moment a piece is found until the crown has gone again.</summary>
+        /// <summary>True from the moment a part is found until the crown has gone again.</summary>
         public static bool IsShowing => _current != null && !_current._closing;
 
         public static CrownProgressOverlay Current => _current;
 
-        /// <summary>How many pieces have been found since the game was started (0..9).</summary>
+        /// <summary>How many parts have been found since the game was started (0..12).</summary>
         public static int RecoveredCount => RecoveredShards.Count;
 
-        /// <summary>All 9 pieces in the order of the journey.</summary>
+        /// <summary>All 12 parts in the order of the journey.</summary>
         public static IReadOnlyList<BossShardInfo> AllShards => ShardCatalog;
 
         public int DisplayedShardNumber => _shard;
         public int DisplayedRecoveredCount { get; private set; }
+
+        /// <summary>The part whose empty place lights up; 0: the crown is whole.</summary>
+        public int NextPart { get; private set; }
         public bool HasLockedIn => _show.HasSettled;
 
         /// <summary>How much of it one can see at this moment, 0 to 1.</summary>
@@ -117,7 +124,7 @@ namespace Echo.UI
             }
         }
 
-        /// <summary>True if shard <paramref name="shardNumber"/> (1..9) has been recovered.</summary>
+        /// <summary>True if part <paramref name="shardNumber"/> (1..12) has been recovered.</summary>
         public static bool IsShardRecovered(int shardNumber) => RecoveredShards.Contains(shardNumber);
 
         /// <summary>Resets recovered shard state (for fresh journeys and tests).</summary>
@@ -127,12 +134,8 @@ namespace Echo.UI
             DismissImmediate();
         }
 
-        /// <summary>Looks up the canonical shard metadata for a 1-based shard number (1..9).</summary>
-        public static BossShardInfo InfoForShard(int shardNumber)
-        {
-            int clamped = Mathf.Clamp(shardNumber, 1, ShardCatalog.Length);
-            return ShardCatalog[clamped - 1];
-        }
+        /// <summary>Whose part <paramref name="shardNumber"/> (1..12) is, and where.</summary>
+        public static BossShardInfo InfoForShard(int shardNumber) => ShardCatalog[CrownArt.StepOf(Mathf.Clamp(shardNumber, 1, TotalCrownParts))];
 
         /// <summary>Looks up the canonical shard metadata for a stage scene name.</summary>
         public static bool TryInfoForScene(string sceneName, out BossShardInfo info)
@@ -153,15 +156,15 @@ namespace Echo.UI
             return false;
         }
 
-        /// <summary>Remembers that piece <paramref name="shardNumber"/> (1..9) was found and shows the crown with it.</summary>
-        /// <param name="guardianName">Not shown any more; whose piece it was.</param>
+        /// <summary>Remembers that part <paramref name="shardNumber"/> (1..12) was found and shows the crown with it.</summary>
+        /// <param name="guardianName">Not shown any more; whose part it was.</param>
         /// <param name="onFinished">When it has gone again, however that came about.</param>
         public static CrownProgressOverlay ShowShardRecovered(int shardNumber, string guardianName = null, float displayDuration = DefaultDisplayDuration, Action onFinished = null)
         {
             DismissImmediate();
-            int shard = Mathf.Clamp(shardNumber, 1, TotalCrownPieces);
+            int shard = Mathf.Clamp(shardNumber, 1, TotalCrownParts);
             RecoveredShards.Add(shard);
-            var overlay = new GameObject($"Crown ({shard} of {TotalCrownPieces})").AddComponent<CrownProgressOverlay>();
+            var overlay = new GameObject($"Crown ({shard} of {TotalCrownParts})").AddComponent<CrownProgressOverlay>();
             overlay._shard = shard;
             overlay._show = new CrownShow(displayDuration);
             overlay._onFinished = onFinished;
@@ -170,7 +173,7 @@ namespace Echo.UI
             return overlay;
         }
 
-        /// <summary>The same for the piece that belongs to a stage.</summary>
+        /// <summary>The same for the part that belongs to a stage.</summary>
         public static CrownProgressOverlay ShowShardRecoveredForScene(string sceneName, float displayDuration = DefaultDisplayDuration, Action onFinished = null)
         {
             TryInfoForScene(sceneName, out BossShardInfo info);
@@ -237,9 +240,14 @@ namespace Echo.UI
             }
         }
 
-        /// <summary>From whoever is there to the way out.</summary>
+        /// <summary>From whoever is there to the way out. Where a guard keeps the way, its light flies by itself as soon as it is open.</summary>
         static void PullOn()
         {
+            if (FindAnyObjectByType<OnwardLight>() != null)
+            {
+                return;
+            }
+
             PlayerJoinManager party = FindAnyObjectByType<PlayerJoinManager>();
             if (party == null)
             {
@@ -313,32 +321,33 @@ namespace Echo.UI
             RectTransform crown = InkUi.Child<RectTransform>("Crown", transform);
             InkUi.Place(crown, 0f, Up, Wide, High);
             _place = Vector2.Scale(art.PlaceOf(_shard), new Vector2(Wide, High));
+            var there = new bool[TotalCrownParts + 1];
             int next = 0;
-            int found = 0;
-            for (int i = 1; i <= TotalCrownPieces; i++)
+            int step = CrownArt.StepOf(_shard);
+            for (int i = 0; i < TotalCrownParts; i++)
             {
-                // The journey goes in this order: whoever holds this piece has had the ones before it, also after coming back to a saved journey.
-                bool there = i < _shard || RecoveredShards.Contains(i);
-                found += there ? 1 : 0;
-                if (i == _shard)
+                // Whoever holds this part has had the ones the journey comes to before it: also after coming back to a saved journey,
+                // and also a clasp whose guard still kept none when they were beaten.
+                int part = CrownArt.At(i);
+                there[part] = i <= step || RecoveredShards.Contains(part);
+                DisplayedRecoveredCount += there[part] ? 1 : 0;
+                next = next == 0 && !there[part] ? part : next;
+            }
+
+            NextPart = next;
+            for (int piece = 1; piece <= CrownArt.Pieces; piece++)
+            {
+                if (piece != _shard && there[piece])
                 {
-                    _outline = Whole("Its Gap", crown, CrownArt.Of(art.Lines, i), InkUi.Gold);
+                    Whole($"Piece {piece}", crown, CrownArt.Of(art.Pictures, piece), Color.white);
                 }
-                else if (there)
+                else if (piece != _shard && piece != next)
                 {
-                    Whole($"Piece {i}", crown, CrownArt.Of(art.Pictures, i), Color.white);
-                }
-                else if (next == 0)
-                {
-                    next = i;
-                }
-                else
-                {
-                    Whole($"Gap {i}", crown, CrownArt.Of(art.Lines, i), new Color(InkUi.Cream.r, InkUi.Cream.g, InkUi.Cream.b, 0.42f));
+                    Whole($"Gap {piece}", crown, CrownArt.Of(art.Lines, piece), new Color(InkUi.Cream.r, InkUi.Cream.g, InkUi.Cream.b, 0.42f));
                 }
             }
 
-            DisplayedRecoveredCount = found;
+            _outline = Whole("Its Gap", crown, CrownArt.Of(art.Lines, _shard), InkUi.Gold);
             if (next > 0)
             {
                 Vector2 at = Vector2.Scale(art.PlaceOf(next), new Vector2(Wide, High));
@@ -351,6 +360,20 @@ namespace Echo.UI
             // It turns round its own middle, not round the crown's.
             Vector2 share = art.PlaceOf(_shard);
             _incoming.rectTransform.pivot = share + new Vector2(0.5f, 0.5f);
+            // The clasps lie over the pieces they hold. Where one is still missing nothing shows it before its turn comes: the band has no gap there.
+            for (int clasp = CrownArt.Pieces + 1; clasp <= TotalCrownParts; clasp++)
+            {
+                if (clasp != _shard && there[clasp])
+                {
+                    Whole($"Clasp {clasp}", crown, CrownArt.Of(art.Pictures, clasp), Color.white);
+                }
+            }
+
+            if (CrownArt.IsClasp(_shard))
+            {
+                _incoming.transform.SetAsLastSibling();
+            }
+
             _ring = InkUi.Picture("Ring", crown, glyphs.Ring, InkUi.Cream, _place.x, _place.y, 300f, 300f);
             for (int i = 0; i < Petals; i++)
             {

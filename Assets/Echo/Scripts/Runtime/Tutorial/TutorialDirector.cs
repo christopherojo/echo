@@ -1125,6 +1125,15 @@ namespace Echo.Tutorial
             else if (IsAt(Lesson.Combo, id, position))
             {
                 sign.Show(SignAct.TripleLight, over, !pad, pad, state.Combo.Count, _config.ComboLength);
+                if (player.CanGoOn)
+                {
+                    // In the middle of the chain the button goes down exactly when the next press is right (N391).
+                    sign.Beat(player.UntilPress <= 0f);
+                }
+                else
+                {
+                    sign.GoRound();
+                }
             }
             else if (state.Dodge != null && !_progress.HasPassed(Lesson.Dodge, id) && !_progress.IsDone(Lesson.Dodge))
             {

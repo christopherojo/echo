@@ -153,13 +153,13 @@ namespace Echo.Tests.EditMode
             var worn = new HashSet<int>();
             for (int i = 0; i < CloakColours.Count * 2; i++)
             {
-                settings.StepCloak(player, direction);
+                settings.StepCloak(player, direction, 4);
                 worn.Add(settings.CloakOf(player));
                 Assert.That(Worn(settings).Count, Is.EqualTo(4));
             }
 
             // One and two choose as if they were alone in the world; the others from what is left.
-            Assert.That(worn.Count, Is.EqualTo(CloakColours.Count - (player < 2 ? 1 : 3)));
+            Assert.That(worn.Count, Is.EqualTo(CloakColours.Count - 3));
         }
 
         [Test]

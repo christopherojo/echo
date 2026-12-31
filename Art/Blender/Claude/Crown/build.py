@@ -1,13 +1,18 @@
-"""The broken crown: nine pieces, one for every boss, each a different part of the same crown.
+"""The broken crown: nine pieces, one for every great boss, each a different part of the same crown; and three clasps that hold it together.
 
   blender -b --python-exit-code 1 -P build.py                    Crown.fbx, Crown.json and pictures/
+  blender -b --python-exit-code 1 -P build.py -- clasps          the same, but the pictures of the nine pieces stay as they are
   blender -b --python-exit-code 1 -P build.py -- test <folder>   small pictures only, to look at
 
 An open crown, so that all of it is seen from the front. Its pieces come back from both ends and the last one, the
 tallest, closes it in the middle: SEATS says where the piece of each boss sits, counted from the left. The spire of a
 piece remembers who kept it. Neighbours share their broken edge, so two of them fit and no others do.
 
-Crown.fbx holds the objects Piece_1 to Piece_9, each around its own middle, facing the eye. pictures/piece_n.png are
+The clasps are parts 10 to 12, for the three guards between the kingdoms: CLASPS says over which break each of them lies. A clasp
+is drawn after all pieces and is meant to lie on top of them. By it one knows its keeper: the Drum Captain's drum and
+beaters, the Cablewright's hook and cable, the Ferry Warden's oar and lantern.
+
+Crown.fbx holds the objects Piece_1 to Piece_12, each around its own middle, facing the eye. pictures/piece_n.png are
 drawn in one frame, so that laid over each other they make the crown; line_n.png is the empty place of a piece in white.
 """
 import json
@@ -24,6 +29,8 @@ from mathutils.geometry import delaunay_2d_cdt
 ROOT = Path(__file__).resolve().parent
 TEST = Path(sys.argv[sys.argv.index("test") + 1]) if "test" in sys.argv else None
 SEATS = (0, 8, 1, 7, 2, 6, 3, 5, 4)          # of the pieces 1 to 9
+CLASPS = {10: 8, 11: 1, 12: 3}               # part: the break it lies over, before the seat of that number; the pieces on both sides are there by then
+PARTS = range(1, 10 + len(CLASPS))
 TALL = (.42, .48, .54, .62, .90, .62, .54, .48, .42)
 ARC, RADIUS = math.radians(19.5), .74        # of one piece; of the band
 WIDE = ARC * RADIUS                          # along the band
@@ -214,6 +221,173 @@ def piece(n):
     return bm, seat
 
 
+# ---- the clasps: x along the band, y outward, z up, their middle on the break ------------------------------------------------
+IRON, ROPE, WOOD, PALE, CRIMSON, BLUE = lin("6d5a48"), lin("c3c8dc"), lin("7a4a30"), lin("f7e9cf"), lin("a3222f"), lin("2f62b0")
+
+
+def loft(bm, colour, loops, tint, slot=0, light=(.90, .16)):
+    """Rings of equally many places, joined one to the next and shut at both ends."""
+    part = bmesh.new()
+    rings = [[part.verts.new(q) for q in loop] for loop in loops]
+    n = len(rings[0])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(n):
+            part.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
+    part.faces.new(rings[0][::-1])
+    part.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(part, faces=part.faces[:])
+    into(bm, colour, part, lambda p, n_: tint * (light[0] + light[1] * max(0, n_.z) + noise.noise(p * 14) * .08), slot)
+
+
+def rod(bm, colour, points, radius, tint, n=7, flat=1., slot=0):
+    """Round, along places in space. radius: one, or one for each place; flat: how thick it is outward against that."""
+    p = [V(q) for q in points]
+    r = radius if hasattr(radius, "__len__") else [radius] * len(p)
+    loops = []
+    side = None
+    for i, q in enumerate(p):
+        way = (p[min(i + 1, len(p) - 1)] - p[max(i - 1, 0)]).normalized()
+        side = way.cross(V((0, 1, 0)) if side is None else side.cross(way)).normalized() if side is not None or abs(way.y) < .9 else way.cross(V((1, 0, 0))).normalized()
+        out_ = side.cross(way).normalized()
+        loops.append([q + side * math.cos(a) * r[i] + out_ * math.sin(a) * r[i] * flat for a in [math.tau * k / n + .3 for k in range(n)]])
+    loft(bm, colour, loops, tint, slot)
+
+
+def turned(bm, colour, at, axis, profile, tint, n=14, slot=0, light=(.90, .16)):
+    """Turned on a lathe round an axis. profile: how far along it, how thick there."""
+    z = V(axis).normalized()
+    x = z.cross(V((0, 1, 0)) if abs(z.y) < .9 else V((0, 0, 1))).normalized()
+    y = z.cross(x)
+    loft(bm, colour, [[V(at) + z * h + (x * math.cos(a) + y * math.sin(a)) * r for a in [math.tau * (k + .5) / n for k in range(n)]] for h, r in profile], tint, slot, light)
+
+
+def rope(bm, colour, points, r):
+    """Cable laid of three strands."""
+    p = np.array(points, float)
+    far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+    t = np.linspace(0, far[-1], max(4, round(far[-1] / (r * 1.15))))
+    line = np.stack([np.interp(t, far, p[:, k]) for k in range(3)], 1)
+    way = np.gradient(line, axis=0)
+    way /= np.linalg.norm(way, axis=1)[:, None]
+    a = np.cross(way, (.13, .94, .31))
+    a /= np.linalg.norm(a, axis=1)[:, None]
+    b = np.cross(way, a)
+    for k in range(3):
+        w = t / (r * 2.2) + k * math.tau / 3
+        rod(bm, colour, line + (a * np.cos(w)[:, None] + b * np.sin(w)[:, None]) * r * .55, r * .60, ROPE * (.92 + .08 * k), n=5)
+
+
+def drum(bm, colour):
+    """Her drum from the front, with the sign on its skin, over her two beaters."""
+    for side in (-1, 1):
+        a, b = V((-side * .150, .030, -.128)), V((side * .125, .030, .112))
+        way = (b - a).normalized()
+        rod(bm, colour, [a, a.lerp(b, .5), b], (.0105, .012, .0125), WOOD, n=6)
+        turned(bm, colour, a, way, ((-.012, .006), (-.006, .016), (.008, .016), (.014, .011)), LIT, n=8)
+        across = way.cross(V((0, 1, 0)))
+        turned(bm, colour, b, across, ((-.050, .026), (-.044, .036), (-.030, .038), (.030, .038), (.044, .036), (.050, .026)), WOOD * 1.25, n=10)
+        for h in (-.034, .034):
+            turned(bm, colour, b + across * h, across, ((-.009, .037), (-.006, .0425), (.006, .0425), (.009, .037)), LIT, n=10)
+    out = V((0, 1, 0))
+    turned(bm, colour, (0, .034, 0), out, ((0, .088), (.016, .101), (.040, .101), (.058, .092)), CRIMSON, n=20)
+    turned(bm, colour, (0, .034, 0), out, ((-.002, .092), (.002, .102), (.010, .102), (.014, .094)), GOLD, n=20)
+    turned(bm, colour, (0, .084, 0), out, ((0, .094), (.004, .106), (.016, .106), (.022, .097), (.024, .086)), LIT, n=20)
+    turned(bm, colour, (0, .100, 0), out, ((0, .086), (.0095, .085)), PALE, n=20, light=(1., .06))
+    for k in range(10):                                                                # the pegs that keep the skin tight
+        a = math.tau * k / 10
+        turned(bm, colour, (math.cos(a) * .104, .092, math.sin(a) * .104), (math.cos(a) * .5, 1, math.sin(a) * .5), ((-.010, .010), (.008, .0105), (.013, .006)), GOLD, n=6)
+    for k in range(5):                                                                 # the sign: a wheel of five flames round a light
+        a = math.tau * k / 5
+        arc = [(math.cos(a + t * 1.25) * (.031 + .037 * t), .110, math.sin(a + t * 1.25) * (.031 + .037 * t)) for t in np.linspace(0, 1, 7)]
+        rod(bm, colour, arc, (.0085, .0095, .0095, .0085, .007, .005, .002), GOLD * .92, n=5, flat=.6)
+    stone(bm, colour, 0, 0, .030, .108)
+
+
+def wraps(bm, colour, x, r, low, high, lean=0.):
+    """One turn of cable round the band, as far as one sees it from the front."""
+    rope(bm, colour, [(x + lean * z, y, z) for y, z in ((-.030, low), (.004, low - r * .3), (.026, low + .022), (.034, (low + high) / 2), (.026, high - .022), (.004, high + r * .3), (-.030, high))], r)
+
+
+def board(bm, colour, c0, c1, up, half0, half1, low, high, tint, rim=.008):
+    """A flat board from one place to another, its front edge taken off."""
+    way = (c1 - c0).normalized()
+    loops = []
+    for y, off in ((low, 0), (high - rim * .8, 0), (high, rim)):
+        loops.append([q + V((0, y - q.y, 0)) for q in (c0 + way * off + up * (half0 - off), c1 - way * off + up * (half1 - off), c1 - way * off - up * (half1 - off), c0 + way * off - up * (half0 - off))])
+    loft(bm, colour, loops, tint)
+
+
+def hook(bm, colour):
+    """His hook, and the cable it holds: wound round both pieces, through the bend, and made fast at the shank."""
+    for side in (-1, 1):
+        for k in range(2):
+            wraps(bm, colour, side * (.106 + .0265 * k), .0145, -.092, .092, lean=.05 * side)
+        rope(bm, colour, [(0, .074, .058), (side * .045, .062, .062), (side * .092, .044, .040), (side * .140, .030, .030)], .0135)
+    rope(bm, colour, [(-.150, .034, -.034), (-.095, .052, -.044), (-.040, .072, -.064), (0, .076, -.070), (.040, .072, -.064), (.095, .052, -.044), (.150, .034, -.034)], .0145)
+    top = .118
+    rod(bm, colour, [(math.cos(a) * .034, .074, top + math.sin(a) * .034) for a in np.linspace(0, math.tau, 13)], .0145, LIT, n=7)
+    at, wide = V((.004, .078, -.056)), .068
+    bend = [(at.x + math.cos(a) * wide, at.y, at.z + math.sin(a) * wide) for a in np.linspace(math.radians(62), math.radians(-186), 15)]
+    points = [(.0, .076, top - .034), (.002, .077, .045), (.012, .078, .022)] + bend + [(-.070, .078, -.022), (-.082, .078, .002)]
+    share = np.linspace(0, 1, len(points))
+    rod(bm, colour, points, np.interp(share, (0, .12, .55, .84, .92, 1), (.0175, .0185, .0285, .0200, .0170, .003)), GOLD, n=8, flat=1.1)
+    for k in range(3):
+        z = .074 - .0215 * k
+        rope(bm, colour, [(.002 + math.sin(a) * .029, .077 + math.cos(a) * .029, z + .003 * math.sin(a)) for a in np.linspace(0, math.tau, 11)], .0112)
+    stone(bm, colour, 0, top, .022, .078)
+
+
+def oar(bm, colour):
+    """Her oar, laid across both pieces and tied to them, and on it the lantern of the ferry."""
+    a, b = V((-.150, .040, -.040)), V((.070, .040, .026))
+    way = (b - a).normalized()
+    up = V((0, 1, 0)).cross(way)
+    up = up if up.z > 0 else -up
+    rod(bm, colour, [a, a.lerp(b, .5), b], (.0115, .0135, .0145), WOOD * 1.15, n=7)
+    turned(bm, colour, a, way, ((-.014, .008), (-.008, .019), (.006, .019), (.012, .012)), LIT, n=8)
+    piece_ = lambda c0, c1, *rest: board(bm, colour, b + way * c0, b + way * c1, up, *rest)
+    piece_(-.006, .146, .034, .054, .026, .054, BLUE)
+    piece_(.050, .136, .016, .020, .050, .059, PALE, .003)
+    piece_(.128, .152, .058, .061, .022, .060, LIT, .006)
+    piece_(-.016, .008, .035, .038, .022, .060, LIT, .006)
+    for k in (.16, .30):                                                               # tied to the crown on this side of the light
+        q = a.lerp(b, k)
+        for j in (-.5, .5):
+            wraps(bm, colour, q.x + .0135 * j, .0068, q.z - .062, q.z + .070)
+    x, y, z = -.004, .096, -.002                                                       # the lantern: a round light in a cage of gold
+    turned(bm, colour, (x, y, z), (0, 0, 1), ((-.060, .034), (-.042, .051), (-.014, .060), (.014, .060), (.042, .051), (.060, .034)), V((1, 1, 1)), n=12, slot=1, light=(.93, .08))
+    for s in (-1, 1):
+        turned(bm, colour, (x, y, z + s * .060), (0, 0, s), ((-.008, .042), (.000, .049), (.009, .047), (.018, .028), (.025, .017), (.027, .008)), GOLD, n=12)
+    for k in range(6):
+        t = math.tau * (k + .5) / 6
+        rod(bm, colour, [(x + math.cos(t) * r, y + math.sin(t) * r, z + h) for h, r in ((-.060, .038), (-.042, .055), (-.014, .064), (.014, .064), (.042, .055), (.060, .038))], .0060, LIT, n=5)
+    turned(bm, colour, (x, y, z), (0, 0, 1), ((-.0065, .0635), (-.004, .0675), (.004, .0675), (.0065, .0635)), LIT, n=12)
+    rod(bm, colour, [(x + math.cos(t) * .022, y, z + .104 + math.sin(t) * .022) for t in np.linspace(0, math.tau, 11)], .0070, LIT, n=6)
+    turned(bm, colour, (x, y, z - .085), (0, 0, -1), ((0, .010), (.010, .013), (.026, .004)), CRIMSON * 1.2, n=6)
+
+
+CLASP = {10: (drum, .60, 1.24, .010), 11: (hook, .52, 1.20, .010), 12: (oar, .85, 1.10, .022)}         # how it is made; how far it turns with the band, else to the eye; its size; higher than the band's middle
+IN_HAND = 2.3                                                                          # so much larger when it stands in the world by itself
+
+
+def clasp(n):
+    """Part n (10 to 12), its middle on the break, facing the eye: x along the band, -y outward, z up."""
+    bm = bmesh.new()
+    colour = bm.loops.layers.float_color.new("Shade")
+    CLASP[n][0](bm, colour)
+    for v in bm.verts:
+        v.co.y = -v.co.y
+    bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    return bm
+
+
+def on_the_break(n):
+    """Where the clasp lies on the crown."""
+    around, (_, with_band, size, high) = (CLASPS[n] - 4.5) * ARC, CLASP[n]
+    p = bent((0, THICK / 2 + .004, BAND / 2 + high), around)
+    return Matrix.Translation(p) @ Matrix.Rotation(around * with_band, 4, "Z") @ Matrix.Scale(size, 4)
+
+
 def material(name, colour):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -244,6 +418,20 @@ for n in range(1, 10):
         scene.collection.objects.link(o)
         objects[kind, n] = o
     flat.free()
+for n in CLASPS:
+    bm = clasp(n)
+    for kind, place in (("Piece", Matrix.Scale(IN_HAND, 4)), ("Seat", on_the_break(n))):
+        mesh = bpy.data.meshes.new(f"{kind}_{n}")
+        bm.to_mesh(mesh)
+        mesh.transform(place)
+        mesh.materials.append(gold)
+        mesh.materials.append(light)
+        for f in mesh.polygons:
+            f.use_smooth = False
+        o = bpy.data.objects.new(f"{kind}_{n}", mesh)
+        scene.collection.objects.link(o)
+        objects[kind, n] = o
+    bm.free()
 
 # ---- light and ink, as on the pages ----------------------------------------------------------------------------------------
 rgba = lambda c: (*c, 1)
@@ -297,6 +485,8 @@ if not TEST:
         o = objects["Piece", n]
         o.data.transform(Matrix.Translation((0, RADIUS + .05, -(BAND + TALL[SEATS[n - 1]]) / 2)))
         o.select_set(True)
+    for n in CLASPS:
+        objects["Piece", n].select_set(True)
     bpy.ops.export_scene.fbx(filepath=str(ROOT / "Crown.fbx"), use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", colors_type="LINEAR", bake_anim=False, axis_forward="-Z", axis_up="Y")
 
 for o in objects.values():
@@ -331,9 +521,14 @@ if TEST:
         alone(objects["Piece", n])
         mid = V((0, -RADIUS, (BAND + TALL[SEATS[n - 1]]) / 2))
         shot(folder / f"alone_{n}.png", (256, 256), mid + V((-2, -5, 1.2)), mid, 1.12)
+    for n in CLASPS:
+        alone(objects["Piece", n])
+        shot(folder / f"alone_{n}.png", (512, 512), V((-2, -5, 1.2)), V((0, 0, 0)), 1.0)
+        alone(objects["Seat", n])
+        shot(folder / f"clasp_{n}.png", (1024, 640), eye, look, 2.0)
 else:
-    places = {}
-    for n in range(1, 10):
+    places = {int(k): v for k, v in json.loads((ROOT / "Crown.json").read_text())["places"].items()} if "clasps" in sys.argv else {}
+    for n in CLASPS if "clasps" in sys.argv else PARTS:
         alone(objects["Seat", n])
         path = folder / f"piece_{n}.png"
         shot(path, FRAME, eye, look, 2.0)
@@ -343,7 +538,12 @@ else:
         a = px.reshape(FRAME[1], FRAME[0], 4)[..., 3]
         ys, xs = np.nonzero(a > .5)
         places[n] = [round(float(xs.mean() / FRAME[0]), 4), round(float(ys.mean() / FRAME[1]), 4)]
-        # Its empty place: the edge of the piece, as a line of the brush.
+        # Its empty place: the edge of the piece, as a line of the brush. Between a clasp's cables there are holes too small to draw.
+        if n in CLASPS:
+            near = lambda q, most: most.reduce([np.roll(q, s, d) for s in (-1, 0, 1) for d in (0, 1)])
+            for most in (np.maximum, np.minimum):
+                for _ in range(7):
+                    a = near(a, most)
         solid, wide = (a > .5).astype(np.float32), a
         for _ in range(3):
             wide = np.maximum.reduce([np.roll(wide, s, d) for s in (-1, 0, 1) for d in (0, 1)])
@@ -359,5 +559,5 @@ else:
         drawn.pixels.foreach_set(buffer.ravel())
         drawn.filepath_raw, drawn.file_format = str(folder / f"line_{n}.png"), "PNG"
         drawn.save()
-    (ROOT / "Crown.json").write_text(json.dumps({"seats": SEATS, "places": places}, indent=1))
-print("CROWN", {n: len(objects["Piece", n].data.vertices) for n in range(1, 10)})
+    (ROOT / "Crown.json").write_text(json.dumps({"seats": SEATS, "clasps": CLASPS, "places": places}, indent=1))
+print("CROWN", {n: len(objects["Piece", n].data.vertices) for n in PARTS})

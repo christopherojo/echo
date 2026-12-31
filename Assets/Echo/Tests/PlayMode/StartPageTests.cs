@@ -179,25 +179,35 @@ namespace Echo.Tests.PlayMode
             Assert.That(party.Players[1].InputSource.Devices, Has.Member(keys).And.No.Member(pad));
         }
 
-        /// <summary>N357: at first there is only player 1's mask, and one more for every other controller that is connected.</summary>
+        /// <summary>N397: at first there is only player 1's mask, however many controllers are on; another comes with whoever holds Start.</summary>
         [UnityTest, Timeout(120000)]
-        public IEnumerator OneMaskAtFirst_AndOneMoreForEveryOtherController()
+        public IEnumerator OneMaskAtFirst_AndAnotherOnlyWithWhoeverHoldsTheirButton()
         {
             yield return Load(SceneNames.MainMenu);
             yield return Tap(Gamepad.current.buttonSouth);
             yield return OnTheTitle();
             Assert.That(Masks(), Is.EqualTo(1), "The controller they play with, and a keyboard, bring nobody else.");
             Gamepad other = InputSystem.AddDevice<Gamepad>();
-            yield return new WaitForSecondsRealtime(0.6f);
-            Assert.That(Masks(), Is.EqualTo(2));
-            Assert.That(Title.Pair.Count, Is.EqualTo(1), "It waits for somebody to step in.");
             Gamepad third = InputSystem.AddDevice<Gamepad>();
             yield return new WaitForSecondsRealtime(0.6f);
-            Assert.That(Masks(), Is.EqualTo(3));
-            InputSystem.RemoveDevice(third);
+            Assert.That(Masks(), Is.EqualTo(1), "Nor do two more that are only switched on.");
+            Assert.That(Title.Pair.Count, Is.EqualTo(1));
+
+            Press(other.startButton);
+            yield return new WaitForSecondsRealtime(TitlePair.HoldTime * 0.5f);
+            Assert.That(Masks(), Is.EqualTo(2), "It comes while they hold.");
+            Assert.That(Title.Pair.Count, Is.EqualTo(1));
+            Release(other.startButton);
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.That(Masks(), Is.EqualTo(1), "Let go too soon it goes again.");
+            Assert.That(Title.Pair.Count, Is.EqualTo(1));
+
             yield return Hold(other.startButton, TitlePair.HoldTime + 0.5f);
             Assert.That(Title.Pair.Count, Is.EqualTo(2));
             Assert.That(Masks(), Is.EqualTo(2));
+            InputSystem.RemoveDevice(third);
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.That(Masks(), Is.EqualTo(2), "That one was nobody's.");
             InputSystem.RemoveDevice(other);
             yield return new WaitForSecondsRealtime(0.6f);
             Assert.That(Title.Pair.Count, Is.EqualTo(1));
@@ -205,7 +215,7 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest, Timeout(120000)]
-        public IEnumerator FourControllers_ShowFourMasks_AndAFifthChangesNothing()
+        public IEnumerator FourWhoHold_ShowFourMasks_AndAFifthChangesNothing()
         {
             yield return Load(SceneNames.MainMenu);
             yield return Tap(Gamepad.current.buttonSouth);
@@ -215,10 +225,11 @@ namespace Echo.Tests.PlayMode
                 // From the third on the controller is nobody's when it comes: player 1 no longer plays alone.
                 Gamepad pad = InputSystem.AddDevice<Gamepad>();
                 yield return new WaitForSecondsRealtime(0.6f);
-                Assert.That(Masks(), Is.EqualTo(player));
+                Assert.That(Masks(), Is.EqualTo(player - 1));
                 Assert.That(Title.Pair.Count, Is.EqualTo(player - 1));
                 yield return Hold(pad.startButton, TitlePair.HoldTime + 0.5f);
                 Assert.That(Title.Pair.Count, Is.EqualTo(player));
+                Assert.That(Masks(), Is.EqualTo(player));
                 Assert.That(Title.Pair.Seats[player - 1], Is.EquivalentTo(new InputDevice[] { pad }));
             }
 
@@ -241,8 +252,8 @@ namespace Echo.Tests.PlayMode
 
             Click(SettingsPanel.Name);
             yield return null;
-            Assert.That(settings.Find("Player 3").gameObject.activeInHierarchy, Is.False, "Nobody could be a third.");
-            Assert.That(settings.Find("Player 2").navigation.selectOnDown.name, Is.EqualTo(SettingsPanel.HintsRow));
+            Assert.That(settings.Find("Player 2").gameObject.activeInHierarchy, Is.False, "Colours only for those who play (N398).");
+            Assert.That(settings.Find("Player 1").navigation.selectOnDown.name, Is.EqualTo(SettingsPanel.HintsRow));
         }
 
         static int Masks()
@@ -271,6 +282,8 @@ namespace Echo.Tests.PlayMode
             Assert.That(party.Players.Count, Is.EqualTo(1), "Not with the pad they began with.");
             GamePause.Resume();
             yield return Tap(keys.enterKey);
+            Assert.That(party.Players.Count, Is.EqualTo(1), "Pressed only for a moment it brings nobody.");
+            yield return Hold(keys.enterKey, 1.3f);
             Assert.That(party.Players.Count, Is.EqualTo(2), "The keyboard is free for somebody else.");
             Assert.That(party.Players[0].InputSource.Devices, Has.Member(pad));
             Assert.That(party.Players[1].InputSource.Devices, Has.Member(keys));

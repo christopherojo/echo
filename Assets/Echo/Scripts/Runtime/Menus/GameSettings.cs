@@ -139,30 +139,43 @@ namespace Echo.Menus
         public int CloakOf(int player) => (player % 4) switch { 0 => CloakOne, 1 => CloakTwo, 2 => CloakThree, _ => CloakFour };
 
         /// <summary>
-        /// The next cloak for that player. The first two pass over each other's only, as when nobody else could play: if it was
-        /// player 3's or 4's, that one gets theirs instead. Three and four pass over everybody's.
+        /// The next cloak for that player. It passes over those of the others who play; if it was somebody's who isn't there, that one
+        /// gets theirs instead, so that whoever steps in later never looks like anybody else.
         /// </summary>
-        public void StepCloak(int player, int direction)
+        /// <param name="playing">How many play now.</param>
+        public void StepCloak(int player, int direction, int playing)
         {
             int before = CloakOf(player);
-            switch (player % 4)
+            var taken = new System.Collections.Generic.List<int>();
+            for (int other = 0; other < Mathf.Min(playing, 4); other++)
             {
-                case 0:
-                    CloakOne = CloakColours.Step(CloakOne, direction, CloakTwo);
-                    break;
-                case 1:
-                    CloakTwo = CloakColours.Step(CloakTwo, direction, CloakOne);
-                    break;
-                case 2:
-                    CloakThree = CloakColours.Step(CloakThree, direction, CloakOne, CloakTwo, CloakFour);
-                    return;
-                default:
-                    CloakFour = CloakColours.Step(CloakFour, direction, CloakOne, CloakTwo, CloakThree);
-                    return;
+                if (other != player)
+                {
+                    taken.Add(CloakOf(other));
+                }
             }
 
-            CloakThree = CloakThree == CloakOf(player) ? before : CloakThree;
-            CloakFour = CloakFour == CloakOf(player) ? before : CloakFour;
+            int next = CloakColours.Step(before, direction, taken.ToArray());
+            for (int other = 0; other < 4; other++)
+            {
+                if (other != player && CloakOf(other) == next)
+                {
+                    Wear(other, before);
+                }
+            }
+
+            Wear(player, next);
+        }
+
+        void Wear(int player, int cloak)
+        {
+            switch (player % 4)
+            {
+                case 0: CloakOne = cloak; break;
+                case 1: CloakTwo = cloak; break;
+                case 2: CloakThree = cloak; break;
+                default: CloakFour = cloak; break;
+            }
         }
 
         /// <summary>One for each DifficultyLevel, in its order.</summary>

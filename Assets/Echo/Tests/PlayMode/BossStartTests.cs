@@ -109,6 +109,21 @@ namespace Echo.Tests.PlayMode
                 Assert.That(player.Life.Health.Fraction, Is.EqualTo(1f), title);
             }
 
+            // The well stands beside the way and gives both what they need (N392).
+            BossWell well = BossWell.Nearest(boss.Place);
+            Assert.That(well, Is.Not.Null, $"{title}: no well");
+            Vector3 bowl = well.transform.position;
+            TestContext.WriteLine($"{title}: the well at {bowl}, {Vector3.Distance(bowl, boss.Place):F1} m from {boss.Place}");
+            Assert.That(Vector3.Distance(bowl, boss.Place), Is.LessThan(5.5f), title);
+            Assert.That(Physics.Raycast(bowl + new Vector3(0.75f, 1f, 0f), Vector3.down, 1.3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore), Is.True, $"{title}: it hangs in the air.");
+            Put(One, bowl + Vector3.ClampMagnitude(boss.Place - bowl, 1.4f) + Vector3.up * 0.1f);
+            yield return For(0.4f);
+            foreach (PlayerController player in Party.Players)
+            {
+                Assert.That(player.Flask.Charges, Is.GreaterThanOrEqualTo(2), $"{title}: {State(player)}");
+                Assert.That(player.Life.Health.Fraction, Is.EqualTo(1f), title);
+            }
+
             Assert.That(_fights, Is.False, $"{title}: it waits for them.");
             Assert.That(StoryInterlude.IsShown, Is.False, title);
             Assert.That(JourneyProgression.Current.Level, Is.EqualTo(3), "As the party of the saved journey.");
@@ -128,6 +143,7 @@ namespace Echo.Tests.PlayMode
 
             Keys.Stick = Pad.Stick = Vector2.zero;
             Assert.That(Fights(title), Is.True, $"{title}: it begins. {State(One)} {State(Two)}");
+            Assert.That(!_fights || !well.IsFull, Is.True, $"{title}: the well is for before the fight.");
             Assert.That(JourneySave.Current.ToJson(), Is.EqualTo(before), "The saved journey is as it was.");
             TestContext.WriteLine($"{title}: began after {walked:F1} s");
         }
@@ -156,6 +172,11 @@ namespace Echo.Tests.PlayMode
             Put(Two, new Vector3(28f, 13.7f, 130f));
             yield return For(0.5f);
             Assert.That(_fights, Is.True);
+            foreach (PlayerController player in Party.Players)
+            {
+                player.Flask.SetCharges(0);
+            }
+
             for (float t = 0f; t < 4f && Party.Players.Any(player => !player.IsDead); t += Time.deltaTime)
             {
                 foreach (PlayerController player in Party.Players.Where(player => !player.IsDead))
@@ -169,6 +190,8 @@ namespace Echo.Tests.PlayMode
             PartyReturn.Here.TryAgain();
             yield return For(0.5f);
             Assert.That(Vector3.Distance(One.transform.position, boss.Place), Is.LessThan(3f), State(One));
+            Assert.That(One.Life.Health.Fraction, Is.EqualTo(1f), "Every try at a boss begins whole (N392),");
+            Assert.That(One.Flask.Charges, Is.GreaterThanOrEqualTo(2), "and with flasks.");
 
             JourneyProgression.Current.AddMemory(JourneyProgression.Current.MemoryForNextLevel);
             JourneySave.PlayStage(null);

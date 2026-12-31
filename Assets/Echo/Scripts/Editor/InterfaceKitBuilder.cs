@@ -98,6 +98,7 @@ namespace Echo.Editor
             glyphs.Board = Glyph("board");
             glyphs.Diamond = Glyph("diamond");
             glyphs.Ring = Glyph("ring");
+            glyphs.TooFast = Glyph("too_fast");
             glyphs.Glow = Glyph("glow");
             glyphs.Blot = Glyph("blot");
             glyphs.Air = Glyph("air");

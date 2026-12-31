@@ -203,7 +203,8 @@ namespace Echo.Tests.PlayMode
             Assert.That(Nailings, Is.GreaterThan(0), "Held by a pin at least once.");
             Assert.That(Seen, Does.Contain(WrightPhase.Cast));
             Assert.That(Seen, Does.Contain(WrightPhase.Gather));
-            yield return Until(() => Arena.WayOnOpen && Arena.BridgeRests, 9f, "It breaks to pieces, the bridge settles, and the way on opens");
+            yield return Until(() => Wright.IsGone && Arena.BridgeRests, 9f, "It breaks to pieces, and the bridge settles");
+            yield return TakeClasp(Arena, 11);
             Assert.That(Arena.Closed, Is.False);
             for (int i = 0; i < Party.Players.Count; i++)
             {

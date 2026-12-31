@@ -60,7 +60,7 @@ namespace Echo.Menus
             MenuPanel testing = TestingPanel.Create(_canvas.transform, Background,
                 () => LevelsPanel.Open(_canvas.transform, Background, _stack, PlayStage),
                 () => BossesPanel.Open(_canvas.transform, Background, _stack, PlayBoss), _stack.Back, _joinManager);
-            MenuPanel settings = SettingsPanel.Create(_canvas.transform, Background, _stack.Back);
+            MenuPanel settings = SettingsPanel.Create(_canvas.transform, Background, _stack.Back, () => _joinManager.Players.Count);
             MenuPanel controls = ControlsPanel.Create(_canvas.transform, Background, _stack.Back);
             _statsPanel = BuildStageStatsPanel(_canvas.transform);
             testing.SetVisible(false);

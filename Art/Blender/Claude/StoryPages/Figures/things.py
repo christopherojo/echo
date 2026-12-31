@@ -1,8 +1,9 @@
 """
-The crown in nine pieces and the king's map, for the story pages.  blender -b --factory-startup -P things.py -- Crown Map Stops
+The crown in nine pieces and the king's map, for the story pages.  blender -b --factory-startup -P things.py -- Crown Clasps Map Stops
 
 Crown_1 to Crown_9 are the pieces in the order in which they are won (Crown_9 stays in the Lantern Keeper's hand); each has its own spire
-like those on the game's own crown page. The map lies flat, 1.7 x 1.2 m, north away from the reader. PLACES says where everything is on it.
+like those on the game's own crown page. Clasp_10 to Clasp_12 are what the three guards between the kingdoms keep: a drum, a cable hook, an
+oar with a ferry lantern, each over the break between the same two pieces as in the game. The map lies flat, 1.7 x 1.2 m, north away from the reader. PLACES says where everything is on it.
 Stops: the small places on the way between two lands, drawn the same way, each to stand on the map only once the way has come to it.
 """
 import random
@@ -82,6 +83,67 @@ def crown():
             stud(ring(a0 + q * half * .55, .004, .002), out, .0052, GOLD_HI, None, into=made, tone=(.7, 1.2))
         keep(f"Crown_{piece + 1}", made)
     save_("Crown")
+
+
+# ---- its clasps ---------------------------------------------------------------------------------------------------------
+HELD = {10: (4, 2), 11: (1, 3), 12: (5, 7)}                 # which two pieces, by the order in which they are won
+
+
+def clasps():
+    """Seen from far off, small and mostly from the inside of the crown: plain, large shapes that go over the hoop to both sides."""
+    start("CL", "ffcf70", 6)
+    lamp = glowing("CL_lamplight", "ffd878", 1.)
+    kw = dict(weight=None, bevel=0, smooth=False)
+    RED, SKIN, WOOD, ROPE, ROPE_LO, BLUE, HOOK = lin("d02f3c"), lin("fff0d8"), lin("7a4630"), lin("e9e4f4"), lin("a79fc0"), lin("4f86d8"), lin("fff2c4")
+    for clasp, (one, two) in HELD.items():
+        a = 2 * pi * ((ORDER[one - 1] + ORDER[two - 1]) / 2 - 5) / 9
+        out, along = V((sin(a), cos(a), 0)), V((cos(a), -sin(a), 0))
+        mid = V((sin(a) * RADIUS, cos(a) * RADIUS, 0))
+        at = lambda x, h, o=0.: mid + along * x + Z * h + out * o
+        made = []
+        kw["into"] = made
+        if clasp == 10:                                     # her drum: the hoop goes through it; two mallets stand crossed behind it
+            tube([at(0, .030, -.030), at(0, .030, .032)], (.035, .035), RED, n=14, tone=(.8, 1.15), **kw)
+            for o in (-.032, .030):
+                tube([at(0, .030, o - .004), at(0, .030, o + .005)], (.040, .040), GOLD_HI, n=14, tone=(.75, 1.2), **kw)
+            for o in (-.0375, .0365):
+                tube([at(0, .030, o - .001), at(0, .030, o + .001)], (.0325, .0325), SKIN, n=14, tone=(.95, 1.1), **kw)
+            for q in (1, -1):
+                foot, head = at(-q * .034, -.030, -.001 + q * .006), at(q * .048, .118, -.001 + q * .006)
+                tube([foot, head], (.0042, .0050), WOOD, n=6, **kw)
+                ball(head, .0125, SKIN, n=8, **kw)
+        elif clasp == 11:                                   # its hook, and the cable it hangs in round both pieces
+            for q in (-1, 1):
+                for k in range(3):
+                    x = q * (.018 + .0125 * k)
+                    line = [at(x + .003 * cos(t), .0015 + .0290 * sin(t), .0015 + .0165 * cos(t)) for t in (2 * pi * i / 12 for i in range(13))]
+                    tube(line, [.0062] * 13, ROPE if k != 1 else ROPE_LO, n=6, **kw)
+            tube([at(-.045, .004, -.018), at(.045, .004, -.018)], (.0075, .0075), ROPE, n=6, **kw)
+            stem = [(-.010, -.030), (-.010, .036), (-.008, .066), (.004, .092), (.026, .102), (.048, .092), (.057, .070), (.050, .050), (.060, .038)]
+            tube([at(-x, h, -.026) for x, h in stem], [.0100, .0100, .0102, .0105, .0104, .0096, .0080, .0052, .0015], HOOK, n=8, tone=(.72, 1.15), **kw)
+            tube([at(.010, -.038, -.026), at(.010, -.016, -.026)], (.0145, .0145), HOOK, n=8, tone=(.7, 1.1), **kw)
+        else:                                               # her oar over both pieces, and the lantern of the ferry
+            face = (out * -.55 - Y * .85).normalized()      # its blade a little towards whoever looks from the south
+            foot, top = at(.030, -.052, -.020), at(-.018, .150, -.030)
+            way = (top - foot).normalized()
+            side = way.cross(face).normalized()
+            tube([foot, foot + way * .125], (.0052, .0050), WOOD, n=6, **kw)
+            ball(foot, .0085, GOLD_HI, n=8, **kw)
+            outline = ((.100, .006), (.118, .0165), (.150, .0205), (.182, .0200), (.206, .0130))
+            rings([[foot + way * d + side * w, foot + way * d + face * .0045, foot + way * d - side * w, foot + way * d - face * .0045] for d, w in outline], BLUE, tone=(.8, 1.2), **kw)
+            rings([[foot + way * d + side * w * 1.06 + face * .001, foot + way * d + face * .0058, foot + way * d - side * w * 1.06 + face * .001, foot + way * d - face * .0058] for d, w in ((.168, .0204), (.180, .0201))], SKIN, tone=(.9, 1.1), **kw)
+            c = at(.006, .004, -.030)
+            ball(c, .0225, GLOW, n=10, into=made, weight=None, **lamp)
+            for h in (.021, -.021):
+                tube([c + Z * (h - .0045), c + Z * (h + .0045)], (.0135, .0135), GOLD_HI, n=10, tone=(.7, 1.2), **kw)
+            for q in range(4):
+                b = pi / 4 + q * pi / 2
+                tube([c + Z * h + V((sin(b), cos(b), 0)) * r for h, r in ((-.022, .010), (-.012, .0215), (0, .0248), (.012, .0215), (.022, .010))], [.0022] * 5, GOLD_LO, n=5, **kw)
+            for q in (-1, 1):
+                line = [at(q * .030 + .003 * cos(t), .0015 + .0275 * sin(t), .0015 + .0155 * cos(t)) for t in (2 * pi * i / 12 for i in range(13))]
+                tube(line, [.0055] * 13, ROPE, n=6, **kw)
+        keep(f"Clasp_{clasp}", made)
+    save_("Clasps")
 
 
 # ---- the map ------------------------------------------------------------------------------------------------------------
@@ -340,6 +402,8 @@ def stops():
 if __name__ == "__main__":
     if "Crown" in WHO:
         crown()
+    if "Clasps" in WHO:
+        clasps()
     if "Map" in WHO:
         the_map()
     if "Stops" in WHO:

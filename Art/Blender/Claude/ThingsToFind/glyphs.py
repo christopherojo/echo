@@ -158,11 +158,13 @@ def found():
     s.save("found")
 
 def streak():
-    """Blow after blow without being hit: three cuts, one behind the other."""
+    """Blow after blow without being hit: cuts one behind the other, each larger than the last, and the burst of the last one."""
     s = Sheet()
-    for k in range(3):
-        x = 12 + k * 24
-        s.shape([(x, 88), (x + 16, 52), (x + 40, 10), (x + 40, 10), (x + 27, 54), (x + 8, 90)])
+    for x, k in ((3, .5), (18, .74), (38, 1.)):
+        y = lambda v: 94 - (94 - v) * k
+        w = lambda v: x + v * k
+        s.under(Sheet().shape([(w(0), y(92)), (w(15), y(56)), (w(42), y(12)), (w(42), y(12)), (w(30), y(58)), (w(9), y(94))]), 2.2)
+    s.under(star(Sheet(), 79, 22, 20, 7, .4, .2), 2.6)
     s.save("streak")
 
 def crowned():

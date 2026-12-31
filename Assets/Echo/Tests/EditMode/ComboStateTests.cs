@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Echo.Combat;
 using NUnit.Framework;
 using UnityEngine;
@@ -190,6 +191,58 @@ namespace Echo.Tests.EditMode
             Assert.That(_combo.DroppedThisTick, Is.False);
         }
 
+        // ---- Too fast (N391) ------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void EveryPressThatComesTooSoon_IsTold_AndHowLongItTakesUntilOneCountsAgain()
+        {
+            Press();
+            Assert.That(_combo.TooSoonThisTick, Is.False, "The first press of all is never too soon.");
+            WaitForTooEarly();
+            Assert.That(_combo.UntilPress, Is.GreaterThan(0f), "One sees it coming.");
+            Press();
+            Assert.That(_combo.TooSoonThisTick, Is.True);
+            Assert.That(_combo.UntilPress, Is.EqualTo(Step(0).Total + _config.DropStumbleTime - _combo.Elapsed).Within(0.01f));
+            Wait(Dt);
+            Assert.That(_combo.TooSoonThisTick, Is.False, "Only in that moment");
+            Press();
+            Assert.That(_combo.TooSoonThisTick, Is.True, "Whoever keeps on hammering is told each time.");
+
+            float left = _combo.UntilPress;
+            Wait(left + 3f * Dt);
+            Press();
+            Assert.That(_combo.TooSoonThisTick, Is.False, "It said when.");
+            Assert.That(_combo.IsAttacking, Is.True);
+            Assert.That(_combo.IsDropped, Is.False);
+        }
+
+        [Test]
+        public void TimedPresses_AreNeverTooSoon_AndTheSignSaysWhen()
+        {
+            Press();
+            for (int swing = 1; swing < 3; swing++)
+            {
+                Assert.That(_combo.CanGoOn, Is.True, $"After swing {swing} one more can follow.");
+                Wait(_combo.UntilPress + 2f * Dt);
+                Assert.That(_combo.UntilPress, Is.Zero);
+                Press();
+                Assert.That(_combo.TooSoonThisTick, Is.False);
+                Wait(_config.EarlyPressBuffer + 2f * Dt);
+                Assert.That(_combo.StepIndex, Is.EqualTo(swing));
+            }
+        }
+
+        [Test]
+        public void WithoutTheLockout_NothingIsTooSoon()
+        {
+            _config.MashLockout = false;
+            Press();
+            WaitForTooEarly();
+            Press();
+            Assert.That(_combo.TooSoonThisTick, Is.False);
+            Assert.That(_combo.UntilPress, Is.Zero);
+        }
+
         [Test]
         public void PressTooEarly_AddsStumbleToRecovery()
         {
@@ -355,6 +408,88 @@ namespace Echo.Tests.EditMode
 
             Assert.That(highestStep, Is.EqualTo(0), "Mashing should never reach the second swing.");
             Assert.That(swings, Is.GreaterThanOrEqualTo(1));
+        }
+
+        [Test]
+        public void WithoutAWait_EveryPressCounts_AndEveryBlowStillLands()
+        {
+            _combo.NoWait = true;
+            var steps = new List<int>();
+            var struck = new HashSet<int>();
+            int lastSwingId = _combo.SwingId;
+            for (float t = 0f; t < 3f; t += Dt)
+            {
+                _combo.Tick(Dt, In(Mathf.FloorToInt(t / 0.05f) != Mathf.FloorToInt((t - Dt) / 0.05f)));
+                Assert.That(_combo.TooSoonThisTick || _combo.IsDropped, Is.False, "Nothing is too soon.");
+                if (_combo.HitboxLiveThisTick)
+                {
+                    struck.Add(_combo.HitboxSwingId);
+                }
+
+                if (_combo.SwingId != lastSwingId)
+                {
+                    lastSwingId = _combo.SwingId;
+                    steps.Add(_combo.StepIndex);
+                }
+            }
+
+            Assert.That(steps.GetRange(0, 6), Is.EqualTo(new[] { 0, 1, 2, 0, 1, 2 }), "The whole chain, and at once again from its start.");
+            Assert.That(struck.Count, Is.GreaterThanOrEqualTo(steps.Count - 1), "None is broken off before it has struck.");
+        }
+
+        [Test]
+        public void PressingInADive_IsTooSoon_AndTheWaitStandsStillUntilTheLanding()
+        {
+            var heavy = new ComboInput(false, true, false, false, 0f, Vector2.zero, Facing);
+            var fall = new ComboInput(false, false, false, false, 0f, Vector2.zero, Facing);
+            _combo.Tick(Dt, heavy);
+            while (!_combo.IsPlunging)
+            {
+                _combo.Tick(Dt, fall);
+            }
+
+            float wait = _combo.UntilPress;
+            Assert.That(wait, Is.GreaterThan(0.1f));
+            _combo.Tick(Dt, heavy);
+            Assert.That(_combo.TooSoonThisTick, Is.True);
+            for (int i = 0; i < 40; i++)
+            {
+                _combo.Tick(Dt, fall);
+            }
+
+            Assert.That(_combo.UntilPress, Is.EqualTo(wait).Within(0.001f));
+            float waited = 0f;
+            for (; _combo.UntilPress > 0f && waited < 3f; waited += Dt)
+            {
+                _combo.Tick(Dt, In());
+            }
+
+            Assert.That(waited, Is.EqualTo(wait).Within(0.03f));
+            _combo.Tick(Dt, In(true));
+            Assert.That(_combo.TooSoonThisTick, Is.False, "Now it counts.");
+        }
+
+        [Test]
+        public void WithoutAWait_OneStrikesAgainInTheAir()
+        {
+            var press = new ComboInput(true, false, false, false, 0f, Vector2.zero, Facing);
+            var fall = new ComboInput(false, false, false, false, 0f, Vector2.zero, Facing);
+            _combo.Tick(Dt, press);
+            Assume.That(_combo.Kind, Is.EqualTo(AttackKind.Aerial));
+            int first = _combo.SwingId;
+            for (int i = 0; i < 480; i++)
+            {
+                _combo.Tick(Dt, i % 20 == 0 ? press : fall);
+            }
+
+            Assert.That(_combo.SwingId, Is.EqualTo(first), "Only once in a jump.");
+            _combo = new ComboState(_config) { NoWait = true };
+            for (int i = 0; i < 480; i++)
+            {
+                _combo.Tick(Dt, i % 20 == 0 ? press : fall);
+            }
+
+            Assert.That(_combo.SwingId, Is.GreaterThan(3));
         }
 
         [Test]

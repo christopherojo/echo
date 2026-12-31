@@ -951,7 +951,7 @@ The owner: "the last duel with 4 players should just be a 3 on 1 or 2 on 2 if th
 ## D85 — Three guards stand between the kingdoms (2026-12-29; tested, awaiting the owner's playtest)
 The owner: "then work on adding the new areas and draft boss guards to the main game" (N370). The journey has thirteen stages now.
 - **Where:** the Drum Captain on the Muster Ground between Highmarch and the Buried Pass, the Cablewright on the Last Span between Ashforge and Fenlight, the Ferry Warden on her ferry between Fenlight and the Lost Valley. *Places proposed by Claude.*
-- **None of them gives a piece of the crown.** The crown keeps its six; the light of the next piece shows the way on from there. *Filled in by Claude.*
+- **None of them gives a piece of the crown** (changed by D99: each keeps a clasp of it)**.** The crown keeps its six; the light of the next piece shows the way on from there. *Filled in by Claude.*
 - **Old saves** go on in the stage they stand in, with everything open that was open. *Filled in by Claude.*
 
 ## D86 — The players say how fast the comic pages go (2026-12-29; tested, awaiting the owner's playtest)
@@ -1000,6 +1000,43 @@ The owner: "I think the combat arena and training grounds could use a spruce up"
 - **The Training Ground** is a valley with a place for every move of the tutorial, a course against the clock, and a ring to which any of 22 foes and 10 bosses can be called.
 - **Bosses as guests:** a boss that can be called keeps its own fight, without the riddles and walls of its home. Those whose fight is made of their home stay there.
 - **Twin Bells:** "the bell test may just be unnecessary and can be deleted" (N383). It leaves the menu and the game. The room stays in the project, as do the old arena and the old training room, because many tests stand in them. *Filled in by Claude.*
+
+## D95 — Before every boss one can get ready (2026-12-30; built, waiting for the next playtest)
+The owner: "its quite difficult to not have a reset that heals you before the boss fight. i think there hsould be some kind of healing or health pot load ups before then. Also i noticed that sometimes the checkpoitn wouldn't store the number of health pots you had" (N392, N393). Changes D74: checkpoints still only remember, but these two things now give.
+- **A well before every boss:** a stone bowl with a green light and flasks circling round it, beside the way. As soon as somebody comes to it, everybody is whole and has at least two flasks. Each gets it once in a try; it is remembered at once, so a new try begins like that too. While the boss fights it gives nothing.
+- **Between the double and the Lantern Keeper** nobody can get out to it: its light flies in to them.
+- **A new try never begins with nothing:** at least half the health and one flask. A flask that lies there only once (from a boss, from the friend, on the bridge) stays with whoever took it, also after a new try. One that an enemy drops doesn't, because the enemy is there again as well.
+- The numbers are in `Config/EchoFlask.asset`.
+
+## D96 — One sees that one swings too fast (2026-12-30; built, waiting for the next playtest)
+The owner: "there is no indicator that shows that you are swining too fast. that is something that should especially show up in the tutorial and in fights" (N391).
+- A press that comes too soon shows an hourglass with a crossed sword beside the player, with a dull sound and a short buzz in the controller. The sign empties until the next press counts. It says when, not only that.
+- In the lesson about the chain it comes as well, and there the button on the teaching sign goes down exactly when the next press is right.
+- The rule itself is as before: pressing wildly lands only the first blow (`MashLockout`).
+- **Hit streak** is the name in the stats for the most blows in a row without being hit (N394).
+
+## D97 — Whoever wants to play, holds a button (2026-12-30; built, waiting for the next playtest)
+The owner: "on the menu it should start with only be one player in the game regardless of how many controllers are plugged, the next players can only join and their icon show up only when they hold enter or start button, not just when they are turned on", "the same for the colour selector and such" (N397, N398). Changes D81 (N357), where every connected controller had its icon.
+- One mask at first. Another comes, faint, while somebody holds Start or Enter, and is lit when they are in; let go too soon it goes again.
+- The settings show a colour for each who has joined, and no others.
+- In a stage Enter has to be held as well; until now a tap was enough.
+
+## D98 — Trying things out (2026-12-30; built, waiting for the next playtest)
+The owner: "a cheat that just allows 0 cooldown on your attacks", "something that lets you mess around with different upgrades and what differences that they make. and how it looks with no upgrades vs some upgrades vs maxed" (N395, N396).
+- **No attack cooldown** is a cheat on the testing page, for each player by themselves: the next blow comes as soon as the last has struck, also in the air, and no press is too soon.
+- **In the Training Ground** three flowers stand by the dummies: a bud, one half open, one in full bloom. Whoever strikes one has no upgrades, half of each, or all, and a light in their colour hangs over it. A stone behind them opens a list with each upgrade by itself, what it gives now and what it gives at most.
+- Each player tries for themselves. On leaving everybody has again what they came with, and nothing of it reaches the saved journey.
+
+## D99 — The three guards hold the crown together (2026-12-30; built, waiting for the next playtest)
+The owner: "with the new bosses joining the game idk if you updated the crown pieces and the story to reflect that" (N399). Changes D85, where the three gave no piece.
+- The crown keeps its nine pieces. Each of the three guards keeps a golden clasp that holds two of them together, so that every boss of the journey gives a part of the crown.
+- The Drum Captain keeps a red drum over crossed mallets, the Cablewright a cable hook, the Ferry Warden a lantern with an oar. Each rises when the fight is over and is taken like a piece; the way on opens when somebody has it, on the ferry by the ramp. *Filled in by Claude.*
+- The crown's page and the crown on the maps show them in the order of the journey. The first pages and the endings are as they were: the crown there has no clasps. *Filled in by Claude.*
+- **Old saves:** a guard who was beaten before counts as won, and the way on stays open.
+
+## D100 — Versions (2026-12-30)
+The owner left it to Claude how to count: "i want you to decide based on what weve done and what the industry currently uses, how to do the versioning".
+- `MAJOR.MINOR.PATCH` (Semantic Versioning), one number for each build that is packed to be shared. New things raise MINOR, repairs alone raise PATCH; MAJOR is for a big release of the whole game or for saves that no longer work. The first zip of 2026-12-28 is 1.0.0. The list stands in `README.md`, the number in `ProjectSettings` and under Settings in the game.
 
 ## Undecided — do not implement
 Progression beyond D63, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond D25 and D63 (names, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

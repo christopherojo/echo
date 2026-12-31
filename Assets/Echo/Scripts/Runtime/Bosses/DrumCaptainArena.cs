@@ -25,6 +25,7 @@ namespace Echo.Bosses
 
         /// <summary>She lets go of her drum first; the way on opens when nothing of her is left.</summary>
         protected override bool IsBeaten => _captain.IsBeaten;
+        protected override bool WaitForCrownPickup => _captain.HasPendingCrownDrop;
 
         protected override bool IsInside(Vector3 position)
         {
@@ -32,11 +33,17 @@ namespace Echo.Bosses
             return off.magnitude < _captain.Radius + 0.2f;
         }
 
+        protected override void Awake()
+        {
+            base.Awake();
+            _captain.KeepsCrownPart = true;
+        }
+
         protected override void StartFight() => _captain.Begin();
 
         protected override void ResetFight() => _captain.ResetFight();
 
-        protected override void LieBeaten(bool pieceTaken) => _captain.BeGone();
+        protected override void LieBeaten(bool pieceTaken) => _captain.BeGone(pieceTaken);
 
         void LateUpdate()
         {

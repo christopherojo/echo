@@ -68,7 +68,7 @@ namespace Echo.Combat
 
             if (isBoss || Random.value < config.FlaskChance(isHeavy, isBoss, share))
             {
-                FlaskPickup.Spawn(origin, players);
+                FlaskPickup.Spawn(origin, players, once: isBoss);
             }
         }
 

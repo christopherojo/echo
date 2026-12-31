@@ -52,13 +52,14 @@ namespace Echo.Menus
             _stack = new MenuStack(BackToTheStart, () => _pair != null ? _pair.Seats : null, () => _pair.EnterGoesOn);
             _testing = TestingPanel.Create(canvas.transform, MenuUi.DeepNight, null,
                 () => BossesPanel.Open(canvas.transform, MenuUi.DeepNight, _stack, PlayBoss), _stack.Back);
-            _settings = SettingsPanel.Create(canvas.transform, MenuUi.DeepNight, _stack.Back);
+            _settings = SettingsPanel.Create(canvas.transform, MenuUi.DeepNight, _stack.Back, () => _pair != null ? _pair.Count : 1);
             _controls = ControlsPanel.Create(canvas.transform, MenuUi.DeepNight, _stack.Back);
             _testing.SetVisible(false);
             _settings.SetVisible(false);
             _controls.SetVisible(false);
             _root = BuildRoot();
             _pair = TitlePair.Create(gameObject, _root.Root.transform);
+            _pair.Changed += PlayersChanged;
             if (StartPage.IsOver)
             {
                 _stack.Push(_root);
@@ -67,6 +68,13 @@ namespace Echo.Menus
             {
                 AskWhoBegins();
             }
+        }
+
+        /// <summary>Whoever stepped in while the settings are open can choose their colour there at once.</summary>
+        void PlayersChanged()
+        {
+            _settings.Sift();
+            _settings.RefreshCycleRows();
         }
 
         /// <summary>Only the name of the game, until somebody presses what begins it.</summary>

@@ -83,6 +83,8 @@ namespace Echo.UI
         public Sprite Board;
         public Sprite Diamond;
         public Sprite Ring;
+        [Tooltip("An hourglass: that press came before the sword could take it.")]
+        public Sprite TooFast;
         public Sprite Glow;
         public Sprite Blot;
         public Sprite Air;

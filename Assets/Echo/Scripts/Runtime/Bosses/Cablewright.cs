@@ -53,6 +53,10 @@ namespace Echo.Bosses
         // In its entrance it lets go of the bridge here, and pulls the pin out of the ground here (s).
         const float LayDown = 1.9f, TakeUp = 2.33f;
 
+        /// <summary>Its clasp of the crown rises this long after nothing is left of it (s): first the bridge settles.</summary>
+        const float CrownAfter = 1.2f;
+        const int CrownPart = 11;
+
         // The line on the ground while it mows: as high as a knee (m).
         const float KneeHigh = 0.42f;
         const float CableThick = 0.06f;
@@ -79,6 +83,7 @@ namespace Echo.Bosses
         DustCloud _dust;
         HitReel _reelOnHit;
         BossShatter _shatter;
+        BossCrownDrop _crownDrop;
         BossHitZones _zones;
         BossHitZones.Zone _breast, _wheel;
         Vector3 _axle, _down;
@@ -102,6 +107,12 @@ namespace Echo.Bosses
 
         /// <summary>And nothing of it is left.</summary>
         public bool IsGone => _shatter != null && _shatter.IsGone;
+
+        /// <summary>It keeps a clasp of the crown: on its own ground, not where it is a guest.</summary>
+        public bool KeepsCrownPart { get; set; }
+
+        /// <summary>That has come out of it, and nobody has it yet.</summary>
+        public bool HasPendingCrownDrop => _crownDrop != null && !_crownDrop.IsCollected;
 
         /// <summary>It still has the bridge's cable over its shoulders.</summary>
         public bool HoldsBridge => _brain.Phase == WrightPhase.Waiting || _brain.Phase == WrightPhase.Entrance && _brain.PhaseTime < LayDown;
@@ -206,13 +217,19 @@ namespace Echo.Bosses
                 _shatter.Restore();
             }
 
+            if (_crownDrop != null)
+            {
+                Destroy(_crownDrop.gameObject);
+                _crownDrop = null;
+            }
+
             _spinning = _dropping = 0f;
             _bar.Hide();
             Present(0f);
         }
 
-        /// <summary>It was beaten long ago.</summary>
-        public void BeGone()
+        /// <summary>It was beaten long ago: nothing of it is there but its clasp of the crown, if nobody took that.</summary>
+        public void BeGone(bool pieceTaken)
         {
             _brain.Beat();
             foreach (WrightPinBody pin in _pins)
@@ -223,6 +240,11 @@ namespace Echo.Bosses
             foreach (WrightCable cable in _cables)
             {
                 cable.Hide();
+            }
+
+            if (!pieceTaken)
+            {
+                _crownDrop = BossCrownDrop.Left(_middle, _joinManager.Players, "Cablewright", CrownPart);
             }
 
             gameObject.SetActive(false);
@@ -268,6 +290,10 @@ namespace Echo.Bosses
                 SoundPlayer.PlayCue(lib => lib.GuardDisarm, volume: 0.95f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position, duckAmbience: true);
                 CameraShake.Add(0.5f);
                 _shatter = BossShatter.Play(gameObject, _debrisMaterial, Bronze, Verdigris, _take["LetGo"].length);
+                if (KeepsCrownPart)
+                {
+                    _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _middle.y, transform.position.z), _joinManager.Players, "Cablewright", CrownPart, _take["LetGo"].length + CrownAfter);
+                }
             }
 
             return false;

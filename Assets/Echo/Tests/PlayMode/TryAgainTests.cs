@@ -311,7 +311,7 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest, Timeout(120000)]
-        public IEnumerator ACheckpoint_GivesNothing_AndANewTryGivesExactlyThatBack()
+        public IEnumerator ACheckpoint_GivesNothing_AndANewTryGivesThatBack_ButNeverNextToNothing()
         {
             yield return Load("Arena");
             One.Life.Health.Set(40f);
@@ -329,9 +329,35 @@ namespace Echo.Tests.PlayMode
             One.Flask.SetCharges(3);
             Echoes(One).Charges.Restore(0);
             yield return LoseAndTryAgain();
-            Assert.That(One.Life.Health.Current, Is.EqualTo(40f).Within(0.5f));
-            Assert.That(One.Flask.Charges, Is.Zero);
+            Assert.That(One.Life.Health.Fraction, Is.EqualTo(0.5f).Within(0.01f), "They came there with less than half (N393).");
+            Assert.That(One.Flask.Charges, Is.EqualTo(1), "Nobody begins a try without a flask (N393).");
             Assert.That(Echoes(One).Charges.Parts, Is.EqualTo(echo));
+
+            One.Life.Health.Set(80f);
+            One.Flask.SetCharges(2);
+            PartyReturn.Here.Save();
+            One.Life.Health.Set(10f);
+            One.Flask.SetCharges(0);
+            yield return LoseAndTryAgain();
+            Assert.That(One.Life.Health.Current, Is.EqualTo(80f).Within(0.5f), "Whoever had more has it again.");
+            Assert.That(One.Flask.Charges, Is.EqualTo(2));
+        }
+
+        /// <summary>What a boss leaves lies there once: after a new try nobody could take it again (N393).</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator AFlaskThatLiesThereOnlyOnce_IsStillTheirsAfterANewTry_AnEnemysIsNot()
+        {
+            yield return Load("Arena");
+            One.Flask.SetCharges(1);
+            Party.SetCheckpoint(new Vector3(-2f, 0f, -2f), 5);
+            yield return Frame();
+            FlaskPickup.Spawn(One.transform.position + Vector3.forward * 0.5f, Party.Players, once: true);
+            yield return Until(() => One.Flask.Charges == 2, 5f, "They have the boss's");
+            FlaskPickup.Spawn(One.transform.position + Vector3.forward * 0.5f, Party.Players);
+            yield return Until(() => One.Flask.Charges == 3, 5f, "And an enemy's");
+            One.Flask.SetCharges(0);
+            yield return LoseAndTryAgain();
+            Assert.That(One.Flask.Charges, Is.EqualTo(2));
         }
 
         [UnityTest, Timeout(120000)]

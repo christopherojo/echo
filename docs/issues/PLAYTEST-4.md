@@ -41,6 +41,10 @@ The owner's words, numbered: [2026-12-26-owner-notes-3.md](../playtests/2026-12-
 | **M Menus** | How fast the comic pages go on, in the settings: by hand, slow, usual, fast, very fast | N374 |
 | **G3 Three guard bosses into the journey** | Drum Captain on Highmarch's road, Cablewright between Ashforge and Fenlight, Ferry Warden between Fenlight and the Lost Valley | N370 |
 | **A Places to practise** | The arena and the training ground become lands of their own: endless waves with bosses among them, a place for every move, a course against the clock, a ring to call foes and bosses to; the bell test leaves the game | N383 to N390 |
+| **F What a fight tells you, and what it costs** | A sign when a swing is asked for too early; a well before every boss that heals and fills the flasks; a new try never without a flask, and found flasks stay found; the stats say "Hit streak" | N391, N392, N393, N394 |
+| **T3 Trying things out** | A cheat for attacks without a wait; a place in the training ground that gives none, some or all upgrades; the menu begins with one player, and each further one holds Enter or Start to come in; colours only for those who play | N395, N396, N397, N398 |
+| **S The crown and the three new guard bosses** | Each of the three keeps a golden clasp of the crown, so that every boss gives a part of it | N399 |
+| **B Versions** | One number for each shared build, and what it brought, in the [README](../../README.md); this one is 1.3.0 | N400 |
 | **W Next** | More guard bosses on side branches; proposals for difficulty, a new ability, the map after the stats and new ideas in [NEXT_IDEAS.md](../design/NEXT_IDEAS.md), waiting for the owner's pick; more echoes for the double by difficulty (proposed) | N329, N331, N332, N333, N334, N335, N360 |
 
 **Questions, not work:** N227 (what a streak counts), N228 (what to compete for): answered to the owner, who chose: collectibles take the place of "hardest blow" (N267).

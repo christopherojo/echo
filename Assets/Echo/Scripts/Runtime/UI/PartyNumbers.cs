@@ -57,9 +57,15 @@ namespace Echo.UI
                 }
             }
 
+            bool named = SymbolNames.Shown;
             for (int row = 0; row < Feats.Length; row++)
             {
-                InkUi.Picture($"{(StageFeat)row}", transform, pictures[row], InkUi.Cream, Pictures, TopRow - row * RowHeight, 62f, 62f);
+                float y = TopRow - row * RowHeight, size = named ? 50f : 62f;
+                InkUi.Picture($"{(StageFeat)row}", transform, pictures[row], InkUi.Cream, Pictures, named ? y + 9f : y, size, size);
+                if (named)
+                {
+                    SymbolNames.Write(transform, StageSummaryPanel.Names[row], InkUi.Cream, Pictures, y - 26f, 210f, 19);
+                }
             }
 
             int winner = snapshot.OverallWinner();

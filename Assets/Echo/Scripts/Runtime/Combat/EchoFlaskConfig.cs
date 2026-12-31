@@ -15,6 +15,16 @@ namespace Echo.Combat
         [Tooltip("Maximum bankable charges a player can carry.")]
         [Min(1)] public int MaxCharges = 3;
 
+        [Header("Before a boss, and a new try")]
+        [Tooltip("The well before a boss heals everybody and fills their flasks up to this many. Whoever has more keeps them.")]
+        [Min(0)] public int BossFlasks = 2;
+
+        [Tooltip("How near somebody has to come to it (m).")]
+        [Min(0.5f)] public float WellRadius = 3.2f;
+
+        [Tooltip("A new try from a checkpoint never begins with less health than this share, nor with fewer flasks than a stage does.")]
+        [Range(0f, 1f)] public float TryAgainHealth = 0.5f;
+
         [Header("Drinking")]
         [Tooltip("Fraction of MaxHealth restored per flask sip (0.45 = 45%).")]
         [Range(0.05f, 1f)] public float HealFraction = 0.45f;

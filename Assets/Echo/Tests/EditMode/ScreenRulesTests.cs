@@ -22,13 +22,29 @@ namespace Echo.Tests.EditMode
             int other = settings.CloakOf(1 - player);
             for (int i = 0; i < CloakColours.Count * 2; i++)
             {
-                settings.StepCloak(player, direction);
+                settings.StepCloak(player, direction, 2);
                 Assert.That(settings.CloakOf(player), Is.Not.EqualTo(settings.CloakOf(1 - player)));
                 worn.Add(settings.CloakOf(player));
             }
 
             Assert.That(worn.Count, Is.EqualTo(CloakColours.Count - 1), "All but the other one's.");
             Assert.That(settings.CloakOf(1 - player), Is.EqualTo(other), "Which stays as it is.");
+        }
+
+        /// <summary>N398: whoever isn't there keeps no colour from anybody, and never comes in looking like another.</summary>
+        [Test]
+        public void Alone_EveryCloakIsThere_AndWhoeverStepsInLaterHasAnother([Values(-1, 1)] int direction)
+        {
+            var settings = new GameSettings();
+            var worn = new HashSet<int>();
+            for (int i = 0; i < CloakColours.Count; i++)
+            {
+                settings.StepCloak(0, direction, 1);
+                worn.Add(settings.CloakOf(0));
+                Assert.That(new HashSet<int> { settings.CloakOne, settings.CloakTwo, settings.CloakThree, settings.CloakFour }.Count, Is.EqualTo(4));
+            }
+
+            Assert.That(worn.Count, Is.EqualTo(CloakColours.Count));
         }
 
         [Test]

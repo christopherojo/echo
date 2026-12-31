@@ -1,13 +1,15 @@
 using System.Collections.Generic;
 using Echo.Player;
 using Echo.Session;
+using Echo.UI;
 using UnityEngine;
 
 namespace Echo.World
 {
     /// <summary>
-    /// For a guard who holds no piece of the crown: once the guard has fallen and the way on is open, the pull of the pieces the
-    /// party carries already shows itself (<see cref="CrownPull"/>), and its small light flies ahead to the way out.
+    /// For a guard between two lands: once the guard has fallen, their clasp of the crown is taken and the way on is open, the pull
+    /// of the crown shows itself (<see cref="CrownPull"/>), and its small light flies ahead to the way out. Not while the crown is
+    /// on the screen.
     /// </summary>
     public sealed class OnwardLight : MonoBehaviour
     {
@@ -29,7 +31,7 @@ namespace Echo.World
 
         void Update()
         {
-            if (HasFlown || GamePause.IsPaused || StageTravel.IsTravelling || !_exit.IsOpen)
+            if (HasFlown || GamePause.IsPaused || StageTravel.IsTravelling || CrownProgressOverlay.IsShowing || !_exit.IsOpen)
             {
                 return;
             }

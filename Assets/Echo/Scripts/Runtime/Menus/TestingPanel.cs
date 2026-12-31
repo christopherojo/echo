@@ -29,6 +29,7 @@ namespace Echo.Menus
         public const string InstantHealRow = "Instant heal";
         public const string EchoRow = "Endless echo";
         public const string FlasksRow = "Endless flasks";
+        public const string CooldownRow = "No attack cooldown";
         public const string MoveRow = "Walking speed";
         public const string AttackRow = "Attack speed";
         public const string DealtRow = "Damage dealt";
@@ -81,6 +82,7 @@ namespace Echo.Menus
             Flag(InstantHealRow, one => one.InstantHeal, (one, on) => one.InstantHeal = on);
             Flag(EchoRow, one => one.EndlessEcho, (one, on) => one.EndlessEcho = on);
             Flag(FlasksRow, one => one.EndlessFlasks, (one, on) => one.EndlessFlasks = on);
+            Flag(CooldownRow, one => one.NoCooldown, (one, on) => one.NoCooldown = on);
             Number(MoveRow, one => one.MoveSpeed, (one, value) => one.MoveSpeed = value, (one, direction) => one.StepMoveSpeed(direction));
             Number(AttackRow, one => one.AttackSpeed, (one, value) => one.AttackSpeed = value, (one, direction) => one.StepAttackSpeed(direction));
             Number(DealtRow, one => one.DamageDealt, (one, value) => one.DamageDealt = value, (one, direction) => one.StepDamageDealt(direction));

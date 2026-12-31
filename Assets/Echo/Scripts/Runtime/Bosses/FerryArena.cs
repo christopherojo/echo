@@ -18,7 +18,7 @@ namespace Echo.Bosses
         [Tooltip("How far the ferry goes in all (m).")]
         [Min(0f)] [SerializeField] float _crossing = 60f;
 
-        [Tooltip("Let down when it has landed.")]
+        [Tooltip("Let down when it has landed and her part of the crown is taken.")]
         [SerializeField] Transform _ramp;
         [SerializeField] float _rampDown = 100f;
 
@@ -38,6 +38,7 @@ namespace Echo.Bosses
         /// <summary>The camera goes a little of the way with her.</summary>
         protected override Vector3 Watched => _warden.gameObject.activeInHierarchy ? Vector3.Lerp(_warden.Middle, _warden.transform.position, 0.3f) : _warden.Middle;
         protected override bool IsBeaten => _warden.IsBeaten;
+        protected override bool WaitForCrownPickup => _warden.HasPendingCrownDrop;
 
         /// <summary>Whoever goes overboard still belongs to it: the ferry itself puts them back.</summary>
         protected override bool IsInside(Vector3 position)
@@ -50,6 +51,7 @@ namespace Echo.Bosses
         {
             base.Awake();
             _warden.Crossing = _crossing;
+            _warden.KeepsCrownPart = true;
             _rampUp = _ramp.localRotation;
         }
 
@@ -63,8 +65,8 @@ namespace Echo.Bosses
 
         protected override void LieBeaten(bool pieceTaken)
         {
-            _warden.BeGone();
-            Ramp(1f);
+            _warden.BeGone(pieceTaken);
+            Ramp(pieceTaken ? 1f : 0f);
         }
 
         void Ramp(float down)
@@ -75,7 +77,8 @@ namespace Echo.Bosses
 
         void LateUpdate()
         {
-            if (State == CourtState.Won && !HasLanded && _warden.Travelled >= _crossing - 0.5f)
+            // There is water all round, so the ramp is what shuts the way on: it stays up until somebody has her clasp of the crown.
+            if (State == CourtState.Won && !HasLanded && !WaitForCrownPickup && _warden.Travelled >= _crossing - 0.5f)
             {
                 if (_landed <= 0f)
                 {

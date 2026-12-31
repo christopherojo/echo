@@ -1,11 +1,14 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Echo.Bosses;
 using Echo.Combat;
 using Echo.Echoes;
 using Echo.Enemies;
 using Echo.Player;
 using Echo.Session;
+using Echo.UI;
+using Echo.World;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -253,6 +256,23 @@ namespace Echo.Tests.PlayMode
             body.enabled = false;
             player.transform.SetPositionAndRotation(position + Vector3.up * 0.05f, Quaternion.identity);
             body.enabled = true;
+        }
+
+        /// <summary>A guard between two lands has just fallen: a clasp of the crown rises, the way on is shut until somebody has it, and player 1 takes it.</summary>
+        protected IEnumerator TakeClasp(BossGround ground, int part)
+        {
+            yield return For(0.1f);
+            BossCrownDrop clasp = Object.FindAnyObjectByType<BossCrownDrop>();
+            Assert.That(clasp, Is.Not.Null, "Every boss of the journey leaves a part of the crown.");
+            Assert.That(clasp.GetComponent<CrownPiece>().Piece, Is.EqualTo(part));
+            Assert.That(ground.Done, Is.EqualTo(1), "Beaten, but it is still there.");
+            Assert.That(ground.WayOnOpen, Is.False, "Not without it.");
+            yield return Until(() => clasp.IsShown || clasp.IsCollected, 14f, "It rises");
+            Put(One, clasp.transform.position);
+            yield return Until(() => clasp.IsCollected, 3f, "They take it");
+            Assert.That(CrownProgressOverlay.IsShardRecovered(part), Is.True);
+            yield return Until(() => ground.WayOnOpen, 8f, "The way on opens");
+            Assert.That(ground.Done, Is.EqualTo(2));
         }
 
         protected IEnumerator Join()

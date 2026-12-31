@@ -10,9 +10,9 @@ using UnityEngine.UI;
 namespace Echo.Menus
 {
     /// <summary>
-    /// Who is going to play, on the title screen: a mask for each in the colour of their cloak. At first there is only player 1's; for
-    /// every other controller that is connected one more comes in beside it (N357), in its colour but faint, until somebody steps in with
-    /// it and it is lit. Holding Start on a pad steps in, and whoever came last steps back by holding it again.
+    /// Who is going to play, on the title screen: a mask for each in the colour of their cloak. At first there is only player 1's, however
+    /// many controllers are connected (N397). Holding Start on a pad steps in: the mask comes, faint, while it is held, and is lit
+    /// when they are in. Whoever came last steps back by holding it again.
     /// Where player 1 began with a pad, the keyboard steps in as well: Enter held, and Backspace held to step back.
     /// Whoever stands there starts the next stage with their own. Beside them stands in a short sentence, with the button drawn in it, what it does; where a pad and the keyboard would do,
     /// or pads of two makes, the drawing goes slowly from one to the other. On a PlayStation pad the light shows whose it is.
@@ -55,31 +55,20 @@ namespace Echo.Menus
         PenText _connect;
         RectTransform _beside;
         bool _enterCounts;
+        int _told = 1;
 
         public int Count => _roster.PlayerCount;
 
-        /// <summary>How many masks there are to be: everybody who plays, and one for each controller with which somebody still could.</summary>
+        /// <summary>Somebody stepped in or back, or their controller went.</summary>
+        public event System.Action Changed;
+
+        /// <summary>How many masks there are to be: everybody who plays, and whoever is holding their button to come in.</summary>
         public int Shown
         {
             get
             {
-                int free = 0, theirs = 0;
-                foreach (Gamepad pad in Gamepad.all)
-                {
-                    bool may = _roster.MayJoin(pad);
-                    free += may ? 1 : 0;
-                    theirs += may && _roster.PlayerIndexOf(pad) == 0 ? 1 : 0;
-                }
-
-                // Player 1 always keeps something to play with.
-                if (theirs > 0 && theirs == _roster.DevicesFor(0).Count)
-                {
-                    free--;
-                }
-
-                // Whoever steps in with the keyboard comes in while they hold its key.
                 bool steps = _hold.Share > 0f && _holding != null && _roster.MayJoin(_holding.device);
-                return Mathf.Clamp(_roster.PlayerCount + Mathf.Max(free, steps ? 1 : 0), 1, _masks.Length);
+                return Mathf.Clamp(_roster.PlayerCount + (steps ? 1 : 0), 1, _masks.Length);
             }
         }
 
@@ -279,6 +268,12 @@ namespace Echo.Menus
 
         void Update()
         {
+            if (_told != _roster.PlayerCount)
+            {
+                _told = _roster.PlayerCount;
+                Changed?.Invoke();
+            }
+
             // The pages before a stage belong to those who stand here now, and a button that is being chosen means only that.
             bool free = !Echo.World.StageTravel.IsTravelling && !MenuKeys.Choosing;
             HearEnter(free);

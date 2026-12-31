@@ -5,6 +5,7 @@ using Echo.Level;
 using Echo.Menus;
 using Echo.Player;
 using Echo.Session;
+using Echo.UI;
 using Echo.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -14,8 +15,9 @@ using UnityEngine.TestTools;
 namespace Echo.Tests.PlayMode
 {
     /// <summary>
-    /// The three stages kept by a guard without a piece of the crown, as links of the journey: how the party comes in, that the way
-    /// on is shut until the guard is beaten, how it is shown and where it leads. The fights have tests of their own.
+    /// The three stages kept by a guard who has a clasp of the crown, as links of the journey: how the party comes in, that the way
+    /// on is shut until the guard is beaten and the clasp is taken, how it is shown and where it leads. The fights have tests of
+    /// their own.
     /// </summary>
     public sealed class GuardStagesPlayTests : PartyHands
     {
@@ -94,6 +96,46 @@ namespace Echo.Tests.PlayMode
             yield return AllUntil(() => StageTravel.IsTravelling, 3f, "The way out leads on.");
             yield return OnTheWay.GoOn(() => SceneManager.GetActiveScene().name == next && !StageTravel.IsTravelling, 90f, $"On to {next}", Devices.ToArray());
             Assert.That(Object.FindAnyObjectByType<PlayerJoinManager>().Players.Count, Is.EqualTo(players), "All of them.");
+        }
+
+        /// <summary>Somebody left the game after the guard had fallen and before anybody had the clasp: after Continue it lies there.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator BeatenBefore_TheClaspLiesThere_AndTheWayOpensWhenItIsTaken([Values(Drum, Span, Ferry)] string stage, [Values(1, 2)] int players)
+        {
+            CrownProgressOverlay.ResetProgress();
+            yield return LoadFor(stage, players);
+            yield return AllFor(0.3f);
+            var exit = Object.FindAnyObjectByType<StageExit>();
+            var ground = Object.FindAnyObjectByType<BossGround>();
+            ground.SetDone(1);
+            yield return AllFor(2f);
+            Assert.That(ground.Done, Is.EqualTo(1));
+            Assert.That(exit.IsOpen, Is.False, "Not without it.");
+            Assert.That(Light(), Is.Null);
+            var clasp = Object.FindAnyObjectByType<BossCrownDrop>();
+            Assert.That(clasp != null && clasp.IsShown, Is.True, "It hangs there.");
+            Vector3 at = clasp.transform.position;
+            Assert.That(Vector3.Distance(Ground(at + Vector3.up), at), Is.LessThan(0.25f), $"On open ground, at {at}");
+            if (ground is FerryArena ferry)
+            {
+                Assert.That(ferry.Warden.Travelled, Is.EqualTo(ferry.Warden.Crossing), "It is across,");
+                Assert.That(ferry.HasLanded, Is.False, "but the ramp stays up as well.");
+            }
+
+            Put(One, at);
+            yield return AllUntil(() => clasp.IsCollected, 3f, "They take it.");
+            CrownProgressOverlay crown = CrownProgressOverlay.Current;
+            Assert.That(crown.DisplayedShardNumber, Is.EqualTo(stage == Drum ? 10 : stage == Span ? 11 : 12));
+            Assert.That(crown.NextPart, Is.EqualTo(stage == Drum ? 5 : stage == Span ? 7 : 8), "The next land's piece.");
+            yield return AllUntil(() =>
+            {
+                Assert.That(Light() == null || !CrownProgressOverlay.IsShowing, Is.True, "It doesn't fly under the crown.");
+                return !CrownProgressOverlay.IsShowing;
+            }, 8f, "The crown shows it, and goes.");
+            Assert.That(ground.Done, Is.EqualTo(2));
+            Assert.That(exit.IsOpen, Is.True);
+            yield return AllUntil(() => Light() != null, 4f, "The light shows them the way.");
+            Assert.That(Object.FindObjectsByType<CrownPull>(FindObjectsSortMode.None).Length, Is.EqualTo(1), "One, not two.");
         }
 
         /// <summary>Beside the ferry's ramp there is only the marsh.</summary>

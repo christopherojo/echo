@@ -20,6 +20,9 @@ namespace Echo.Menus
         /// <summary>The echo is always ready, and a parry into nothing costs no time.</summary>
         public bool EndlessEcho { get; set; }
 
+        /// <summary>No blow has to be waited out: the next one comes as soon as the last has struck, however fast the button is pressed (N395).</summary>
+        public bool NoCooldown { get; set; }
+
         /// <summary>The flasks never run out. Drinking takes its time as usual (without <see cref="InstantHeal"/>).</summary>
         public bool EndlessFlasks { get; set; }
 

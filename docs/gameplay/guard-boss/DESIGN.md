@@ -12,7 +12,7 @@ where it goes in is the owner's decision.
 | 2 | The one idea: **nail the thrown pin into the ground, and the boss is tied to it.** | |
 | 3 | Place in the journey, as a proposal: **between Ashforge and Fenlight**. | After Fenlight, or an optional side way. |
 | 4 | It guards for a reason and is not evil: it holds up the last bridge. Beaten, it lets go, and **the bridge holds without it**. | |
-| 5 | It leaves **no piece of the crown**: the seven pieces are given out already. | It could give a level, or an upgrade. |
+| 5 | It leaves **no piece of the crown**: the seven pieces are given out already. *(Since 1.3.0 it keeps a clasp of it, D99.)* | It could give a level, or an upgrade. |
 | 6 | Solo it takes one nailed pin to open it in every stage; two players must nail **both** pins in the last. | |
 | 7 | It never goes down on all fours. When a pin is nailed it is jerked round and strains at the line, standing. | |
 | 8 | Its armour takes most of a blow, never all of it: every hit counts a little. | Full armour while the line is wound in. |

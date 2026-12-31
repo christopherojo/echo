@@ -194,6 +194,7 @@ MonoBehaviour:
   PangolinClaw: {fileID: 8300000, guid: dc38da100093abe4daf0e4d98c9f10da, type: 3}
   PangolinThrow: {fileID: 8300000, guid: 0e2ac7f771715304c84e8fbf8468b17a, type: 3}
   BladeStick: {fileID: 8300000, guid: d88c7919b9d0fbe4abb6977456a5698a, type: 3}
+  TooFast: {fileID: 8300000, guid: 7eac4b6a5a092eb46bcaaa09999669a7, type: 3}
   PourTell: {fileID: 8300000, guid: 75e97db089c86584c8b38eaf828cd39c, type: 3}
   PangolinPour: {fileID: 8300000, guid: 41fc25d50eb013249abd4186ff8d019d, type: 3}
   HeronTell: {fileID: 8300000, guid: 892b726f22f6444419d91e24dff7bf95, type: 3}
@@ -515,6 +516,10 @@ MonoBehaviour:
   - Clips:
     - {fileID: 8300000, guid: c4909ac8be2a2924a9186106e72445cb, type: 3}
     - {fileID: 8300000, guid: 47f8a0aad8dc0ae43a419fe53b1b3f89, type: 3}
+  - Clips:
+    - {fileID: 8300000, guid: 7eac4b6a5a092eb46bcaaa09999669a7, type: 3}
+    - {fileID: 8300000, guid: 4120037475b8e6841b72dc80d1fa9ba2, type: 3}
+    - {fileID: 8300000, guid: b117ce93c8e63c844823fd36711b654a, type: 3}
   - Clips:
     - {fileID: 8300000, guid: ddb3b308d59642e488132321d53e2c7d, type: 3}
     - {fileID: 8300000, guid: b11ae68e052ef8f4c815398404251197, type: 3}

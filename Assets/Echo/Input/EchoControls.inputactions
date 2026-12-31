@@ -479,7 +479,7 @@
                     "name": "",
                     "id": "67c3c9da-8034-4bee-96c0-a1b6fd54ccd0",
                     "path": "<Keyboard>/enter",
-                    "interactions": "",
+                    "interactions": "Hold(duration=0.8)",
                     "processors": "",
                     "groups": "",
                     "action": "Join",

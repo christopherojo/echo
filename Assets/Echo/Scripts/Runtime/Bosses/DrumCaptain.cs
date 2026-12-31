@@ -50,6 +50,10 @@ namespace Echo.Bosses
         // In her last take she sets the drum down here (s), this far ahead of her and this high (m in the model).
         const float SetsDown = 4.73f, DrumAhead = 0.86f, DrumHigh = 0.39f;
 
+        /// <summary>Her clasp of the crown rises this long after nothing but her drum is left of her (s).</summary>
+        const float CrownAfter = 0.35f;
+        const int CrownPart = 10;
+
         /// <summary>The light in her drum while nobody fights over it (share).</summary>
         const float Dim = 0.5f;
 
@@ -70,6 +74,7 @@ namespace Echo.Bosses
         DustCloud _dust;
         HitReel _white;
         BossShatter _shatter;
+        BossCrownDrop _crownDrop;
         BossHitZones _zones;
         BossHitZones.Zone _right, _left, _heart;
         Quaternion _turned;
@@ -90,6 +95,12 @@ namespace Echo.Bosses
 
         /// <summary>And nothing of her is left.</summary>
         public bool IsGone => _shatter != null && _shatter.IsGone;
+
+        /// <summary>She keeps a clasp of the crown: on her own ground, not where she is a guest.</summary>
+        public bool KeepsCrownPart { get; set; }
+
+        /// <summary>It has come out of her, and nobody has it yet.</summary>
+        public bool HasPendingCrownDrop => _crownDrop != null && !_crownDrop.IsCollected;
 
         /// <summary>Her drum stands in the snow without her.</summary>
         public bool DrumIsDown => _drumIsDown;
@@ -149,6 +160,12 @@ namespace Echo.Bosses
                 _shatter.Restore();
             }
 
+            if (_crownDrop != null)
+            {
+                Destroy(_crownDrop.gameObject);
+                _crownDrop = null;
+            }
+
             PutDrumDown(false);
             _body.Part("DC_Mantle").enabled = true;
             _bar.Hide();
@@ -156,11 +173,16 @@ namespace Echo.Bosses
             Present(0f);
         }
 
-        /// <summary>She was beaten long ago: only her drum is there.</summary>
-        public void BeGone()
+        /// <summary>She was beaten long ago: only her drum is there, and her clasp of the crown if nobody took it.</summary>
+        public void BeGone(bool pieceTaken)
         {
             _brain.Beat();
             PutDrumDown(true);
+            if (!pieceTaken)
+            {
+                _crownDrop = BossCrownDrop.Left(_middle, _joinManager.Players, "Drum Captain", CrownPart);
+            }
+
             gameObject.SetActive(false);
         }
 
@@ -242,6 +264,10 @@ namespace Echo.Bosses
                 SoundPlayer.PlayCue(lib => lib.GuardDisarm, volume: 0.95f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position, duckAmbience: true);
                 CameraShake.Add(0.4f);
                 _shatter = BossShatter.Play(gameObject, _debrisMaterial, Crimson, Fur, _body.Length("LetGo"));
+                if (KeepsCrownPart)
+                {
+                    _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _middle.y, transform.position.z), _joinManager.Players, "Drum Captain", CrownPart, _body.Length("LetGo") + CrownAfter);
+                }
             }
 
             return false;

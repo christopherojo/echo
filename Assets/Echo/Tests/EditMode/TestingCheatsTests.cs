@@ -18,7 +18,7 @@ namespace Echo.Tests.EditMode
             for (int player = 0; player < 2; player++)
             {
                 PlayerCheats one = TestingCheats.For(player);
-                Assert.That(one.Invincible || one.Lucky || one.InstantHeal || one.EndlessEcho || one.EndlessFlasks, Is.False);
+                Assert.That(one.Invincible || one.Lucky || one.InstantHeal || one.EndlessEcho || one.EndlessFlasks || one.NoCooldown, Is.False);
                 Assert.That(new[] { one.EffectiveDamageDealt, one.EffectiveDamageTaken, one.EffectiveMoveSpeed, one.EffectiveAttackSpeed }, Is.All.EqualTo(1f));
             }
 
@@ -33,6 +33,8 @@ namespace Echo.Tests.EditMode
         public void EachPlayerHasTheirOwn_AndResetTakesAllBack()
         {
             TestingCheats.For(1).Invincible = true;
+            TestingCheats.For(1).NoCooldown = true;
+            Assert.That(TestingCheats.For(0).NoCooldown, Is.False);
             TestingCheats.For(1).StepMoveSpeed(1);
             Assert.That(TestingCheats.For(1).EffectiveDamageTaken, Is.Zero);
             Assert.That(TestingCheats.For(1).MoveSpeed, Is.EqualTo(1.25f));

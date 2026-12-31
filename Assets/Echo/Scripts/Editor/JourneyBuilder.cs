@@ -65,8 +65,8 @@ namespace Echo.Editor
         }
 
         /// <summary>
-        /// The way out of a stage whose guard holds no piece of the crown: shut until the guard has fallen, then on to the next stage,
-        /// walking by themselves while it gets dark, and the light that shows it to them (<see cref="OnwardLight"/>).
+        /// The way out of a stage between two lands: shut until its guard has fallen and the party has the clasp of the crown that the
+        /// guard kept, then on to the next stage, walking by themselves while it gets dark, and the light that shows it to them (<see cref="OnwardLight"/>).
         /// </summary>
         /// <param name="guard">Has to be there already.</param>
         /// <param name="area">Where the party has to stand to go on (x, z).</param>

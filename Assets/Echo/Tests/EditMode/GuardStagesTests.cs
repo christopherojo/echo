@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 
 namespace Echo.Tests.EditMode
 {
-    /// <summary>The three stages between two others that are kept by a guard without a piece of the crown: how they hang in the journey.</summary>
+    /// <summary>The three stages between two others that are kept by a guard who has a clasp of the crown and no piece of its band: how they hang in the journey.</summary>
     public class GuardStagesTests
     {
         [Test]

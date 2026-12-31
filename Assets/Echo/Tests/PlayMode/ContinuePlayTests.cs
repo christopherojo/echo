@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Echo.Bosses;
 using Echo.Capital;
+using Echo.Combat;
 using Echo.Enemies;
 using Echo.Level;
 using Echo.Menus;
@@ -214,6 +215,12 @@ namespace Echo.Tests.PlayMode
             Assert.That(Now.Players.Count, Is.EqualTo(2), here);
             yield return For(1.5f);
 
+            float reach = EchoFlaskLink.Load().WellRadius;
+            bool well = Now.Players.Any(player =>
+            {
+                BossWell one = BossWell.Nearest(player.transform.position);
+                return one != null && Vector3.Distance(one.transform.position, player.transform.position) < reach;
+            });
             foreach (PlayerController player in Now.Players)
             {
                 Vector3 off = player.transform.position - place;
@@ -223,7 +230,8 @@ namespace Echo.Tests.PlayMode
                 // Where the lantern friend stands beside the checkpoint, his lamp heals them at once (N281).
                 var friend = Object.FindAnyObjectByType<Lamplighter>();
                 float lamp = friend != null && friend.Phase != VisitPhase.Waits ? friend.Config.Gift / player.Life.Health.Max : 0f;
-                Assert.That(player.Life.Health.Fraction, Is.InRange(0.68f, 0.72f + lamp), $"{here}: what they had there (N219).");
+                // Where the well before a boss stands beside it, that makes them whole at once (N392).
+                Assert.That(player.Life.Health.Fraction, well ? Is.EqualTo(1f) : Is.InRange(0.68f, 0.72f + lamp), $"{here}: {(well ? "the well has healed them" : "what they had there (N219)")}.");
                 Assert.That(player.Flask.Charges, Is.EqualTo(2), $"{here}: the flasks they had there, no more and no less (N221).");
                 Assert.That(player.IsGrounded, Is.True, $"{here}: {State(player)}");
             }

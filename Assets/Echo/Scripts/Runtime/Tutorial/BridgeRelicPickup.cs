@@ -120,7 +120,7 @@ namespace Echo.Tutorial
             {
                 for (int i = 0; i < _joinManager.Players.Count; i++)
                 {
-                    FlaskPickup.Spawn(transform.position + Vector3.up * 0.25f, _joinManager.Players);
+                    FlaskPickup.Spawn(transform.position + Vector3.up * 0.25f, _joinManager.Players, once: true);
                 }
             }
         }

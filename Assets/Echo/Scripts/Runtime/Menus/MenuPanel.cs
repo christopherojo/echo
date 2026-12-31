@@ -171,7 +171,7 @@ namespace Echo.Menus
         public void OnlyWhile(Selectable item, System.Func<bool> holds) => _onlyWhile[item] = holds;
 
         /// <summary>Takes away what isn't wanted now, and lets the way up and down pass over it.</summary>
-        void Sift()
+        public void Sift()
         {
             if (_onlyWhile.Count == 0)
             {

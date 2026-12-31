@@ -215,6 +215,7 @@ namespace Echo.Tests.PlayMode
 
             Rest();
             Debug.Log($"[FenFerry] whole fight, {(two ? "two" : "one")}: beaten after {beaten:F0} s (stages at {string.Join(", ", stages)}), open {Openings} times, {Warden.HitsDealt} hits dealt, {Warden.Overboards} overboard, steepest {Steepest:F1}, saw {string.Join(" ", Seen)}; not pictured: {string.Join(", ", _wanted.ConvertAll(one => one.name))}; ran {Time.time - began:F0} s");
+            yield return TakeClasp(Arena, 12);
             yield return Until(() => Arena.HasLanded, 45f, "It lands");
             yield return For(0.5f);
             Take($"{who}-h-landed", 1920);

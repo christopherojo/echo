@@ -1253,3 +1253,34 @@ The simulated pair's playthrough and the comparison with Dark Souls, Hades and H
 | `03-combat-arena.jpg` | The ground at different times of the day, waves and bosses, the page at the end. |
 
 **ChatGPT:** please verify the art style of both lands.
+
+## 2026-12-30 · Version 1.3.0 · The owner's notes N391–N399: too fast, a well before every boss, joining by holding, trying upgrades out · Ready for art review, awaiting the owner's playtest
+
+**Done** (`docs/DECISIONS.md` D95 to D100; groups F, T3 and S on [the board](../../issues/PLAYTEST-4.md)):
+- **Too fast:** a press that comes too soon shows an hourglass beside the player that empties until the next press counts, with a dull sound and a short buzz. In the lesson about the chain the button on the teaching sign goes down exactly when the next press is right.
+- **A well before every boss** makes everybody whole and gives each at least two flasks, once in a try. Between the double and the Lantern Keeper its light flies in to them. While a boss fights it gives nothing.
+- **Try Again** never begins with less than half the health and one flask. Flasks from a boss, from the friend and from the bridge stay with whoever took them.
+- **Hit streak** is the name in the stats now; with three and four players the names stand there as well.
+- **No attack cooldown** is a new cheat on the testing page, for each player by themselves.
+- **Upgrades to try out** in the Training Ground: three flowers for none, some and all, and a stone with a list of each upgrade by itself. Nothing of it reaches the saved journey.
+- **Joining:** the title begins with one player. Everybody else comes in by holding Enter or Start, and only then is there a mask and a row of colours for them. In a stage Enter has to be held as well.
+- **The crown:** each of the three guards keeps a golden clasp that holds two pieces together (a drum, a cable hook, a ferry lantern with its oar), so that every boss gives a part of it. The way on opens when somebody has it. Seven maps between the stages are drawn anew with the clasps on the crown; the first pages and the endings still show the crown without them.
+- **Versions** are counted from now on; the list stands in `README.md`, the number under Settings.
+
+**Checks:** the EditMode and PlayMode tests of everything touched pass (322 and 258), among them the three guards' fights from start to finish and Continue at every checkpoint of every stage. An independent review found six faults, all repaired. Looked at in pictures: the well before eight bosses, the sign, the flowers and the stone, the title, the settings, the stats and the three clasps.
+
+**Not checked:** three or four people with real controllers, and whether two flasks before each boss are the right number for people.
+
+**Windows build:** 1.3.0, 2026-12-30 19:37, `Builds/Windows/Echo.exe`, with everything above, and packed for friends as `Builds/Echo.zip` (877 MB). It ran for 30 s without errors, hidden and without graphics.
+
+**Pictures,** in [claude-status/2026-12-30-ready-for-the-boss/](claude-status/2026-12-30-ready-for-the-boss/), all from the game:
+
+| Picture | What to check |
+|---|---|
+| `01-wells.jpg` | The well before four bosses, before and while it gives. |
+| `02-too-fast.jpg` | The hourglass beside a player, on the training ground and in the lesson. |
+| `03-upgrades.jpg` | The three flowers and the stone, the lights over them, the list. |
+| `04-title-and-colours.jpg` | One mask, one that comes while Start is held, the colours of those who play. |
+| `05-crown.jpg` | The three clasps, alone and in the crown. |
+
+**ChatGPT:** please verify the art style of the well, the three flowers, the clasps and the seven maps.

@@ -255,7 +255,10 @@ namespace Echo.Tests.PlayMode
             InputSystem.RemoveDevice(_gamepad);
             yield return null;
 
-            yield return Tap(_keyboard.enterKey);
+            Press(_keyboard.enterKey);
+            yield return new WaitForSecondsRealtime(1.3f);
+            Release(_keyboard.enterKey);
+            yield return null;
 
             Assert.That(_manager.Players.Count, Is.EqualTo(1));
         }

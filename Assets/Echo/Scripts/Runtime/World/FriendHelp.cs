@@ -51,7 +51,7 @@ namespace Echo.World
 
                 if (flask)
                 {
-                    FlaskPickup.Spawn(from, players);
+                    FlaskPickup.Spawn(from, players, once: true);
                 }
             }
         }

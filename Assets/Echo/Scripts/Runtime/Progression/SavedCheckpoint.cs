@@ -21,6 +21,9 @@ namespace Echo.Progression
         public int Echo;
         public int Flasks;
 
+        /// <summary>The same, but no less than this: nobody begins a new try with next to nothing (N393).</summary>
+        public SavedRest AtLeast(float health, int flasks) => OrBetter(new SavedRest { Health = health, Flasks = flasks });
+
         /// <summary>The more of each.</summary>
         public SavedRest OrBetter(SavedRest other) => new SavedRest
         {

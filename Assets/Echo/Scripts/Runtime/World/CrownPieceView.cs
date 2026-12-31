@@ -25,7 +25,7 @@ namespace Echo.World
         Transform _beam;
         Light _light;
         SmallLight _glow;
-        float _age;
+        float _age, _size;
 
         /// <summary>Hides what <paramref name="shown"/> looks like now and puts a piece of the crown there instead.</summary>
         public static CrownPieceView Dress(GameObject shown, int piece)
@@ -58,6 +58,7 @@ namespace Echo.World
         void Build(int piece)
         {
             _art = CrownArt.Load();
+            _size = CrownArt.IsClasp(piece) ? _art.ClaspSize : _art.Size;
             _piece = Part("Piece", CrownArt.Of(_art.Models, piece), _art.Metal);
             _shine = Part("Shine", _halo != null ? _halo : _halo = Halo(), _art.Veil);
             _beam = Part("Light Above", _column != null ? _column : _column = Column(), _art.Veil);
@@ -119,7 +120,7 @@ namespace Echo.World
             // It turns to and fro, never away: the break is what one should see.
             _piece.localPosition = middle;
             _piece.rotation = toCamera * Quaternion.Euler(6f * Mathf.Sin(_age * 1.1f), 38f * Mathf.Sin(_age * 0.95f), 5f * Mathf.Sin(_age * 0.8f));
-            _piece.localScale = Vector3.one * (_art.Size * Mathf.Max(0.001f, whole));
+            _piece.localScale = Vector3.one * (_size * Mathf.Max(0.001f, whole));
 
             _shine.localPosition = middle;
             _shine.rotation = camera != null ? camera.transform.rotation : toCamera;

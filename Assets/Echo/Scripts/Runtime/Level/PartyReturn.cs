@@ -3,6 +3,7 @@ using Echo.Bosses;
 using Echo.Player;
 using Echo.Progression;
 using Echo.Session;
+using Echo.World;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -42,6 +43,7 @@ namespace Echo.Level
         float _yaw;
         bool _wentAway;
         bool _saveSoon;
+        bool _fights;
         int _level;
         int _picks;
         int _lostTries;
@@ -92,17 +94,20 @@ namespace Echo.Level
             made._yaw = party.SpawnYaw;
             made.Keep();
             made.HasGrown();
+            BossWell.PutAll(party);
             return made;
         }
 
         void OnEnable()
         {
             Here = this;
+            BossGround.FightStarted += OnFightStarted;
             BossGround.FightEnded += OnFightEnded;
         }
 
         void OnDisable()
         {
+            BossGround.FightStarted -= OnFightStarted;
             BossGround.FightEnded -= OnFightEnded;
             // The stage is left: what memory came since the last level is kept too.
             JourneySave.OnGrown(gameObject.scene.name, JourneyProgression.Current);
@@ -172,9 +177,15 @@ namespace Echo.Level
             }
         }
 
+        /// <summary>What somebody keeps for good came after the last time it was written down. In the middle of a boss fight nothing is.</summary>
+        public void WriteDownSoon() => _saveSoon |= !_fights;
+
+        void OnFightStarted() => _fights = true;
+
         /// <summary>A boss that fell stays down, so what it gave is kept too, as soon as all of it has flown in.</summary>
         void OnFightEnded()
         {
+            _fights = false;
             if (BossGround.WasCalledOff || PartyFight.EveryoneDown(_party.Players))
             {
                 return;

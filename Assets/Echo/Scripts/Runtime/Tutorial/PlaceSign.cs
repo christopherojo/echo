@@ -146,6 +146,9 @@ namespace Echo.Tutorial
             _beat = now;
         }
 
+        /// <summary>Nobody tells it when: the buttons go in their own round again.</summary>
+        public void GoRound() => _beats = false;
+
         /// <summary>It is this player's turn: the sign glows in their colour. Null for an ordinary sign.</summary>
         public void Call(Color? colour) => _called = colour;
 
@@ -342,7 +345,8 @@ namespace Echo.Tutorial
             float at = _time % Loop;
             for (int i = 0; i < _buttons.Length; i++)
             {
-                float press = _beats ? (_beat && i % 2 == 1 ? 1f : 0f) : Press(at, i % 2 == 1);
+                // The light chain has only the one button, the others press their second.
+                float press = _beats ? (_beat && i % 2 == (_shown == SignAct.TripleLight ? 0 : 1) ? 1f : 0f) : Press(at, i % 2 == 1);
                 Transform button = _buttons[i].transform;
                 button.localScale = Vector3.one * Mathf.Lerp(button.localScale.x, 1f - 0.18f * press, 1f - Mathf.Exp(-26f * delta));
                 Color colour = Color.Lerp(InkUi.Cream, InkUi.Gold, press);

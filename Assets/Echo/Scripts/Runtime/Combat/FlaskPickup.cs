@@ -26,8 +26,10 @@ namespace Echo.Combat
         Vector3 _velocity;
         float _age;
         bool _collected;
+        bool _once;
 
-        public static FlaskPickup Spawn(Vector3 origin, IReadOnlyList<PlayerController> players)
+        /// <param name="once">Nothing brings it back: a beaten boss, a gift. Then a new try keeps it for whoever took it (N393).</param>
+        public static FlaskPickup Spawn(Vector3 origin, IReadOnlyList<PlayerController> players, bool once = false)
         {
             float angle = Random.Range(0f, Mathf.PI * 2f);
             Vector3 scatter = new Vector3(Mathf.Cos(angle) * 2.1f, 4.4f, Mathf.Sin(angle) * 2.1f);
@@ -46,6 +48,7 @@ namespace Echo.Combat
 
             var pickup = go.AddComponent<FlaskPickup>();
             pickup._players = players;
+            pickup._once = once;
             pickup._groundY = origin.y + 0.6f;
             pickup._velocity = scatter;
             return pickup;
@@ -160,6 +163,11 @@ namespace Echo.Combat
             _collected = true;
             if (receiver.AddFlaskCharge(1))
             {
+                if (_once)
+                {
+                    receiver.KeepFlask();
+                }
+
                 SoundPlayer.PlayCue(lib => lib.FlaskRefill, volume: 0.72f, pitchJitter: 0.025f, cooldown: 0.06f, worldPos: receiver.transform.position);
                 FloatingText.Spawn(receiver.transform.position + Vector3.up * 2.55f, "+1", CrystalColor);
             }

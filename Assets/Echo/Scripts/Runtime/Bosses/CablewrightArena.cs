@@ -45,6 +45,7 @@ namespace Echo.Bosses
         /// <summary>The camera goes a little of the way with it, so that both ends of a long line stay in the picture.</summary>
         protected override Vector3 Watched => Vector3.Lerp(Middle, _wright.transform.position, 0.3f);
         protected override bool IsBeaten => _wright.IsBeaten;
+        protected override bool WaitForCrownPickup => _wright.HasPendingCrownDrop;
 
         /// <summary>Whoever goes over the edge still belongs to it, and is brought back there.</summary>
         protected override bool IsInside(Vector3 position)
@@ -59,6 +60,7 @@ namespace Echo.Bosses
             base.Awake();
             _cable = new WrightCable(transform, "Great Cable", _cableMaterial, _thick);
             _bridgeAt = _bridge.position;
+            _wright.KeepsCrownPart = true;
         }
 
         void OnDestroy() => _cable?.Destroy();
@@ -73,7 +75,7 @@ namespace Echo.Bosses
 
         protected override void LieBeaten(bool pieceTaken)
         {
-            _wright.BeGone();
+            _wright.BeGone(pieceTaken);
             _laid = 1f;
             _since = 9f;
             _bridge.position = _bridgeAt + Vector3.down * _drop;

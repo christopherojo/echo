@@ -12,7 +12,7 @@ namespace Echo.Audio
     public sealed class AudioLibrary : ScriptableObject
     {
         public const string ResourcePath = "AudioLibrary";
-        public const int ExpectedClipCount = 372;
+        public const int ExpectedClipCount = 375;
 
         static AudioLibrary _cached;
         static bool _triedLoad;
@@ -422,6 +422,8 @@ namespace Echo.Audio
         public AudioClip PangolinThrow;
         [Tooltip("One sticks in the ground.")]
         public AudioClip BladeStick;
+        [Tooltip("A press before the sword could take it: the blade knocks against its guard.")]
+        public AudioClip TooFast;
         [Tooltip("The ladle above tips: warning.")]
         public AudioClip PourTell;
         [Tooltip("Slag runs out.")]
@@ -861,6 +863,7 @@ namespace Echo.Audio
             yield return (nameof(PangolinClaw), PangolinClaw);
             yield return (nameof(PangolinThrow), PangolinThrow);
             yield return (nameof(BladeStick), BladeStick);
+            yield return (nameof(TooFast), TooFast);
             yield return (nameof(PourTell), PourTell);
             yield return (nameof(PangolinPour), PangolinPour);
             yield return (nameof(HeronTell), HeronTell);

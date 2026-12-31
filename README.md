@@ -1,14 +1,34 @@
 # Echo
 
-A stylized 3D action-adventure built around fluid sword combat, timing, movement, wordless echo memories, and local couch co-op.
+A stylized 3D action-adventure for one to four players on one screen: sword fights that live from timing, movement, memories told without words, and an echo of yourself that repeats what you did.
 
-**Current build status (`gemini/integrated-wave6` @ `8955218`):** Eight playable campaign stages (`Awakening`, `WarFront`/Saltcoast, `SaltPans`, `Highmarch`, `BuriedPass`, `Ashforge`, `Fenlight`, `Greenwood`) plus practice scenes (`TideLock`, `Training`, `Arena`, and the original `Level01` slice), living painted menus with persistent `Continue`/save, 91-clip procedural SFX and original Echo-motif biome/boss music, Dark Souls–inspired Echo Flask healing, partner revive, shared levelling, biome atmosphere VFX, sun shafts, combat impact/guard-break VFX, checkpoint shrine auras, and an editorial auto-suppressing `AbilityGuide` ribbon. All P0 & P1 visual defects are fixed and URP-verified across all 8 campaign stages, and the 5-stage performance pass cut `-1,689,711` shadow-pass triangles and `-393` shadow casters with `112+` GPU-instanced environment materials (`0` duplicate material groups). Verified with **918/918 automated tests green** (**818/818 EditMode** + **100/100 PlayMode**: `94` core regression + `6` Expanded 2P Campaign, Live Capture & Boss Edge-Case tests), **0 C# compiler warnings, 0 shader warnings**, and a clean standalone Windows release build (`Builds/Windows/Echo.exe`). **Built & automated-verified (awaiting owner playtest, human audio listening, and OFL font sign-off).** Lost Valley and Old Capital finale stages are in active development.
+**Version 1.3.0** (30 December 2026). Thirteen stages from Awakening to the Old Capital with a boss in nearly every one, three endings, an endless Combat Arena and a Training Ground. Windows build: `Builds/Windows/Echo.exe`.
+
+## Versions
+
+Echo counts its versions as `MAJOR.MINOR.PATCH`, the usual way ([Semantic Versioning](https://semver.org)). There is one number for each build that is packed to be shared.
+
+- **MAJOR** goes up for a big new release of the whole game, or when old saves no longer work.
+- **MINOR** goes up for anything new: a stage, a boss, a mode, a setting. PATCH starts at 0 again.
+- **PATCH** goes up when a build only repairs something.
+
+The same number stands in the game, under Settings, and in `ProjectSettings` (`bundleVersion`).
+
+| Version | Date | What it brought |
+|---------|------|-----------------|
+| **1.3.0** | 2026-12-30 | A sign, a sound and a buzz when somebody swings too fast. A well before every boss that heals and fills flasks. A new try always begins with a flask. The three guards give a part of the crown. A place to try upgrades out in the Training Ground. A cheat for attacks without a wait. The title begins with one player; the others hold Enter or Start to join. |
+| **1.2.0** | 2026-12-29 | The endless Combat Arena, the new Training Ground with a place for every move, a course against the clock, and 22 foes and 10 bosses to call. |
+| **1.1.0** | 2026-12-29 | Three new endings. Three guard bosses with stages of their own: the Drum Captain, the Cablewright and the Ferry Warden. Riddles and bosses for three and four players. PlayStation buttons. Reading speed of the comic pages. |
+| **1.0.1** | 2026-12-28 | Repaired: players were hit while the camera held them still. |
+| **1.0.0** | 2026-12-28 | The first version that was shared: the whole journey for one to four players, with difficulty by the number of players. |
+
+Before that (19 to 28 December 2026, 0.x, never shared): movement, sword and echo; the first stages; the regions from Saltcoast to Fenlight; the Lost Valley and the Old Capital; the comic pages, saves and upgrades; four rounds of playtests.
 
 ## Requirements
 - Windows 10/11
 - Unity **6000.3.10f1** (Unity 6.3 LTS) via Unity Hub
 - Git with **Git LFS**
-- Optional: one or two Xbox-style controllers (keyboard alone is fully playable; solo uses keyboard or controller, co-op joins on any second device)
+- Optional: up to four controllers, Xbox or PlayStation (the keyboard alone is enough for one player)
 
 ## Setup
 ```powershell
@@ -26,27 +46,28 @@ git config merge.unityyamlmerge.driver "'C:/Program Files/Unity/Hub/Editor/6000.
 ## Playing
 Open `Assets/Echo/Scenes/MainMenu.unity` and press Play (or run `Builds/Windows/Echo.exe` after a Windows build).
 
-The painted title screen offers **Play** (or **Continue** / **New Journey** once a run is saved), **Settings** (display mode, resolution, V-Sync, frame-rate cap, independent SFX & Music volume, Auto-return when down), **Controls**, and **Quit**, plus a compact bottom-right **Testing** menu holding the **Levels** selector (with painted per-stage previews across all 8 campaign stages and practice scenes) and live testing cheats. Pause in game with `Esc` or a tap of `Start`.
+The game begins with one player: whoever presses Enter or A on the first page. Everybody else holds Start on their controller (or Enter on the keyboard) to join, on the title or in the middle of a stage. The title leads to **Play** / **Continue**, the journeys, **Levels**, **Settings**, **Controls** and a **Testing** page with cheats and every boss by itself.
 
 | Action | Keyboard / mouse | Xbox controller |
 |--------|------------------|-----------------|
-| Move | WASD / arrow keys | Left stick / D-pad |
+| Move | WASD / arrow keys | Left stick |
 | Jump (hold for higher) | Space | A |
-| Dodge roll | Left Shift | Left trigger (LT) |
+| Dodge roll | Left Shift | LT |
 | Parry | L | B |
-| Attack (light combo; air: aerial slash; out of roll: dash slash) | J / left mouse | X |
-| Heavy attack (hold to charge; air: plunging smash; out of roll: rolling lunge) | K / right mouse | Y |
-| Planted Echo (records & replays your next actions) | E | Right bumper (RB) |
-| Echo Flask (heal) | Q | Left bumper (LB) |
-| Toggle 2P upgrade side drawer | Tab | D-pad ↓ |
-| Pick shared level-up upgrade (1 of 3) | 1 / 2 / 3 | D-pad ← / ↑ / → |
-| Pause | Esc | Tap Start (Menu) |
-| Join as player 2 | Enter | Hold Start (Menu) |
-| Leave (player 2 only) | Backspace | Back (View) |
+| Attack (three in time; in the air; out of a roll) | J / left mouse | X |
+| Heavy attack (hold to charge; in the air; out of a roll) | K / right mouse | Y |
+| Echo (repeats what you do next) | E | RB |
+| Flask (heals) | Q | LB |
+| Stats | I | Press the left stick |
+| Pause | Esc | Tap Start |
+| Join | Hold Enter | Hold Start |
+| Leave (whoever joined last) | Hold Backspace | Hold Back |
 
-- **Solo & co-op:** In solo play, keyboard and controller both control player 1. In co-op, the device that presses Join becomes player 2.
-- **Partner revive (D63):** Stand beside a fallen partner for 2 seconds to revive them at half health (a hit interrupts the channel; both down returns to the last checkpoint). An optional **Auto-return when down** toggle lives in Settings.
-- **Healing & progression:** Beaten enemies drop Memory Orbs (filling one shared level bar with independent 1-of-3 upgrades per player) and Health Orbs; world shrines refill stackable Echo Flasks (`Q` / `LB`).
+Keys and buttons can be changed under Settings and Controls.
+
+- **Helping up:** stand beside a fallen partner to bring them back.
+- **Growing:** beaten foes leave memory. Everybody shares one level and chooses their own upgrades.
+- **Checkpoints** only remember; a well before each boss heals everybody and fills their flasks.
 
 ## Running tests & builds from the command line
 Close the project in the Editor first.
@@ -58,7 +79,7 @@ Use `PlayMode` and `Echo.Tests.PlayMode` for the PlayMode suite, and `-executeMe
 ## Docs
 - [Roadmap](docs/ROADMAP.md)
 - [Issue board](docs/issues/README.md)
-- [Production board](docs/production/BOARD.md) & [Review queue](docs/production/REVIEW_QUEUE.md)
+- [Production board](docs/production/BOARD.md) & [Review queue](docs/production/REVIEW_QUEUE.md), [status log](docs/gameplay/opening/CLAUDE_STATUS.md)
 - [Decisions](docs/DECISIONS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Conventions](docs/CONVENTIONS.md)

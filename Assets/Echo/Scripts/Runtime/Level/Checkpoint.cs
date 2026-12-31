@@ -11,7 +11,7 @@ namespace Echo.Level
     /// When any living player reaches it, the whole party respawns here from then on (and after falling into a pit).
     /// Checkpoints only move forward: reaching an earlier one again does nothing. On open ground, those that share an order may
     /// be marked to count again: then the party returns to the last of them it was at. Every rest there keeps what the party has
-    /// become since (<see cref="PartyReturn"/>), and is shown by its flame alone. It heals nobody and fills nothing (N221).
+    /// become since (<see cref="PartyReturn"/>), and is shown by its flame alone. It heals nobody and fills nothing (N221): before a boss a well does (<see cref="Echo.World.BossWell"/>).
     /// While a boss has the party shut in none can be reached, and one behind a boss counts only once the boss is beaten (N229).
     /// </summary>
     public sealed class Checkpoint : MonoBehaviour, IStageWork

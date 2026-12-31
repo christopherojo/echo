@@ -317,9 +317,9 @@ MonoBehaviour:
         Needs: 0
         Lacks: 0
       - Picture: {fileID: 2800000, guid: 0df976ff6768eea41b9ec93866fef3b7, type: 3}
-        From: {x: 0.03, y: 0, z: 1.14}
+        From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
-        Adds: 0
+        Adds: 1
         Alpha: {x: 1, y: 1}
         When: {x: 0, y: 0}
         Drawn: 0
@@ -332,7 +332,7 @@ MonoBehaviour:
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
         Alpha: {x: 1, y: 1}
-        When: {x: 0.08, y: 0.2}
+        When: {x: 0, y: 0}
         Drawn: 0
         Dye: 0
         Only: 0
@@ -343,18 +343,18 @@ MonoBehaviour:
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
         Alpha: {x: 1, y: 1}
-        When: {x: 0.18, y: 0.24666667}
+        When: {x: 0, y: 0}
         Drawn: 0
         Dye: 0
         Only: 0
         Needs: 0
         Lacks: 0
       - Picture: {fileID: 2800000, guid: 04b28017faca00d46a658b04fb252fb6, type: 3}
-        From: {x: 0, y: 0, z: 1.14}
+        From: {x: 0.03, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
-        Adds: 1
+        Adds: 0
         Alpha: {x: 1, y: 1}
-        When: {x: 0.24666667, y: 0.31333333}
+        When: {x: 0, y: 0}
         Drawn: 0
         Dye: 0
         Only: 0
@@ -365,7 +365,7 @@ MonoBehaviour:
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
         Alpha: {x: 1, y: 1}
-        When: {x: 0.31333333, y: 0.38}
+        When: {x: 0.08, y: 0.2}
         Drawn: 0
         Dye: 0
         Only: 0
@@ -376,7 +376,7 @@ MonoBehaviour:
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
         Alpha: {x: 1, y: 1}
-        When: {x: 0.34, y: 0.4}
+        When: {x: 0.18, y: 0.24666667}
         Drawn: 0
         Dye: 0
         Only: 0
@@ -387,7 +387,7 @@ MonoBehaviour:
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
         Alpha: {x: 1, y: 1}
-        When: {x: 0.4, y: 0.48}
+        When: {x: 0.24666667, y: 0.31333333}
         Drawn: 0
         Dye: 0
         Only: 0
@@ -398,7 +398,7 @@ MonoBehaviour:
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
         Alpha: {x: 1, y: 1}
-        When: {x: 0.48, y: 0.56}
+        When: {x: 0.31333333, y: 0.38}
         Drawn: 0
         Dye: 0
         Only: 0
@@ -409,7 +409,7 @@ MonoBehaviour:
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
         Alpha: {x: 1, y: 1}
-        When: {x: 0.56, y: 0.64}
+        When: {x: 0.34, y: 0.4}
         Drawn: 0
         Dye: 0
         Only: 0
@@ -420,7 +420,7 @@ MonoBehaviour:
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
         Alpha: {x: 1, y: 1}
-        When: {x: 0.64, y: 0.72}
+        When: {x: 0.4, y: 0.48}
         Drawn: 0
         Dye: 0
         Only: 0
@@ -431,13 +431,46 @@ MonoBehaviour:
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
         Alpha: {x: 1, y: 1}
-        When: {x: 0.7, y: 0.82}
+        When: {x: 0.48, y: 0.56}
         Drawn: 0
         Dye: 0
         Only: 0
         Needs: 0
         Lacks: 0
       - Picture: {fileID: 2800000, guid: ba7c53671b581084684157339e1da37d, type: 3}
+        From: {x: 0, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 1
+        Alpha: {x: 1, y: 1}
+        When: {x: 0.56, y: 0.64}
+        Drawn: 0
+        Dye: 0
+        Only: 0
+        Needs: 0
+        Lacks: 0
+      - Picture: {fileID: 2800000, guid: dcbd43246592b964aa86bae87c5a88de, type: 3}
+        From: {x: 0, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 1
+        Alpha: {x: 1, y: 1}
+        When: {x: 0.64, y: 0.72}
+        Drawn: 0
+        Dye: 0
+        Only: 0
+        Needs: 0
+        Lacks: 0
+      - Picture: {fileID: 2800000, guid: 59f57a233ccb0c44eb519b8b621eb6f3, type: 3}
+        From: {x: 0, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 1
+        Alpha: {x: 1, y: 1}
+        When: {x: 0.7, y: 0.82}
+        Drawn: 0
+        Dye: 0
+        Only: 0
+        Needs: 0
+        Lacks: 0
+      - Picture: {fileID: 2800000, guid: b51585e4f3e2d7646a29e34fac5d0103, type: 3}
         From: {x: 0, y: 0, z: 1.197}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 0

@@ -9,7 +9,7 @@ using UnityEngine.InputSystem;
 namespace Echo.Session
 {
     /// <summary>
-    /// What one player feels in their pad: being hit, turning a blow aside, a heavy blow that lands. Only in the pad they play
+    /// What one player feels in their pad: being hit, turning a blow aside, a heavy blow that lands, a press the sword couldn't take yet. Only in the pad they play
     /// with, only if the settings want it, and never while the game stands still.
     /// </summary>
     public sealed class Rumble : MonoBehaviour
@@ -20,6 +20,7 @@ namespace Echo.Session
         int _hits;
         int _parries;
         int _dealt;
+        int _soon;
 
         /// <summary>How strongly it shakes now, 0 to 1.</summary>
         public float Strength => _shaking != null ? Mathf.Max(_pulse.Low, _pulse.High) : 0f;
@@ -31,6 +32,7 @@ namespace Echo.Session
             rumble._hits = player.HitsTaken;
             rumble._parries = player.ParriesLanded;
             rumble._dealt = Dealt(player);
+            rumble._soon = player.TooSoon;
             return rumble;
         }
 
@@ -54,6 +56,12 @@ namespace Echo.Session
                 _pulse.Play(0.55f, 0.25f, 0.2f);
             }
 
+            if (_player.TooSoon > _soon)
+            {
+                _pulse.Play(0.08f, 0.45f, 0.08f);
+            }
+
+            _soon = _player.TooSoon;
             _hits = _player.HitsTaken;
             _parries = _player.ParriesLanded;
             _dealt = dealt;

@@ -14,14 +14,15 @@ namespace Echo.Menus
         /// <summary>From the first crystal to the last, and from one to the next at most.</summary>
         const float Wide = 220f, Apart = 35f;
 
-        public static CycleRow Add(MenuPanel panel, int player)
+        /// <param name="players">How many play now: only their colours are taken.</param>
+        public static CycleRow Add(MenuPanel panel, int player, System.Func<int> players)
         {
             CycleRow row = panel.AddCycleRow($"Player {player + 1}", () => CloakColours.NameOf(SettingsService.Current.CloakOf(player)), direction =>
             {
                 GameSettings settings = SettingsService.Current.Clone();
-                settings.StepCloak(player, direction);
+                settings.StepCloak(player, direction, players());
                 SettingsService.Set(settings);
-                // The other row shows what is taken now.
+                // The other rows show what is taken now.
                 panel.RefreshCycleRows();
             });
 
@@ -46,11 +47,10 @@ namespace Echo.Menus
             Show();
             return row;
 
-            // The first two may take what a third or fourth would wear.
             bool IsTaken(int cloak)
             {
                 bool taken = false;
-                for (int other = 0; other < (player < 2 ? 2 : PlayerDeviceRoster.MaxPlayers); other++)
+                for (int other = 0; other < players(); other++)
                 {
                     taken |= other != player && SettingsService.Current.CloakOf(other) == cloak;
                 }

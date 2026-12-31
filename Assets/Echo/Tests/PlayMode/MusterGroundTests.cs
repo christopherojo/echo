@@ -73,7 +73,8 @@ namespace Echo.Tests.PlayMode
             Assert.That(Moves.Keys, Does.Contain(DrumMove.Gather));
             yield return Until(() => Captain.DrumIsDown, 7f, "She sets her drum down");
             Assert.That(Captain.IsGone, Is.False);
-            yield return Until(() => Captain.IsGone && Arena.WayOnOpen, 7f, "She is gone, and the way on opens");
+            yield return Until(() => Captain.IsGone, 7f, "She is gone");
+            yield return TakeClasp(Arena, 10);
             Assert.That(Captain.DrumIsDown, Is.True, "Her drum stays.");
             Assert.That(Arena.Closed, Is.False);
             for (int i = 0; i < Party.Players.Count; i++)

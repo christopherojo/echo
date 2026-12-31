@@ -52,6 +52,12 @@ namespace Echo.Combat
         /// <summary>How many swings have hit a foe; each swing counts once.</summary>
         public int BlowsLanded { get; private set; }
 
+        /// <summary>How many presses came before the swing could take them (<see cref="ComboState.TooSoonThisTick"/>).</summary>
+        public int TooSoon { get; private set; }
+
+        /// <summary>How long until a press does something again (s).</summary>
+        public float UntilPress => _combo.UntilPress / AttackSpeed;
+
         /// <summary>How many heavies have stopped an enemy's attack; each swing counts once.</summary>
         public int AttacksStopped { get; private set; }
 
@@ -80,7 +86,13 @@ namespace Echo.Combat
         /// <summary>Advances the attacks. Returns the hit-stop duration to apply if a hit landed this tick, else 0.</summary>
         public float Tick(float deltaTime, in ComboInput input)
         {
+            _combo.NoWait = Echo.Menus.TestingCheats.For(PlayerIndex).NoCooldown;
             _combo.Tick(deltaTime * AttackSpeed, input);
+            if (_combo.TooSoonThisTick)
+            {
+                TooSoon++;
+            }
+
             PlaySwingAudio();
             float hitStop = 0f;
             if (_combo.HitboxLiveThisTick)

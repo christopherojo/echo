@@ -56,7 +56,8 @@ namespace Echo.UI
         /// <summary>Alone nothing is compared; a stroke is half as long as it can get at these numbers.</summary>
         static readonly float[] Usual = { 700f, 120f, 14f, 3f, 8f, 4f, 16f };
 
-        static readonly string[] Names = { "Damage dealt", "Damage taken", "Enemies beaten", "Times down", "Parries", "Trinkets", "Blows in a row" };
+        /// <summary>One for each <see cref="StageFeat"/>, in its order; the page for three and four has them too.</summary>
+        internal static readonly string[] Names = { "Damage dealt", "Damage taken", "Enemies beaten", "Times down", "Parries", "Trinkets", "Hit streak" };
 
         sealed class Row
         {

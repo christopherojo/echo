@@ -53,6 +53,13 @@ namespace Echo.Bosses
         const float WalkPace = 2.16f, SidePace = 1.61f, RunPace = 5.5f;
         const float Fade = 0.14f;
 
+        /// <summary>Her clasp of the crown rises this long after nothing is left of her (s).</summary>
+        const float CrownAfter = 0.35f;
+        const int CrownPart = 12;
+
+        /// <summary>It stays this far from the rail and from what lies on the deck (m).</summary>
+        const float CrownRoom = 2f;
+
         /// <summary>Whoever is this far below the deck is overboard (m).</summary>
         const float Overboard = 0.75f;
 
@@ -75,6 +82,7 @@ namespace Echo.Bosses
         DustCloud _dust, _spray;
         HitReel _reelOnHit;
         BossShatter _shatter;
+        BossCrownDrop _crownDrop;
         BossHitZones _zones;
         BossHitZones.Zone _breast, _back;
         FerryPhase _was;
@@ -97,6 +105,12 @@ namespace Echo.Bosses
 
         /// <summary>And nothing of her is left.</summary>
         public bool IsGone => _shatter != null && _shatter.IsGone;
+
+        /// <summary>She keeps a clasp of the crown: on her own ferry, not where she is a guest.</summary>
+        public bool KeepsCrownPart { get; set; }
+
+        /// <summary>It has come out of her, and nobody has it yet.</summary>
+        public bool HasPendingCrownDrop => _crownDrop != null && !_crownDrop.IsCollected;
 
         /// <summary>Players she has caught, for tests and tuning.</summary>
         public int HitsDealt { get; private set; }
@@ -181,21 +195,73 @@ namespace Echo.Bosses
                 _shatter.Restore();
             }
 
+            if (_crownDrop != null)
+            {
+                Destroy(_crownDrop.gameObject);
+                _crownDrop = null;
+            }
+
             _held.Clear();
             _bar.Hide();
             _was = Brain.Phase;
             Present(0f);
         }
 
-        /// <summary>She was beaten long ago.</summary>
-        public void BeGone()
+        /// <summary>She was beaten long ago, and the ferry is across; her clasp of the crown is on it if nobody took that.</summary>
+        public void BeGone(bool pieceTaken)
         {
             Brain.Beat();
             _travelled = Crossing;
             _leaning.Lean = Vector2.zero;
             _leaning.Travelled = Vector3.right * _travelled;
             _ballast.SetActive(false);
+            if (!pieceTaken)
+            {
+                _crownDrop = BossCrownDrop.LeftAt(World(CrownPlace(new Vector2(_config.DeckHalf.x * 0.5f, 0f))), _joinManager.Players, "Ferry Warden", CrownPart);
+            }
+
             gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// On open planks beside where she fell, towards whoever is nearest to her: the deck itself knows its rail, its mast and its
+        /// loads, where a look downward would take the top of a bale for the ground.
+        /// </summary>
+        Vector2 CrownPlace(Vector2 from)
+        {
+            Vector2 near = Vector2.zero;
+            float least = float.MaxValue;
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                float far = player == null || player.IsDead ? float.MaxValue : Vector2.Distance(OnDeck(player.transform.position), from);
+                if (far < least)
+                {
+                    least = far;
+                    near = OnDeck(player.transform.position);
+                }
+            }
+
+            Vector2 best = _boat.Deck.Keep(from, CrownRoom, 1f);
+            float most = float.MinValue, aside = CrownArt.Load().Aside;
+            for (int i = 0; i < 16; i++)
+            {
+                float a = i * 22.5f * Mathf.Deg2Rad;
+                Vector2 at = _boat.Deck.Keep(from + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * aside, CrownRoom, 1f);
+                float room = Mathf.Min(CrownRoom, Vector2.Distance(at, from));
+                foreach (FerryLoad load in _boat.Loads)
+                {
+                    room = load.State == FerryLoadState.Gone ? room : Mathf.Min(room, Vector2.Distance(at, load.Position));
+                }
+
+                float worth = room - 0.2f * Vector2.Distance(at, near);
+                if (worth > most)
+                {
+                    most = worth;
+                    best = at;
+                }
+            }
+
+            return best;
         }
 
         // ---- struck -----------------------------------------------------------------------------------------------------------
@@ -242,6 +308,10 @@ namespace Echo.Bosses
                 SoundPlayer.PlayCue(lib => lib.GuardDisarm, volume: 0.95f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position, duckAmbience: true);
                 CameraShake.Add(0.5f);
                 _shatter = BossShatter.Play(gameObject, _debrisMaterial, Reed, Felt, _take["LetGo"].length);
+                if (KeepsCrownPart)
+                {
+                    _crownDrop = BossCrownDrop.At(World(CrownPlace(Brain.Position)), _joinManager.Players, "Ferry Warden", CrownPart, _take["LetGo"].length + CrownAfter);
+                }
             }
 
             return false;

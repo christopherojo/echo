@@ -16,7 +16,7 @@ A guard boss for Highmarch, whose road has no boss of its own yet. Drafted on th
 | 7 | **The fight has no music.** Her drum is the music, and when she loses the beat it is quiet. | A piece in her tempo, made to follow her. |
 | 8 | From the second stage on **her lost company marches through** as figures of snow, one step a beat. One blow breaks one of them. They use the Wayguard's figure. | Leave them out: she has five moves without them. |
 | 9 | Place in the journey, as a proposal: **on Highmarch's road, between the forecourt and the keep's inner door**, before the Buried Pass and its Ram. | Behind the watch rock as an optional side way. |
-| 10 | She leaves **no piece of the crown**: the seven are given out. | A level, or an upgrade. |
+| 10 | She leaves **no piece of the crown**: the seven are given out. *(Since 1.3.0 she keeps a clasp of it, D99.)* | A level, or an upgrade. |
 | 11 | The edge of this draft's arena is closed. Nobody falls off. | Open to the gorge, as on Highmarch's road. |
 
 ## Who she was

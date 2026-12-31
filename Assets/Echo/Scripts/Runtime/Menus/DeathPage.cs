@@ -158,7 +158,7 @@ namespace Echo.Menus
             _group = panel.Root.AddComponent<CanvasGroup>();
             DrawTry(panel.Root.transform);
 
-            MenuPanel settings = SettingsPanel.Create(_canvas.transform, Opaque(), _stack.Back);
+            MenuPanel settings = SettingsPanel.Create(_canvas.transform, Opaque(), _stack.Back, () => _party.Players.Count);
             settings.SetVisible(false);
             panel.AddButton(TryAgainLabel, TryAgain);
             panel.AddButton(UpgradesPanel.Name, () => UpgradesPanel.Open(_canvas.transform, Opaque(), _stack, choosing: false));

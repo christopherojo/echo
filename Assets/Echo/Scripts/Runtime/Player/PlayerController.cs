@@ -197,6 +197,18 @@ namespace Echo.Player
         /// <summary>Which swing of the light combo is playing (0-based), or -1.</summary>
         public int ComboStepIndex => _combat != null ? _combat.Combo.StepIndex : -1;
 
+        /// <summary>Everybody who plays, this player among them.</summary>
+        public IReadOnlyList<PlayerController> Party => _party;
+
+        /// <summary>How many of their attack presses came before the sword could take them.</summary>
+        public int TooSoon => _combat != null ? _combat.TooSoon : 0;
+
+        /// <summary>How long until an attack press does something again (s); 0 when it does.</summary>
+        public float UntilPress => _combat != null ? _combat.UntilPress : 0f;
+
+        /// <summary>In the middle of a light chain that one more press would carry on.</summary>
+        public bool CanGoOn => _combat != null && _combat.Combo.CanGoOn;
+
         /// <summary>Holding a charged heavy before it swings.</summary>
         public bool IsCharging => _combat != null && _combat.Combo.IsCharging;
 
@@ -444,6 +456,39 @@ namespace Echo.Player
             return true;
         }
 
+        /// <summary>That flask will never lie there again (a boss's, a gift): from now on a new try gives it back as well.</summary>
+        public void KeepFlask()
+        {
+            if (Kept != null && _flask != null)
+            {
+                Kept = new SavedRest { Health = Kept.Health, Echo = Kept.Echo, Flasks = Mathf.Min(_flask.MaxCharges, Kept.Flasks + 1) };
+                if (Echo.Level.PartyReturn.Here != null)
+                {
+                    Echo.Level.PartyReturn.Here.WriteDownSoon();
+                }
+            }
+        }
+
+        /// <summary>Whether <see cref="Refresh"/> would do anything for them. Somebody who is down waits for a partner's hand first, unless nobody can help them any more.</summary>
+        public bool NeedsRefreshing(int flasks) => IsDead
+            ? _life.IsOut && HasLivingPartner()
+            : _life.Health.Fraction < 0.995f || _flask != null && _flask.Charges < Mathf.Min(flasks, _flask.MaxCharges);
+
+        /// <summary>Whole again, with at least so many flasks; whoever was down for good is back (N392).</summary>
+        public void Refresh(int flasks)
+        {
+            if (IsDead)
+            {
+                Rest(elsewhere: false);
+            }
+
+            ReceiveHeal(_life.Health.Max);
+            if (_flask != null && _flask.Charges < flasks)
+            {
+                AddFlaskCharge(flasks - _flask.Charges);
+            }
+        }
+
         /// <summary>One flask was drunk.</summary>
         void FlaskHeals()
         {
@@ -477,7 +522,7 @@ namespace Echo.Player
 
         /// <summary>
         /// The party has rested, or a boss fell: from here on a new try gives them back what they have now (N221). It heals nobody and
-        /// gives nothing. At the same place it never gets less than it was, so that nobody is punished for coming by hurt. Whoever was
+        /// gives nothing; the well before a boss does that (<see cref="Echo.World.BossWell"/>). At the same place it never gets less than it was, so that nobody is punished for coming by hurt. Whoever was
         /// down for good is back.
         /// </summary>
         public void Rest(bool elsewhere)
@@ -490,6 +535,7 @@ namespace Echo.Player
             }
 
             _life.CountHelpsAnew();
+            _hasRested |= Kept != null;
             SavedRest now = Now;
             Kept = elsewhere || Kept == null ? now : now.OrBetter(Kept);
         }
@@ -502,6 +548,9 @@ namespace Echo.Player
             Flasks = _flask?.Charges ?? 0,
         };
 
+        /// <summary>The party has rested since this player's first moment in the stage: a new try isn't the stage's own beginning any more.</summary>
+        bool _hasRested;
+
         /// <summary>What a new try gives back; null before the first moment of the stage.</summary>
         public SavedRest Kept { get; private set; }
 
@@ -510,6 +559,7 @@ namespace Echo.Player
         public void BeginWith(SavedRest rest, SavedRest kept = null)
         {
             Kept = kept ?? rest;
+            _hasRested |= kept != null;
             GiveBack(rest);
         }
 
@@ -1649,7 +1699,9 @@ namespace Echo.Player
             _characterController.enabled = true;
             if (forceCheckpoint && Kept != null)
             {
-                GiveBack(Kept);
+                // As it was, but never without a flask or nearly dead: then every try would be lost before it begins (N393).
+                EchoFlaskConfig config = EchoFlaskLink.Load();
+                GiveBack(_hasRested ? Kept.AtLeast(config.TryAgainHealth, config.StartingCharges) : Kept);
             }
             else
             {

@@ -295,6 +295,17 @@ MonoBehaviour:
         Needs: 0
         Lacks: 0
       - Picture: {fileID: 2800000, guid: 301b4fec3c427c64ea2110186deb0ada, type: 3}
+        From: {x: 0, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 1
+        Alpha: {x: 1, y: 1}
+        When: {x: 0, y: 0}
+        Drawn: 0
+        Dye: 0
+        Only: 0
+        Needs: 0
+        Lacks: 0
+      - Picture: {fileID: 2800000, guid: af76469deffc7774c88acf79f6926574, type: 3}
         From: {x: 0.03, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 0
@@ -305,7 +316,7 @@ MonoBehaviour:
         Only: 0
         Needs: 0
         Lacks: 0
-      - Picture: {fileID: 2800000, guid: af76469deffc7774c88acf79f6926574, type: 3}
+      - Picture: {fileID: 2800000, guid: bd4a8a779730cc245823197ad12a1ba8, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
@@ -316,7 +327,7 @@ MonoBehaviour:
         Only: 0
         Needs: 0
         Lacks: 0
-      - Picture: {fileID: 2800000, guid: bd4a8a779730cc245823197ad12a1ba8, type: 3}
+      - Picture: {fileID: 2800000, guid: ad94ebc87e562c7419627a67f732707c, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
@@ -327,7 +338,7 @@ MonoBehaviour:
         Only: 0
         Needs: 0
         Lacks: 0
-      - Picture: {fileID: 2800000, guid: ad94ebc87e562c7419627a67f732707c, type: 3}
+      - Picture: {fileID: 2800000, guid: 9a25a4ca0be4bed4bbcd620db40218ee, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
@@ -338,7 +349,7 @@ MonoBehaviour:
         Only: 0
         Needs: 0
         Lacks: 0
-      - Picture: {fileID: 2800000, guid: 9a25a4ca0be4bed4bbcd620db40218ee, type: 3}
+      - Picture: {fileID: 2800000, guid: 0980ebd062a4c7b478349c92cd1a8146, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
@@ -349,7 +360,7 @@ MonoBehaviour:
         Only: 0
         Needs: 0
         Lacks: 0
-      - Picture: {fileID: 2800000, guid: 0980ebd062a4c7b478349c92cd1a8146, type: 3}
+      - Picture: {fileID: 2800000, guid: 28137f81201babd40ae895929fed6a0f, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
@@ -360,7 +371,7 @@ MonoBehaviour:
         Only: 0
         Needs: 0
         Lacks: 0
-      - Picture: {fileID: 2800000, guid: 28137f81201babd40ae895929fed6a0f, type: 3}
+      - Picture: {fileID: 2800000, guid: 64222e8770aa0e046a8ed6c3b6e751b4, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
@@ -371,7 +382,7 @@ MonoBehaviour:
         Only: 0
         Needs: 0
         Lacks: 0
-      - Picture: {fileID: 2800000, guid: 64222e8770aa0e046a8ed6c3b6e751b4, type: 3}
+      - Picture: {fileID: 2800000, guid: 1f6865d24f891424981082d91f9599f2, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
@@ -382,7 +393,7 @@ MonoBehaviour:
         Only: 0
         Needs: 0
         Lacks: 0
-      - Picture: {fileID: 2800000, guid: 1f6865d24f891424981082d91f9599f2, type: 3}
+      - Picture: {fileID: 2800000, guid: ffe5783ba28f8f9418d626f47eb2a2ce, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
@@ -393,7 +404,7 @@ MonoBehaviour:
         Only: 0
         Needs: 0
         Lacks: 0
-      - Picture: {fileID: 2800000, guid: ffe5783ba28f8f9418d626f47eb2a2ce, type: 3}
+      - Picture: {fileID: 2800000, guid: 330e9cc015e77fb40a5cb6f04775e249, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
@@ -404,7 +415,7 @@ MonoBehaviour:
         Only: 0
         Needs: 0
         Lacks: 0
-      - Picture: {fileID: 2800000, guid: 330e9cc015e77fb40a5cb6f04775e249, type: 3}
+      - Picture: {fileID: 2800000, guid: 29fbae27220bbff419e10e43ed548d9a, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
@@ -415,7 +426,7 @@ MonoBehaviour:
         Only: 0
         Needs: 0
         Lacks: 0
-      - Picture: {fileID: 2800000, guid: 29fbae27220bbff419e10e43ed548d9a, type: 3}
+      - Picture: {fileID: 2800000, guid: 86ea9801be819724a982e8540d52520a, type: 3}
         From: {x: 0, y: 0, z: 1.197}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 0

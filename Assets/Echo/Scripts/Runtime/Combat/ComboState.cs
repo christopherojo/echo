@@ -88,6 +88,38 @@ namespace Echo.Combat
         /// <summary>True only on the tick an early press dropped the combo (for feedback).</summary>
         public bool DroppedThisTick { get; private set; }
 
+        /// <summary>A press came before the swing could take one: it did nothing, or it dropped the combo. True for that tick only.</summary>
+        public bool TooSoonThisTick { get; private set; }
+
+        /// <summary>
+        /// For testing: a blow never has to be waited out. The next press strikes as soon as the last one has struck, whatever it was
+        /// and also in the air; no press is too soon, and one can roll, parry or walk at once.
+        /// </summary>
+        public bool NoWait { get; set; }
+
+        /// <summary>A swing that one more press would carry on.</summary>
+        public bool CanGoOn => IsAttacking && !IsFinalStep && !_dropped && _queued == AttackKind.None;
+
+        /// <summary>
+        /// How long it still takes until a press does something again (s, at the sword's own speed); 0 when it does. Diving, it stands
+        /// still at what there is to wait after the landing.
+        /// </summary>
+        public float UntilPress
+        {
+            get
+            {
+                if (!IsAttacking || _charging || NoWait)
+                {
+                    return 0f;
+                }
+
+                float from = _dropped ? _step.Total + _config.DropStumbleTime
+                    : IsFinalStep ? Mathf.Max(_step.ActiveEnd, _step.Total - _config.EarlyPressBuffer)
+                    : _config.MashLockout ? _step.ChainWindowOpen - _config.EarlyPressBuffer : 0f;
+                return Mathf.Max(0f, from - Elapsed);
+            }
+        }
+
         /// <summary>True while a light press during a roll waits for the roll to reach its cancel point.</summary>
         public bool IsDashPending => _dashPending != AttackKind.None;
 
@@ -200,7 +232,7 @@ namespace Echo.Combat
 
         /// <summary>True once the hit has landed and a roll or parry may break off the rest of the recovery.</summary>
         public bool CanDefenseCancel => IsAttacking && !_charging && !IsPlunging
-            && Phase == AttackPhase.Recovery && Elapsed >= _step.ActiveEnd + _step.DefenseCancelDelay;
+            && Phase == AttackPhase.Recovery && (NoWait || Elapsed >= _step.ActiveEnd + _step.DefenseCancelDelay);
 
         /// <summary>
         /// True if a swing's active window overlapped the last tick, even if the tick was long enough to skip over it.
@@ -268,6 +300,7 @@ namespace Echo.Combat
         {
             HitboxLiveThisTick = false;
             DroppedThisTick = false;
+            TooSoonThisTick = false;
             StartedThisTick = false;
             LandedThisTick = false;
             ChargeLevelUpThisTick = false;
@@ -368,7 +401,16 @@ namespace Echo.Combat
                 HitboxChargeLevel = Kind == AttackKind.Heavy ? ChargeLevel : 0;
             }
 
-            if (Kind == AttackKind.Aerial && input.IsGrounded && Elapsed >= _step.ActiveEnd)
+            if (NoWait && Elapsed >= _step.ActiveEnd && (_queued != AttackKind.None || input.IsGrounded && input.Move.magnitude >= _config.AttackInputDeadzone))
+            {
+                AttackKind next = _queued;
+                EndSwing();
+                if (next != AttackKind.None)
+                {
+                    StrikeAgain(next, input);
+                }
+            }
+            else if (Kind == AttackKind.Aerial && input.IsGrounded && Elapsed >= _step.ActiveEnd)
             {
                 // Landing cuts an aerial attack's recovery short.
                 EndSwing();
@@ -481,18 +523,50 @@ namespace Echo.Combat
                 return;
             }
 
-            if (_dropped || _queued != AttackKind.None)
+            if (_queued != AttackKind.None)
             {
+                return;
+            }
+
+            if (NoWait)
+            {
+                if (_charging || IsPlunging)
+                {
+                    return;
+                }
+
+                if (Elapsed < _step.ActiveEnd)
+                {
+                    _queued = button;
+                    return;
+                }
+
+                EndSwing();
+                StrikeAgain(button, input);
+                return;
+            }
+
+            if (_dropped)
+            {
+                TooSoonThisTick = true;
                 return;
             }
 
             if (IsFinalStep)
             {
                 // A press made slightly before a finisher or heavy ends is remembered and starts a fresh swing on finish.
-                if (!_charging && !IsPlunging && Phase == AttackPhase.Recovery
-                    && Elapsed >= _step.Total - _config.EarlyPressBuffer)
+                if (_charging)
+                {
+                    return;
+                }
+
+                if (!IsPlunging && Phase == AttackPhase.Recovery && Elapsed >= _step.Total - _config.EarlyPressBuffer)
                 {
                     _queued = button;
+                }
+                else
+                {
+                    TooSoonThisTick = true;
                 }
 
                 return;
@@ -510,8 +584,15 @@ namespace Echo.Combat
             else
             {
                 _dropped = true;
-                DroppedThisTick = true;
+                DroppedThisTick = TooSoonThisTick = true;
             }
+        }
+
+        /// <summary>Without a wait there is always one more, in the air too.</summary>
+        void StrikeAgain(AttackKind button, in ComboInput input)
+        {
+            _aerialUsed = _plungeUsed = false;
+            StartFromIdle(button, input);
         }
 
         void StartFromIdle(AttackKind button, in ComboInput input)

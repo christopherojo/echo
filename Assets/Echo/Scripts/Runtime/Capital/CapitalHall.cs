@@ -4,6 +4,7 @@ using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using Echo.Story;
+using Echo.World;
 using UnityEngine;
 
 namespace Echo.Capital
@@ -325,6 +326,13 @@ namespace Echo.Capital
         void DoubleBeaten()
         {
             Over();
+            // The Keeper comes in here, and nobody gets out to the well before him: its light flies in to them (N392).
+            BossWell well = BossWell.Nearest(transform.position);
+            if (well != null)
+            {
+                well.ComeToThem();
+            }
+
             _until = _config.Breath;
             _reveal.Come();
         }

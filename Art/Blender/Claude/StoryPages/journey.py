@@ -119,7 +119,7 @@ def poster(s, at, yaw=0., size=1., cloth="8e2230"):
 
 
 def the_map(stage):
-    """The king's map as it was left on his table. The crown so far stands on it; its newest point shines and draws the way on."""
+    """The king's map as it was left on his table. The crown so far stands on it; what was won last, a point or a clasp, shines and draws the way on."""
     k = next(i for i, r in enumerate(ROAD) if r[0] == stage)
     where = lambda n: V((*({**PLACES, **STOPS}[n] if isinstance(n, str) else n), .012))
     step = ROAD[k][4]
@@ -142,17 +142,21 @@ def the_map(stage):
         way = [s.cast("Stops").show(*(f"Stop_{n}" for n in small))] if small else []
         pieces = ROAD[k][3]
         c = crown(s, pieces=pieces).at(1.02, .02, .035, size=1.35, yaw=-10)
+        # Whoever sets out from one of the small places has beaten its guard, and has the clasp they kept.
+        kept = [f"Clasp_{10 + i}" for i, r in enumerate([r for r in ROAD if r[1] in STOPS]) if ROAD.index(r) <= k]
+        held = [s.cast("Clasps").show(*kept).at(1.02, .02, .035, size=1.35, yaw=-10)] if kept else []
         # The violet comes in over the edges of the map, a step further with every land, and never as far as the way.
         now = 1.12 + .085 * step
         violet = tide_of(s, now, .62 + .03 * step, on_sheet, back=2.6, paper=1.)
-        p.back([m, *way, c, *violet], bg="4a3180", come=(0, 0, 1.05))
+        p.back([m, *way, c, *held, *violet], bg="4a3180", come=(0, 0, 1.05))
         p.people([m, *way, *violet], come=(0, 0, 1.05), outer=1.5, inner=.8)
         p.glow("8f45ff", ((.02, -.40, .02), .20, .30))
         p.glow("ffb060", ((-.75, .55, .1), .30, .30), ((.85, .50, .1), .24, .22))
         for _, a, b, *_ in ROAD[:k]:
             p.trail(bend(a, b), "e0a54a", .0030, comet=False, strength=.5)
-        p.people([c], come=(.03, 0, 1.), after=golden, outer=1.6)
-        new = next(o for o in c.meshes if o.name.startswith(f"Crown_{pieces}"))
+        p.people([c, *held], come=(.03, 0, 1.), after=golden, outer=1.6)
+        last = kept[-1] if ROAD[k][1] in STOPS else f"Crown_{pieces}"
+        new = next(o for f in (c, *held) for o in f.meshes if o.name.startswith(last))
         tip = new.matrix_world @ (sum((V(v) for v in new.bound_box), V()) / 8 + V((0, 0, .05)))
         a, b = where(ROAD[k][1]), where(ROAD[k][2])
         p.glow("fff0c0", (tip, .055, .9), when=(.08, .20))

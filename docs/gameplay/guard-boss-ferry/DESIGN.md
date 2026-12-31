@@ -16,7 +16,7 @@ is the owner's decision.
 | 6 | Whoever goes overboard loses 15 health, never the last of it, and stands on the deck again. That is gentler than the rule for falling (D69), as the task asked. | The usual rule. |
 | 7 | Every rail she crashes into is gone, and after that players can slide out there too. | Rails that last. |
 | 8 | The ferry really crosses the marsh during the fight: the far landing comes nearer as she gets weaker. | It lies still. |
-| 9 | She leaves **no piece of the crown**: all are given out. | A level, or an upgrade. |
+| 9 | She leaves **no piece of the crown**: all are given out. *(Since 1.3.0 she keeps a clasp of it, D99.)* | A level, or an upgrade. |
 | 10 | Place in the journey, as a proposal: **on the water between Fenlight and the Lost Valley.** | An optional side way in Fenlight. |
 
 ## Who she was

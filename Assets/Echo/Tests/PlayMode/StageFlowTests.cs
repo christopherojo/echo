@@ -257,7 +257,7 @@ namespace Echo.Tests.PlayMode
             yield return new WaitForSecondsRealtime(1f);
             Assert.That(StageTravel.Ready.IsReady(0), Is.False, "Held since before.");
             Press(_keyboard.enterKey);
-            yield return null;
+            yield return new WaitForSecondsRealtime(1.3f); // so long that it would let somebody in
             Release(_keyboard.enterKey);
             Release(_gamepad.buttonSouth);
             yield return Arrive();

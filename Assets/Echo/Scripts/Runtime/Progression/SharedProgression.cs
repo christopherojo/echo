@@ -17,6 +17,9 @@ namespace Echo.Progression
         readonly ProgressionConfig _config;
         readonly PlayerUpgrades[] _upgrades = new PlayerUpgrades[PlayerDeviceRoster.MaxPlayers];
         readonly UpgradeKind[][] _offers = new UpgradeKind[PlayerDeviceRoster.MaxPlayers][];
+
+        /// <summary>What somebody has really chosen while they try others out; null otherwise.</summary>
+        readonly int[][] _own = new int[PlayerDeviceRoster.MaxPlayers][];
         readonly int _seed;
         int _cap;
 
@@ -61,7 +64,7 @@ namespace Echo.Progression
         /// <summary>How many level-up choices are currently waiting for <paramref name="playerIndex"/>.</summary>
         public int PendingCountFor(int playerIndex)
         {
-            if (playerIndex < 0 || playerIndex >= _upgrades.Length || OfferFor(playerIndex).Length == 0)
+            if (playerIndex < 0 || playerIndex >= _upgrades.Length || _own[playerIndex] != null || OfferFor(playerIndex).Length == 0)
             {
                 return 0;
             }
@@ -176,6 +179,33 @@ namespace Echo.Progression
         /// <summary>For testing: nothing is chosen any more, and there is a choice for every level again.</summary>
         public void ChooseAnew(int playerIndex) => SetPicks(playerIndex, null);
 
+        /// <summary>
+        /// On the training ground: these for now, whatever the level, and nothing waits to be chosen meanwhile. What is remembered
+        /// (<see cref="Remember"/>) are still their own, until <see cref="StopTryingOut"/> gives them back.
+        /// </summary>
+        public void TryOut(int playerIndex, int[] picks)
+        {
+            _own[playerIndex] ??= _upgrades[playerIndex].Picks();
+            SetPicks(playerIndex, picks);
+        }
+
+        public bool TriesOut(int playerIndex) => _own[playerIndex] != null;
+
+        /// <summary>What this player has really chosen, whatever they are trying out.</summary>
+        public int[] OwnPicks(int playerIndex) => _own[playerIndex] ?? _upgrades[playerIndex].Picks();
+
+        public void StopTryingOut()
+        {
+            for (int i = 0; i < _own.Length; i++)
+            {
+                if (_own[i] != null)
+                {
+                    SetPicks(i, _own[i]);
+                    _own[i] = null;
+                }
+            }
+        }
+
         void SetPicks(int playerIndex, int[] picks)
         {
             _upgrades[playerIndex].SetPicks(picks, _config);
@@ -199,7 +229,7 @@ namespace Echo.Progression
             var picks = new int[_upgrades.Length][];
             for (int i = 0; i < _upgrades.Length; i++)
             {
-                picks[i] = _upgrades[i].Picks();
+                picks[i] = OwnPicks(i);
             }
 
             return new ProgressSave(Level, Memory, TotalMemoryEarned, picks);
@@ -212,6 +242,7 @@ namespace Echo.Progression
             TotalMemoryEarned = Math.Max(0, save.TotalMemory);
             for (int i = 0; i < _upgrades.Length; i++)
             {
+                _own[i] = null;
                 SetPicks(i, i < save.Picks.Length ? save.Picks[i] : null);
             }
         }

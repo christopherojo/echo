@@ -594,6 +594,16 @@ def seal():
     s.save("seal", .7)
 
 @glyph
+def too_fast():
+    """Swinging faster than the sword can: an hourglass, wait for it."""
+    s = Sheet()
+    s.brush([(22, 9), (50, 8.4), (78, 9)], 9, press=(.8, .8)).brush([(22, 91), (50, 91.6), (78, 91)], 9, press=(.8, .8))
+    s.shape([(27, 14), (73, 14), (71, 30), (54.5, 49), (54.5, 51), (71, 70), (73, 86), (27, 86), (29, 70), (45.5, 51), (45.5, 49), (29, 30)], smooth=False)
+    s.shape([(34, 18.5), (66, 18.5), (64.5, 27), (35.5, 27)], ink=False, smooth=False)
+    s.shape([(35, 71), (50, 56), (65, 71), (66, 77), (34, 77)], ink=False, smooth=False)
+    s.save("too_fast", .5)
+
+@glyph
 def ring():
     """The thin line round a button; a second one, filled, is the holding."""
     s = Sheet()

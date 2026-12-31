@@ -10,9 +10,9 @@ using UnityEngine;
 namespace Echo.Editor
 {
     /// <summary>
-    /// Brings in the nine pieces of the crown (<see cref="CrownArt"/>, from <c>Art/Blender/Claude/Crown</c>) and cuts the cloth out
-    /// of the guard's body so that it can be dyed (<see cref="CloakArt"/>). Part of InterfaceKitBuilder.Build; run that again
-    /// whenever the guard's model has changed.
+    /// Brings in the nine pieces of the crown and its three clasps (<see cref="CrownArt"/>, from <c>Art/Blender/Claude/Crown</c>)
+    /// and cuts the cloth out of the guard's body so that it can be dyed (<see cref="CloakArt"/>). Part of
+    /// InterfaceKitBuilder.Build; run that again whenever the guard's model has changed.
     /// </summary>
     public static class CrownAndCloakBuilder
     {
@@ -48,12 +48,12 @@ namespace Echo.Editor
             art.Metal = new[] { gold, stone };
             art.Veil = Coloured("CR_veil", "Echo/Trail", new Color(1f, 0.77f, 0.38f), 1.6f);
             art.Veil.SetFloat("_Alpha", 1f);
-            art.Models = new Mesh[CrownArt.Pieces];
-            art.Pictures = new Sprite[CrownArt.Pieces];
-            art.Lines = new Sprite[CrownArt.Pieces];
+            art.Models = new Mesh[CrownArt.Parts];
+            art.Pictures = new Sprite[CrownArt.Parts];
+            art.Lines = new Sprite[CrownArt.Parts];
             art.Places = Places();
             GameObject whole = AssetDatabase.LoadAssetAtPath<GameObject>(model);
-            for (int i = 0; i < CrownArt.Pieces; i++)
+            for (int i = 0; i < CrownArt.Parts; i++)
             {
                 art.Models[i] = Upright(whole, $"Piece_{i + 1}");
                 art.Pictures[i] = Picture($"piece_{i + 1}");
@@ -61,7 +61,7 @@ namespace Echo.Editor
             }
 
             EditorUtility.SetDirty(art);
-            Debug.Log("[Echo] The crown's nine pieces are ready.");
+            Debug.Log("[Echo] The crown's nine pieces and three clasps are ready.");
         }
 
         static Material Coloured(string name, string shader, Color color, float strength)
@@ -120,11 +120,11 @@ namespace Echo.Editor
             return there;
         }
 
-        /// <summary>The middles of the pieces out of Crown.json: "places":{"1":[x,y], ...}.</summary>
+        /// <summary>The middles of the parts out of Crown.json: "places":{"1":[x,y], ...}.</summary>
         static Vector2[] Places()
         {
             string json = File.ReadAllText($"{CrownSource}/Crown.json");
-            var places = new Vector2[CrownArt.Pieces];
+            var places = new Vector2[CrownArt.Parts];
             string list = json.Substring(json.IndexOf("\"places\"", StringComparison.Ordinal));
             for (int i = 0; i < places.Length; i++)
             {

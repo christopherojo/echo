@@ -787,6 +787,15 @@ def _(r, t, k):
     return x + 0.4 * rubble(r, t, 0.02, 0.2, 8, 900, 3800)
 
 
+@sound("TooFast", -18.0, 0.26, 3)
+def _(r, t, k):
+    # Too soon: the blade knocks against its own guard, twice, and has no ring to it.
+    x = 0.0
+    for at, base, much in ((0.004, 300 + 14 * k, 1.0), (0.072, 214 + 10 * k, 0.75)):
+        x = x + much * (0.9 * wood(r, t, at, base, 0.045, 1.1) + 0.45 * crack(r, t, at, 0.012, 700, 4200) + 0.35 * thud(t, at, 190, 120, 0.05))
+    return x
+
+
 @sound("PangolinPour", -15.0, 1.9)
 def _(r, t, k):
     # Slag runs out of the ladle above.

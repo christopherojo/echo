@@ -167,9 +167,10 @@ namespace Echo.Session
                 StageNumbers.Restore(_stats, i, checkpoint.Players[i]);
             }
 
+            EchoFlaskConfig flasks = EchoFlaskLink.Load();
             for (int i = 0; i < Mathf.Min(_had.Length, checkpoint.Rests.Count); i++)
             {
-                _had[i] = checkpoint.Rests[i];
+                _had[i] = checkpoint.Rests[i].AtLeast(flasks.TryAgainHealth, flasks.StartingCharges);
             }
 
             StageWorks.Attach(this).GoOnFrom(checkpoint);
@@ -485,6 +486,7 @@ namespace Echo.Session
             _players.Insert(playerIndex, player);
             _targetGroup.AddMember(player.transform, 1f, _partyConfig.CameraFramingRadius);
             Rumble.Attach(player);
+            Echo.UI.TooFastSign.Attach(player);
             return player;
         }
 

@@ -434,6 +434,7 @@ namespace Echo.Editor
             library.PangolinClaw = Get("PangolinClaw");
             library.PangolinThrow = Get("PangolinThrow");
             library.BladeStick = Get("BladeStick");
+            library.TooFast = Get("TooFast");
             library.PourTell = Get("PourTell");
             library.PangolinPour = Get("PangolinPour");
             library.HeronTell = Get("HeronTell");

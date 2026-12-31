@@ -394,7 +394,7 @@ CAST = {
     "Porter": "Residents/Porter.blend", "Customer": "Residents/Customer.blend", "Fishmonger": "Residents/Fishmonger.blend", "Salter": "Residents/Salter.blend",
     "Gold": "Soldiers/FrontGold.blend", "Tide": "Soldiers/FrontTide.blend", "Sentry": "Soldiers/Sentry.blend",
     "Wayguard": "HighmarchFoes/Wayguard/Wayguard.blend",
-    "King": "StoryPages/Figures/King.blend", "Crown": "StoryPages/Figures/Crown.blend", "Hood": "StoryPages/Figures/Hood.blend", "Map": "StoryPages/Figures/Map.blend",
+    "King": "StoryPages/Figures/King.blend", "Crown": "StoryPages/Figures/Crown.blend", "Clasps": "StoryPages/Figures/Clasps.blend", "Hood": "StoryPages/Figures/Hood.blend", "Map": "StoryPages/Figures/Map.blend",
     "Sword": "StoryPages/Figures/Sword.blend",
     **{f"King{i}": f"StoryPages/Figures/King{i}.blend" for i in (1, 2, 3, 4)},     # the king in the years before he is old
     "Stops": "StoryPages/Figures/Stops.blend",

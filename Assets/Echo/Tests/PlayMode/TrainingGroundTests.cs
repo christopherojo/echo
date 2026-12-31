@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Echo.Arena;
 using Echo.Combat;
+using Echo.Progression;
 using Echo.Training;
 using NUnit.Framework;
 using UnityEngine;
@@ -352,6 +353,85 @@ namespace Echo.Tests.PlayMode
                     return had.Count == 4;
                 }, 5f, "Everybody has a partner of their own.");
             }
+        }
+
+        // ---- Upgrades to try out -----------------------------------------------------------------------------------------
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TheFlowers_GiveNoneSomeOrAll_ToWhoeverStrikesThem_AndNothingOfItIsKept()
+        {
+            yield return Enter(2);
+            UpgradeBench bench = The<UpgradeBench>();
+            StrikePlate FlowerOf(int open) => bench.GetComponentsInChildren<StrikePlate>().Single(plate => plate.name == $"Flower {open}");
+            int[] came = bench.PicksOf(0);
+            float health = Player(0).Life.Health.Max, other = Player(1).Life.Health.Max;
+            for (int open = 0; open < 3; open++)
+            {
+                FlowerOf(open).ReceiveHit(Blow(AttackKind.Light, player: 0, echo: true));
+            }
+
+            Assert.That(bench.PicksOf(0), Is.EqualTo(came), "An echo tries nothing on.");
+            FlowerOf(2).ReceiveHit(Blow(AttackKind.Light, player: 0));
+            Assert.That(bench.SetOf(0), Is.EqualTo(UpgradeSet.All));
+            Assert.That(Player(0).Life.Health.Max, Is.GreaterThan(health));
+            float most = Player(0).Life.Health.Max;
+            FlowerOf(1).ReceiveHit(Blow(AttackKind.Light, player: 0));
+            Assert.That(bench.SetOf(0), Is.EqualTo(UpgradeSet.Some));
+            Assert.That(Player(0).Life.Health.Max, Is.GreaterThan(health).And.LessThan(most));
+            Assert.That(Player(1).Life.Health.Max, Is.EqualTo(other), "Each has their own.");
+            FlowerOf(0).ReceiveHit(Blow(AttackKind.Light, player: 0));
+            Assert.That(bench.PicksOf(0), Is.All.Zero);
+            Assert.That(Player(0).Life.Health.Current, Is.LessThanOrEqualTo(Player(0).Life.Health.Max));
+
+            FlowerOf(2).ReceiveHit(Blow(AttackKind.Light, player: 1));
+            Object.Destroy(bench.gameObject);
+            yield return AllFrame();
+            Assert.That(JourneyProgression.Current.UpgradesFor(0).Picks(), Is.EqualTo(came), "They go on with what they came with.");
+            Assert.That(JourneyProgression.Current.UpgradesFor(1).Picks(), Is.EqualTo(came));
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TheUpgradeStone_GivesOneMoreOrLessOfEach_AndTheOtherPlayerGoesOn([Values(0, 1)] int who)
+        {
+            yield return Enter(2);
+            UpgradeBench bench = The<UpgradeBench>();
+            Put(Player(who), bench.StoneAt + new Vector3(0f, 0f, 1.6f));
+            yield return AllFor(0.2f);
+            bench.GetComponentsInChildren<StrikePlate>().Single(plate => plate.name == "Upgrade Stone").ReceiveHit(Blow(AttackKind.Light, player: who));
+            Assert.That(bench.Opener, Is.EqualTo(who));
+            yield return AllFor(0.4f);
+            int damage = UpgradeBench.CellOf(UpgradeKind.SwordDamage);
+            Hands[who].Stick = Vector2.down;
+            yield return AllUntil(() => bench.Cursor == damage, 2f, "One step down.");
+            Hands[who].Stick = Vector2.zero;
+            yield return AllFor(0.3f);
+            Hands[who].Stick = Vector2.right;
+            yield return AllUntil(() => bench.PicksOf(who)[(int)UpgradeKind.SwordDamage] == 1, 2f, "One more.");
+            Hands[who].Stick = Vector2.zero;
+            yield return AllFor(0.3f);
+            Assert.That(bench.Cursor, Is.EqualTo(damage), "They stay on its line.");
+            Hands[who].Stick = Vector2.left;
+            yield return AllUntil(() => bench.PicksOf(who)[(int)UpgradeKind.SwordDamage] == 0, 2f, "One less.");
+            Hands[who].Stick = Vector2.zero;
+            yield return AllFor(0.3f);
+
+            int most = JourneyProgression.Current.Config.MostOf(UpgradeKind.SwordDamage);
+            for (int i = 1; i <= most; i++)
+            {
+                bench.Press(damage);
+                Assert.That(bench.PicksOf(who)[(int)UpgradeKind.SwordDamage], Is.EqualTo(i));
+            }
+
+            bench.Press(damage);
+            Assert.That(bench.PicksOf(who)[(int)UpgradeKind.SwordDamage], Is.Zero, "After the most it begins anew.");
+            bench.Press((int)UpgradeSet.All);
+            Assert.That(bench.SetOf(who), Is.EqualTo(UpgradeSet.All));
+            Assert.That(bench.PicksOf(1 - who), Is.All.Zero, "The other one's are theirs.");
+            Hands[who].Held = who == 0 ? Act.Heavy : Act.Parry;
+            yield return AllUntil(() => !bench.IsOpen, 1f, "Back.");
+            Hands[who].Held = Act.None;
+            yield return AllFor(0.2f);
+            Assert.That(Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Any(canvas => canvas.name == "Upgrade Panel"), Is.False);
         }
 
         // ---- The ring ----------------------------------------------------------------------------------------------------
