@@ -83,6 +83,12 @@ namespace Echo.Training
         [Tooltip("The string goes back for this long (s); then they fly.")]
         [Min(0.45f)] public float ArrowDraw = 0.75f;
 
+        [Tooltip("The bows shoot only while somebody is in their lane or this near to it (m).")]
+        [Min(0f)] public float ArrowHeed = 2f;
+
+        [Tooltip("How loud the bows are.")]
+        [Range(0f, 1f)] public float ArrowVolume = 0.28f;
+
         [Tooltip("Between two flights at the practice place (s).")]
         [Min(0f)] public float ArrowRest = 0.9f;
 

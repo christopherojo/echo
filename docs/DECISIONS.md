@@ -1024,7 +1024,7 @@ The owner: "on the menu it should start with only be one player in the game rega
 ## D98 — Trying things out (2026-12-30; built, waiting for the next playtest)
 The owner: "a cheat that just allows 0 cooldown on your attacks", "something that lets you mess around with different upgrades and what differences that they make. and how it looks with no upgrades vs some upgrades vs maxed" (N395, N396).
 - **No attack cooldown** is a cheat on the testing page, for each player by themselves: the next blow comes as soon as the last has struck, also in the air, and no press is too soon.
-- **In the Training Ground** three flowers stand by the dummies: a bud, one half open, one in full bloom. Whoever strikes one has no upgrades, half of each, or all, and a light in their colour hangs over it. A stone behind them opens a list with each upgrade by itself, what it gives now and what it gives at most.
+- *(The flowers are gone since D103.)* **In the Training Ground** three flowers stand by the dummies: a bud, one half open, one in full bloom. Whoever strikes one has no upgrades, half of each, or all, and a light in their colour hangs over it. A stone behind them opens a list with each upgrade by itself, what it gives now and what it gives at most.
 - Each player tries for themselves. On leaving everybody has again what they came with, and nothing of it reaches the saved journey.
 
 ## D99 — The three guards hold the crown together (2026-12-30; built, waiting for the next playtest)
@@ -1037,6 +1037,26 @@ The owner: "with the new bosses joining the game idk if you updated the crown pi
 ## D100 — Versions (2026-12-30)
 The owner left it to Claude how to count: "i want you to decide based on what weve done and what the industry currently uses, how to do the versioning".
 - `MAJOR.MINOR.PATCH` (Semantic Versioning), one number for each build that is packed to be shared. New things raise MINOR, repairs alone raise PATCH; MAJOR is for a big release of the whole game or for saves that no longer work. The first zip of 2026-12-28 is 1.0.0. The list stands in `README.md`, the number in `ProjectSettings` and under Settings in the game.
+
+## D101 — No healing before a boss, for whoever wants it hard (2026-12-30; built, waiting for the next playtest)
+The owner: "maybe in the cheats theres a setting that says no health refresh at boss checkpoints, or when you select impossibility difficulty then that will also be the case" (N401). Changes D95.
+- **"No healing before bosses"** stands on the testing page below "Finds in crates", for everybody, and is saved with the settings. With it the wells stand dry: no health and no flasks, nor does their light come between the double and the Lantern Keeper.
+- **With Impossible** it is always so; the row says "On (Impossible)" and can't be changed. What was chosen for the other levels stays.
+- It counts at once, also in the middle of a stage.
+- A new try still begins with at least half the health and one flask, also with Impossible: without that, every try could be lost before it begins (N393). *Filled in by Claude.*
+
+## D102 — A colour says whose, a picture says what (2026-12-30; built, waiting for the next playtest)
+The owner: "for all players even in one and two players, the first hit should light up one light, and the echo hit should light up another light [...] because seeing two colours with 2 players you think that gold is for one player and purple is for the other" (N403).
+- **Over each of the bells before the Customs Machine** hang two signs in the colour of its owner's cloak: a sword for their own blow, the echo's diamond for their echo's. Each lights up when its blow strikes, and a ring closes in on it until it has died away. The discs at the gate and the lines on the floor have the same colour.
+- **With two players** each has a bell of their own now, as with three and four; until now it didn't matter who struck which. The time for it stays as it was. *Filled in by Claude.*
+- **Alone** there is one sign at each bell. It shows which of the two is wanted there: the diamond stands over the bell one has struck first, for that is the one the echo strikes again. *Filled in by Claude.*
+- **The gate with two discs** in the tutorial and the one in the Training Ground show the same two signs. Their discs are pale instead of violet and golden, and ring in the colour of whoever struck them. *Filled in by Claude.*
+
+## D103 — The upgrade stone and the bows of the Training Ground (2026-12-30; built, waiting for the next playtest)
+The owner: "just do none, some, all, or custom on the rock [...] custom shouldn't be set to all automatically", "the arrows keep going off with a loud sound. they keep shooting even when you are not close" (N404, N405). Changes D98.
+- **The three flowers are gone.** The list on the stone begins with None, Some, All and Custom.
+- **Custom** is each player's own mixture. Only a change to a single upgrade alters it, and it is still there after a look at the other three. It begins with what they came with; whoever came with everything begins with nothing. *Filled in by Claude.*
+- **The bows** shoot only while somebody is in their lane or within two metres of it, and are less than half as loud.
 
 ## Undecided — do not implement
 Progression beyond D63, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond D25 and D63 (names, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

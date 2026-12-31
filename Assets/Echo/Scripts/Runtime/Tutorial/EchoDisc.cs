@@ -8,7 +8,7 @@ namespace Echo.Tutorial
     {
         [SerializeField] EchoGate _gate;
 
-        [Tooltip("0: the violet one, for an echo; 1: the golden one, for a living blade.")]
+        [Tooltip("0: the one for an echo; 1: the one for a living blade.")]
         [SerializeField] int _index;
 
         public bool IsFoe => false;

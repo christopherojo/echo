@@ -46,6 +46,7 @@ namespace Echo.Menus
             AudioListener.volume = settings.MasterVolume / 100f;
             SoundPlayer.SetMixVolumes(settings.SfxVolume / 100f, settings.MusicVolume / 100f);
             Difficulty.Level = (DifficultyLevel)settings.Difficulty;
+            Difficulty.DryWells = settings.DryWells;
             OwnButtons.Set(settings.Buttons);
             LastInput.Hints = (ButtonHints)settings.Hints;
             QualitySettings.vSyncCount = settings.VSync ? 1 : 0;

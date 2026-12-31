@@ -9,19 +9,18 @@ namespace Echo.World
     /// <summary>
     /// One bell of the <see cref="TideLock"/> with all that shows how it sounds: its dial over the gate and the line toward it, and
     /// the same once more for an echo's blow. The two that everybody finds stand there always. Those that only three and four need
-    /// come up out of the floor when there are so many. While each has a bell of their own, dial and line are in the colour of its
-    /// owner's cloak, and over the bell hang two small lights, one for their blade and one for their echo
-    /// (<see cref="HandLight"/>): pale while that voice is missing, large while it sounds.
+    /// come up out of the floor when there are so many. Dials and lines are in the colour of its owner's cloak, and over the bell hang
+    /// two marks, a sword for their blade and a diamond for their echo (<see cref="BlowMark"/>), each lit while that voice sounds.
+    /// Somebody alone has one mark at each bell: it shows which of the two is wanted there.
     /// </summary>
     [Serializable]
     public sealed class LockBell
     {
-        const float ComeOut = 0.45f, Sunk = 2.45f, Waiting = 0.16f;
-        const float LightsHigh = 0.86f, LightsApart = 0.52f, LightSize = 0.32f, OwnerGlow = 1.9f;
+        const float ComeOut = 0.45f, Sunk = 2.45f, Waiting = 0.08f;
+        const float MarksHigh = 1.4f, MarksApart = 1.2f, MarkSize = 1.05f, OwnerGlow = 1.25f;
 
         static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        static readonly Color Violet = new Color(0.66f, 0.36f, 1f);
 
         [SerializeField] StrikeBell _bell;
         [SerializeField] Renderer _dial;
@@ -36,8 +35,9 @@ namespace Echo.World
         [SerializeField] Collider _block;
 
         Renderer _strip;
+        Renderer[] _echoStrips;
         Vector3 _dialSize, _echoDialSize, _place;
-        HandLight _bladeLight, _echoLight;
+        BlowMark _bladeMark, _echoMark;
         float _hung, _echoShown;
         bool _isColored;
 
@@ -57,25 +57,23 @@ namespace Echo.World
 
         public StrikeBell Bell => _bell;
 
+        /// <summary>Over it: for the blade, or the only one for somebody alone; and for the echo. Null until somebody has come.</summary>
+        public BlowMark BladeMark => _bladeMark;
+        public BlowMark EchoMark => _echoMark;
+
         /// <summary>It stands there, all of it.</summary>
         public bool IsUp => _stand == null || _hung >= 1f;
 
         /// <param name="isEast">Which of the two notes it has.</param>
         /// <param name="pitch">So much higher or lower than that.</param>
-        public void Prepare(bool isEast, float pitch, MaterialPropertyBlock block)
+        public void Prepare(bool isEast, float pitch)
         {
             _bell.IsEastBell = isEast;
             _bell.Pitch = pitch;
             _strip = _line.GetComponentInChildren<Renderer>(true);
             _dialSize = _dial.transform.localScale;
             _echoDialSize = _echoDial.transform.localScale;
-            block.Clear();
-            block.SetColor(BaseColorId, Violet);
-            foreach (Renderer strip in _echoLine.GetComponentsInChildren<Renderer>(true))
-            {
-                strip.SetPropertyBlock(block);
-            }
-
+            _echoStrips = _echoLine.GetComponentsInChildren<Renderer>(true);
             if (_stand == null)
             {
                 _hung = 1f;
@@ -92,13 +90,14 @@ namespace Echo.World
         {
             if (owner != null)
             {
-                ShardBurst.Spawn(ShardBurst.DefaultMaterial, _bell.transform.position + Vector3.up * LightsHigh, Vector3.up, owner.Color, Color.white, 9, 2.4f, 0.09f);
+                ShardBurst.Spawn(ShardBurst.DefaultMaterial, _bell.transform.position + Vector3.up * MarksHigh, Vector3.up, owner.Color, Color.white, 9, 2.4f, 0.09f);
             }
         }
 
         /// <param name="voice">Which of the voices are its own, or -1 while it isn't wanted.</param>
-        /// <param name="owner">Whose it is, or null while it is anybody's.</param>
-        public void Show(float deltaTime, BellVoices voices, int voice, PlayerController owner, IReadOnlyList<PlayerController> players, TideLockConfig config, MaterialPropertyBlock block)
+        /// <param name="owner">Whose it is; somebody alone has all of them. Null while nobody is there.</param>
+        /// <param name="wantsEcho">For somebody alone: this one is for their echo.</param>
+        public void Show(float deltaTime, BellVoices voices, int voice, PlayerController owner, bool wantsEcho, IReadOnlyList<PlayerController> players, TideLockConfig config, MaterialPropertyBlock block)
         {
             bool hangs = voice >= 0;
             Rise(deltaTime, hangs, players, config);
@@ -114,23 +113,25 @@ namespace Echo.World
 
             Light(_dial, _line, blade, owner != null ? owner.Color * OwnerGlow : config.Light, owner != null ? Waiting : 0f, block);
 
-            // Dimly violet while it waits, so that it tells whose blow it is for.
-            Light(_echoDial, _echoLine, echo, config.EchoLight, Waiting, block);
+            Light(_echoDial, _echoLine, echo, owner != null ? owner.Color * OwnerGlow : config.Light, Waiting, block);
             _echoDial.gameObject.SetActive(_echoShown > 0f);
             _echoDial.transform.localScale = _echoDialSize * Mathf.SmoothStep(0f, 1f, _echoShown);
 
-            if (_bladeLight == null && owner == null)
+            if (_bladeMark == null && owner == null)
             {
                 return;
             }
 
-            _bladeLight ??= new HandLight(_bell.transform, LightSize);
-            _echoLight ??= new HandLight(_bell.transform, LightSize);
-            bool shows = owner != null && !voices.IsOpen && IsUp;
-            Vector3 over = _bell.transform.position + Vector3.up * LightsHigh;
+            _bladeMark ??= new BlowMark(_bell.transform, MarkSize);
+            _echoMark ??= new BlowMark(_bell.transform, MarkSize);
+            bool shows = owner != null && hangs && !voices.IsOpen && IsUp;
+            int marks = voices.Together ? 2 : 1;
+            Vector3 over = _bell.transform.position + Vector3.up * MarksHigh;
             Color cloak = owner != null ? owner.Color : Color.white;
-            _bladeLight.Tick(deltaTime, shows, HandLight.InRow(over, 0, 2, LightsApart), blade > 0f ? cloak : (Color?)null, cloak);
-            _echoLight.Tick(deltaTime, shows, HandLight.InRow(over, 1, 2, LightsApart), echo > 0f ? Violet : (Color?)null, Violet);
+            // Somebody alone: who has struck it, and in silence, who should.
+            bool isEchos = !voices.Together && (blade > 0f ? _bell.LastWasEcho : wantsEcho);
+            _bladeMark.Tick(deltaTime, shows, HandLight.InRow(over, 0, marks, MarksApart), isEchos, cloak, blade);
+            _echoMark.Tick(deltaTime, shows && voices.Together, HandLight.InRow(over, 1, 2, MarksApart), true, cloak, echo);
         }
 
         void Rise(float deltaTime, bool hangs, IReadOnlyList<PlayerController> players, TideLockConfig config)
@@ -184,13 +185,17 @@ namespace Echo.World
             }
 
             _strip.SetPropertyBlock(owner != null ? block : null);
+            foreach (Renderer strip in _echoStrips)
+            {
+                strip.SetPropertyBlock(owner != null ? block : null);
+            }
         }
 
         static void Light(Renderer dial, Transform line, float sounding, Color light, float waiting, MaterialPropertyBlock block)
         {
             line.gameObject.SetActive(sounding > 0f);
             line.localScale = new Vector3(1f, 1f, Mathf.Max(0.001f, sounding));
-            light.a = sounding > 0f ? Mathf.Lerp(0.2f, 0.5f, sounding) : waiting;
+            light.a = sounding > 0f ? Mathf.Lerp(0.6f, 0.9f, sounding) : waiting;
             block.Clear();
             block.SetColor(FlashColorId, light);
             dial.SetPropertyBlock(block);

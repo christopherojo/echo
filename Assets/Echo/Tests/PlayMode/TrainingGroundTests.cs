@@ -185,7 +185,7 @@ namespace Echo.Tests.PlayMode
             StrikePlate[] discs = gate.GetComponentsInChildren<StrikePlate>();
             discs[0].ReceiveHit(Blow(AttackKind.Light));
             discs[1].ReceiveHit(Blow(AttackKind.Light, echo: true));
-            Assert.That(gate.IsOpen, Is.False, "The violet one wants the echo, the golden one the blade.");
+            Assert.That(gate.IsOpen, Is.False, "One wants the echo, the other the blade.");
             yield return AllFor(0.2f);
             discs[0].ReceiveHit(Blow(AttackKind.Light, echo: true));
             discs[1].ReceiveHit(Blow(AttackKind.Light));
@@ -326,6 +326,22 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest, Timeout(120000)]
+        public IEnumerator TheBows_RestWhileNobodyIsAtTheirLane()
+        {
+            yield return Enter();
+            foreach (ArrowLane lane in All<ArrowLane>())
+            {
+                var strip = new Bounds(lane.transform.position, new Vector3(Mathf.Abs(lane.Lane.ToX - lane.Lane.FromX), 1f, lane.Lane.Depth));
+                Put(One, new Vector3(strip.center.x, strip.center.y, strip.max.z + 3.2f));
+                int before = lane.Lane.Volley;
+                yield return AllFor(3f);
+                Assert.That(lane.Lane.Volley, Is.EqualTo(before), $"{lane.name}: not for somebody who only walks by.");
+                Put(One, new Vector3(strip.center.x, strip.center.y, strip.max.z + 1f));
+                yield return Until(() => lane.Lane.Volley > before, 4f, "Right beside it they see how it goes.");
+            }
+        }
+
+        [UnityTest, Timeout(120000)]
         public IEnumerator Four_PractiseBesideEachOther()
         {
             yield return Enter(4);
@@ -358,37 +374,81 @@ namespace Echo.Tests.PlayMode
         // ---- Upgrades to try out -----------------------------------------------------------------------------------------
 
         [UnityTest, Timeout(120000)]
-        public IEnumerator TheFlowers_GiveNoneSomeOrAll_ToWhoeverStrikesThem_AndNothingOfItIsKept()
+        public IEnumerator TheUpgradeStone_GivesNoneSomeOrAll_ToWhoeverOpensIt_AndNothingOfItIsKept()
         {
             yield return Enter(2);
             UpgradeBench bench = The<UpgradeBench>();
-            StrikePlate FlowerOf(int open) => bench.GetComponentsInChildren<StrikePlate>().Single(plate => plate.name == $"Flower {open}");
             int[] came = bench.PicksOf(0);
             float health = Player(0).Life.Health.Max, other = Player(1).Life.Health.Max;
-            for (int open = 0; open < 3; open++)
-            {
-                FlowerOf(open).ReceiveHit(Blow(AttackKind.Light, player: 0, echo: true));
-            }
-
-            Assert.That(bench.PicksOf(0), Is.EqualTo(came), "An echo tries nothing on.");
-            FlowerOf(2).ReceiveHit(Blow(AttackKind.Light, player: 0));
+            StrikePlate stone = bench.GetComponentInChildren<StrikePlate>();
+            stone.ReceiveHit(Blow(AttackKind.Light, player: 0, echo: true));
+            Assert.That(bench.IsOpen, Is.False, "An echo opens nothing.");
+            stone.ReceiveHit(Blow(AttackKind.Light, player: 0));
+            bench.Press((int)UpgradeSet.All);
             Assert.That(bench.SetOf(0), Is.EqualTo(UpgradeSet.All));
             Assert.That(Player(0).Life.Health.Max, Is.GreaterThan(health));
             float most = Player(0).Life.Health.Max;
-            FlowerOf(1).ReceiveHit(Blow(AttackKind.Light, player: 0));
-            Assert.That(bench.SetOf(0), Is.EqualTo(UpgradeSet.Some));
+            bench.Press((int)UpgradeSet.Some);
             Assert.That(Player(0).Life.Health.Max, Is.GreaterThan(health).And.LessThan(most));
             Assert.That(Player(1).Life.Health.Max, Is.EqualTo(other), "Each has their own.");
-            FlowerOf(0).ReceiveHit(Blow(AttackKind.Light, player: 0));
+            bench.Press((int)UpgradeSet.None);
             Assert.That(bench.PicksOf(0), Is.All.Zero);
             Assert.That(Player(0).Life.Health.Current, Is.LessThanOrEqualTo(Player(0).Life.Health.Max));
+            bench.Close();
+            yield return AllFrame();
 
-            FlowerOf(2).ReceiveHit(Blow(AttackKind.Light, player: 1));
+            stone.ReceiveHit(Blow(AttackKind.Light, player: 1));
+            bench.Press((int)UpgradeSet.All);
             Object.Destroy(bench.gameObject);
             yield return AllFrame();
             Assert.That(JourneyProgression.Current.UpgradesFor(0).Picks(), Is.EqualTo(came), "They go on with what they came with.");
             Assert.That(JourneyProgression.Current.UpgradesFor(1).Picks(), Is.EqualTo(came));
         }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TheUpgradeStone_ShowsWhereOneIs_AndCustomStaysWhatItWas([Values(0, 1)] int who)
+        {
+            yield return Enter(2);
+            UpgradeBench bench = The<UpgradeBench>();
+            Put(Player(who), bench.StoneAt + new Vector3(0f, 0f, 1.6f));
+            bench.GetComponentInChildren<StrikePlate>().ReceiveHit(Blow(AttackKind.Light, player: who));
+            yield return AllFor(0.4f);
+            int health = UpgradeBench.CellOf(UpgradeKind.MaxHealth);
+            bench.Press(health);
+            bench.Press(health);
+            int[] mixture = bench.PicksOf(who);
+            Assert.That(bench.SetOf(who), Is.EqualTo(UpgradeSet.Custom));
+            Assert.That(mixture.Sum(), Is.EqualTo(2));
+
+            bench.Press((int)UpgradeSet.None);
+            for (int cell = 0; cell <= (int)UpgradeSet.Custom; cell++)
+            {
+                if (cell > 0)
+                {
+                    Hands[who].Stick = Vector2.right;
+                    yield return AllUntil(() => bench.Cursor == cell, 1f, "One step to the right.");
+                    Hands[who].Stick = Vector2.zero;
+                    yield return AllFor(0.1f);
+                }
+
+                Assert.That(LitCells(), Is.EqualTo(new[] { cell }), "One sees where one is.");
+                Assert.That(bench.PicksOf(who), Is.All.Zero, "Going over them takes nothing.");
+            }
+
+            Hands[who].Held = Act.Light;
+            yield return AllUntil(() => bench.SetOf(who) == UpgradeSet.Custom, 1f, "Taken.");
+            Hands[who].Held = Act.None;
+            Assert.That(bench.PicksOf(who), Is.EqualTo(mixture), "Theirs is what it was, and not all of them.");
+            bench.Press((int)UpgradeSet.All);
+            bench.Press((int)UpgradeSet.Custom);
+            Assert.That(bench.PicksOf(who), Is.EqualTo(mixture), "Also after all of them.");
+        }
+
+        /// <summary>The cells of the open panel whose board is in somebody's colour where one can see it.</summary>
+        static int[] LitCells() => Object.FindObjectsByType<UnityEngine.UI.Image>(FindObjectsSortMode.None)
+            .Where(board => board.name == "Board" && board.transform.parent.name.StartsWith("Cell ") && board.color.a > 0.5f
+                && board.rectTransform.anchoredPosition.sqrMagnitude < 100f && board.rectTransform.rect.width > 40f)
+            .Select(board => int.Parse(board.transform.parent.name.Substring(5))).ToArray();
 
         [UnityTest, Timeout(120000)]
         public IEnumerator TheUpgradeStone_GivesOneMoreOrLessOfEach_AndTheOtherPlayerGoesOn([Values(0, 1)] int who)
@@ -461,6 +521,7 @@ namespace Echo.Tests.PlayMode
             Hands[who].Stick = Vector2.zero;
             yield return AllFor(0.3f);
             Hands[other].Stick = Vector2.zero;
+            Assert.That(LitCells(), Is.EqualTo(new[] { panel.CellOfFoe(0) }), "One sees where one is.");
             Assert.That(Flat(Player(who).transform.position - stood), Is.LessThan(0.3f));
             Assert.That(Flat(Player(other).transform.position - ran), Is.GreaterThan(0.5f));
 

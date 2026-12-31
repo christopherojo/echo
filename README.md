@@ -2,7 +2,7 @@
 
 A stylized 3D action-adventure for one to four players on one screen: sword fights that live from timing, movement, memories told without words, and an echo of yourself that repeats what you did.
 
-**Version 1.3.0** (30 December 2026). Thirteen stages from Awakening to the Old Capital with a boss in nearly every one, three endings, an endless Combat Arena and a Training Ground. Windows build: `Builds/Windows/Echo.exe`.
+**Version 1.4.0** (31 December 2026). Thirteen stages from Awakening to the Old Capital with a boss in nearly every one, three endings, an endless Combat Arena and a Training Ground. Windows build: `Builds/Windows/Echo.exe`.
 
 ## Versions
 
@@ -16,6 +16,7 @@ The same number stands in the game, under Settings, and in `ProjectSettings` (`b
 
 | Version | Date | What it brought |
 |---------|------|-----------------|
+| **1.4.0** | 2026-12-31 | A switch "No healing before bosses", always on with Impossible. The bells before the Customs Machine and the echo gates show a sword and a diamond for the two blows, in the colour of whoever they belong to; with two players each has a bell of their own. The upgrade stone in the Training Ground offers None, Some, All and Custom. Repaired: both lists there never showed which line was chosen, and its bows shot with nobody near. |
 | **1.3.0** | 2026-12-30 | A sign, a sound and a buzz when somebody swings too fast. A well before every boss that heals and fills flasks. A new try always begins with a flask. The three guards give a part of the crown. A place to try upgrades out in the Training Ground. A cheat for attacks without a wait. The title begins with one player; the others hold Enter or Start to join. |
 | **1.2.0** | 2026-12-29 | The endless Combat Arena, the new Training Ground with a place for every move, a course against the clock, and 22 foes and 10 bosses to call. |
 | **1.1.0** | 2026-12-29 | Three new endings. Three guard bosses with stages of their own: the Drum Captain, the Cablewright and the Ferry Warden. Riddles and bosses for three and four players. PlayStation buttons. Reading speed of the comic pages. |
@@ -67,7 +68,7 @@ Keys and buttons can be changed under Settings and Controls.
 
 - **Helping up:** stand beside a fallen partner to bring them back.
 - **Growing:** beaten foes leave memory. Everybody shares one level and chooses their own upgrades.
-- **Checkpoints** only remember; a well before each boss heals everybody and fills their flasks.
+- **Checkpoints** only remember; a well before each boss heals everybody and fills their flasks (not on Impossible, nor with "No healing before bosses" on the Testing page).
 
 ## Running tests & builds from the command line
 Close the project in the Editor first.

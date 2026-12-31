@@ -44,7 +44,9 @@ The owner's words, numbered: [2026-12-26-owner-notes-3.md](../playtests/2026-12-
 | **F What a fight tells you, and what it costs** | A sign when a swing is asked for too early; a well before every boss that heals and fills the flasks; a new try never without a flask, and found flasks stay found; the stats say "Hit streak" | N391, N392, N393, N394 |
 | **T3 Trying things out** | A cheat for attacks without a wait; a place in the training ground that gives none, some or all upgrades; the menu begins with one player, and each further one holds Enter or Start to come in; colours only for those who play | N395, N396, N397, N398 |
 | **S The crown and the three new guard bosses** | Each of the three keeps a golden clasp of the crown, so that every boss gives a part of it | N399 |
-| **B Versions** | One number for each shared build, and what it brought, in the [README](../../README.md); this one is 1.3.0 | N400 |
+| **H Hard on purpose** | "No healing before bosses" on the testing page, always so with Impossible: the wells stand dry | N401 |
+| **L Lights and lists** | Sword and diamond over each bell in its owner's colour, also at the gates with two discs; None, Some, All and Custom on the upgrade stone, without the flowers; one sees where one is on both lists of the Training Ground; its bows rest while nobody is close, and are quieter | N403, N404, N405 |
+| **B Versions** | One number for each shared build, and what it brought, in the [README](../../README.md); this one is 1.4.0 | N400 |
 | **W Next** | More guard bosses on side branches; proposals for difficulty, a new ability, the map after the stats and new ideas in [NEXT_IDEAS.md](../design/NEXT_IDEAS.md), waiting for the owner's pick; more echoes for the double by difficulty (proposed) | N329, N331, N332, N333, N334, N335, N360 |
 
 **Questions, not work:** N227 (what a streak counts), N228 (what to compete for): answered to the owner, who chose: collectibles take the place of "hardest blow" (N267).

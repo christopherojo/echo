@@ -48,6 +48,8 @@ MonoBehaviour:
   ArrowHeight: 1.2
   ArrowClear: 1.25
   ArrowDraw: 0.75
+  ArrowHeed: 2
+  ArrowVolume: 0.28
   ArrowRest: 0.9
   CourseArrowRest: 0.35
   CourseBeams:

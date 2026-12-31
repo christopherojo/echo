@@ -51,14 +51,15 @@ namespace Echo.Tests.EditMode
         {
             BellVoices bells = Voices(together: true);
             Assert.That(bells.Needed, Is.EqualTo(4));
-            bells.Strike(0, Blade);
-            Assert.That(bells.Strike(1, Blade), Is.False, "Two blades are not enough.");
+            bells.Strike(0, Blade, 0);
+            Assert.That(bells.Strike(1, Blade, 1), Is.False, "Two blades are not enough.");
             Assert.That(bells.Share, Is.EqualTo(0.5f));
             bells.Tick(0.2f);
-            Assert.That(bells.Strike(0, Echo), Is.False);
+            Assert.That(bells.Strike(0, Echo, 0), Is.False);
             Assert.That(bells.Share, Is.EqualTo(0.75f));
             bells.Tick(0.2f);
-            Assert.That(bells.Strike(1, Echo), Is.True, "All four within one ring.");
+            Assert.That(bells.Strike(1, Echo, 0), Is.False, "The partner's bell isn't theirs (N403).");
+            Assert.That(bells.Strike(1, Echo, 1), Is.True, "All four within one ring.");
             Assert.That(bells.Sounding(1, echo: true), Is.EqualTo(1f));
         }
 
@@ -66,11 +67,11 @@ namespace Echo.Tests.EditMode
         public void Together_AnEchoThatComesLate_StartsTheTryAgain()
         {
             BellVoices bells = Voices(together: true);
-            bells.Strike(0, Blade);
-            bells.Strike(1, Blade);
-            bells.Strike(0, Echo);
+            bells.Strike(0, Blade, 0);
+            bells.Strike(1, Blade, 1);
+            bells.Strike(0, Echo, 0);
             bells.Tick(0.6f);
-            Assert.That(bells.Strike(1, Echo), Is.False);
+            Assert.That(bells.Strike(1, Echo, 1), Is.False);
             Assert.That(bells.Lit, Is.EqualTo(1));
             Assert.That(bells.IsOpen, Is.False);
         }
@@ -91,7 +92,7 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void FromThreeOn_EachHasABellOfTheirOwn_AndItTakesABladeAndAnEchoOfEverybody([Values(3, 4)] int players)
+        public void FromTwoOn_EachHasABellOfTheirOwn_AndItTakesABladeAndAnEchoOfEverybody([Values(2, 3, 4)] int players)
         {
             var bells = new BellVoices(Ring, RingTogether, RingMany) { Players = players };
             Assert.That(bells.HasOwners, Is.True);
@@ -103,7 +104,7 @@ namespace Echo.Tests.EditMode
             }
 
             Assert.That(bells.Share, Is.EqualTo(0.5f), "The blades are half of it.");
-            bells.Tick(RingMany * 0.6f);
+            bells.Tick(RingTogether * 0.6f);
             for (int one = 0; one < players - 1; one++)
             {
                 Assert.That(bells.Strike(one, Echo, one), Is.False, "Nobody can be spared.");
@@ -129,8 +130,12 @@ namespace Echo.Tests.EditMode
 
             bells.Players = 2;
             Assert.That(bells.Lit, Is.Zero, "A try belongs to those who began it.");
-            Assert.That(bells.AnswersTo(1, 0), Is.True, "Two strike whichever they like.");
+            Assert.That(bells.AnswersTo(1, 0), Is.False, "Two have one each as well.");
             Assert.That(bells.Needed, Is.EqualTo(4));
+
+            bells.Players = 1;
+            Assert.That(bells.AnswersTo(1, 0), Is.True, "Somebody alone strikes them all.");
+            Assert.That(bells.Needed, Is.EqualTo(2));
         }
 
         [Test]

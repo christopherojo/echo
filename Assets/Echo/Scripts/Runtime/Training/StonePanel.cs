@@ -51,6 +51,9 @@ namespace Echo.Training
         float _time;
         bool _stickRested;
 
+        /// <summary>They moved the mouse last, not the keys: the cell under it counts, and otherwise the lit one, also for a click.</summary>
+        bool _points;
+
         public bool IsOpen => _opener != null;
 
         /// <summary>Whose it is while it is open; -1 otherwise.</summary>
@@ -112,7 +115,7 @@ namespace Echo.Training
             _opener = player;
             _opener.InputSource.Scripted = Vector2.zero;
             _time = 0f;
-            _stickRested = false;
+            _stickRested = _points = false;
             Cursor = First;
             Draw();
             Present();
@@ -196,6 +199,7 @@ namespace Echo.Training
             Vector2 way = MenuPress.Way(devices);
             _stickRested |= way.magnitude < StickRests;
             Vector2Int step = _stickRested ? _steps.Tick(way, Time.deltaTime) : Vector2Int.zero;
+            _points &= step == Vector2Int.zero;
             if (step != Vector2Int.zero && !Sideways(step))
             {
                 Go(_rows.Step(Cursor, step));
@@ -220,8 +224,14 @@ namespace Echo.Training
         void Point(Mouse mouse)
         {
             bool clicks = mouse.leftButton.wasPressedThisFrame;
-            if (!clicks && mouse.delta.ReadValue().sqrMagnitude < 0.01f)
+            _points |= mouse.delta.ReadValue().sqrMagnitude > LastInputWatch.Moved * LastInputWatch.Moved;
+            if (!_points)
             {
+                if (clicks)
+                {
+                    Press(Cursor);
+                }
+
                 return;
             }
 
@@ -337,7 +347,8 @@ namespace Echo.Training
                 cell.Words.color = chosen ? InkUi.Gold : InkUi.Cream;
                 cell.SinceRefused += Time.deltaTime;
                 float left = Mathf.Clamp01(1f - cell.SinceRefused / ShakeTime);
-                cell.Board.rectTransform.anchoredPosition = new Vector2(Mathf.Sin(cell.SinceRefused * 60f) * 7f * left, 0f);
+                // Never the sine of endlessly long ago: that is no number, and the board wouldn't be drawn at all.
+                cell.Board.rectTransform.anchoredPosition = new Vector2(left > 0f ? Mathf.Sin(cell.SinceRefused * 60f) * 7f * left : 0f, 0f);
             }
         }
     }

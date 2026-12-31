@@ -1284,3 +1284,31 @@ The simulated pair's playthrough and the comparison with Dark Souls, Hades and H
 | `05-crown.jpg` | The three clasps, alone and in the crown. |
 
 **ChatGPT:** please verify the art style of the well, the three flowers, the clasps and the seven maps.
+
+## 2026-12-31 · Version 1.4.0 · The owner's notes N401 and N403–N405: dry wells, signs over the bells, the upgrade stone, quiet bows · Ready for art review, awaiting the owner's playtest
+
+**Done** (`docs/DECISIONS.md` D101 to D103; groups H and L on [the board](../../issues/PLAYTEST-4.md)):
+- **No healing before bosses** is a new switch on the testing page, and always so with Impossible. A dry well has a dark, empty bowl.
+- **The bells before the Customs Machine:** over each hang a sword and the echo's diamond in the colour of its owner's cloak. Each lights up when its blow strikes, and a ring closes in until it has died away. With two players each has a bell of their own now. Alone there is one sign at each bell, for the blow that is wanted there.
+- **The gates with two discs** in the tutorial and in the Training Ground show the same two signs; their discs are pale instead of violet and golden.
+- **The upgrade stone** in the Training Ground offers None, Some, All and Custom; the three flowers are gone. Custom is still what it was after a look at the others.
+- **Both lists of the Training Ground** (upgrades, and foes to call) show where one is. The light on the chosen line was never drawn, for anybody, with keys or controller.
+- **The bows** of the Training Ground shoot only while somebody is in their lane or within two metres of it, and are less than half as loud.
+
+**Checks:** the tests of everything touched pass, those of the logic and those in the game: the bells with one, two, three and four players, the riddles of the War Front from start to finish with one and two, the tutorial's lessons, and all of the Training Ground on its newly built scene. New ones check that the chosen line of both lists can be seen, with keys and with a controller, that Custom stays what it was, and that the bows rest while nobody is close.
+
+**Not checked:** three or four people with real controllers, and by ear how loud the bows are now.
+
+**Windows build:** 1.4.0, 2026-12-31 00:19, `Builds/Windows/Echo.exe`, with everything above, and packed for friends as `Builds/Echo.zip` (877 MB). It ran for 30 s without errors, hidden and without graphics.
+
+**Pictures,** in [claude-status/2026-12-30-signs-and-lists/](claude-status/2026-12-30-signs-and-lists/), all from the game:
+
+| Picture | What to check |
+|---|---|
+| `01-dry-well.jpg` | The well full and dry. |
+| `02-bells.jpg` | The signs over the bells with one, two and four players: waiting, struck by the blade, struck by the echo. |
+| `03-gates.jpg` | The two signs at the tutorial's gate and at the one for practice, silent and ringing. |
+| `04-upgrade-stone.jpg` | The stone without the flowers, and its list. |
+| `05-foe-list.jpg` | The list of foes with the line one is on. |
+
+**ChatGPT:** please verify the art style of the signs, the dry well and the two lists.

@@ -66,14 +66,20 @@ namespace Echo.Tests.PlayMode
             yield return Do(hands, Act.Echo, () => Echoes(One).Phase == EchoPhase.Recording, "Ready to record");
             yield return Strike(hands, One, West);
             float first = _struckAt[West];
+            yield return Frame();
+            Assert.That(Blade(West).IsLit && !Blade(West).IsEchos, Is.True, "Their blow lights the sword (N403).");
             Assert.That(Echoes(One).Phase, Is.EqualTo(EchoPhase.Recording));
             yield return Until(() => !One.IsAttacking, 1f, "The cut ends");
             yield return WalkTo(hands, One, Beside[East]);
             Assert.That(_lock.Bells.IsOpen, Is.False);
+            Assert.That(!Blade(West).IsLit && Blade(West).IsEchos, Is.True, "This one waits for the echo now,");
+            Assert.That(Blade(East).IsShown && !Blade(East).IsEchos, Is.True, "and the other for them.");
 
             // Like a person: hears the echo ring the first bell, and only then swings.
             yield return Until(() => _bells[West].Strikes == 2, 4f, "The echo rings it again");
             float echoed = _struckAt[West];
+            yield return Frame();
+            Assert.That(Blade(West).IsLit && Blade(West).IsEchos, Is.True, "The echo's blow lights the diamond.");
             yield return For(0.25f);
             yield return Strike(hands, One, East);
             Debug.Log($"[Echo] {(pad ? "Pad" : "Keyboard")}: echo rang {echoed - first:0.00} s after the player, second bell {_struckAt[East] - echoed:0.00} s after that.");
@@ -127,6 +133,15 @@ namespace Echo.Tests.PlayMode
             yield return StrikeBoth();
             Assert.That(_lock.Bells.IsOpen, Is.False, "Not without the echoes.");
             Assert.That(_lock.Bells.Lit, Is.EqualTo(2));
+            yield return Frame();
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.That(_lock.BellOf(Party.Players[i]), Is.EqualTo(_bells[i]), "Each has their own (N403).");
+                Assert.That(Blade(i).IsLit && !Blade(i).IsEchos, Is.True, "The sword is lit,");
+                BlowMark echo = _lock.ShownAt(_bells[i]).EchoMark;
+                Assert.That(echo.IsShown && echo.IsEchos && !echo.IsLit, Is.True, "and one sees that the echo is still missing.");
+            }
+
             yield return Until(() => !One.IsAttacking && !Two.IsAttacking, 1f, "The cuts end");
             yield return For(0.8f);
 
@@ -152,6 +167,8 @@ namespace Echo.Tests.PlayMode
             yield return WalkTo(Pad, Two, new Vector3(13f, 0f, 358f));
             Assert.That(_lock.Bells.IsOpen, Is.True, "Open for good.");
         }
+
+        BlowMark Blade(int bell) => _lock.ShownAt(_bells[bell]).BladeMark;
 
         static int Lit(string dial) => Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
             .Count(part => part.enabled && (part.name.StartsWith(dial) || part.transform.parent != null && part.transform.parent.name.StartsWith(dial)));

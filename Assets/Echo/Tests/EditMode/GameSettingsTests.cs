@@ -94,12 +94,32 @@ namespace Echo.Tests.EditMode
             settings.StepDifficulty(1);
             settings.StepHealthFromFoes(-1);
             settings.StepCrateLuck(1);
+            settings.SwitchDryWells();
             settings.UsualFights();
             var usual = new GameSettings();
             Assert.That(new[] { settings.Difficulty, settings.HealthFromFoes, settings.CrateLuck },
                 Is.EqualTo(new[] { usual.Difficulty, usual.HealthFromFoes, usual.CrateLuck }));
+            Assert.That(settings.DryWells, Is.False);
             Assert.That(settings.MasterVolume, Is.EqualTo(40));
             Assert.That(settings.Vibration, Is.False);
+        }
+
+        [Test]
+        public void DryWells_AreSaved_AndImpossibleDecidesByItself()
+        {
+            Assert.That(GameSettings.FromJson("{}").DryWells, Is.False, "An older file: they heal.");
+            var settings = new GameSettings();
+            Assert.That(settings.DryWellsLabel, Is.EqualTo("Off"));
+            settings.SwitchDryWells();
+            Assert.That(settings.DryWellsLabel, Is.EqualTo("On"));
+            Assert.That(GameSettings.FromJson(settings.ToJson()).DryWells, Is.True);
+
+            settings.SwitchDryWells();
+            settings.Difficulty = (int)DifficultyLevel.Impossible;
+            Assert.That(settings.DryWellsLabel, Is.EqualTo("On (Impossible)"));
+            settings.SwitchDryWells();
+            settings.Difficulty = (int)DifficultyLevel.Evil;
+            Assert.That(settings.DryWellsLabel, Is.EqualTo("Off"), "What was chosen for the others stays.");
         }
 
         [Test]

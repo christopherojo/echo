@@ -43,8 +43,8 @@ namespace Echo.Editor
 
         /// <summary>The pear gate, between the pickets.</summary>
         public static readonly Vector3 EchoGatePlace = new Vector3(13f, 0f, 148f);
-        public static readonly Vector3 VioletDisc = new Vector3(10.1f, 0f, 144.6f);
-        public static readonly Vector3 GoldenDisc = new Vector3(15.9f, 0f, 144.6f);
+        public static readonly Vector3 DiscForEcho = new Vector3(10.1f, 0f, 144.6f);
+        public static readonly Vector3 DiscForBlade = new Vector3(15.9f, 0f, 144.6f);
 
         /// <summary>Between the gate's right post and the edge of the land.</summary>
         static readonly Vector3 EchoGateWing = new Vector3(17.3f, 0f, 148f);
@@ -213,7 +213,7 @@ namespace Echo.Editor
                 float side = i == EchoGateState.Echoed ? -1f : 1f;
                 eyes[i] = Glowing("TL_GateLight", grate, EchoGatePlace + new Vector3(side * 0.72f, 1.62f, -0.1f), light);
 
-                Vector3 at = i == EchoGateState.Echoed ? VioletDisc : GoldenDisc;
+                Vector3 at = i == EchoGateState.Echoed ? DiscForEcho : DiscForBlade;
                 Transform stand = Child(i == EchoGateState.Echoed ? "Echo Disc" : "Living Disc", gate, at, 0f);
                 MillToSaltcoastBuilder.Place("TL_Stand", stand, at, 0f, Folder);
                 var body = stand.gameObject.AddComponent<BoxCollider>();
@@ -224,7 +224,7 @@ namespace Echo.Editor
                 hits[i] = stand.gameObject.AddComponent<EchoDisc>();
             }
 
-            Transform lesson = Child("Lesson", gate, (VioletDisc + GoldenDisc) * 0.5f + Vector3.back * 1.25f, 0f);
+            Transform lesson = Child("Lesson", gate, (DiscForEcho + DiscForBlade) * 0.5f + Vector3.back * 1.25f, 0f);
             var made = gate.gameObject.AddComponent<EchoGate>();
             FenlightSceneBuilder.Set(made, ("_config", config), ("_discs", discs), ("_eyes", eyes), ("_grate", grate), ("_blocker", blocker), ("_lesson", lesson),
                 ("_joinManager", joinManager), ("_bolts", Bolts(grate, 0.62f, 0.4f, -0.3f, 1.35f)));

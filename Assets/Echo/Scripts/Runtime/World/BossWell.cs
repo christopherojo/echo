@@ -16,7 +16,8 @@ namespace Echo.World
     /// A stone bowl a few steps before every boss, with the green light of life over it and flasks circling round (N392). As soon as
     /// somebody comes to it, the whole party is whole again and has its flasks filled up, and that is what a new try gives back.
     /// Each of them gets it once in a try, and whoever needs nothing keeps it for later. It stands where <see cref="BossStart"/> says
-    /// the fight begins, beside the way; no stage has to be built again for it.
+    /// the fight begins, beside the way; no stage has to be built again for it. With Impossible, or if the players want it so, it
+    /// stands dry and gives nothing (<see cref="Difficulty.WellsHeal"/>, N401).
     /// </summary>
     public sealed class BossWell : MonoBehaviour
     {
@@ -44,6 +45,9 @@ namespace Echo.World
         [SerializeField] Transform _flasks;
         [SerializeField] SmallLight _light;
 
+        [Tooltip("Lies over the water while the well gives nothing at all (Impossible, or the players want it so).")]
+        [SerializeField] GameObject _dry;
+
         readonly HashSet<int> _had = new HashSet<int>();
         PlayerJoinManager _party;
         EchoFlaskConfig _config;
@@ -56,7 +60,7 @@ namespace Echo.World
         {
             get
             {
-                if (_fights)
+                if (_fights || !Difficulty.WellsHeal)
                 {
                     return false;
                 }
@@ -226,6 +230,11 @@ namespace Echo.World
         void Update()
         {
             float delta = Time.deltaTime;
+            if (_dry.activeSelf == Difficulty.WellsHeal)
+            {
+                _dry.SetActive(!Difficulty.WellsHeal);
+            }
+
             float size = Mathf.MoveTowards(_orb.localScale.x, IsFull ? 1f : 0f, delta * (IsFull ? 1.2f : 5f));
             _given = Mathf.MoveTowards(_given, 0f, delta);
             _orb.localScale = Vector3.one * Mathf.Max(0.001f, size);
@@ -263,6 +272,11 @@ namespace Echo.World
 
         void Give()
         {
+            if (!Difficulty.WellsHeal)
+            {
+                return;
+            }
+
             bool any = false;
             foreach (PlayerController player in _party.Players)
             {

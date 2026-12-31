@@ -148,6 +148,59 @@ namespace Echo.Tests.PlayMode
             TestContext.WriteLine($"{title}: began after {walked:F1} s");
         }
 
+        /// <summary>With Impossible, or if the players want it so, nothing heals before a boss (N401). It counts at once, also in the middle of a stage.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator DryWell_GivesNothing_UntilItIsAllowedAgain()
+        {
+            DifficultyLevel level = Difficulty.Level;
+            bool dry = Difficulty.DryWells;
+            try
+            {
+                BossStart boss = The("Mill Hare");
+                yield return Load(SceneNames.TideLock);
+                JourneySave.StartNewJourney();
+                yield return GoTo(boss);
+                Difficulty.Level = DifficultyLevel.Impossible;
+                yield return For(1f);
+                BossWell well = BossWell.Nearest(boss.Place);
+                Assert.That(well, Is.Not.Null);
+                One.Drain(One.Life.Health.Max * 0.6f);
+                One.Flask.SetCharges(0);
+                float left = One.Life.Health.Current;
+                Vector3 beside = well.transform.position + Vector3.ClampMagnitude(boss.Place - well.transform.position, 1.4f) + Vector3.up * 0.1f;
+
+                yield return Stand("Impossible");
+                Difficulty.Level = DifficultyLevel.Evil;
+                Difficulty.DryWells = true;
+                yield return Stand("Switched off");
+                well.ComeToThem();
+                yield return Stand("Not even when it comes to them");
+
+                Difficulty.DryWells = false;
+                Assert.That(well.IsFull, Is.True);
+                yield return For(0.4f);
+                Assert.That(One.Life.Health.Fraction, Is.EqualTo(1f));
+                Assert.That(One.Flask.Charges, Is.EqualTo(EchoFlaskLink.Load().BossFlasks));
+                Assert.That(well.transform.Find("Dry").gameObject.activeSelf, Is.False);
+
+                IEnumerator Stand(string when)
+                {
+                    Put(One, beside);
+                    yield return For(0.5f);
+                    Assert.That(_fights, Is.False, when);
+                    Assert.That(well.IsFull, Is.False, when);
+                    Assert.That(well.transform.Find("Dry").gameObject.activeSelf, Is.True, $"{when}: one sees that it is dry.");
+                    Assert.That(One.Life.Health.Current, Is.EqualTo(left).Within(0.01f), when);
+                    Assert.That(One.Flask.Charges, Is.Zero, when);
+                }
+            }
+            finally
+            {
+                Difficulty.Level = level;
+                Difficulty.DryWells = dry;
+            }
+        }
+
         static Vector2 Way(PlayerController player, string title)
         {
             Vector2 way = Towards[title] - new Vector2(player.transform.position.x, player.transform.position.z);

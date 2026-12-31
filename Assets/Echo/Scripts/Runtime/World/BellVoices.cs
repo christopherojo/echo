@@ -4,9 +4,8 @@ namespace Echo.World
 {
     /// <summary>
     /// What bells must sound like for their gate to open. For one player both have to sound at once, whoever struck them.
-    /// For two each bell has to sound twice at once, from a blade and from an echo: four voices, so both players need their
-    /// echo in time with the other's. From three on there is a bell for each of them, and it answers to nobody else: a blade
-    /// and an echo at each, all at once, so that nobody can stand by. Every blow sounds its own voice for a short while; one
+    /// From two on there is a bell for each of them, and it answers to nobody else (N403): a blade and an echo at each, all at
+    /// once, so that nobody can stand by and everybody needs their echo in time with the others'. Every blow sounds its own voice for a short while; one
     /// that dies away is a miss, and costs nothing else. Plain logic; <see cref="TideLock"/> shows it.
     /// </summary>
     public sealed class BellVoices
@@ -66,10 +65,10 @@ namespace Echo.World
         }
 
         /// <summary>Each has a bell of their own.</summary>
-        public bool HasOwners => _players > Bells;
+        public bool HasOwners => Together;
 
         /// <summary>How many bells hang there for them.</summary>
-        public int Hanging => HasOwners ? _players : Bells;
+        public int Hanging => Math.Max(Bells, _players);
 
         /// <summary>All have sounded together. Stays true.</summary>
         public bool IsOpen { get; private set; }
@@ -103,7 +102,7 @@ namespace Echo.World
         /// <summary>How near they are to opening the gate (0 to 1).</summary>
         public float Share => (float)Lit / Needed;
 
-        float Ring => HasOwners ? _ringTimeMany : Together ? _ringTimeTogether : _ringTime;
+        float Ring => _players > Bells ? _ringTimeMany : Together ? _ringTimeTogether : _ringTime;
 
         /// <summary>How much of a voice is left (1 just struck, 0 silent). All stay at 1 once open.</summary>
         /// <param name="echo">The one an echo strikes; there is none for a single player, whose echo sounds the same as they do.</param>

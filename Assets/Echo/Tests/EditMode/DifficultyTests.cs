@@ -12,12 +12,15 @@ namespace Echo.Tests.EditMode
     public class DifficultyTests
     {
         DifficultyLevel _before;
+        bool _dry;
 
         [SetUp]
         public void Remember()
         {
             _before = Difficulty.Level;
+            _dry = Difficulty.DryWells;
             Difficulty.Level = DifficultyLevel.AsMany;
+            Difficulty.DryWells = false;
             TestingCheats.Reset();
         }
 
@@ -25,6 +28,7 @@ namespace Echo.Tests.EditMode
         public void PutBack()
         {
             Difficulty.Level = _before;
+            Difficulty.DryWells = _dry;
             TestingCheats.Reset();
         }
 
@@ -96,6 +100,20 @@ namespace Echo.Tests.EditMode
             Assert.That(BossNumbers.Dealt(40f), Is.EqualTo(60f).Within(0.001f));
             Assert.That(BossNumbers.Rest(2f), Is.EqualTo(1f).Within(0.001f));
             Assert.That(BossNumbers.Clock(1f), Is.EqualTo(1.15f).Within(0.001f));
+        }
+
+        [Test]
+        public void Wells_HealBeforeBosses_ExceptWithImpossible_OrIfThePlayersWantNone()
+        {
+            foreach (DifficultyLevel level in Difficulty.Order)
+            {
+                Difficulty.Level = level;
+                Assert.That(Difficulty.WellsHeal, Is.EqualTo(level != DifficultyLevel.Impossible), $"{level}");
+            }
+
+            Difficulty.Level = DifficultyLevel.AsMany;
+            Difficulty.DryWells = true;
+            Assert.That(Difficulty.WellsHeal, Is.False);
         }
 
         [Test]

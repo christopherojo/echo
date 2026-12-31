@@ -38,10 +38,16 @@ namespace Echo.Editor
                 Part(PrimitiveType.Cube, flasks, gold, Quaternion.Euler(0f, i * 180f, 0f) * new Vector3(0.62f, 0.05f, 0f), new Vector3(0.17f, 0.27f, 0.17f), Quaternion.Euler(22f, 45f, 22f));
             }
 
+            // The water is painted into the bowl. A well that gives nothing has this dark floor over it.
+            GameObject dry = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cylinder, "Dry", well, ArenaSceneBuilder.LoadOrCreateMaterial("DryWell", new Color(0.23f, 0.2f, 0.25f)));
+            dry.transform.localPosition = Vector3.up * 0.85f;
+            dry.transform.localScale = new Vector3(0.81f, 0.007f, 0.81f);
+            dry.SetActive(false);
+
             var lamp = orb.gameObject.AddComponent<SmallLight>();
             FenlightSceneBuilder.Set(lamp, ("_color", new Color(0.55f, 1.4f, 0.8f)), ("_reach", 6f));
             var made = well.gameObject.AddComponent<BossWell>();
-            FenlightSceneBuilder.Set(made, ("_orb", orb), ("_flasks", flasks), ("_light", lamp));
+            FenlightSceneBuilder.Set(made, ("_orb", orb), ("_flasks", flasks), ("_light", lamp), ("_dry", dry));
             PrefabUtility.SaveAsPrefabAsset(well.gameObject, Path);
             Object.DestroyImmediate(well.gameObject);
             AssetDatabase.SaveAssets();

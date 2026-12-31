@@ -506,8 +506,12 @@ namespace Echo.Tests.PlayMode
 
             ((CycleRow)pause.Stack.Current.Find(TestingPanel.DifficultyRow)).Step(1);
             Assert.That(SettingsService.Load().Difficulty, Is.EqualTo((int)DifficultyLevel.AsMany + 1), "Saved.");
+            ((CycleRow)pause.Stack.Current.Find(TestingPanel.DryWellsRow)).Step(1);
+            Assert.That(SettingsService.Load().DryWells, Is.True, "Saved.");
+            Assert.That(Difficulty.WellsHeal, Is.False, "At once.");
             Click(pause.Stack, TestingPanel.ResetLabel);
             Assert.That(SettingsService.Load().Difficulty, Is.EqualTo((int)DifficultyLevel.AsMany));
+            Assert.That(Difficulty.WellsHeal, Is.True);
             pause.Close();
         }
 

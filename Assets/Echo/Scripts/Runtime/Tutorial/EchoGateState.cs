@@ -9,10 +9,10 @@ namespace Echo.Tutorial
     /// </summary>
     public sealed class EchoGateState
     {
-        /// <summary>The violet disc: only an echo's blow rings it.</summary>
+        /// <summary>The first disc, under a diamond: only an echo's blow rings it.</summary>
         public const int Echoed = 0;
 
-        /// <summary>The golden disc: only a living blade rings it.</summary>
+        /// <summary>The other, under a sword: only a living blade rings it.</summary>
         public const int Living = 1;
 
         readonly float _window;

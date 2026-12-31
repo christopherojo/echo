@@ -11,7 +11,7 @@ namespace Echo.Menus
 {
     /// <summary>
     /// The tucked-away Testing page. First whose switches the rows below it change, one player's or everybody's; then what counts
-    /// for everybody, how hard it is and what is found (these three are saved with the settings), and what is done at once: heal, levels,
+    /// for everybody, how hard it is, what is found and whether the wells heal (these four are saved with the settings), and what is done at once: heal, levels,
     /// everything as usual again. At its top the way to every
     /// boss (<see cref="BossesPanel"/>), and in a stage to the level list as well (<see cref="LevelsPanel"/>; the title has it in plain sight),
     /// and there the next puzzle is done for a party that is stuck, who play on from where they stand (N376).
@@ -41,6 +41,7 @@ namespace Echo.Menus
         public const string DifficultyRow = "Difficulty";
         public const string HealthRow = "Health from enemies";
         public const string CrateRow = "Finds in crates";
+        public const string DryWellsRow = "No healing before bosses";
         public const string AllStagesRow = "All stages open";
         public const string RespawnRow = "Instant respawn";
         public const string KeepBossRow = "Keep boss progress";
@@ -95,9 +96,15 @@ namespace Echo.Menus
             }
 
             panel.AddHeading("Everybody");
-            panel.AddCycleRow(DifficultyRow, () => SettingsService.Current.DifficultyLabel, direction => SettingsService.Change(s => s.StepDifficulty(direction)));
+            panel.AddCycleRow(DifficultyRow, () => SettingsService.Current.DifficultyLabel, direction =>
+            {
+                SettingsService.Change(s => s.StepDifficulty(direction));
+                // Impossible also decides whether anything heals before a boss.
+                panel.RefreshCycleRows();
+            });
             panel.AddCycleRow(HealthRow, () => SettingsService.Current.HealthLabel, direction => SettingsService.Change(s => s.StepHealthFromFoes(direction)));
             panel.AddCycleRow(CrateRow, () => SettingsService.Current.CrateLabel, direction => SettingsService.Change(s => s.StepCrateLuck(direction)));
+            panel.AddCycleRow(DryWellsRow, () => SettingsService.Current.DryWellsLabel, _ => SettingsService.Change(s => s.SwitchDryWells()));
             panel.AddCycleRow(AllStagesRow, () => OnOff(TestingCheats.AllStages), _ => TestingCheats.AllStages = !TestingCheats.AllStages);
             panel.AddCycleRow(RespawnRow, () => OnOff(TestingCheats.InstantRespawn), _ => TestingCheats.InstantRespawn = !TestingCheats.InstantRespawn);
             panel.AddCycleRow(KeepBossRow, () => OnOff(TestingCheats.KeepBossProgress), _ => TestingCheats.KeepBossProgress = !TestingCheats.KeepBossProgress);

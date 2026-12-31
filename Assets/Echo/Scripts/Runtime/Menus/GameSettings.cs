@@ -63,6 +63,9 @@ namespace Echo.Menus
         [Tooltip("How often a crate has something in it, one of CrateIntervals.")]
         public int CrateLuck = 1;
 
+        [Tooltip("The wells before the bosses neither heal nor fill flasks. With Impossible they never do.")]
+        public bool DryWells;
+
         [Tooltip("The keys the players have chosen, in the order of GameButton; empty: the usual ones.")]
         public string[] Keys = Array.Empty<string>();
 
@@ -226,6 +229,14 @@ namespace Echo.Menus
 
         public void StepCrateLuck(int direction) => CrateLuck = Mathf.Clamp(CrateLuck + Math.Sign(direction), 0, CrateIntervals.Length - 1);
 
+        /// <summary>Whether nothing heals before a boss. Impossible decides that by itself.</summary>
+        public string DryWellsLabel => IsImpossible ? "On (Impossible)" : DryWells ? "On" : "Off";
+
+        /// <summary>With Impossible there is nothing to choose, and what was chosen for the others stays.</summary>
+        public void SwitchDryWells() => DryWells = IsImpossible ? DryWells : !DryWells;
+
+        bool IsImpossible => Difficulty == (int)DifficultyLevel.Impossible;
+
         /// <summary>How hard it is and what is found, as usual again. Everything else stays as it was set.</summary>
         public void UsualFights()
         {
@@ -233,6 +244,7 @@ namespace Echo.Menus
             Difficulty = usual.Difficulty;
             HealthFromFoes = usual.HealthFromFoes;
             CrateLuck = usual.CrateLuck;
+            DryWells = usual.DryWells;
         }
 
         /// <summary>What every button does. A device on which two do the same loads with the usual ones.</summary>

@@ -182,7 +182,7 @@ namespace Echo.Tutorial
             {
                 if (_guard.GuardBlow >= 0)
                 {
-                    // First he strikes the violet disc himself, and nothing comes of it; then the golden one.
+                    // First he strikes the echo's disc himself, and nothing comes of it; then his own.
                     _gate.Remember(_guard.GuardBlow == 0 ? EchoGateState.Echoed : EchoGateState.Living, byEcho: false);
                 }
 
@@ -223,7 +223,7 @@ namespace Echo.Tutorial
             return needs == BlowNeeded.Heavy ? SignAct.Heavy : needs == BlowNeeded.ChargedHeavy ? SignAct.ChargedHeavy : SignAct.Light;
         }
 
-        /// <summary>The next thing to do for the gate: plant and strike at the violet disc; then strike the golden one.</summary>
+        /// <summary>The next thing to do for the gate: plant and strike at the echo's disc; then strike the other.</summary>
         void ShowGateSign(bool empty)
         {
             AnyoneBefore(_gate.transform, out bool keyboard, out PadInHand pad);
@@ -237,7 +237,7 @@ namespace Echo.Tutorial
                 if (player != null && !_gate.State.HasDone(player.PlayerIndex) && player.TryGetComponent(out EchoCaster caster))
                 {
                     rings |= _gate.State.Ringing(EchoGateState.Echoed, player.PlayerIndex) > 0f;
-                    // Until a blow is in the recording, the first one is still to come, and it belongs to the violet disc.
+                    // Until a blow is in the recording, the first one is still to come, and it belongs to the echo's disc.
                     bool struck = caster.Recording.HitCount > 0;
                     planted |= caster.Phase == EchoPhase.Recording ? struck : IsOut(caster);
                     charged |= caster.Phase == EchoPhase.Recording && !struck || caster.Charges.Ready > 0;

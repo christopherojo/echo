@@ -13,12 +13,14 @@ namespace Echo.Training
 {
     /// <summary>
     /// Bows on posts that shoot along a lane in a beat, at chest height (<see cref="VolleyLane"/>): one rolls under the arrows, jumps
-    /// high over them or parries them. The strings go back before they fly. They rest while nobody is near.
+    /// high over them or parries them. The strings go back before they fly. They rest while nobody is in the lane or right beside it,
+    /// and whoever has gone away hears nothing of the last ones (N405).
     /// </summary>
     public sealed class ArrowLane : MonoBehaviour
     {
-        /// <summary>It shoots while somebody is this near to the lane (m).</summary>
-        const float Heed = 7f;
+        /// <summary>The string going back is quieter than the arrows leaving it.</summary>
+        const float DrawShare = 0.6f;
+
         const float Radius = 0.4f, ArrowLength = 0.98f, Pull = 0.5f, StreakLength = 1.7f;
 
         /// <summary>Where the string is tied on, seen from the bow's grip.</summary>
@@ -96,16 +98,16 @@ namespace Echo.Training
             return line;
         }
 
-        /// <summary>Somebody is in the lane, or close to it.</summary>
+        /// <summary>Somebody is in the lane, or right beside it.</summary>
         bool IsWanted()
         {
-            float low = Mathf.Min(_fromX, _toX) - Heed, high = Mathf.Max(_fromX, _toX) + Heed;
+            float heed = _config.ArrowHeed, low = Mathf.Min(_fromX, _toX) - heed, high = Mathf.Max(_fromX, _toX) + heed;
             foreach (PlayerController player in _joinManager.Players)
             {
                 if (player != null && !player.IsDead)
                 {
                     Vector3 at = player.transform.position;
-                    if (at.x > low && at.x < high && !Lane.IsClearOf(at, Heed))
+                    if (at.x > low && at.x < high && Mathf.Abs(at.y - Ground) < 3f && !Lane.IsClearOf(at, heed))
                     {
                         return true;
                     }
@@ -123,19 +125,21 @@ namespace Echo.Training
                 return;
             }
 
-            if (Lane.Flying || Lane.Drawing > 0f || IsWanted())
+            bool wanted = IsWanted();
+            if (wanted || Lane.Flying || Lane.Drawing > 0f)
             {
+                float volume = wanted ? _config.ArrowVolume : 0f;
                 bool rested = Lane.Drawing <= 0f;
                 if (Lane.Tick(dt, _onCourse ? _config.CourseArrowRest : _config.ArrowRest, _config.ArrowDraw, _config.ArrowSpeed))
                 {
                     _met.Clear();
                     Array.Clear(_spent, 0, _spent.Length);
-                    SoundPlayer.PlayCue(lib => lib.BowLoose, volume: 0.65f, pitchJitter: 0.05f, worldPos: Bow);
+                    SoundPlayer.PlayCue(lib => lib.BowLoose, volume: volume, pitchJitter: 0.05f, worldPos: Bow);
                 }
 
                 if (rested && Lane.Drawing > 0f)
                 {
-                    SoundPlayer.PlayCue(lib => lib.BowDraw, volume: 0.45f, pitchJitter: 0.05f, worldPos: Bow);
+                    SoundPlayer.PlayCue(lib => lib.BowDraw, volume: volume * DrawShare, pitchJitter: 0.05f, worldPos: Bow);
                 }
 
                 Meet();

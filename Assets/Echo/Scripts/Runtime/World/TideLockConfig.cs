@@ -10,12 +10,10 @@ namespace Echo.World
             + "shorter than one player needs to strike both without an echo: measured at 0.59 s with bells 9 m apart (a cut broken off by a roll, then a lunge).")]
         [Min(0.1f)] public float RingTime = 0.5f;
 
-        [Tooltip("The same while two play (s): two echoes and two blades have to fall within it. Shorter than one echo needs "
-            + "to strike both bells, as above, so that each player has to bring one.")]
+        [Tooltip("The same while two play (s): two echoes and two blades have to fall within it.")]
         [Min(0.1f)] public float RingTimeTogether = 0.55f;
 
-        [Tooltip("The same while three or four play (s): each has a bell of their own then, which nobody else can strike for them, "
-            + "so it may be longer. Every one of them has to bring a blade and an echo within it.")]
+        [Tooltip("The same while three or four play (s): every one of them has to bring a blade and an echo within it.")]
         [Min(0.1f)] public float RingTimeMany = 0.8f;
 
         [Tooltip("How long the gate takes to sink out of the way (s).")]
@@ -38,11 +36,8 @@ namespace Echo.World
         [Min(0.05f)] public float ShakeTime = 0.9f;
 
         [Header("Light")]
-        [Tooltip("Glow on the dial of a bell a blade has struck. Above 1 it blooms.")]
+        [Tooltip("Glow on the dial of a bell that sounds while it is nobody's; otherwise it has the colour of their cloak. Above 1 it blooms.")]
         [ColorUsage(false, true)] public Color Light = new Color(1.9f, 1.2f, 0.4f);
-
-        [Tooltip("Glow on the dial of a bell an echo has struck, while two play.")]
-        [ColorUsage(false, true)] public Color EchoLight = new Color(1.1f, 0.6f, 2.3f);
 
         [Header("The bells that only three and four need")]
         [Tooltip("They come up out of the floor in this time (s).")]

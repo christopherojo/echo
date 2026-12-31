@@ -621,65 +621,37 @@ namespace Echo.Editor
 
         // ---- Upgrades to try out -----------------------------------------------------------------------------------------
 
-        /// <summary>In the middle of the pad for strikes, so that one goes from the flower to the dummies and sees what they show.</summary>
+        /// <summary>On the pad for strikes, so that one goes from the stone to the dummies and sees what they show.</summary>
         static void BuildUpgrades(Kit kit)
         {
             Vector3 stoneAt = On(kit, -23f, 3.4f, 1f);
             Transform root = Child("Upgrades", kit.Live, stoneAt).transform;
-            var flowers = new Object[3];
-            for (int i = 0; i < flowers.Length; i++)
-            {
-                flowers[i] = Flower(root, On(kit, -23f + (i - 1) * 2.5f, i == 1 ? 1.1f : 0.5f, 1f), i);
-            }
-
             Transform stone = Child("Upgrade Stone", root, stoneAt).transform;
             Part(stone, "Stone", Turned("CallStone", 7, new Vector2(0f, 0f), new Vector2(0.62f, 0f), new Vector2(0.55f, 0.4f), new Vector2(0.46f, 1.35f), new Vector2(0.22f, 1.75f), new Vector2(0f, 1.8f)), Paint("slate"), Vector3.zero);
             Part(stone, "Foot", Disc("CallFoot", 0.95f, 0.22f), Paint("stone"), Vector3.zero);
-            Bloom(stone, new Vector3(0f, 0.98f, -0.55f), new Vector3(-84f, 0f, 0f), 2, 0.42f);
+            Bloom(stone, new Vector3(0f, 0.98f, -0.55f), new Vector3(-84f, 0f, 0f), 0.42f);
             Capsule(stone.gameObject, 0.55f, 1.8f);
             var bench = root.gameObject.AddComponent<UpgradeBench>();
-            Set(bench, ("_joinManager", kit.Party), ("_stone", stone.gameObject.AddComponent<StrikePlate>()), ("_flowers", flowers));
+            Set(bench, ("_joinManager", kit.Party), ("_stone", stone.gameObject.AddComponent<StrikePlate>()));
         }
 
-        /// <summary>One of the three, in a pot: a bud, half open, or in full bloom.</summary>
-        static StrikePlate Flower(Transform parent, Vector3 at, int open)
-        {
-            Transform flower = Child($"Flower {open}", parent, at).transform;
-            Part(flower, "Pot", Turned("FlowerPot", 12, new Vector2(0f, 0f), new Vector2(0.34f, 0f), new Vector2(0.46f, 0.42f), new Vector2(0.52f, 0.42f), new Vector2(0.52f, 0.54f), new Vector2(0.4f, 0.54f), new Vector2(0f, 0.5f)), Paint("cream"), Vector3.zero);
-            float high = 0.75f + 0.2f * open;
-            Part(flower, "Stem", Post("FlowerStem", 0.05f, 1f), Paint("leaf"), Vector3.up * 0.48f).transform.localScale = new Vector3(1f, high - 0.42f, 1f);
-            for (int i = 0; i < 2; i++)
-            {
-                GameObject leaf = Part(flower, "Leaf", Turned("Leaf", 8, new Vector2(0f, 0f), new Vector2(0.09f, 0.16f), new Vector2(0f, 0.42f)), Paint("leaf"), Vector3.up * (0.62f + 0.1f * i), new Vector3(58f, 70f + 180f * i, 0f));
-                leaf.transform.localScale = new Vector3(1f, 1f, 0.3f);
-            }
-
-            Bloom(flower, Vector3.up * high, new Vector3(-24f, 0f, 0f), open, 1f);
-            Capsule(flower.gameObject, 0.5f, 1.5f);
-            return flower.gameObject.AddComponent<StrikePlate>();
-        }
-
-        /// <param name="open">0 a bud, 1 half open, 2 wide open.</param>
-        static void Bloom(Transform parent, Vector3 at, Vector3 turn, int open, float scale)
+        /// <summary>A flower in full bloom.</summary>
+        static void Bloom(Transform parent, Vector3 at, Vector3 turn, float scale)
         {
             Transform bloom = Child("Bloom", parent, parent.position).transform;
             bloom.localPosition = at;
             bloom.localRotation = Quaternion.Euler(turn);
             bloom.localScale = Vector3.one * scale;
             Mesh petal = Turned("FlowerPetal", 10, new Vector2(0f, 0f), new Vector2(0.1f, 0.12f), new Vector2(0.15f, 0.3f), new Vector2(0.09f, 0.46f), new Vector2(0f, 0.52f));
-            int petals = open == 2 ? 8 : 5;
-            float leans = open == 0 ? 7f : open == 1 ? 38f : 74f;
+            const int petals = 8;
             for (int i = 0; i < petals; i++)
             {
-                GameObject one = Part(bloom, "Petal", petal, Paint(open == 0 ? "violet" : i % 2 == 0 ? "gold" : "cream"), Vector3.zero, Vector3.zero);
-                one.transform.localRotation = Quaternion.Euler(0f, i * 360f / petals, 0f) * Quaternion.Euler(leans, 0f, 0f);
-                one.transform.localScale = new Vector3(1f, open == 0 ? 0.8f : 1f, 0.35f);
+                GameObject one = Part(bloom, "Petal", petal, Paint(i % 2 == 0 ? "gold" : "cream"), Vector3.zero, Vector3.zero);
+                one.transform.localRotation = Quaternion.Euler(0f, i * 360f / petals, 0f) * Quaternion.Euler(74f, 0f, 0f);
+                one.transform.localScale = new Vector3(1f, 1f, 0.35f);
             }
 
-            if (open > 0)
-            {
-                Ball(bloom, ArenaSceneBuilder.GlowMaterial("GiftFlask", new Color(1f, 0.78f, 0.36f), 0.95f), Vector3.up * 0.06f, open == 2 ? 0.24f : 0.16f);
-            }
+            Ball(bloom, ArenaSceneBuilder.GlowMaterial("GiftFlask", new Color(1f, 0.78f, 0.36f), 0.95f), Vector3.up * 0.06f, 0.24f);
         }
 
         // ---- The ring ----------------------------------------------------------------------------------------------------

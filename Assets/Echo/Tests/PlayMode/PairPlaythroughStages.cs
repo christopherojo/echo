@@ -352,11 +352,11 @@ namespace Echo.Tests.PlayMode
                 }
             }, () => tide.WayClear, () =>
             {
-                foreach (StrikeBell bell in bells)
+                for (int who = 0; who < bells.Length; who++)
                 {
                     foreach (bool byEcho in new[] { false, true })
                     {
-                        bell.ReceiveHit(new HitInfo(5f, AttackKind.Light, 0, Vector3.forward, 0f, attackerIndex: 0, isEcho: byEcho));
+                        bells[who].ReceiveHit(new HitInfo(5f, AttackKind.Light, 0, Vector3.forward, 0f, attackerIndex: who, isEcho: byEcho));
                     }
                 }
             }, 70f, W(12f, 0f, 343.8f));

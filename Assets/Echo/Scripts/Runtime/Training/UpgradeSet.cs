@@ -3,7 +3,7 @@ using Echo.Progression;
 
 namespace Echo.Training
 {
-    /// <summary>How much somebody has on the training ground's upgrade spot.</summary>
+    /// <summary>How much somebody has at the training ground's upgrade stone.</summary>
     public enum UpgradeSet
     {
         None,
@@ -12,15 +12,14 @@ namespace Echo.Training
         Some,
         All,
 
-        /// <summary>What they came with.</summary>
-        Own,
+        /// <summary>Each upgrade by itself (<see cref="UpgradeChoice"/>).</summary>
+        Custom,
     }
 
-    /// <summary>Which upgrades belong to an <see cref="UpgradeSet"/>, and which set somebody's upgrades are. Plain C# for tests.</summary>
+    /// <summary>Which upgrades belong to the first three. Plain C# for tests.</summary>
     public static class UpgradeSets
     {
-        /// <param name="own">How often each kind was chosen when they came.</param>
-        public static int[] Picks(UpgradeSet set, ProgressionConfig config, int[] own)
+        public static int[] Picks(UpgradeSet set, ProgressionConfig config)
         {
             var picks = new int[PlayerUpgrades.All.Length];
             for (int i = 0; i < picks.Length; i++)
@@ -31,40 +30,23 @@ namespace Echo.Training
                     UpgradeSet.None => 0,
                     UpgradeSet.Some => (most + 1) / 2,
                     UpgradeSet.All => most,
-                    _ => own != null && i < own.Length ? Math.Max(0, Math.Min(most, own[i])) : 0,
+                    _ => throw new ArgumentOutOfRangeException(nameof(set), "A mixture belongs to somebody."),
                 };
             }
 
             return picks;
         }
 
-        /// <summary>Which of them this is, the first that fits; null for a mixture of one's own.</summary>
-        public static UpgradeSet? Of(int[] picks, ProgressionConfig config, int[] own)
+        /// <summary>The same picks, each no more than there can be.</summary>
+        public static int[] Within(int[] picks, ProgressionConfig config)
         {
-            foreach (UpgradeSet set in (UpgradeSet[])Enum.GetValues(typeof(UpgradeSet)))
+            var within = new int[PlayerUpgrades.All.Length];
+            for (int i = 0; picks != null && i < Math.Min(within.Length, picks.Length); i++)
             {
-                int[] wanted = Picks(set, config, own);
-                bool same = true;
-                for (int i = 0; i < wanted.Length; i++)
-                {
-                    same &= picks[i] == wanted[i];
-                }
-
-                if (same)
-                {
-                    return set;
-                }
+                within[i] = Math.Max(0, Math.Min(config.MostOf((UpgradeKind)i), picks[i]));
             }
 
-            return null;
-        }
-
-        /// <summary>One more or one less of a kind. It stops at either end.</summary>
-        public static int[] Step(int[] picks, UpgradeKind kind, int by, ProgressionConfig config)
-        {
-            var next = (int[])picks.Clone();
-            next[(int)kind] = Math.Max(0, Math.Min(config.MostOf(kind), next[(int)kind] + by));
-            return next;
+            return within;
         }
     }
 }

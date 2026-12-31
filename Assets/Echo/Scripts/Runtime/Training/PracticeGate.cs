@@ -5,25 +5,29 @@ using Echo.Combat;
 using Echo.Session;
 using Echo.Tutorial;
 using Echo.UI;
+using Echo.World;
 using UnityEngine;
 
 namespace Echo.Training
 {
     /// <summary>
-    /// The gate with two discs to practise with, as often as one likes: the violet one rings only from an echo's blow, the golden one
-    /// only from a living blade, and while both ring from the same player the grate sinks. A while later it shuts again.
+    /// The gate with two discs to practise with, as often as one likes: the one under a diamond rings only from an echo's blow, the
+    /// one under a sword only from a living blade (<see cref="BlowMark"/>), and while both ring from the same player the grate sinks. A while later it shuts again.
     /// </summary>
     public sealed class PracticeGate : MonoBehaviour
     {
         const float SinkTime = 0.7f, RiseTime = 0.9f, SwayAngle = 24f, SwayTime = 0.9f;
+        const float MarksHigh = 1.15f, MarkSize = 0.85f;
+
+        /// <summary>More of it, and an orange cloak's light would be yellow.</summary>
+        const float Glow = 0.15f;
 
         static readonly int ColorId = Shader.PropertyToID("_BaseColor"), AlphaId = Shader.PropertyToID("_Alpha");
-        static readonly Color[] Lights = { new Color(0.66f, 0.38f, 1f), new Color(1f, 0.72f, 0.26f) };
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] TrainingCourseConfig _config;
 
-        [Tooltip("The violet one, then the golden one.")]
+        [Tooltip("The echo's, then the living one's.")]
         [SerializeField] StrikePlate[] _discs = new StrikePlate[2];
         [SerializeField] Renderer[] _faces = new Renderer[2];
 
@@ -36,6 +40,8 @@ namespace Echo.Training
         [SerializeField] float _sinks = 3f;
 
         readonly float[] _sinceStruck = { float.PositiveInfinity, float.PositiveInfinity };
+        readonly int[] _struckBy = { -1, -1 };
+        readonly BlowMark[] _marks = new BlowMark[2];
         MaterialPropertyBlock _block;
         EchoGateState _state;
         Vector3 _shut;
@@ -83,12 +89,13 @@ namespace Echo.Training
             Vector3 at = _faces[index].bounds.center;
             if (!_state.Strike(index, hit.IsEcho, hit.AttackerIndex))
             {
-                PracticeCheer.Refuse(at, hit, Lights[index]);
+                PracticeCheer.Refuse(at, hit, InkUi.Cream);
                 return;
             }
 
-            bool violet = index == EchoGateState.Echoed;
-            SoundPlayer.PlayCue(lib => violet ? lib.BellWest : lib.BellEast, volume: 0.6f, pitchJitter: 0f, worldPos: at);
+            _struckBy[index] = hit.AttackerIndex;
+            bool echoed = index == EchoGateState.Echoed;
+            SoundPlayer.PlayCue(lib => echoed ? lib.BellWest : lib.BellEast, volume: 0.6f, pitchJitter: 0f, worldPos: at);
             if (_state.IsOpen)
             {
                 TimesOpened++;
@@ -123,8 +130,11 @@ namespace Echo.Training
                 float t = Mathf.Clamp01(_sinceStruck[i] / SwayTime);
                 _faces[i].transform.parent.localRotation = Quaternion.Euler(SwayAngle * (1f - t) * (1f - t) * Mathf.Sin(t * Mathf.PI * 5f), 0f, 0f);
                 float ringing = _state.Ringing(i);
-                Light(_faces[i], Lights[i], Mathf.Lerp(0.62f, 1f, ringing), 1f + 0.8f * ringing);
-                Light(_eyes[i], Lights[i], Mathf.Lerp(0.3f, 1f, ringing), 1f + 0.8f * ringing);
+                Color light = BlowMark.Of(_struckBy[i], ringing);
+                Light(_faces[i], light, Mathf.Lerp(0.62f, 1f, ringing), 1f + Glow * ringing);
+                Light(_eyes[i], light, Mathf.Lerp(0.3f, 1f, ringing), 1f + Glow * ringing);
+                _marks[i] ??= new BlowMark(_discs[i].transform, MarkSize);
+                _marks[i].Tick(dt, !_state.IsOpen, _faces[i].transform.parent.position + Vector3.up * MarksHigh, i == EchoGateState.Echoed, light, _state.IsOpen ? 0f : ringing);
             }
         }
 

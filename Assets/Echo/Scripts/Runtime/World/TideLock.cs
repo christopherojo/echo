@@ -11,11 +11,11 @@ namespace Echo.World
 {
     /// <summary>
     /// The twin-bell lock: strike both bells so that they sound together and the gate sinks for good. Alone, an echo strikes
-    /// the first bell again while the player strikes the second. While two play, a violet dial comes out under each golden one:
-    /// each bell has to sound from a blade and from an echo at once, so both bring an echo in time (<see cref="BellVoices"/>).
-    /// From three on there is a bell for each: more of them come up out of the floor, every one in the colour of a cloak, and
-    /// each answers only to whoever wears it, to their blade and their echo (<see cref="LockBell"/>).
-    /// Nothing says so in words: a voice lights its dial and a line that runs out toward the gate, and the gate shakes harder
+    /// the first bell again while the player strikes the second. From two on there is a bell for each, in the colour of a cloak, and
+    /// it answers only to whoever wears it: it has to sound from their blade and from their echo at once, so that everybody brings an
+    /// echo in time (<see cref="BellVoices"/>). For three and four more bells come up out of the floor (<see cref="LockBell"/>).
+    /// Nothing says so in words: over each bell hang a sword and an echo's diamond that light up as those blows strike
+    /// (<see cref="BlowMark"/>), each lights its dial and a line that runs out toward the gate, and the gate shakes harder
     /// and gives further the more of them sound (<see cref="GateShudder"/>). A miss costs nothing but the try.
     /// </summary>
     public sealed class TideLock : MonoBehaviour, IStageWork, IRiddle
@@ -49,9 +49,12 @@ namespace Echo.World
         [SerializeField] Transform _gate;
         [SerializeField] Collider _gateBlock;
 
-        /// <summary>From three on: who has which bell, in the order they joined.</summary>
+        /// <summary>Who has which bell, in the order they joined. Somebody alone has them all.</summary>
         readonly List<PlayerController> _owners = new List<PlayerController>();
         readonly List<LockBell> _all = new List<LockBell>();
+
+        /// <summary>For somebody alone: the bell their echo is to strike, which is the one they struck themself last.</summary>
+        int _echoBell;
 
         BellVoices _logic;
         GateShudder _shudder;
@@ -74,6 +77,9 @@ namespace Echo.World
             return bell?.Bell;
         }
 
+        /// <summary>The bell itself with all that it shows.</summary>
+        public LockBell ShownAt(StrikeBell bell) => _all.Find(one => one.Bell == bell);
+
         /// <summary>The gate no longer blocks the way.</summary>
         public bool WayClear => !_gateBlock.enabled;
 
@@ -92,7 +98,7 @@ namespace Echo.World
             for (int i = 0; i < _all.Count; i++)
             {
                 bool isLast = i == _bells.Length + 2;
-                _all[i].Prepare(i == 1 || isLast, isLast ? Fourth : i < _bells.Length ? 1f : Third, _block);
+                _all[i].Prepare(i == 1 || isLast, isLast ? Fourth : i < _bells.Length ? 1f : Third);
                 _all[i].Bell.Struck += OnStruck;
             }
 
@@ -136,20 +142,15 @@ namespace Echo.World
         }
 
         /// <summary>
-        /// How many there are, and from three on whose bell is whose. Whoever has no controller in their hands isn't waited for.
+        /// How many there are, and whose bell is whose. Whoever has no controller in their hands isn't waited for.
         /// </summary>
         int Count()
         {
             _owners.Clear();
-            IReadOnlyList<PlayerController> players = _joinManager.Players;
-            if (players.Count <= BellVoices.Bells || _moreBells.Length < BellVoices.MostBells - 1)
+            int most = _moreBells.Length < BellVoices.MostBells - 1 ? BellVoices.Bells : BellVoices.MostBells;
+            foreach (PlayerController player in _joinManager.Players)
             {
-                return Mathf.Min(BellVoices.Bells, players.Count);
-            }
-
-            foreach (PlayerController player in players)
-            {
-                if (player.InputSource.Devices.Count > 0)
+                if (_owners.Count < most && player.InputSource.Devices.Count > 0)
                 {
                     _owners.Add(player);
                 }
@@ -172,7 +173,8 @@ namespace Echo.World
             return isMiddle == (_logic.Hanging == 3) && _logic.Hanging > BellVoices.Bells ? isMiddle ? 2 : more + 1 : -1;
         }
 
-        PlayerController OwnerOf(int voice) => _logic.HasOwners && voice >= 0 && voice < _owners.Count ? _owners[voice] : null;
+        PlayerController OwnerOf(int voice) =>
+            voice < 0 || _owners.Count == 0 ? null : !_logic.HasOwners ? _owners[0] : voice < _owners.Count ? _owners[voice] : null;
 
         void OnStruck(StrikeBell bell)
         {
@@ -194,6 +196,11 @@ namespace Echo.World
             {
                 struck.Refuse(OwnerOf(voice));
                 return;
+            }
+
+            if (!_logic.Together && !bell.LastWasEcho && _logic.Lit == 0)
+            {
+                _echoBell = voice;
             }
 
             bool opened = _logic.Strike(voice, bell.LastWasEcho, by);
@@ -268,7 +275,7 @@ namespace Echo.World
             foreach (LockBell bell in _all)
             {
                 int voice = VoiceOf(bell);
-                bell.Show(deltaTime, _logic, voice, OwnerOf(voice), _joinManager.Players, _config, _block);
+                bell.Show(deltaTime, _logic, voice, OwnerOf(voice), voice == _echoBell, _joinManager.Players, _config, _block);
             }
         }
     }

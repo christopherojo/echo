@@ -13,7 +13,7 @@ namespace Echo.Session
         /// <summary>As for five, whoever plays; bosses hit harder, rest less and string more attacks together.</summary>
         Evil,
 
-        /// <summary>As for six, whoever plays; bosses hit much harder, take less, rest less, are quicker and string the most attacks together.</summary>
+        /// <summary>As for six, whoever plays; bosses hit much harder, take less, rest less, are quicker and string the most attacks together, and no well heals before them.</summary>
         Impossible,
 
         /// <summary>At least as many as for three. (It stands down here because settings keep the number; see <see cref="Difficulty.Order"/>.)</summary>
@@ -37,6 +37,12 @@ namespace Echo.Session
 
         /// <summary>What the settings say.</summary>
         public static DifficultyLevel Level { get; set; }
+
+        /// <summary>What the settings say: the wells before the bosses stand dry, however hard it is.</summary>
+        public static bool DryWells { get; set; }
+
+        /// <summary>The wells before the bosses heal and fill flasks. Never with Impossible (N401).</summary>
+        public static bool WellsHeal => !DryWells && Level != DifficultyLevel.Impossible;
 
         /// <summary>
         /// So many fighters are answered with more foes and more health. Whoever a fight is meant for beyond that makes it denser instead

@@ -14,7 +14,7 @@ namespace Echo.Session
     public sealed class LastInputWatch : MonoBehaviour
     {
         /// <summary>A knock against the table is not somebody taking the mouse (pixels in a frame).</summary>
-        const float Moved = 3f;
+        public const float Moved = 3f;
 
         readonly Dictionary<(int First, int Second), PadTwins> _twins = new Dictionary<(int First, int Second), PadTwins>();
 
