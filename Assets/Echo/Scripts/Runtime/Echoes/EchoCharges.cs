@@ -71,6 +71,18 @@ namespace Echo.Echoes
             return true;
         }
 
+        /// <summary>For an echo that only lends a hand. False, and nothing is spent, if there isn't enough.</summary>
+        public bool TrySpendParts(int parts)
+        {
+            if (Parts < parts)
+            {
+                return false;
+            }
+
+            Parts -= parts;
+            return true;
+        }
+
         /// <summary>Carried over from another stage.</summary>
         public void Restore(int parts)
         {

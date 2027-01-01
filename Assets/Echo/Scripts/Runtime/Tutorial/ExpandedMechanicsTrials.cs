@@ -317,7 +317,7 @@ namespace Echo.Tutorial
             return false;
         }
 
-        static bool IsOut(EchoCaster caster) => caster.Ghost != null && caster.Ghost.IsVisible;
+        static bool IsOut(EchoCaster caster) => caster.AnyOut;
 
         void ShowLife()
         {

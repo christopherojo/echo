@@ -31,8 +31,9 @@ namespace Echo.Bosses
         }
 
         [Header("Three parts, and the great echo with two of its own: a piece of health for each half")]
-        [Min(1f)] public float PieceHealth = 300f;
-        [Min(1f)] public float PieceHealthAlone = 125f;
+        [Tooltip("Of one piece, against two players and against one. He is the last boss: it is meant for swords that have been made about twice as strong, and for players who use their echoes.")]
+        [Min(1f)] public float PieceHealth = 1000f;
+        [Min(1f)] public float PieceHealthAlone = 460f;
 
         [Tooltip("The two of the third part are so many times as strong, and those of the great echo.")]
         [Min(0.1f)] public float LastPieces = 1.6f;
@@ -57,16 +58,16 @@ namespace Echo.Bosses
         [Min(0f)] public float EchoTall = 2.05f;
 
         [Tooltip("While his light burns he is shut: this share of every blow counts, from every side.")]
-        [Range(0f, 1f)] public float ShutShare = 0.4f;
+        [Range(0f, 1f)] public float ShutShare = 0.35f;
 
         [Tooltip("While his light is out he is open: this share of every blow counts, from every side.")]
-        [Min(0f)] public float OpenShare = 1.4f;
+        [Min(0f)] public float OpenShare = 1.25f;
 
         [Tooltip("A blow moves him this far while he is shut (m).")]
         [Min(0f)] public float GivesWay = 0.12f;
 
         [Tooltip("So many blows while he is shut, none longer than this after the last (s), and he answers whoever stays that near.")]
-        [Min(1)] public int Patience = 7;
+        [Min(1)] public int Patience = 6;
         [Min(1)] public int PatienceAlone = 5;
         [Min(0f)] public float PatienceRests = 2f;
 
@@ -77,20 +78,23 @@ namespace Echo.Bosses
         [Min(0f)] public float AfterPiece = 0.7f;
 
         [Header("How long he is open")]
-        [Min(0f)] public float OpenLantern = 2.2f;
-        [Min(0f)] public float OpenBurst = 3.6f;
-        [Min(0f)] public float OpenBoth = 4f;
+        [Min(0f)] public float OpenLantern = 1.8f;
+        [Min(0f)] public float OpenBurst = 3f;
+        [Min(0f)] public float OpenBoth = 3.2f;
         [Min(0f)] public float OpenOne = 1f;
-        [Min(0f)] public float OpenDance = 1.8f;
-        [Min(0f)] public float OpenTrip = 4f;
-        [Min(0f)] public float OpenBeam = 4f;
-        [Min(0f)] public float OpenGrasp = 3.4f;
-        [Min(0f)] public float OpenFlail = 2.1f;
-        [Min(0f)] public float OpenLamp = 3.6f;
-        [Min(0f)] public float OpenStuck = 3.4f;
-        [Min(0f)] public float OpenCaught = 2.8f;
-        [Min(0f)] public float OpenMirrored = 3.8f;
+        [Min(0f)] public float OpenDance = 1.6f;
+        [Min(0f)] public float OpenTrip = 3.2f;
+        [Min(0f)] public float OpenBeam = 3.2f;
+        [Min(0f)] public float OpenGrasp = 2.8f;
+        [Min(0f)] public float OpenFlail = 1.8f;
+        [Min(0f)] public float OpenLamp = 2.8f;
+        [Min(0f)] public float OpenStuck = 2.8f;
+        [Min(0f)] public float OpenCaught = 2.4f;
+        [Min(0f)] public float OpenMirrored = 3f;
         [Min(0f)] public float OpenHalfMirrored = 1.6f;
+
+        [Tooltip("The echoes of the players have struck him so often that he can't hold himself.")]
+        [Min(0f)] public float OpenStrained = 1.8f;
 
         [Header("How he moves")]
         [Tooltip("With the pole: near them, and when they are far away.")]
@@ -107,16 +111,16 @@ namespace Echo.Bosses
 
         [Tooltip("In the air, and when he has somewhere to be.")]
         [Min(0f)] public float DriftSpeed = 3f;
-        [Min(0f)] public float DriftFast = 5.5f;
+        [Min(0f)] public float DriftFast = 6.5f;
         [Min(0f)] public float CrownTurn = 200f;
 
         [Tooltip("Between two attacks, in each part (least and most).")]
-        public Vector2 PolePause = new Vector2(0.3f, 0.65f);
-        public Vector2 HooksPause = new Vector2(0.2f, 0.5f);
-        public Vector2 CrownPause = new Vector2(0.35f, 0.7f);
+        public Vector2 PolePause = new Vector2(0.2f, 0.45f);
+        public Vector2 HooksPause = new Vector2(0.12f, 0.35f);
+        public Vector2 CrownPause = new Vector2(0.2f, 0.45f);
 
         [Tooltip("So much more between two attacks against one player.")]
-        [Min(0f)] public float AlonePause = 0.65f;
+        [Min(0f)] public float AlonePause = 0.5f;
 
         [Tooltip("And so much more while one of them is down. In the great echo's second half its pauses are this share of the usual ones.")]
         [Min(0f)] public float DownPause = 0.7f;
@@ -142,6 +146,42 @@ namespace Echo.Bosses
         [Tooltip("After the beat he gives himself so long to get near enough for the next one (s). Then the row is over, and he rests.")]
         [Min(0f)] public float RowWaits = 1f;
 
+        [Header("Nobody learns him by heart")]
+        [Tooltip("From the second half of the first part on: how often he holds a blow back at the top of its wind-up (share), and for how long, least and most (s). The sign still comes its usual time before the blow.")]
+        [Range(0f, 1f)] public float HoldsBack = 0.25f;
+        public Vector2 HoldsFor = new Vector2(0.35f, 0.45f);
+
+        [Tooltip("How often a swing doesn't come back but turns into the blow from above; the dance ends with the chain off the floor; the strokes of the lantern break off into his foot or his leap (share).")]
+        [Range(0f, 1f)] public float SwingDrops = 0.35f;
+        [Range(0f, 1f)] public float DanceSnatches = 0.35f;
+        [Range(0f, 1f)] public float FlailBreaks = 0.5f;
+
+        [Tooltip("Whoever drinks where he reaches them gets an answer so often (share), once for each drink.")]
+        [Range(0f, 1f)] public float AnswersDrink = 0.5f;
+
+        [Tooltip("Whoever has kept further off than this (m) for so long (s) runs from him: then he throws.")]
+        [Min(0f)] public float RunsFar = 4.4f;
+        [Min(0f)] public float RunsFor = 1.1f;
+
+        [Tooltip("With the hooks he also throws at whoever he has run after for so long without coming near enough to strike, and so long if a hook was his last attack (s).")]
+        [Min(0f)] public float Chases = 1.2f;
+        [Min(0f)] public float ChasesAgain = 2.5f;
+
+        [Header("An echo of himself, from his second part on")]
+        [Tooltip("It does this share of the damage of the blow it repeats.")]
+        [Range(0f, 1f)] public float SelfShare = 0.6f;
+
+        [Tooltip("So long at least between two of them (s), and how often one comes along with an attack once that is over (share).")]
+        [Min(0f)] public float SelfRest = 6f;
+        [Range(0f, 1f)] public float SelfOften = 0.6f;
+
+        [Tooltip("It is there for so long at least before it strikes (s), and comes over the floor this fast (m/s).")]
+        [Min(0.6f)] public float SelfForms = 0.95f;
+        [Min(0f)] public float SelfSpeed = 8f;
+
+        [Tooltip("Alone they get so much time between his last blow and the echo's (s); of two it goes for the other one, between two of his blows.")]
+        [Min(0.45f)] public float SelfAlone = 0.75f;
+
         [Tooltip("Nearer than this the lantern swings past over them. The pole doesn't.")]
         [Min(0f)] public float Inside = 1.15f;
 
@@ -152,8 +192,8 @@ namespace Echo.Bosses
         [Tooltip("But none of them is wound up for less than this (s), whatever the difficulty does as well: it has to be seen.")]
         [Min(0.3f)] public float ShortestWindUp = 0.5f;
 
-        [Header("All the way round")]
-        [Tooltip("He turns round himself with all he holds. Reach: about him, times his size. Whoever is this high is over it.")]
+        [Header("All the way round, with both hooks")]
+        [Tooltip("He turns round himself with both of them on their chains. Reach: about him, times his size. Whoever is this high is over it.")]
         public Blow Spin = new Blow(16f, 3.3f, 2.6f, 0.9f);
         [Min(0f)] public float SpinHeight = 0.6f;
 
@@ -175,7 +215,10 @@ namespace Echo.Bosses
 
         [Tooltip("Half the width the lantern comes down on.")]
         [Min(0f)] public float DropHalf = 0.45f;
-        public Blow Prod = new Blow(8f, 1.8f, 2f, 0.5f);
+        public Blow Prod = new Blow(10f, 1.8f, 1f, 0.5f);
+
+        [Tooltip("Half as wide the end of the pole is when it comes (degrees).")]
+        [Range(5f, 45f)] public float ProdWide = 18f;
 
         [Tooltip("When he has had enough: all round him.")]
         public Blow Ward = new Blow(10f, 2.7f, 3f, 0.5f);
@@ -183,6 +226,18 @@ namespace Echo.Bosses
         [Tooltip("The lantern hangs on a chain: it strikes this much after the pole. The slower swing gives it that time.")]
         [Range(0.2f, 1f)] public float SwingPace = 0.5f;
         [Range(0f, 4f)] public float LanternBehind = 2f;
+
+        [Header("The lantern thrown, at whoever keeps away or drinks")]
+        [Tooltip("Reach: no further than this; and no nearer than the number below (m).")]
+        public Blow Cast = new Blow(20f, 9f, 2f, 0.7f);
+        [Min(0f)] public float CastNear = 4f;
+
+        [Tooltip("It strikes this far round where it lands (m).")]
+        [Min(0f)] public float CastHalf = 0.9f;
+
+        [Tooltip("Then he drags it home. Reach: half as wide its way is; whoever is this high is over it (m).")]
+        public Blow Haul = new Blow(12f, 0.35f, 1.2f, 0f);
+        [Min(0f)] public float HaulHeight = 0.45f;
 
         [Header("The arcs that hang in the air")]
         [Tooltip("He shuts the lantern when so many hang, or so long after the first.")]
@@ -217,12 +272,33 @@ namespace Echo.Bosses
         [Tooltip("Of three or four the hooks come for two. So long after they have landed they land once more, on the others (s): he has to have them back first, and the sign needs its time.")]
         [Min(0.95f)] public float BothAgain = 1.05f;
 
-        public Blow Dance = new Blow(12f, 2f, 0.6f, 0.8f);
-        public Blow DanceLast = new Blow(20f, 2.1f, 2.4f, 0.8f);
-        [Tooltip("He comes this far with each cut.")]
-        [Min(0f)] public float DanceStep = 1.5f;
+        [Tooltip("Whoever stands so near the way of a chain that flies at the other one is caught in their place (m).")]
+        [Min(0f)] public float InTheWay = 0.6f;
 
-        public Blow Snatch = new Blow(10f, 2.3f, 3f, 0.7f);
+        [Tooltip("Whoever a hook has caught he hauls in to here (m), in so long (s).")]
+        [Min(0f)] public float ReelsTo = 2.3f;
+        [Min(0.05f)] public float ReelTakes = 0.42f;
+
+        [Tooltip("One hook for somebody who runs from him or drinks. Reach: from the number below out to here (m).")]
+        public Blow Fetch = new Blow(12f, 11.5f, 0f, 0.7f);
+        [Min(0f)] public float FetchNear = 4.6f;
+
+        [Header("The chain across the hall")]
+        [Tooltip("Both hooks fly out past them, the chain between them lies there, and he hauls it in. Reach: so far out at most (m).")]
+        public Blow Rake = new Blow(16f, 12f, 2f, 0.8f);
+
+        [Tooltip("Half as long the chain is out there; whoever is this high is over it (m); and so long until the next one (s).")]
+        [Min(0f)] public float RakeHalf = 4.5f;
+        [Min(0f)] public float RakeHeight = 0.45f;
+        [Min(0f)] public float RakeRest = 11f;
+
+        [Header("The dance, and the chain off the floor")]
+        public Blow Dance = new Blow(12f, 1.35f, 0.6f, 0.8f);
+        public Blow DanceLast = new Blow(20f, 1.45f, 2.4f, 0.8f);
+        [Tooltip("He comes this far with each cut.")]
+        [Min(0f)] public float DanceStep = 2f;
+
+        public Blow Snatch = new Blow(14f, 2.3f, 3f, 0.7f);
         [Tooltip("Whoever is this high above the floor is over the chain.")]
         [Min(0f)] public float SnatchHigh = 0.35f;
 
@@ -282,6 +358,9 @@ namespace Echo.Bosses
         [Tooltip("Struck, it drinks nothing for so long (s).")]
         [Min(0f)] public float LampChokes = 0.8f;
 
+        [Tooltip("Where two burn, one that is struck out glimmers on for so long (s): the other one has to go out as well by then, or it burns again.")]
+        [Min(0f)] public float LampGlimmers = 3f;
+
         [Tooltip("He goes for whoever has come this near to a lamp (m).")]
         [Min(0f)] public float LampGuards = 6f;
         [Min(0f)] public float LampAfter = 0.5f;
@@ -292,7 +371,7 @@ namespace Echo.Bosses
 
         [Tooltip("Struck out, it gives its owner back this share of what it drank. Burnt down, he gets this much of a crown piece back.")]
         [Range(0f, 1f)] public float LampGivesBack = 0.7f;
-        [Range(0f, 1f)] public float LampFeedsHim = 0.4f;
+        [Range(0f, 1f)] public float LampFeedsHim = 0.25f;
 
         [Header("Holds you both")]
         [Tooltip("When his hands close.")]
@@ -308,14 +387,19 @@ namespace Echo.Bosses
         [Min(1)] public int GraspFlamesAlone = 3;
 
         [Header("Swings the lantern")]
-        public Blow Flail = new Blow(12f, 2.2f, 1.2f, 0.8f);
+        public Blow Flail = new Blow(12f, 2f, 1.2f, 0.8f);
         [Min(0f)] public float FlailSpeed = 5.8f;
         [Min(0f)] public float FlailSpeedAlone = 5f;
 
         [Header("He is the king: a foot that comes down, and a leap that lands with the lantern")]
         [Tooltip("Reach: how far the ring runs out from under his foot.")]
         public Blow Stomp = new Blow(12f, 9f, 1.4f, 0.55f);
-        public Blow Pounce = new Blow(18f, 3.6f, 2.4f, 0.8f);
+
+        [Tooltip("Reach: how far round the lantern where it lands.")]
+        public Blow Pounce = new Blow(20f, 1.45f, 2.4f, 0.8f);
+
+        [Tooltip("He leaps to where they will be in so long (s), if they go on like this.")]
+        [Range(0f, 0.6f)] public float PounceLeads = 0.3f;
 
         [Tooltip("He leaps no further than this (m).")]
         [Min(1f)] public float PounceFar = 10f;
@@ -337,18 +421,21 @@ namespace Echo.Bosses
         [Header("Last part: the great echo")]
         [Min(0f)] public float EchoSpeed = 3.2f;
         [Min(0f)] public float EchoTurn = 130f;
-        public Vector2 EchoPause = new Vector2(0.45f, 0.9f);
+        public Vector2 EchoPause = new Vector2(0.3f, 0.6f);
 
         [Tooltip("It stays this near to a place this far ahead (north) of the middle (m): there it is seen whole.")]
         [Min(0f)] public float EchoRoams = 6.5f;
         public float EchoAhead = 3f;
 
-        [Tooltip("Whoever stays at its feet and strikes is flung away.")]
-        public Blow Shove = new Blow(10f, 6.4f, 4f, 0.7f);
-
         [Header("It brings the lantern down")]
+        [Tooltip("Reach: no further out than this; and no nearer than the number below (m).")]
         public Blow Crush = new Blow(24f, 9.5f, 3f, 0f);
-        [Min(0f)] public float CrushHalf = 1.4f;
+        [Min(0f)] public float CrushNear = 5.5f;
+
+        [Tooltip("It strikes this far round where it lands; and the chain comes down with it over so much of the way there, so wide to each side (m).")]
+        [Min(0f)] public float CrushHalf = 1.6f;
+        [Min(0f)] public float CrushLong = 3f;
+        [Min(0f)] public float CrushLane = 0.5f;
 
         [Tooltip("The rings that run out from there. Whoever is this high is over them.")]
         public Blow Ring = new Blow(13f, 24f, 1.6f, 0f);
@@ -368,10 +455,14 @@ namespace Echo.Bosses
         [Tooltip("Reach: the hand itself gets half as far; the rest is the light it pushes before it.")]
         public Blow Palm = new Blow(18f, 16f, 3f, 0.9f);
         [Min(0f)] public float PalmHalf = 0.75f;
-        [Min(0f)] public float PalmHeight = 0.8f;
+        [Min(0f)] public float PalmHeight = 0.5f;
 
         [Header("The lantern on its long chain, low, all the way round")]
-        public Blow Reap = new Blow(16f, 11.5f, 2.6f, 0.8f);
+        [Tooltip("Reach: how far out the lantern flies. The chain rises from there to its hand: nearer to it one stands under it.")]
+        public Blow Reap = new Blow(18f, 11.5f, 2.6f, 0.8f);
+
+        [Tooltip("The last round it draws the chain in to here: whoever has stepped inside is in its way now (m).")]
+        [Min(0f)] public float ReapNear = 7.4f;
         [Min(0f)] public float ReapHeight = 0.8f;
         [Tooltip("So long at least between two of them (s): at the beginning of each half, and at its end.")]
         [Min(0f)] public float ReapRest = 9f;
@@ -385,7 +476,7 @@ namespace Echo.Bosses
         [Tooltip("Reach: how far the ring runs out. What it does to somebody is the same for every ring of the great echo (Ring).")]
         public Blow GreatStomp = new Blow(13f, 24f, 1.6f, 0.7f);
 
-        [Tooltip("Reach: how wide it crushes where it comes down. A ring runs out from there as well.")]
+        [Tooltip("Reach: how wide it crushes where it comes down.")]
         public Blow Leap = new Blow(26f, 3.4f, 3.6f, 1f);
 
         [Tooltip("Up there it hangs for so long, least and most, never twice about the same (s): nobody can count it. It casts no shadow.")]
@@ -447,9 +538,8 @@ namespace Echo.Bosses
 
         [Tooltip("The lantern comes in from out there so long after it left, and again so often (s).")]
         [Min(0f)] public float AwayStrikesFirst = 2.6f;
-        [Min(2.5f)] public float AwayStrikesEvery = 4f;
-        public Blow StrikeIn = new Blow(18f, 2.4f, 2.4f, 0f);
-        [Min(0f)] public float StrikeInRing = 8f;
+        [Min(2.5f)] public float AwayStrikesEvery = 3f;
+        public Blow StrikeIn = new Blow(20f, 2.4f, 2.4f, 0f);
 
         [Tooltip("So many foes at the same time, and so many in all; and against one player.")]
         [Range(0, 2)] public int AwayFoes = 2;
@@ -469,6 +559,7 @@ namespace Echo.Bosses
         public float Weight(KeeperPart part) => part == KeeperPart.Crown ? LastPieces : part == KeeperPart.Echo ? EchoPieces : 1f;
         public float PieceStrength(bool together, KeeperPart part) => (together ? PieceHealth : PieceHealthAlone) * Weight(part);
         public float SizeOf(KeeperPart part) => part == KeeperPart.Hooks ? SizeHooks : part == KeeperPart.Crown ? SizeCrown : part == KeeperPart.Echo ? SizeEcho : 1f;
+
         public int PatienceOf(bool together) => together ? Patience : PatienceAlone;
 
         /// <param name="beyond">So many more than two stand.</param>
@@ -488,6 +579,9 @@ namespace Echo.Bosses
             int calls = Mathf.Max(1, Mathf.Min(CallsMost, left <= CallsThree ? 3 : left <= CallsTwo ? 2 : 1) - (together ? 0 : 1));
             return beyond > 0 ? Mathf.Min(CallsMostMany, calls + beyond) : calls;
         }
+
+        /// <summary>What an echo of him repeats, as it was when he did it himself.</summary>
+        public Blow Repeats(KeeperSelfKind kind) => kind == KeeperSelfKind.Swing ? Lantern : kind == KeeperSelfKind.Drop ? Drop : DanceLast;
 
         /// <summary>How often he goes all the way round, against his other attacks.</summary>
         public float SpinWeight(float spent) => spent < SpinSince ? 0f : Mathf.Lerp(SpinOften.x, SpinOften.y, Mathf.InverseLerp(SpinSince, 1f, spent));

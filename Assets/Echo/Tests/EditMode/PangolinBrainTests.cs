@@ -582,6 +582,51 @@ namespace Echo.Tests.EditMode
             Assert.That(took, Is.EqualTo(due).Within(Step * 3f));
         }
 
+        /// <summary>Round so far from straight behind it, with the clock (degrees), and so far out (m).</summary>
+        Vector2 RoundIt(float degrees, float away)
+        {
+            float a = (_brain.Heading + 180f + degrees) * Mathf.Deg2Rad;
+            return _brain.Position + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * away;
+        }
+
+        /// <summary>N406: where the front edge of its tail is was measured in the clip. Whoever stands there is struck in that frame, near its root as at its tip.</summary>
+        [TestCase(24, 3.2f, 22f)]
+        [TestCase(25, 2.4f, 80f)]
+        [TestCase(27, 4f, 100f)]
+        [TestCase(30, 3.2f, 179f)]
+        [TestCase(33, 4.7f, 216f)]
+        [TestCase(37, 3.2f, 325f)]
+        public void ItsTail_StrikesAsItIsSeenToArrive(int frame, float away, float edge)
+        {
+            Started();
+            Until(() => _brain.Phase == PangolinPhase.Whip, () => Players(_brain.Position - _brain.Forward * 3.4f));
+            _hits.Clear();
+
+            // It touches them half a player earlier.
+            Vector2 at = RoundIt(edge + 0.4f / away * Mathf.Rad2Deg, away);
+            float due = _brain.TimeToHeavy(new Vector3(at.x, 0f, at.y));
+            Until(() => _hits.Count > 0, Players(at), 2f);
+            Assert.That(_brain.Phase, Is.EqualTo(PangolinPhase.Whip));
+            Assert.That(_brain.PhaseTime, Is.EqualTo(frame / 30f).Within(0.035f));
+            Assert.That(due, Is.EqualTo(frame / 30f).Within(0.035f), "And its sign says so.");
+        }
+
+        /// <summary>At 30/30 s it lies from 145 to 166 degrees round, four metres out. Behind it one is safe, on it not.</summary>
+        [TestCase(130f, 0)]
+        [TestCase(155f, 1)]
+        public void ItsTail_HurtsNobodyItHasPassed(float round, int struck)
+        {
+            Started();
+            Until(() => _brain.Phase == PangolinPhase.Whip, () => Players(_brain.Position - _brain.Forward * 3.4f));
+            Until(() => _brain.PhaseTime >= 1f, Players(new Vector2(200f, 0f)), 2f);
+            _hits.Clear();
+            List<BossTarget> there = Players(RoundIt(round, 4f));
+            Tick(there);
+            Assert.That(_hits.Count, Is.EqualTo(struck));
+            Until(() => _brain.Phase != PangolinPhase.Whip, there, 2f);
+            Assert.That(_hits.Count(hit => hit.Blow == PangolinBlow.Whip), Is.EqualTo(struck));
+        }
+
         [Test]
         public void ItsTail_NeverComesTwiceRunning()
         {

@@ -36,10 +36,89 @@ namespace Echo.Bosses
         public const float BothBack = 0.42f;
         public static float BothClip(float time, float again)
         {
-            const float ends = 1.2f, winds = 0.45f;
-            float from = again - (BothLands - winds);
-            return again <= 0f || time < ends ? time : time < from ? Mathf.Lerp(ends, winds, Mathf.SmoothStep(0f, 1f, (time - ends) / (from - ends))) : BothLands + time - again;
+            float from = again - (BothLands - ThrowWinds);
+            return again <= 0f || time < ThrowEnds ? ThrowClip(time, BothLands, HookFlies)
+                : time < from ? Mathf.Lerp(ThrowEnds, ThrowClip(ThrowWinds, BothLands, HookFlies), Mathf.SmoothStep(0f, 1f, (time - ThrowEnds) / (from - ThrowEnds))) : ThrowClip(BothLands + time - again, BothLands, HookFlies);
         }
+
+        /// <summary>Where his arms are with a throw behind them, and wound up for it (s of the clip).</summary>
+        const float ThrowEnds = 1.2f, ThrowWinds = 0.45f;
+
+        /// <summary>His arms let go in the moment in which the hooks leave them, however long those fly.</summary>
+        static float ThrowClip(float time, float lands, float flies) => time < lands - flies ? time / (lands - flies) * BothLeaves
+            : time < lands ? Mathf.Lerp(BothLeaves, BothLands, (time - lands + flies) / flies) : BothLands + time - lands;
+
+        /// <summary>A hook is in the air for so long, and stays so long where it has landed before he drags it home (s).</summary>
+        public const float HookFlies = 0.22f, HookHolds = 0.1f;
+
+        /// <summary>
+        /// Where a thrown hook, or his lantern, is between his hand and the place it lands: in a low bow out there, and then home over the floor,
+        /// slowly first, with all its weight, and off the floor again only before his feet.
+        /// </summary>
+        /// <param name="since">So long ago it has landed; below 0 it is on its way (s).</param>
+        /// <param name="flies">So long it is in the air (s).</param>
+        /// <param name="holds">So long it stays there, and so long after it has landed it is back in his hand (s).</param>
+        /// <param name="floor">So high it is when it drags over the floor.</param>
+        public static Vector3 ThrownAt(Vector3 hand, Vector3 lands, float since, float flies, float holds, float home, float floor)
+        {
+            if (since < 0f)
+            {
+                float goes = Mathf.Clamp01(1f + since / flies), far = (lands - hand).magnitude;
+                return Vector3.Lerp(hand, lands, goes) + Vector3.up * ((0.35f + 0.04f * far) * 4f * goes * (1f - goes));
+            }
+
+            if (since < holds)
+            {
+                return lands;
+            }
+
+            float comes = Mathf.Clamp01((since - holds) / Mathf.Max(0.01f, home - holds)), share = comes * comes;
+            Vector3 at = Vector3.Lerp(lands, hand, share);
+            float drops = Mathf.Lerp(lands.y, Mathf.Min(lands.y, floor), Mathf.SmoothStep(0f, 1f, comes / 0.25f));
+            at.y = Mathf.Lerp(drops, hand.y, Mathf.SmoothStep(0f, 1f, (share - 0.72f) / 0.28f));
+            return at;
+        }
+
+        /// <summary>One hook, far out: it lands after so long and has flown for so long (s).</summary>
+        public const float FetchLands = 1.05f, FetchFlies = 0.28f;
+        public static float FetchClip(float time) => ThrowClip(time, FetchLands, FetchFlies);
+
+        /// <summary>
+        /// Both hooks go out past them and land; the chain between them lies there for a while; then he hauls it in (s). His arms go back to where he wound
+        /// up while he does.
+        /// </summary>
+        public const float RakeLands = 1.2f, RakeFlies = 0.32f, RakeFrom = 1.85f, RakeEnds = 3.1f;
+        public static float RakeClip(float time) => time < RakeLands + ThrowEnds - BothLands ? ThrowClip(time, RakeLands, RakeFlies)
+            : Mathf.Lerp(ThrowEnds, ThrowWinds, Mathf.SmoothStep(0f, 1f, (time - RakeFrom) / (RakeEnds - RakeFrom)));
+
+        /// <summary>How far the chain has come home (0 to 1): it takes him a moment to get it going.</summary>
+        public static float RakeHome(float time)
+        {
+            float share = Mathf.Clamp01((time - RakeFrom) / (RakeEnds - RakeFrom));
+            return share * share * (1.6f - 0.6f * share);
+        }
+
+        /// <summary>
+        /// The thrown lantern: he whirls it over his head, lets it go, it lands, lies there, and he drags it home (s). The clip is the one in which it comes
+        /// down before him.
+        /// </summary>
+        public const float CastLeaves = 0.9f, CastLands = 1.15f, CastHauls = 1.62f, CastHome = 2.15f;
+        public static float CastClip(float time) => time < CastLeaves ? time : time < CastLands ? Mathf.Lerp(CastLeaves, DropTo, (time - CastLeaves) / (CastLands - CastLeaves))
+            : time < CastHauls ? DropTo : time < CastHome ? Mathf.Lerp(DropTo, DropTo + 0.35f, (time - CastHauls) / (CastHome - CastHauls)) : DropTo + 0.35f + time - CastHome;
+
+        /// <summary>How far the lantern has come home over the floor (0 to 1).</summary>
+        public static float CastComes(float time)
+        {
+            float share = Mathf.Clamp01((time - CastHauls) / (CastHome - CastHauls));
+            return share * share;
+        }
+
+        /// <summary>
+        /// An echo of him does what he did once more: when its blow falls in that clip, and from where on it is shown (s). Before that it stands as it does
+        /// at the start of it.
+        /// </summary>
+        public static (float From, float Strikes) SelfTimes(KeeperSelfKind kind) => kind == KeeperSelfKind.Swing ? (0f, 25.5f / Rate) : kind == KeeperSelfKind.Drop ? (0f, DropFrom + 0.5f / Rate) : (28f / Rate, 48.5f / Rate);
+        public static string SelfClip(KeeperSelfKind kind) => kind == KeeperSelfKind.Cut ? "Dance" : kind.ToString();
 
         public const float SnatchFrom = 18 / Rate, SnatchTo = 22 / Rate;
         public const float BindAt = 1.42f;
@@ -64,8 +143,8 @@ namespace Echo.Bosses
         /// <summary>It roars, the lamps burst, and it goes on (s).</summary>
         public const float RouseAt = 1.2f, Rouse = 2.3f;
 
-        /// <summary>The great echo: how long the lantern takes to come down and back out of the floor, and the shove at its feet.</summary>
-        public const float StampAt = 1.4f, StampOut = 0.8f, ShoveAt = 0.95f;
+        /// <summary>The great echo: how long the lantern takes to come down, and back out of the floor.</summary>
+        public const float StampAt = 1.4f, StampOut = 0.8f;
 
         /// <summary>The clip in which the lantern comes down, for the great echo: slower, and held as long as it sticks.</summary>
         public static float StampClip(float time, float sticks) => time < StampAt ? time / StampAt * DropFrom : time < StampAt + sticks ? DropFrom : DropFrom + time - StampAt - sticks;
@@ -243,7 +322,7 @@ namespace Echo.Bosses
         {
             if (!IsSwing(act))
             {
-                return act == KeeperAct.Prod ? time < ProdFrom ? time * 13f / 14f : time - 1 / Rate : act == KeeperAct.Flail ? FlailClip(time) : act == KeeperAct.Pounce ? PounceClip(time) : time;
+                return act == KeeperAct.Prod ? time < ProdFrom ? time * 13f / 14f : time - 1 / Rate : act == KeeperAct.Flail ? FlailClip(time) : act == KeeperAct.Pounce ? PounceClip(time) : act == KeeperAct.Cast ? CastClip(time) : act == KeeperAct.Fetch ? FetchClip(time) : act == KeeperAct.Rake ? RakeClip(time) : time;
             }
 
             (float from, float to) = Slow(act);

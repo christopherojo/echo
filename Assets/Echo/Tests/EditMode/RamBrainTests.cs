@@ -6,66 +6,9 @@ using UnityEngine;
 
 namespace Echo.Tests.EditMode
 {
-    /// <summary>The Clockhorn Ram in a round court round the origin, as large as in the scene, with walls like the scene's.</summary>
-    public class RamBrainTests
+    /// <summary>The Clockhorn Ram: where it goes, what it does and when it is open.</summary>
+    public class RamBrainTests : RamFightTests
     {
-        const float Step = 1f / 60f;
-        const float Radius = 16.7f;
-
-        RamConfig _config;
-        RamCourt _court;
-        RamBrain _brain;
-        readonly List<RamHit> _hits = new List<RamHit>();
-        readonly List<RamEvent> _events = new List<RamEvent>();
-        int _snowed;
-
-        [SetUp]
-        public void SetUp()
-        {
-            _config = ScriptableObject.CreateInstance<RamConfig>();
-            _court = new RamCourt(Vector2.zero, Radius, new[] { new Vector2(-9f, -4.6f), new Vector2(9.6f, -5.8f), new Vector2(0.6f, 8f) }, new[] { 2.7f, 2.7f, 2.7f }, new[] { 12f, -14f, 3f });
-            _brain = new RamBrain(_config, _court, new Vector2(0f, 22.4f), 9f);
-            _hits.Clear();
-            _events.Clear();
-            _snowed = 0;
-        }
-
-        [TearDown]
-        public void TearDown() => Object.DestroyImmediate(_config);
-
-        static List<BossTarget> Players(params Vector2[] positions) => positions.Select((at, i) => new BossTarget(i, new Vector3(at.x, 0f, at.y), true)).ToList();
-
-        void Tick(List<BossTarget> players)
-        {
-            _hits.AddRange(_brain.Tick(Step, players));
-            _events.AddRange(_brain.Events);
-            _snowed += _brain.TickSlides(Step, players).Count;
-        }
-
-        void Until(System.Func<bool> so, System.Func<List<BossTarget>> players, float longest = 40f)
-        {
-            for (float t = 0f; t < longest; t += Step)
-            {
-                if (so())
-                {
-                    return;
-                }
-
-                Tick(players());
-            }
-
-            Assert.Fail($"It didn't happen in {longest} s ({_brain.Phase}, {_brain.Attack}).");
-        }
-
-        void Until(System.Func<bool> so, List<BossTarget> players, float longest = 40f) => Until(so, () => players, longest);
-
-        void Started(bool together = false)
-        {
-            _brain.Together = together;
-            _brain.HealthLeft = 1f;
-            _brain.Begin();
-        }
-
         // ---- the court --------------------------------------------------------------------------------------------------
 
         [Test]
@@ -98,7 +41,13 @@ namespace Echo.Tests.EditMode
         public void ItRuns_AsOftenAsItsHornsClicked()
         {
             Started();
-            List<BossTarget> far = Players(new Vector2(-6f, 9f));
+            Vector2 at = new Vector2(-6f, 9f);
+            System.Func<List<BossTarget>> far = () =>
+            {
+                // Whoever lets it come near gets its hooves instead.
+                at = _brain.Phase == RamPhase.Stalk && (at - _brain.Position).magnitude < 7f ? new Vector2(-6f, _brain.Position.y > 0f ? -9f : 9f) : at;
+                return Players(at);
+            };
             foreach (int stage in new[] { 0, 1, 2 })
             {
                 _brain.HealthLeft = new[] { 1f, 0.5f, 0.2f }[stage];
@@ -306,6 +255,38 @@ namespace Echo.Tests.EditMode
             Assert.That(slides.Count, Is.Zero);
         }
 
+        [Test]
+        public void OnItsPerch_ItStompsQuickerAndQuicker_AndThenTheSlopeBreaks()
+        {
+            List<BossTarget> two = Players(new Vector2(-6f, 2f), new Vector2(6f, 2f));
+            Started(together: true);
+            _brain.HealthLeft = 0.6f;
+            Until(() => _brain.Phase == RamPhase.Above, two, 60f);
+            _events.Clear();
+            var stomps = new List<float>();
+            var slides = new List<float>();
+            for (float t = 0f; _brain.Phase == RamPhase.Above && t < 30f; t += Step)
+            {
+                Tick(two);
+                stomps.AddRange(_brain.Events.Where(one => one.Kind == RamEventKind.PerchStomp).Select(_ => t));
+                slides.AddRange(_brain.Events.Where(one => one.Kind == RamEventKind.SlideSent).Select(_ => t));
+            }
+
+            Assert.That(_events.Where(one => one.Kind == RamEventKind.PerchStomp).Select(one => one.Index), Is.EqualTo(Enumerable.Range(0, stomps.Count)));
+            float[] first = stomps.Where(at => at < slides[0]).ToArray();
+            Assert.That(first.Length, Is.InRange(5, 6));
+            Assert.That(first[first.Length - 1] - first[0], Is.InRange(2.9f, 4f));
+            for (int i = 2; i < first.Length; i++)
+            {
+                Assert.That(first[i] - first[i - 1], Is.LessThan(first[i - 1] - first[i - 2]), $"Stomp {i + 1}");
+            }
+
+            Assert.That(slides[0] - first[first.Length - 1], Is.InRange(0.3f, 0.7f));
+            Assert.That(slides[0], Is.GreaterThan(_config.BoulderFall + _config.BoulderEvery * 2f + 1.4f), "Time to reach the lee of what came down.");
+            Assert.That(slides.Count, Is.EqualTo(_config.Slides[0]));
+            Assert.That(stomps.Count(at => at > slides[0] && at < slides[1]), Is.EqualTo(3), "Three more announce the next.");
+        }
+
         // ---- nobody is safe ---------------------------------------------------------------------------------------------------
 
         [Test]
@@ -415,16 +396,6 @@ namespace Echo.Tests.EditMode
 
         // ---- several attacks in a row (N351) ----------------------------------------------------------------------------------
 
-        /// <summary>Always so many, whatever the dice say.</summary>
-        void InRows(int of)
-        {
-            var chances = new float[of];
-            chances[of - 1] = 1f;
-            _brain.Chain.Set(chances, 0.2f, 0.2f);
-        }
-
-        List<BossTarget> Before(float far = 3f) => Players(_court.Inside(_brain.Position + _brain.Forward * far, 0.4f));
-
         /// <summary>
         /// What it did between one opening and the next, each run by itself. None of it may come sooner than it always does, and it
         /// may run neither more nor less often than its horns clicked.
@@ -479,7 +450,7 @@ namespace Echo.Tests.EditMode
                         Assert.That(row.LastOrDefault(), Is.Not.EqualTo("Run"), "No more runs follow those its horns have told.");
                         clicks = runs = 0;
                     }
-                    else if (was == RamPhase.Stamp || was == RamPhase.Sweep || was == RamPhase.Kick)
+                    else if (was == RamPhase.Stamp || was == RamPhase.Sweep || was == RamPhase.Kick || was == RamPhase.Gale)
                     {
                         row.Add(was.ToString());
                     }
@@ -566,17 +537,18 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void ANewPart_EndsTheRow_AndItStillStandsOpenFirst()
+        public void ANewPart_EndsTheRow_AndItLeavesForTheSlope()
         {
             Started();
             InRows(of: 5);
             Until(() => _brain.Phase == RamPhase.Shift, () => Before());
-            Assert.That(_brain.IsOpen, Is.False);
             _brain.HealthLeft = _config.Stages[0] - 0.01f;
-            Until(() => _brain.IsOpen, () => Before(), 1f);
+            Until(() =>
+            {
+                Assert.That(_brain.IsOpen, Is.False, "No blow would count any more.");
+                return _brain.Phase == RamPhase.Leave;
+            }, () => Before(), 2f);
             Assert.That(_brain.Chain.GoesOn, Is.False);
-            Until(() => _brain.Phase != RamPhase.Pant, () => Before());
-            Assert.That(_brain.Phase, Is.EqualTo(RamPhase.Leave), "The slope is next.");
         }
 
         [Test]
@@ -591,6 +563,252 @@ namespace Echo.Tests.EditMode
             }
 
             Assert.That(_brain.SkidFor, Is.EqualTo(_config.SkidOpen));
+        }
+
+        /// <summary>It sweeps within a row, and the row goes on after it.</summary>
+        void SweepsInARow()
+        {
+            InRows(of: 5);
+            Until(() => _brain.Phase == RamPhase.Sweep && _brain.Chain.GoesOn, () => Before(), 60f);
+        }
+
+        [Test]
+        public void AfterItsHorns_WhoStaysGetsItsHooves_AndWhoLeavesIsRunOver()
+        {
+            Started();
+            SweepsInARow();
+            Until(() => _brain.Phase != RamPhase.Sweep && _brain.Phase != RamPhase.Shift, () => Before(), 5f);
+            Assert.That(_brain.Phase, Is.EqualTo(RamPhase.Stamp));
+
+            Another(seed: 5);
+            Started();
+            SweepsInARow();
+            Until(() => _brain.Phase == RamPhase.Shift, () => Before(), 5f);
+            Vector2 away = _brain.Position.magnitude > 1f ? -_brain.Position.normalized : _brain.Forward, at = _brain.Position + away * 7f;
+            Until(() => _brain.Phase != RamPhase.Shift, Players(at), 5f);
+            Assert.That(_brain.Phase, Is.EqualTo(RamPhase.Wind));
+        }
+
+        // ---- it sees them (N408, N416) ------------------------------------------------------------------------------------------
+
+        [Test]
+        public void AsItRises_ItTurnsToWhoeverIsNearest()
+        {
+            List<BossTarget> two = Players(new Vector2(9f, -4f), new Vector2(-12f, 9f));
+            Started(together: true);
+            Until(() => _brain.PhaseTime >= RamBrain.RiseTime / 3f - 0.05f, two);
+            Assert.That(_brain.Heading, Is.EqualTo(180f), "First it shakes off the snow.");
+            float before = _brain.Heading, fastest = 0f;
+            Until(() =>
+            {
+                fastest = Mathf.Max(fastest, Mathf.Abs(Mathf.DeltaAngle(before, _brain.Heading)) / Step);
+                before = _brain.Heading;
+                return _brain.PhaseTime >= RamBrain.RiseTime - 0.1f;
+            }, two);
+            Assert.That(_brain.Phase, Is.EqualTo(RamPhase.Rise));
+            Assert.That(Vector2.Angle(_brain.Forward, new Vector2(9f, -4f)), Is.LessThan(2f));
+            Assert.That(fastest, Is.LessThan(150f), "Softly.");
+        }
+
+        [Test]
+        public void WhoDrinksNearIt_IsAnsweredAboutEveryOtherTime_AndWhoDrinksFarAwayIsNot()
+        {
+            int answered = 0, far = 0;
+            const int Times = 60;
+            for (int i = 0; i < Times * 2; i++)
+            {
+                bool near = i < Times;
+                Vector2 at = near ? new Vector2(1f, -9f) : new Vector2(0f, -Radius + 0.4f);
+                Another(seed: i + 1);
+                Started();
+                Until(() => _brain.Phase == RamPhase.Stalk, Players(at));
+                var drinks = new List<BossTarget> { new BossTarget(0, At(at), alive: true, drinking: true) };
+                for (int step = 0; step < 6; step++)
+                {
+                    Tick(drinks);
+                }
+
+                bool goes = _brain.Phase == RamPhase.Wind;
+                answered += near && goes ? 1 : 0;
+                far += !near && goes ? 1 : 0;
+            }
+
+            Assert.That(answered, Is.InRange(Times * 0.3f, Times * 0.7f));
+            Assert.That(far, Is.Zero);
+        }
+
+        // ---- what it can't be done with -------------------------------------------------------------------------------------------
+
+        [Test]
+        public void OneOpening_CostsItOnlyAShare_ThenItTearsItselfLoose()
+        {
+            _config.Stages = new[] { 0.3f };
+            Started();
+            Until(() => _brain.Phase == RamPhase.Stalk, () => Before(8f));
+            Assert.That(_brain.GivesWay(), Is.True);
+            _brain.Lost(1f - _config.OpeningMost + 0.02f);
+            Assert.That(_brain.IsOpen, Is.True);
+            _brain.Lost(1f - _config.OpeningMost - 0.01f);
+            Assert.That(_brain.IsOpen, Is.False);
+            Assert.That(_brain.Phase, Is.EqualTo(RamPhase.Shrug));
+            _events.Clear();
+            Tick(Before(8f));
+            Assert.That(_events.Count(one => one.Kind == RamEventKind.TornLoose), Is.EqualTo(1), "One sees it.");
+            float held = 0f;
+            Until(() => _brain.Phase != RamPhase.Shrug, () => { held += Step; return Before(8f); });
+            Assert.That(held, Is.EqualTo(_config.ShrugTime).Within(0.05f));
+            Assert.That(_brain.Phase, Is.EqualTo(RamPhase.Stalk));
+        }
+
+        [Test]
+        public void NoPartOfTheFight_CanBeSkipped()
+        {
+            List<BossTarget> one = Players(new Vector2(-6f, 9f));
+            Started();
+            float left = 0.8f - _brain.Allows(0.8f, 0.5f);
+            Assert.That(left, Is.EqualTo(_config.Stages[0]).Within(0.002f));
+            Assert.That(_brain.Allows(left, 0.5f), Is.Zero, "Not beyond it until the avalanche has been.");
+            Assert.That(_brain.Allows(0.9f, 0.1f), Is.EqualTo(0.1f), "Otherwise all of it.");
+            _brain.Lost(left);
+            Until(() => _brain.Phase == RamPhase.Above, one, 60f);
+            Until(() => _brain.Phase == RamPhase.Stalk, one);
+            Assert.That(left - _brain.Allows(left, 0.5f), Is.EqualTo(_config.Stages[1]).Within(0.002f));
+        }
+
+        [Test]
+        public void EnoughEchoes_BringItToItsKnees_ButNotWhileItRunsOrClimbs()
+        {
+            List<BossTarget> one = Players(new Vector2(-6f, 9f));
+            foreach (RamPhase phase in new[] { RamPhase.Stalk, RamPhase.Wind, RamPhase.Sweep, RamPhase.Stamp, RamPhase.Gale })
+            {
+                Another(seed: 5);
+                Started();
+                Until(() => _brain.Phase == phase, one, 90f);
+                Assert.That(_brain.GivesWay(), Is.True, $"{phase}");
+                Assert.That(_brain.Phase, Is.EqualTo(RamPhase.Reel));
+                Assert.That(_brain.IsOpen, Is.True);
+                Assert.That(_brain.GivesWay(), Is.False, "It is open already.");
+            }
+
+            Another(seed: 5);
+            Assert.That(_brain.GivesWay(), Is.False);
+            Started();
+            _brain.HealthLeft = 0.6f;
+            var refused = new HashSet<RamPhase> { RamPhase.Rise, RamPhase.Drive, RamPhase.Leave, RamPhase.Above, RamPhase.Return };
+            var seen = new HashSet<RamPhase>();
+            Until(() =>
+            {
+                if (refused.Contains(_brain.Phase))
+                {
+                    seen.Add(_brain.Phase);
+                    Assert.That(_brain.GivesWay(), Is.False, $"{_brain.Phase}");
+                }
+
+                return _brain.Avalanches == 1 && _brain.Phase == RamPhase.Drive;
+            }, one, 90f);
+            Assert.That(seen, Is.EquivalentTo(refused));
+        }
+
+        [Test]
+        public void AnEchoOfThePlayers_CountsWhereSwordsOnlyRing()
+        {
+            List<BossTarget> far = Players(new Vector2(-6f, 9f));
+            Started();
+            Until(() => _brain.Phase == RamPhase.Drive, far);
+            Assert.That(_brain.Share(_brain.Forward, false), Is.Zero);
+            Assert.That(_brain.Share(_brain.Forward, false, echo: true), Is.EqualTo(1f), "Even as it runs, and from the front.");
+            Assert.That(_brain.Share(_brain.Forward, true, echo: true), Is.EqualTo(1f));
+        }
+
+        // ---- habits (N416) --------------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void FromTheSecondPartOn_ItHoldsSomeSweepsBack_AndItsSignKnows([Values(true, false)] bool holds)
+        {
+            _config.HoldChance = holds ? 1f : 0f;
+            _brain.Tricks = 1f;
+            InPart(1, () => Before());
+            Until(() => _brain.Phase == RamPhase.Sweep, () => Before(), 90f);
+            _hits.Clear();
+            float took = 0f, said = -1f;
+            int blows = 0;
+            Vector2 at = _brain.Position + _brain.Forward * 3f;
+            Until(() =>
+            {
+                foreach (RamHit hit in _hits.Where(hit => hit.Blow == RamBlow.Sweep))
+                {
+                    blows++;
+                    Assert.That(said, Is.InRange(0f, 0.06f), "The sign runs out as the blow lands.");
+                }
+
+                _hits.Clear();
+                said = _brain.TimeToHorns(At(at));
+                return _brain.Phase != RamPhase.Sweep;
+            }, () => { took += Step; return Players(at); }, 5f);
+            Assert.That(blows, Is.EqualTo(2));
+            Assert.That(took, Is.EqualTo(64 / 30f + (holds ? _config.HoldTime : 0f)).Within(0.05f));
+        }
+
+        [Test]
+        public void ItsWindUps_AreSaidForWhatMakesItFaster()
+        {
+            List<BossTarget> one = Players(new Vector2(-6f, 9f));
+            Started();
+            Until(() => _brain.Phase == RamPhase.Stalk, one);
+            Assert.That(_brain.Tell, Is.Zero);
+            Until(() => _brain.Phase == RamPhase.Wind, one);
+            Assert.That(_brain.Tell, Is.EqualTo(_brain.WindTime));
+            Until(() => _brain.Phase == RamPhase.Sweep, one, 90f);
+            Assert.That(_brain.Tell, Is.EqualTo(17 / 30f));
+        }
+
+        // ---- the snow beside its line, in the last part ---------------------------------------------------------------------------------
+
+        [Test]
+        public void TheSnowItThrowsUp_ReachesWhoStandsCloseBesideItsLine_AndNobodyElse()
+        {
+            var furrow = new RamFurrow(_config, _court);
+            var players = new List<BossTarget>
+            {
+                new BossTarget(0, new Vector3(-4f + 2.6f, 0f, 0f), true),
+                new BossTarget(1, new Vector3(-4f - 2.6f, 1f, 0f), true), // in the air
+                new BossTarget(2, new Vector3(-4f + 4.2f, 0f, -2f), true),
+                new BossTarget(3, new Vector3(-4f - 2.2f, 0f, 2f), true), // its horns have had this one
+                new BossTarget(4, new Vector3(-4f + 2.6f, 0f, 30f), true), // it never gets that far
+            };
+            var spared = new HashSet<int> { 3 };
+            var hits = new List<RamHit>();
+            furrow.Begin(new Vector2(-4f, -8f), Vector2.up);
+            float passed = -1f, struck = -1f;
+            for (float t = 0f; t < 2f; t += Step)
+            {
+                if (t < 0.8f)
+                {
+                    furrow.Grow(_config.RunSpeed * Step);
+                    passed = passed < 0f && t * _config.RunSpeed > 8f ? t : passed;
+                }
+                else
+                {
+                    furrow.End();
+                }
+
+                furrow.Tick(Step, 0f, players, spared, hits);
+                struck = struck < 0f && hits.Count > 0 ? t : struck;
+            }
+
+            Assert.That(hits.Select(hit => hit.Id), Is.EqualTo(new[] { 0 }));
+            Assert.That(hits[0].Blow, Is.EqualTo(RamBlow.Furrow));
+            Assert.That(struck, Is.GreaterThan(passed), "It comes after the ram.");
+            Assert.That(furrow.Flies, Is.False);
+        }
+
+        [Test]
+        public void OnlyInTheLastPart_ItsRunsThrowUpSnow([Values(1, 2)] int part)
+        {
+            List<BossTarget> one = Players(new Vector2(-6f, 9f));
+            InPart(part, () => one);
+            Until(() => _brain.Phase == RamPhase.Drive, one, 90f);
+            Assert.That(_brain.Furrow.Flies, Is.EqualTo(part == 2));
         }
     }
 }

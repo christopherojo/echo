@@ -15,7 +15,7 @@ namespace Echo.Bosses
     /// The Drum Captain in the scene: runs the <see cref="DrumCaptainBrain"/>, moves and poses her body, makes the beat heard and seen, and hits
     /// through the players' normal defence. Her drum never stops for a hit: whoever has the beat in their feet can trust it.
     /// </summary>
-    public sealed class DrumCaptain : MonoBehaviour, IHittable
+    public sealed class DrumCaptain : MonoBehaviour, IHittable, IBossNotice
     {
         [SerializeField] DrumCaptainConfig _config;
         [SerializeField] DrumSounds _sounds;
@@ -43,12 +43,24 @@ namespace Echo.Bosses
 
         [SerializeField] Material _debrisMaterial;
         [SerializeField] Material _glintMaterial;
+
+        [Tooltip("The dark on the ground under what is in the air: snowballs, and she herself. None: none is laid.")]
+        [SerializeField] Material _shade;
         [SerializeField] BossBar _bar;
 
         const float Fade = 0.12f;
 
         // In her last take she sets the drum down here (s), this far ahead of her and this high (m in the model).
         const float SetsDown = 4.73f, DrumAhead = 0.86f, DrumHigh = 0.39f;
+
+        // Moments of her takes that are held (s): one beater high up, both arms low, both arms wide, bent down to set the drum down.
+        const float OneUp = 0.75f, ArmsLow = 3.6f, ArmsWide = 1.35f, BendsDown = 4.1f;
+
+        /// <summary>After so much of a beat her arms are up in the hush.</summary>
+        const float HushAt = 0.7f;
+
+        /// <summary>The splinters of the players' echoes circle this far out (m).</summary>
+        const float SplintersOut = 1.55f;
 
         /// <summary>Her clasp of the crown rises this long after nothing but her drum is left of her (s).</summary>
         const float CrownAfter = 0.35f;
@@ -77,12 +89,24 @@ namespace Echo.Bosses
         BossCrownDrop _crownDrop;
         BossHitZones _zones;
         BossHitZones.Zone _right, _left, _heart;
-        Quaternion _turned;
-        float _clock, _tapClock, _hopClock, _shine, _rests;
-        bool _drumIsDown, _breathless;
+        BossStrain _strain;
+        DrumCaptainLimbs _limbs;
+        DrumCaptainEcho _echo;
+        DrumCaptainStorm _storm;
+        FallShade _fallShade;
+        Quaternion _turned, _drumTurn = Quaternion.identity;
+        float _clock, _tapClock, _hopClock, _shine, _rests, _headTurn;
+        int _ballsHome;
+        bool _drumIsDown, _breathless, _bare, _hushed, _rushes, _rolls;
+
+        /// <summary>What just happened in the fight, once for each: for the stands, the music and the camera.</summary>
+        public event Action<DrumEvent> Happened;
 
         public DrumCaptainBrain Brain => _brain;
         public DrumCaptainConfig Config => _config;
+
+        /// <summary>Her head, for whoever wants to look her in the face.</summary>
+        public Transform Eye => _body["Head"];
         public Health Health => _health;
         public StarFlash Glint => _glint;
 
@@ -105,6 +129,12 @@ namespace Echo.Bosses
         /// <summary>Her drum stands in the snow without her.</summary>
         public bool DrumIsDown => _drumIsDown;
 
+        /// <summary>Her echo, in violet light.</summary>
+        public DrumCaptainEcho Echo => _echo;
+
+        /// <summary>What the players' echoes have left on her.</summary>
+        public BossStrain Strain => _strain;
+
         /// <summary>Players she has caught, for tests and tuning.</summary>
         public int HitsDealt { get; private set; }
 
@@ -114,9 +144,16 @@ namespace Echo.Bosses
             _health = new Health(_config.MaxHealth);
             _progress = new BossProgress(_config.Stages);
             _body = new DrumCaptainBody(_animator, _clips, _tips);
+            _limbs = new DrumCaptainLimbs(_animator.transform, _tips);
+
+            // Before anything is added to her: it is a copy of what is there.
+            _strain = BossStrain.On(_body["Torso"], SplintersOut, () => _joinManager.Players.Count);
+            _echo = new DrumCaptainEcho(transform.parent, _animator, _body, _tips, _glintMaterial, _strain);
             _glint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
             _heavy = StarFlash.Create(transform, _glintMaterial, StarHue.Ember);
             _dust = new DustCloud(transform.parent, _debrisMaterial, Snow, SnowShade, 900);
+            _storm = new DrumCaptainStorm(_brain, _config, _sounds, transform.parent, _middle, _radius, _dust, _debrisMaterial, _shade, _glintMaterial);
+            _fallShade = _shade != null ? new FallShade(_shade, "Drum Captain Shade") : null;
             _white = new HitReel(_animator.gameObject);
             _zones = BossHitZones.Create(transform, _animator.gameObject, _debrisMaterial, Lamp, core: 0.3f);
             _right = _zones.Weak("right", "Skin_r", new Vector3(0.54f, 1.12f, 0.59f) * _scale, 0.62f);
@@ -129,7 +166,13 @@ namespace Echo.Bosses
             Present(0f);
         }
 
-        void OnDestroy() => _body?.Destroy();
+        void OnDestroy()
+        {
+            _body?.Destroy();
+            _echo?.Destroy();
+            _storm?.Destroy();
+            _fallShade?.Remove();
+        }
 
         static Vector2 Flat(Vector3 at) => new Vector2(at.x, at.z);
 
@@ -143,6 +186,11 @@ namespace Echo.Bosses
             _brain.Chain.Set();
             _brain.Pressure = Difficulty.Pressure(players);
             _brain.Tricks = Difficulty.BossTricks;
+            _brain.Plain = BossChain.Singly;
+
+            // Where she is a guest nobody sits round her ground.
+            _brain.Crowd = _cloth != null;
+            _strain.Clear();
             _brain.Begin();
             _body.Part("DC_Mantle").enabled = _brain.Stage == 0;
             _bar.Show(_health.Fraction);
@@ -155,6 +203,7 @@ namespace Echo.Bosses
             _progress.Lost(_health.Fraction);
             _health.Restore();
             _white.Clear();
+            ClearAway();
             if (_shatter != null)
             {
                 _shatter.Restore();
@@ -186,21 +235,63 @@ namespace Echo.Bosses
             gameObject.SetActive(false);
         }
 
+        /// <summary>Whatever hung in the air or stood beside her goes: a new try, or her end.</summary>
+        void ClearAway()
+        {
+            _strain.Clear();
+            _echo.Clear();
+            _storm.Clear();
+            _fallShade?.Hide();
+        }
+
         void PutDrumDown(bool down)
         {
             _drumIsDown = down;
-            foreach (string part in new[] { "DC_Drum", "DC_Strap", "DC_Skin_r", "DC_Skin_l", "DC_Light_r", "DC_Light_l" })
-            {
-                _body.Part(part).enabled = !down;
-            }
-
+            TakeDrumOff(down);
             if (down)
             {
-                DrumCaptainBody.Shine(_drumLeft, Dim);
                 _drumLeft.transform.SetPositionAndRotation(transform.position + transform.forward * (DrumAhead * _scale) + Vector3.up * (DrumHigh * _scale), transform.rotation);
             }
+        }
 
-            _drumLeft.SetActive(down);
+        /// <summary>The drum she carries, or the one that stands by itself.</summary>
+        void TakeDrumOff(bool off)
+        {
+            _bare = off;
+            foreach (string part in new[] { "DC_Drum", "DC_Strap", "DC_Skin_r", "DC_Skin_l", "DC_Light_r", "DC_Light_l" })
+            {
+                _body.Part(part).enabled = !off;
+            }
+
+            if (off)
+            {
+                DrumCaptainBody.Shine(_drumLeft, Dim);
+                _drumTurn = _turned;
+            }
+
+            _drumLeft.SetActive(off);
+        }
+
+        /// <summary>While she leaps the drum lies where the brain says, and rolls after her.</summary>
+        void ShowDrum(float dt)
+        {
+            if (_brain.IsBare != _bare)
+            {
+                TakeDrumOff(_brain.IsBare);
+            }
+
+            if (!_bare)
+            {
+                return;
+            }
+
+            float high = DrumHigh * _scale, gone = _brain.DrumGone;
+            if (gone > 0f)
+            {
+                _drumTurn = Quaternion.RotateTowards(_drumTurn, Quaternion.LookRotation(Flat3(_brain.DrumWay)), 400f * dt);
+            }
+
+            _drumLeft.transform.SetPositionAndRotation(Ground(_brain.DrumPlace) + Vector3.up * high, _drumTurn * Quaternion.AngleAxis(gone / high * Mathf.Rad2Deg, Vector3.right));
         }
 
         // ---- struck -----------------------------------------------------------------------------------------------------------
@@ -215,11 +306,11 @@ namespace Echo.Bosses
             // Which part it was goes by where the blade comes from.
             PlayerController striker = !hit.IsEcho && hit.AttackerIndex >= 0 && hit.AttackerIndex < _joinManager.Players.Count ? _joinManager.Players[hit.AttackerIndex] : null;
             Vector3 from = striker != null ? striker.transform.position : transform.position - hit.Direction * 2f;
-            DrumAnswer answer = _brain.Struck(Flat(from), out bool left);
-            float taken = BossNumbers.Taken(hit.Damage * _brain.Share(answer)), before = _health.Current;
-            bool died = _health.Damage(taken), full = answer == DrumAnswer.Open || answer == DrumAnswer.WrongNote;
-            StageStats.Current?.RecordDamageDone(hit.AttackerIndex, before - _health.Current, died, boss: true);
-            _brain.HealthLeft = _health.Fraction;
+            DrumAnswer answer = _brain.Struck(Flat(from), out bool left, hit.IsEcho);
+            bool full = answer == DrumAnswer.Open || answer == DrumAnswer.WrongNote;
+            float before = _health.Current, taken = Hurt(hit.Damage * _brain.Share(answer));
+            StageStats.Current?.RecordDamageDone(hit.AttackerIndex, before - _health.Current, _health.IsDead, boss: true);
+            _strain.Strike(hit);
             Vector3 skin = _body.SkinAt(left);
             switch (answer)
             {
@@ -255,11 +346,29 @@ namespace Echo.Bosses
             }
 
             FloatingText.Spawn(transform.position + Vector3.up * 3.1f, Mathf.RoundToInt(taken).ToString(), full ? hit.DisplayColor : Pale);
+            Weigh();
+            return false;
+        }
+
+        /// <summary>It goes off her health, but no further than she lets it now; what it really took.</summary>
+        float Hurt(float damage)
+        {
+            float taken = Mathf.Min(BossNumbers.Taken(damage), _brain.MostTaken * _health.Max);
+            _health.Damage(taken);
+            _brain.HealthLeft = _health.Fraction;
+            return taken;
+        }
+
+        /// <summary>The bar after a blow, and her end when it was the last.</summary>
+        void Weigh()
+        {
             _bar.Show(_health.Fraction);
             if (_health.IsDead)
             {
                 _brain.Beat();
                 _bar.Hide();
+                ClearAway();
+                TakeDrumOff(false);
                 _clock = 0f;
                 SoundPlayer.PlayCue(lib => lib.GuardDisarm, volume: 0.95f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position, duckAmbience: true);
                 CameraShake.Add(0.4f);
@@ -269,8 +378,6 @@ namespace Echo.Bosses
                     _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _middle.y, transform.position.z), _joinManager.Players, "Drum Captain", CrownPart, _body.Length("LetGo") + CrownAfter);
                 }
             }
-
-            return false;
         }
 
         void GhostStruck(DrumRank rank, int index, HitInfo hit)
@@ -307,15 +414,25 @@ namespace Echo.Bosses
             int alive = 0;
             foreach (BossTarget one in _seen)
             {
-                _targets.Add(new BossTarget(one.Id, one.Position - Vector3.up * _middle.y, one.Alive, one.Plunging));
+                _targets.Add(new BossTarget(one.Id, one.Position - Vector3.up * _middle.y, one.Alive, one.Plunging, one.Drinking));
                 alive += one.Alive ? 1 : 0;
             }
 
             // A hit makes her flash, but never holds her still: the beat goes on.
             _white.Tick(Time.deltaTime);
-            float dt = BossNumbers.Clock(Time.deltaTime);
+            float dt = BossNumbers.Clock(Time.deltaTime, Tell);
             _brain.Together = Difficulty.Together(alive);
             _brain.BeyondTwo = Difficulty.BeyondTwo(alive);
+            if (_echo.IsBroken)
+            {
+                _brain.BreakEcho();
+            }
+
+            if (_strain.IsDue && _brain.GiveWay())
+            {
+                _strain.Spend();
+            }
+
             DrumPhase was = _brain.Phase;
             foreach (DrumStrike strike in _brain.Tick(dt, _targets))
             {
@@ -324,15 +441,36 @@ namespace Echo.Bosses
 
             Hear(was, dt);
             Present(dt);
+            _storm.Push(players, dt);
+            _storm.Show(_targets, Tell, dt);
+            ShowEcho(dt);
             KeepClear(players);
             Stir(dt);
         }
 
+        /// <summary>
+        /// On the hardest level her time runs faster, but never so fast that her shortest wind-up, one beat, is too short. Always reckoned
+        /// with that one, so that the beat stays even (s).
+        /// </summary>
+        float Tell => _brain.Clock.BeatLength;
+
+        void ShowEcho(float dt)
+        {
+            float heavy = 0f;
+            foreach (BossTarget target in _targets)
+            {
+                float time = _brain.EchoTimeToHeavy(target);
+                heavy = time > 0f && (heavy <= 0f || time < heavy) ? time : heavy;
+            }
+
+            _echo.Show(_brain, _middle.y, heavy, Tell, dt);
+        }
+
         void Strike(PlayerController player, DrumStrike strike)
         {
-            if (_brain.IsOpen)
+            if (_brain.IsOpen || strike.ByEcho && !_brain.EchoIsThere)
             {
-                // The partner has just parried this very blow.
+                // The partner has just parried this very blow, or broken the echo that struck it.
                 return;
             }
 
@@ -346,15 +484,44 @@ namespace Echo.Bosses
                 DrumBlow.Ground => (_config.GroundDamage, _config.GroundKnockback),
                 DrumBlow.Turn => (_config.TurnDamage, _config.TurnKnockback),
                 DrumBlow.Company => (_config.CompanyDamage, _config.CompanyKnockback),
+                DrumBlow.Snowball => (_config.SnowballDamage, _config.SnowballKnockback),
+                DrumBlow.Rush => (_config.RushDamage, _config.RushKnockback),
+                DrumBlow.Landing => (_config.LeapDamage, _config.LeapKnockback),
+                DrumBlow.Drum => (_config.DrumDamage, _config.DrumKnockback),
                 _ => (_config.AccentDamage, _config.AccentKnockback),
             };
             bool beater = strike.Blow == DrumBlow.Stroke || strike.Blow == DrumBlow.Downbeat || strike.Blow == DrumBlow.Turn;
-            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(damage), new Vector3(strike.Way.x, 0f, strike.Way.y), knockback, parryable: beater, parried: beater ? () => Parried(strike.Blow) : (Action)null, throws: !beater, from: Ground(strike.From)));
+            bool ball = strike.Blow == DrumBlow.Snowball;
+            damage *= strike.ByEcho ? _config.EchoDamage : 1f;
+            int hurt = player.HitsTaken;
+            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(damage), new Vector3(strike.Way.x, 0f, strike.Way.y), knockback, parryable: beater || ball, parried: beater || ball ? () => Parried(strike) : (Action)null, throws: !beater && !ball, from: Ground(strike.From)));
+            if (player.HitsTaken != hurt)
+            {
+                _brain.Caught();
+            }
         }
 
-        void Parried(DrumBlow blow)
+        void Parried(DrumStrike strike)
         {
-            if (!_brain.Parried(blow))
+            if (strike.Ball != null)
+            {
+                if (_brain.SendBack(strike.Ball))
+                {
+                    _storm.SentBack(_storm.PlaceOf(strike.Ball));
+                }
+
+                return;
+            }
+
+            if (strike.ByEcho)
+            {
+                BossSounds.Do(lib => lib.EchoBreak, _echo.Chest);
+                _echo.Break();
+                _brain.BreakEcho();
+                return;
+            }
+
+            if (!_brain.Parried(strike.Blow))
             {
                 // Only the blow is stopped.
                 ShardBurst.Spawn(_debrisMaterial, _body.Tip(_brain.Cue.Left), Vector3.up, Gold, Color.white, 6, 4f, 0.12f);
@@ -364,9 +531,15 @@ namespace Echo.Bosses
         /// <summary>Nobody stands inside her, nor where she puts her drum at the end.</summary>
         void KeepClear(IReadOnlyList<PlayerController> players)
         {
-            if (!IsGone)
+            if (!IsGone && _brain.Height < 0.6f)
             {
                 KeepClear(players, transform.position, _config.BodyRadius);
+            }
+
+            if (_brain.IsBare && _brain.DrumGone <= 0f)
+            {
+                // As long as it stands there; on its way it runs over them instead.
+                KeepClear(players, _drumLeft.transform.position, 0.75f);
             }
 
             if (IsBeaten)
@@ -446,9 +619,11 @@ namespace Echo.Bosses
 
             foreach (DrumEvent one in _brain.Events)
             {
+                Happened?.Invoke(one);
                 switch (one)
                 {
                     case DrumEvent.Foot:
+                        _storm.Swell();
                         if (fights && (_brain.Phase == DrumPhase.Marching || _brain.Cue.Take == DrumTake.Stamp))
                         {
                             _sounds.Play(DrumSound.Boot, here, _brain.Cue.Take == DrumTake.Stamp ? 1f : 0.7f, rank: SoundRank.Usual);
@@ -497,13 +672,27 @@ namespace Echo.Bosses
 
                         CameraShake.Add(0.3f);
                         break;
+                    default:
+                        HearMore(one, here);
+                        break;
                 }
             }
 
-            if (_brain.IsRolling)
+            for (; _ballsHome > 0; _ballsHome--)
+            {
+                // Not while her events are read: this may be the end of her.
+                float taken = IsBeaten ? 0f : Hurt(_config.SnowballBackDamage);
+                if (taken > 0f)
+                {
+                    FloatingText.Spawn(here + Vector3.up * 3.1f, Mathf.RoundToInt(taken).ToString(), Gold);
+                    Weigh();
+                }
+            }
+
+            if (_brain.IsRolling || Greets)
             {
                 // So many strokes that no beat is left in them, louder and louder.
-                float grown = Grown;
+                float grown = Greets ? 0.5f : Grown;
                 _tapClock -= dt;
                 if (_tapClock <= 0f)
                 {
@@ -515,18 +704,114 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>One short roll for the stands before the first bar.</summary>
+        bool Greets => _brain.Phase == DrumPhase.Halting && _brain.PhaseTime >= _config.HaltRolls;
+
+        /// <summary>What she does besides her drumming.</summary>
+        void HearMore(DrumEvent one, Vector3 here)
+        {
+            Vector3 chest = here + Vector3.up * 2f;
+            switch (one)
+            {
+                case DrumEvent.Greet:
+                    BossSounds.Do(lib => lib.WingSweep, chest, 0.6f, 1.25f);
+                    break;
+                case DrumEvent.Taunt:
+                    _sounds.Play(DrumSound.Taunt, chest, 1f);
+                    break;
+                case DrumEvent.Bow:
+                    BossSounds.Do(lib => lib.WingSweep, chest, 0.5f, 1.4f);
+                    break;
+                case DrumEvent.Rage:
+                    _sounds.Play(DrumSound.Boot, here, 1f, 0.85f);
+                    _sounds.Play(DrumSound.Rage, chest, rank: SoundRank.BossWarning);
+                    CameraShake.Add(0.2f);
+                    break;
+                case DrumEvent.TornLoose:
+                    // She has had enough, and shakes them all off.
+                    ShardBurst.Spawn(_debrisMaterial, chest, Vector3.up, Gold, Crimson, 26, 8f, 0.2f);
+                    _dust.Ring(here, 3f, 26, 0.5f);
+                    BossSounds.Warn(lib => lib.StoneSlam, here, 0.8f, 1.25f);
+                    CameraShake.Add(0.4f);
+                    break;
+                case DrumEvent.Gust:
+                    _storm.Burst(here);
+                    break;
+                case DrumEvent.SnowballBack:
+                    _ballsHome++;
+                    ShardBurst.Spawn(_debrisMaterial, chest, Vector3.up, Snow, SnowShade, 24, 7f, 0.26f);
+                    _sounds.Play(DrumSound.Wrong, _body["Drum"].position, 1f, 0.94f + 0.07f * _brain.Notes);
+                    _body.Swing(_brain.TrippedLeft, 1.7f);
+                    _white.Hit(0f);
+                    CameraShake.Add(0.3f);
+                    break;
+                case DrumEvent.EchoComes:
+                    BossSounds.Warn(lib => lib.EchoRush, chest, 0.8f);
+                    break;
+                case DrumEvent.EchoStrikes:
+                    EchoLanded();
+                    break;
+                case DrumEvent.Mounts:
+                    BossSounds.Do(lib => lib.StoneSlam, here, 0.5f, 1.4f);
+                    _dust.Scuff(Ground(_brain.Position), 1f, 8, 0.4f);
+                    break;
+                case DrumEvent.Leaps:
+                    BossSounds.Warn(lib => lib.WingSweep, chest, 0.9f, 0.8f);
+                    break;
+            }
+        }
+
+        void EchoLanded()
+        {
+            DrumCue cue = _brain.EchoCue;
+            Vector3 at = Ground(_brain.EchoPosition), ahead = Flat3(_brain.EchoFacing);
+            BossSounds.Do(lib => lib.EchoRush, at + Vector3.up * 1.5f, 0.45f, 1.35f);
+            BossSounds.Do(lib => lib.StoneSlam, at, 0.4f, 1.4f);
+            switch (cue.Take)
+            {
+                case DrumTake.Downbeat:
+                    _dust.Ring(at + ahead * _config.DownbeatAhead, _config.DownbeatRadius, 18, 0.45f);
+                    break;
+                case DrumTake.Broadside:
+                    Vector3 right = Vector3.Cross(Vector3.up, ahead);
+                    _dust.Fan(at + Vector3.up * 0.7f, right, 32f, _config.BlastReach, 14, 0.5f);
+                    _dust.Fan(at + Vector3.up * 0.7f, -right, 32f, _config.BlastReach, 14, 0.5f);
+                    break;
+                default:
+                    _dust.Fan(at, ahead, cue.Take == DrumTake.Stroke ? 40f : 80f, cue.Take == DrumTake.Stroke ? _config.StrokeReach : _config.TurnReach, 8, 0.32f);
+                    break;
+            }
+        }
+
         /// <summary>How far the roll has come (0 to 1).</summary>
         float Grown => Mathf.Clamp01((float)((_brain.Clock.Beats - _brain.Cue.Start) / (_brain.Cue.Land - _brain.Cue.Start)));
 
         void Landed(Vector3 here)
         {
-            switch (_brain.Cue.Take)
+            DrumTake take = _brain.Landed.Take;
+            switch (take)
             {
                 case DrumTake.Stroke:
                 case DrumTake.AboutTurn:
                     BossSounds.Do(lib => lib.StoneSlam, here, 0.35f, 1.5f);
-                    _dust.Fan(here, Ahead, _brain.Cue.Take == DrumTake.Stroke ? 40f : 80f, _config.StrokeReach, 9, 0.34f);
+                    _dust.Fan(here, Ahead, take == DrumTake.Stroke ? 40f : 80f, take == DrumTake.Stroke ? _config.StrokeReach : _config.TurnReach, 9, 0.34f);
                     CameraShake.Add(0.1f);
+                    break;
+                case DrumTake.Sign:
+                    // Her beaters knock together, over everybody's heads.
+                    _sounds.Play(DrumSound.Beaters, here + Vector3.up * 3f, rank: SoundRank.BossWarning);
+                    ShardBurst.Spawn(_debrisMaterial, (_body.Tip(false) + _body.Tip(true)) * 0.5f, Vector3.up, Gold, Color.white, 12, 5f, 0.13f);
+                    break;
+                case DrumTake.Rush:
+                    BossSounds.Do(lib => lib.StoneSlam, here, 0.6f, 1.2f);
+                    _dust.Fan(here, Ahead, 50f, 3.4f, 20, 0.5f);
+                    CameraShake.Add(0.25f);
+                    break;
+                case DrumTake.Leap:
+                    _sounds.Play(DrumSound.LeapLand, here);
+                    _dust.Ring(Ground(_brain.Position), _config.LeapRadius, 30, 0.55f);
+                    ShardBurst.Spawn(_debrisMaterial, Ground(_brain.Position) + Vector3.up * 0.1f, Vector3.up, Snow, SnowShade, 20, 6.5f, 0.22f);
+                    CameraShake.Add(0.55f);
                     break;
                 case DrumTake.Downbeat:
                     Vector3 at = here + Ahead * _config.DownbeatAhead;
@@ -558,6 +843,7 @@ namespace Echo.Bosses
 
         void Stir(float dt)
         {
+            StirMore(dt);
             _hopClock += dt;
             while (_hopClock > 0.03f)
             {
@@ -568,9 +854,19 @@ namespace Echo.Bosses
                     Spring(3 + Mathf.RoundToInt(5f * Grown), 0.15f + 0.7f * Grown);
                 }
 
+                if (_rushes)
+                {
+                    _dust.Scuff(transform.position, 0.8f, 2, 0.5f);
+                }
+
+                if (_brain.DrumGone > 0f && _brain.IsBare)
+                {
+                    _dust.Scuff(Ground(_brain.DrumPlace), 0.5f, 1, 0.42f);
+                }
+
                 foreach (DrumWave wave in _brain.Waves)
                 {
-                    var way = new Vector3(wave.Way.x, 0f, wave.Way.y);
+                    Vector3 way = Flat3(wave.Way);
                     Vector3 across = Vector3.Cross(Vector3.up, way), at = Ground(wave.At);
                     for (int i = 0; i < 6; i++)
                     {
@@ -581,9 +877,46 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>The snow that is drawn to her before the gale, runs with her rush, and is pressed away where she comes down.</summary>
+        void StirMore(float dt)
+        {
+            DrumTake take = _brain.Phase == DrumPhase.Moving ? _brain.Cue.Take : DrumTake.Stroke;
+            float since = (float)(_brain.Clock.Beats - _brain.Cue.Start);
+            if (take == DrumTake.Whirl)
+            {
+                _storm.DrawIn(transform.position, since, dt);
+            }
+
+            bool rushes = take == DrumTake.Rush && since >= 1f && since < 2f;
+            if (rushes && !_rushes)
+            {
+                BossSounds.Do(lib => lib.WingSweep, transform.position + Vector3.up * 1.5f, 1f, 0.9f);
+            }
+
+            _rushes = rushes;
+            bool rolls = _brain.DrumGone > 0f && _brain.IsBare;
+            if (rolls && !_rolls)
+            {
+                _sounds.Play(DrumSound.Rolls, Ground(_brain.DrumPlace));
+            }
+
+            _rolls = rolls;
+            if (_brain.IsFlying)
+            {
+                float near = Mathf.Clamp01(since / 2f);
+                _dust.Gust(Ground(_brain.LeapsTo), _config.LeapRadius, near, dt);
+                _fallShade?.Lay(Ground(_brain.LeapsTo) + Vector3.up * 1.2f, 3f, _config.LeapRadius * Mathf.Lerp(0.35f, 1f, near));
+            }
+            else
+            {
+                _fallShade?.Hide();
+            }
+        }
+
         // ---- looks ------------------------------------------------------------------------------------------------------------
 
-        Vector3 Ahead => new Vector3(_brain.Facing.x, 0f, _brain.Facing.y);
+        static Vector3 Flat3(Vector2 way) => new Vector3(way.x, 0f, way.y);
+        Vector3 Ahead => Flat3(_brain.Facing);
         Vector3 Ground(Vector2 at) => new Vector3(at.x, _middle.y, at.y);
 
         void Present(float dt)
@@ -602,7 +935,12 @@ namespace Echo.Bosses
 
             // An about-face is quick, but one sees it.
             _turned = Quaternion.RotateTowards(_turned, Quaternion.LookRotation(Ahead), 900f * dt);
-            transform.SetPositionAndRotation(Ground(_brain.Position), _turned);
+            transform.SetPositionAndRotation(Ground(_brain.Position) + Vector3.up * _brain.Height, _turned);
+            if (!IsBeaten)
+            {
+                ShowDrum(dt);
+            }
+
             Pose(dt);
             bool fights = _brain.Fighting, open = _brain.IsOpen, gathers = _brain.Phase == DrumPhase.Moving && _brain.Cue.Take == DrumTake.Stamp;
             float share = fights ? 1f : Dim;
@@ -613,9 +951,9 @@ namespace Echo.Bosses
                 _body.Shine(left, _brain.IsTight && !gathers, !fights || _brain.IsLoose(left), dt > 0f ? _shine : share, dt);
             }
 
-            _body.Part("DC_Heart").enabled = open || gathers || IsBeaten;
+            _body.Part("DC_Heart").enabled = open || gathers || IsBeaten || _brain.IsBare;
             Vector3 fist = _body[_brain.Cue.Left ? "Hand_l" : "Hand_r"].position;
-            ParryCue.Show(_glint, _body.Tip(_brain.Cue.Left), BossNumbers.RealTime(_brain.TimeToParry), from: fist);
+            ParryCue.Show(_glint, _body.Tip(_brain.Cue.Left), BossNumbers.RealTime(_brain.TimeToParry, Tell), from: fist);
             WarnOfHeavy();
             if (IsBeaten && !_drumIsDown && _clock >= SetsDown)
             {
@@ -648,17 +986,21 @@ namespace Echo.Bosses
                     bool left = Vector3.Dot(transform.right, target.Position - (transform.position - Vector3.up * _middle.y)) < 0f;
                     at = _body.SkinAt(left) + transform.right * (left ? -0.35f : 0.35f);
                 }
+                else if (_brain.Phase == DrumPhase.Moving && _brain.Cue.Take == DrumTake.Rush)
+                {
+                    at = _body["Drum"].position + Ahead * 0.8f + Vector3.up * 0.3f;
+                }
                 else
                 {
                     at = (_body.Tip(false) + _body.Tip(true)) * 0.5f + Vector3.up * 0.25f;
                 }
             }
 
-            ParryCue.ShowHeavy(_heavy, at, BossNumbers.RealTime(Mathf.Max(0f, soonest)));
+            ParryCue.ShowHeavy(_heavy, at, BossNumbers.RealTime(Mathf.Max(0f, soonest), Tell));
         }
 
         /// <summary>Two beats of the marching takes from the beat of the bar.</summary>
-        float InStep => (float)(_brain.Clock.Beats - Math.Floor(_brain.Clock.Beats / 2d) * 2d) * DrumCaptainBody.Beat;
+        float InStep => DrumCaptainBody.InStep(_brain.Clock);
 
         void Pose(float dt)
         {
@@ -669,7 +1011,10 @@ namespace Echo.Bosses
                     _body.Loop("Tired", InStep, 0.3f, dt);
                     break;
                 case DrumPhase.Halting:
-                    _body.Take("Halt", time, 0.1f, dt);
+                    Halt(time, dt);
+                    break;
+                case DrumPhase.Marching when _brain.Show != DrumShow.None:
+                    ShowOff(dt);
                     break;
                 case DrumPhase.Marching:
                     March(dt);
@@ -711,6 +1056,80 @@ namespace Echo.Bosses
                     _body.Take("LetGo", _clock, Fade, dt);
                     break;
             }
+
+            // Her eyes go before her body, but only until the first bar begins.
+            float look = _brain.Phase == DrumPhase.Halting ? LookAt() * Mathf.SmoothStep(0f, 1f, (time - 0.25f) / 0.6f) : 0f;
+            _headTurn = Mathf.MoveTowards(_headTurn, look, 300f * dt);
+            if (Mathf.Abs(_headTurn) > 0.1f)
+            {
+                _limbs.TurnHead(_headTurn);
+            }
+        }
+
+        /// <summary>How far to her right whoever is nearest stands, as far as a neck goes (degrees).</summary>
+        float LookAt()
+        {
+            float least = float.MaxValue, turn = 0f;
+            foreach (BossTarget target in _targets)
+            {
+                Vector3 off = target.Position - (transform.position - Vector3.up * _middle.y);
+                off.y = 0f;
+                if (target.Alive && off.sqrMagnitude > 0.04f && off.sqrMagnitude < least)
+                {
+                    least = off.sqrMagnitude;
+                    turn = Mathf.Clamp(Vector3.SignedAngle(transform.forward, off, Vector3.up), -80f, 80f);
+                }
+            }
+
+            return turn;
+        }
+
+        /// <summary>She listens, and her head goes round; then all of her; a beater goes up for the stands, and one short roll.</summary>
+        void Halt(float time, float dt)
+        {
+            if (time < _config.HaltTurns)
+            {
+                // In its second half the take looks round by itself: here she looks at somebody.
+                _body.Take("Halt", Mathf.Min(time, 0.85f), 0.1f, dt);
+            }
+            else if (time < _config.HaltGreets)
+            {
+                _body.Take("Face", time - _config.HaltTurns, 0.08f, dt);
+            }
+            else if (time < _config.HaltRolls)
+            {
+                _body.Take("LetGo", Mathf.Lerp(0.33f, OneUp, (time - _config.HaltGreets) / 0.35f), 0.15f, dt);
+            }
+            else
+            {
+                _body.Loop("Roll", time - _config.HaltRolls, 0.15f, dt);
+            }
+        }
+
+        /// <summary>For the stands: what she does between two rows.</summary>
+        void ShowOff(float dt)
+        {
+            float at = _brain.ShowBeats;
+            switch (_brain.Show)
+            {
+                case DrumShow.Taunt when at >= 1f:
+                    // And then a beater straight at them.
+                    _body.Take("Call", Mathf.Min(at - 1f, 0.95f) * DrumCaptainBody.Beat, 0.12f, dt);
+                    break;
+                case DrumShow.Taunt:
+                    _body.Take("Face", ArmsWide, 0.15f, dt);
+                    _limbs.Lean(Ahead, -11f * Mathf.Sin(Mathf.PI * at));
+                    break;
+                case DrumShow.Bow:
+                    _body.Take("Face", ArmsWide, 0.18f, dt);
+                    _limbs.Lean(Ahead, 42f * Mathf.SmoothStep(0f, 1f, at / 0.6f) * Mathf.SmoothStep(1f, 0f, (at - 1.3f) / 0.6f));
+                    break;
+                default:
+                    _body.Loop("Stamp", InStep, Fade, dt);
+                    _limbs.Lean(Ahead, 7f * Mathf.Clamp01(at * 3f));
+                    _limbs.TurnHead(16f * Mathf.Sin(at * Mathf.PI * 4f));
+                    break;
+            }
         }
 
         void March(float dt)
@@ -744,35 +1163,83 @@ namespace Echo.Bosses
 
         void Act(DrumCue cue, float dt)
         {
-            (string take, float lands) = cue.Take switch
+            float since = (float)(_brain.Clock.Beats - cue.Start);
+            _hushed = cue.Take == DrumTake.Hush || _hushed && cue.Take == DrumTake.Slam;
+            switch (cue.Take)
             {
-                DrumTake.Stroke => (cue.Left ? "StrokeL" : "StrokeR", 1f),
-                DrumTake.AboutTurn => (cue.Left ? "AboutTurnL" : "AboutTurn", 1f),
-                DrumTake.Call => (cue.Left ? "CallL" : "Call", 1f),
-                DrumTake.Slam => ("Slam", 1f),
-                DrumTake.Rise => ("Rise", 1f),
-                _ => (cue.Take.ToString(), 2f), // Downbeat, Broadside, Face, Find
-            };
-            float since = (float)(_brain.Clock.Beats - cue.Start), long_ = (float)(cue.Land - cue.Start);
-            if (cue.Take == DrumTake.Stamp)
-            {
-                _body.Loop("Stamp", InStep, Fade, dt);
+                case DrumTake.Stamp:
+                case DrumTake.Sign:
+                    _body.Loop("Stamp", InStep, Fade, dt);
+                    break;
+                case DrumTake.Roll:
+                    _body.Loop("Roll", since * _brain.Clock.BeatLength, Fade, dt);
+                    break;
+                case DrumTake.Hush:
+                    _body.Take("Slam", Mathf.Min(since, HushAt) * DrumCaptainBody.Beat, Fade, dt);
+                    break;
+                case DrumTake.Whirl:
+                    // Round over her head, faster and faster.
+                    _body.Take("LetGo", OneUp, 0.15f, dt);
+                    _limbs.TurnArm(false, Quaternion.AngleAxis(720f * since * since, Vector3.up) * Quaternion.AngleAxis(26f * Mathf.Clamp01(since * 4f), transform.right));
+                    break;
+                case DrumTake.Rush:
+                    Rush(since, dt);
+                    break;
+                case DrumTake.Twirl:
+                    Twirl(since, dt);
+                    break;
+                case DrumTake.Mount when since < DrumCaptainBrain.SetDownAt:
+                    _body.Take("LetGo", Mathf.Lerp(BendsDown, SetsDown, since / DrumCaptainBrain.SetDownAt), 0.1f, dt);
+                    break;
+                case DrumTake.Mount:
+                    _body.Loop("Mark", InStep, 0.1f, dt);
+                    break;
+                case DrumTake.Perch:
+                    _body.Take("Face", ArmsWide, 0.15f, dt);
+                    _limbs.Lean(Ahead, -8f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(since)));
+                    break;
+                default:
+                    (string take, float time) = DrumCaptainBody.TakeOf(cue, _brain.Clock.Beats);
+
+                    // She has turned to them already in the first bar, and after a hush her arms are up already.
+                    time = _brain.Move == DrumMove.Face ? Mathf.Max(time, 0.24f) : _hushed ? Mathf.Max(time, HushAt * DrumCaptainBody.Beat) : time;
+                    _body.Take(take, time, cue.Take == DrumTake.Stroke ? 0.07f : Fade, dt);
+                    _limbs.Strike(cue, _brain.Clock.Beats, Ahead, _middle.y + _brain.Height);
+                    break;
             }
-            else if (cue.Take == DrumTake.Roll)
+        }
+
+        /// <summary>One beat bent low behind her drum, one beat at a run, leaning into it.</summary>
+        void Rush(float since, float dt)
+        {
+            if (since < 1f)
             {
-                _body.Loop("Roll", since * _brain.Clock.BeatLength, Fade, dt);
+                _body.Take("LetGo", Mathf.Lerp(ArmsLow, BendsDown, since * 1.4f), Fade, dt);
+                _limbs.Lean(Ahead, 9f * since);
+                return;
             }
-            else
+
+            _body.Loop("March", since * 3f * DrumCaptainBody.Beat, 0.08f, dt);
+            _limbs.Lean(Ahead, 22f * Mathf.SmoothStep(1f, 0f, (since - 2f) / 0.4f));
+        }
+
+        /// <summary>Behind her back the beaters go round for a beat, and then nothing moves at all.</summary>
+        void Twirl(float since, float dt)
+        {
+            float back = Mathf.SmoothStep(0f, 1f, since / 0.3f) * Mathf.SmoothStep(1f, 0f, (since - 1.75f) / 0.25f);
+            _body.Take("LetGo", ArmsLow, Fade, dt);
+            _limbs.Lean(Ahead, -6f * back);
+            for (int i = 0; i < 2; i++)
             {
-                // Up to its landing it takes as long as the beats give it, and after that it swings out at the beat's pace.
-                float beats = since < long_ ? since / long_ * lands : lands + since - long_;
-                _body.Take(take, beats * DrumCaptainBody.Beat, cue.Take == DrumTake.Stroke ? 0.07f : Fade, dt);
+                bool left = i == 1;
+                _limbs.TurnArm(left, Quaternion.AngleAxis(68f * back, transform.right));
+                _limbs.Twirl(left, transform.right, 1080f * Mathf.SmoothStep(0f, 1f, since) * (left ? -1f : 1f));
             }
         }
 
         void LateUpdate()
         {
-            bool there = _brain.Fighting, open = _brain.IsOpen || there && _brain.Move == DrumMove.Gather;
+            bool there = _brain.Fighting, open = _brain.IsOpen || there && (_brain.Move == DrumMove.Gather || _brain.IsBare);
             _right.Kind = Skin(there, open, false);
             _left.Kind = Skin(there, open, true);
             _heart.Kind = !there ? (BodyZoneKind?)null : open ? BodyZoneKind.Open : BodyZoneKind.Shielded;

@@ -370,7 +370,7 @@ namespace Echo.Tests.EditMode
             Vector2 half = Vector2.Lerp(_brain.Position, pin, 0.5f) + new Vector2(way.y, -way.x) * 2.5f;
             Stand(new Vector3(pin.x, 0f, pin.y), new Vector3(half.x, 0f, half.y));
             _strikes.Clear();
-            Until(() => _brain.Phase != WrightPhase.Ripple, 3f, "It is over");
+            Until(() => _brain.Phase != WrightPhase.Ripple && _brain.Humps.Count == 0, 3f, "The hump has burst");
             Assert.That(_strikes.Where(strike => strike.Blow == WrightBlow.Ripple).Select(strike => strike.Id), Is.EqualTo(new[] { 0 }));
         }
 

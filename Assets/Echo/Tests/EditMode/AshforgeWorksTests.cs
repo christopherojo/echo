@@ -335,6 +335,36 @@ namespace Echo.Tests.EditMode
             Assert.That(run.Passed, Is.EqualTo(1));
         }
 
+        [Test]
+        public void TheGear_NeverWaitsUnderAPress()
+        {
+            var run = new GearRun(40f, 5f, new[] { 4f, 20f }, presses: 1, under: 7f);
+            run.Tick(1f, true, _ => false);
+            Assert.That(run.Distance, Is.EqualTo(4f));
+
+            // The press is up, but nobody is there: it stays, and asks again when somebody comes.
+            Assert.That(run.Tick(0.2f, false, _ => true), Is.Zero);
+            Assert.That(run.IsAtStop, Is.True);
+            Assert.That(run.Passed, Is.Zero);
+            Assert.That(run.Tick(0.2f, true, _ => false), Is.Zero, "By now it is down again.");
+
+            // Off it goes, and they stay behind: it rolls on until it is out from under it.
+            run.Tick(0.2f, true, _ => true);
+            Assert.That(run.Distance, Is.EqualTo(5f).Within(0.001f));
+            for (int i = 0; i < 20; i++)
+            {
+                run.Tick(0.2f, false, _ => true);
+            }
+
+            Assert.That(run.Distance, Is.InRange(11f, 12.01f));
+            run.Tick(10f, true, _ => true);
+            Assert.That(run.Distance, Is.EqualTo(20f));
+
+            // No press at the bath: it leaves that by itself.
+            run.Tick(0.2f, false, _ => true);
+            Assert.That(run.IsAtStop, Is.False);
+        }
+
         // ---- the hoist -------------------------------------------------------------------------------------------------------------
 
         [Test]

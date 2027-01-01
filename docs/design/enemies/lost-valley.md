@@ -24,7 +24,7 @@ Models and clips: `Art/Blender/Claude/LostValleyFoes/` and `Art/Blender/Claude/V
 They mix: a Pipback rolled into a Gleaner is as good as a heavy blow, and whoever is watching the Gleaner's hook isn't looking at the stones.
 
 ## Where they stand
-**Since the owner's second playtest (N191)** the Snareblooms no longer stand in these groups. They lie in ten beds of their own along the ways, 17 for one player and 27 for two, sunk into the paving; none on the bridge or in the Hounds' court. They feel who is about to run over them, bite within 0.43 s (alone 0.53), and after a bite, a miss or some seconds they dig on to another place. A jumping heavy blow bursts one open and frees whoever it holds.
+**Since the owner's second playtest (N191)** the Snareblooms no longer stand in these groups. They lie in ten beds of their own along the ways, 17 for one player and 27 for two, sunk into the paving; none on the bridge or in the Hounds' court. They feel who is about to run over them, bite within 0.47 s (alone 0.53), and after a bite, a miss or some seconds they dig on to another place. A jumping heavy blow bursts one open and frees whoever it holds.
 
 Few at a time and never on the bridge (D62). For two at most four of a group stand at once; the rest rise when some have fallen. They come when you do.
 

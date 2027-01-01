@@ -133,11 +133,16 @@ namespace Echo.Bosses
                         State = MillFightState.Fighting;
                         PartyFight.BringEveryoneIn(_joinManager.Players, IsOnCourt, _centre);
                         SetGates(south: true, north: true);
-                        _hare.Begin();
+                        bool notices = _entrance != null && _entrance.IsToldInFull;
+                        if (!notices)
+                        {
+                            _hare.Begin();
+                        }
+
                         BossGround.NotifyFightStarted();
                         if (_entrance != null)
                         {
-                            _entrance.Play("MILL HARE", _hare != null ? _hare.transform : transform);
+                            _entrance.Play("MILL HARE", _hare.transform, notices ? _hare.Begin : (System.Action)null);
                         }
                     }
 
@@ -154,6 +159,11 @@ namespace Echo.Bosses
                     else if (PartyFight.EveryoneDown(_joinManager.Players))
                     {
                         Wipes++;
+                        if (_entrance != null)
+                        {
+                            _entrance.Stop();
+                        }
+
                         _hare.ResetFight();
                         BreakableCrate.MendAll(IsOnCourt);
                         SetGates(south: false, north: true);

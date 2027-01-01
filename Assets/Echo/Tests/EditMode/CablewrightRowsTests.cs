@@ -152,8 +152,9 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void ALongRow_KeepsTheLineOut_AndNeverDoesTheSameTwice()
+        public void ALongRow_EndsWithItsLineOut_AndNeverDoesTheSameTwice([Values(1, 2, 3, 4, 5, 6, 7, 8)] int seed)
         {
+            _brain = new CablewrightBrain(_config, Vector2.zero, 16f, new Vector2(0f, 9f), Vector2.down, seed);
             StayAway();
             ToStage(1, Fives);
             Until(() => _brain.IsWinded, 40f, "Out of breath", StayAway);
@@ -161,11 +162,12 @@ namespace Echo.Tests.EditMode
             Assert.That(_moves[0], Is.EqualTo(WrightPhase.Cast));
             for (int i = 1; i < 5; i++)
             {
-                Assert.That(_moves[i], Is.EqualTo(WrightPhase.Round).Or.EqualTo(WrightPhase.Ripple));
-                Assert.That(_moves[i], Is.Not.EqualTo(_moves[i - 1]));
+                Assert.That(_moves[i], Is.Not.EqualTo(_moves[i - 1]), string.Join(" ", _moves));
+                Assert.That(_moves[i], Is.Not.EqualTo(WrightPhase.Haul), "It hauls its pin in only once the row is over.");
             }
 
-            Assert.That(_brain.Pins[0].Holds, Is.True);
+            Assert.That(_moves.Count(move => move == WrightPhase.Zip), Is.LessThan(2), "In the middle it may fly in after its pin once, and throw again.");
+            Assert.That(_brain.Pins[0].Holds, Is.True, "There is a pin to be nailed down.");
         }
 
         [Test]

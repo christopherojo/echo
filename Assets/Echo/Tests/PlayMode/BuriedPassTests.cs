@@ -278,7 +278,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(Arena.Closed, Is.False);
             Put(One, new Vector3(16.4f, 13.6f, 146.4f));
             yield return Walk((11f, 13.8f, 151.4f), (6.4f, 14.8f, 156.4f), (2f, 16f, 161.4f));
-            Assert.That(Object.FindAnyObjectByType<StageExit>().NextScene, Is.EqualTo(SceneNames.Ashforge), "The arch leads on.");
+            Assert.That(Object.FindAnyObjectByType<StageExit>().NextScene, Is.EqualTo(SceneNames.TangledMile), "The arch leads on.");
         }
 
         [UnityTest]

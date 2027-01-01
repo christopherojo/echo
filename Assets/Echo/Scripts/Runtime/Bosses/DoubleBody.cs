@@ -110,6 +110,10 @@ namespace Echo.Bosses
         /// <summary>For whoever shows the slices that are missing from it.</summary>
         public Vector4 Missing => new Vector4(_glitch.Torn, _glitch.Seed, Slices, 1f);
         public Vector3 Heart => _breast.position;
+        public Transform Breast => _breast;
+
+        /// <summary>What the players' echoes leave on it. Set by the fight.</summary>
+        public BossStrain Strain { private get; set; }
 
         /// <summary>The blades that stand in front of it while it waits to parry.</summary>
         public BladeFence Fence => _fence;
@@ -190,6 +194,7 @@ namespace Echo.Bosses
                 return false;
             }
 
+            Strain.Strike(hit);
             float damage = before - _brain.Health;
             bool onTheSword = wound.Taken == DoubleTaken.Guarded || wound.Taken == DoubleTaken.BrokeGuard || wound.Taken == DoubleTaken.Answered;
             StageStats.Current?.RecordDamageDone(hit.AttackerIndex, damage, _brain.IsDown);
@@ -393,8 +398,14 @@ namespace Echo.Bosses
             _open.Wide = _brain.IsOpen;
             _back.Kind = reached ? BodyZoneKind.Open : (BodyZoneKind?)null;
             _zones.Tick(_brain.Health / _brain.MaxHealth, _players);
-            bool turns = who.Act == DoubleAct.TurnOver;
+            // It raises its sword before its face in the colour of whoever it gives something back to.
+            bool quotes = who.Act == DoubleAct.Quote, turns = who.Act == DoubleAct.TurnOver || quotes;
             Color style = _colorOf(who.Style);
+            if (quotes && _did != DoubleAct.Quote && _new == style)
+            {
+                _old = _new;
+            }
+
             if (turns && _new != style)
             {
                 (_old, _new, _turned) = (_new, style, 0f);
@@ -404,7 +415,7 @@ namespace Echo.Bosses
                 (_old, _new) = (style, style);
             }
 
-            _turned = turns ? Mathf.Clamp01(who.Time / (_config.TurnOverTime * 0.85f)) : 1f;
+            _turned = turns ? Mathf.Clamp01(who.Time / ((quotes ? who.Lasts : _config.TurnOverTime) * 0.85f)) : 1f;
             _waits = Mathf.MoveTowards(_waits, who.Act == DoubleAct.Stance ? 1f : 0f, dt / 0.1f);
             if (who.Act == DoubleAct.Riposte && _did != DoubleAct.Riposte)
             {
@@ -412,7 +423,8 @@ namespace Echo.Bosses
             }
 
             _did = who.Act;
-            _fence.Tick(who.Act == DoubleAct.Stance, new Vector3(who.At.x, _floor, who.At.y), who.Heading, _colorOf(who.Style), dt);
+            bool guarded = who.Act == DoubleAct.Attack && who.Stroke.IsGuarded && who.Stroke.CanBeBroken;
+            _fence.Tick(who.Act == DoubleAct.Stance || guarded, new Vector3(who.At.x, _floor, who.At.y), who.Heading, _colorOf(who.Style), dt);
             Light(dt, _brain.IsOpen, who.Act == DoubleAct.Attack && who.Stroke.CanBeBroken ? who.Stroke.Time / who.Stroke.Windup : 0f);
         }
 

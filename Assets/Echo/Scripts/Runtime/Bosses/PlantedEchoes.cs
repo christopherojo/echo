@@ -11,7 +11,7 @@ namespace Echo.Bosses
         readonly List<EchoGhost> _acting = new List<EchoGhost>(), _struck = new List<EchoGhost>();
         readonly Dictionary<EchoGhost, int> _swings = new Dictionary<EchoGhost, int>();
 
-        /// <summary>Those that replay now, and those of them that have swung their sword since the last look.</summary>
+        /// <summary>Those that replay now or stand there as a bait, and those of them that have swung their sword since the last look.</summary>
         public IReadOnlyList<EchoGhost> Acting => _acting;
         public IReadOnlyList<EchoGhost> Struck => _struck;
 
@@ -22,26 +22,33 @@ namespace Echo.Bosses
             _struck.Clear();
             foreach (PlayerController player in players)
             {
-                EchoGhost ghost = player != null && player.TryGetComponent(out EchoCaster caster) ? caster.Ghost : null;
-                if (ghost == null)
+                if (player == null || !player.TryGetComponent(out EchoCaster caster))
                 {
                     continue;
                 }
 
-                bool known = _swings.TryGetValue(ghost, out int swings);
-                _swings[ghost] = ghost.Swings;
-                if (ghost.IsReplaying)
+                foreach (EchoGhost ghost in caster.Ghosts)
                 {
-                    _acting.Add(ghost);
-                    if (known && ghost.Swings != swings)
-                    {
-                        _struck.Add(ghost);
-                    }
+                    LookAt(ghost);
                 }
             }
         }
 
-        /// <summary>The one that replays nearest to a place (x, z), no farther off than this; null for none.</summary>
+        void LookAt(EchoGhost ghost)
+        {
+            bool known = _swings.TryGetValue(ghost, out int swings);
+            _swings[ghost] = ghost.Swings;
+            if (ghost.IsReplaying || ghost.IsBait)
+            {
+                _acting.Add(ghost);
+                if (known && ghost.Swings != swings)
+                {
+                    _struck.Add(ghost);
+                }
+            }
+        }
+
+        /// <summary>The one of them nearest to a place (x, z), no farther off than this; null for none.</summary>
         public EchoGhost Nearest(Vector2 to, float within)
         {
             EchoGhost nearest = null;

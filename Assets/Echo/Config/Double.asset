@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 948550765aebf444690afdd8064a60df, type: 3}
   m_Name: Double
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.DoubleConfig
-  HealthTogether: 1250
-  HealthAlone: 555
+  HealthTogether: 2000
+  HealthAlone: 840
   SecondPart: 0.667
   ThirdPart: 0.333
   KnownFrom: 0.25
@@ -34,8 +34,8 @@ MonoBehaviour:
   BackShare: 0.7
   FrontAngle: 80
   Recoil: 0.35
-  SwordHoldsTogether: 120
-  SwordHoldsAlone: 70
+  SwordHoldsTogether: 200
+  SwordHoldsAlone: 110
   HeavyStrain: 1.6
   KnockedOpen: 1.7
   SwordRestsAfter: 5
@@ -47,42 +47,42 @@ MonoBehaviour:
   LeastShare: 0.2
   LightCombo:
     Windup: 0.5
-    Damage: 10
+    Damage: 11
     Reach: 2
     Half: 70
-    Open: 0.85
+    Open: 0.75
     From: 3
     Travel: 1.6
   SecondCut: 0.42
   ThirdCut: 0.6
-  ThirdDamage: 16
+  ThirdDamage: 18
   ThirdReach: 1.8
-  ThirdParriedOpen: 2
+  ThirdParriedOpen: 1.8
   Heavy:
     Windup: 0.65
-    Damage: 18
+    Damage: 21
     Reach: 2.1
     Half: 0.6
-    Open: 1.05
+    Open: 0.9
     From: 2.9
     Travel: 1.4
   ChargedHeavy:
     Windup: 1.1
-    Damage: 30
+    Damage: 34
     Reach: 2.4
     Half: 55
-    Open: 1.2
+    Open: 1.05
     From: 4.6
     Travel: 3
   FirstFlash: 0.45
   SecondFlash: 0.88
-  BrokenOpen: 2.2
+  BrokenOpen: 1.9
   JumpingHeavy:
     Windup: 0.55
-    Damage: 22
+    Damage: 25
     Reach: 1.6
     Half: 180
-    Open: 1.25
+    Open: 1.1
     From: 5.5
     Travel: 5.5
   HangHeight: 2.6
@@ -90,10 +90,10 @@ MonoBehaviour:
   DiveTime: 0.1
   RollingLunge:
     Windup: 0.55
-    Damage: 20
+    Damage: 23
     Reach: 4
     Half: 0.5
-    Open: 1.05
+    Open: 0.9
     From: 7
     Travel: 4.5
   DashRollTime: 0.4
@@ -103,18 +103,18 @@ MonoBehaviour:
   LateChance: 0.3
   DashSlash:
     Windup: 0.76
-    Damage: 14
+    Damage: 16
     Reach: 2.4
     Half: 100
-    Open: 0.9
+    Open: 0.8
     From: 4.5
     Travel: 6
   Aerial:
     Windup: 0.5
-    Damage: 14
+    Damage: 16
     Reach: 2
     Half: 65
-    Open: 0.9
+    Open: 0.8
     From: 4.4
     Travel: 3.2
   ParriedMore: 0.7
@@ -124,17 +124,17 @@ MonoBehaviour:
   Knockback: 7
   ParryCueTime: 0.3
   StanceTime: 1.1
-  StanceOpen: 1.2
+  StanceOpen: 1
   RiposteTime: 0.35
-  RiposteDamage: 14
-  RiposteReach: 2.8
+  RiposteDamage: 17
+  RiposteReach: 2.1
   StanceChance: 0.4
   StanceAnyway: 0.2
   EchoChance: 0.45
-  CounterChance: 0.3
-  CounterEvery: 4
+  CounterChance: 0.4
+  CounterEvery: 3.5
   CounterTime: 0.48
-  CounterDamage: 16
+  CounterDamage: 19
   CounterOpen: 1.5
   LeanTime: 0.16
   RollTime: 0.38
@@ -144,13 +144,13 @@ MonoBehaviour:
   EchoAfter: 2
   EchoAfterAlone: 3
   EchoSpread: 0.9
-  EchoesMost: 3
+  EchoesMost: 2
   EchoMore: 0.5
   EchoApart: 0.7
   EchoDamage: 0.75
   HabitEchoDamage: 0.5
   HunterChance: 0.35
-  HunterEvery: 15
+  HunterEvery: 13
   SendTime: 0.7
   HunterTime: 7
   HunterSpread: 2
@@ -172,17 +172,17 @@ MonoBehaviour:
   BaitFrom: 2.9
   BaitTo: 7
   SnapTime: 0.3
-  SnapReach: 2.4
-  SnapDamage: 12
-  BaitOpen: 1.4
+  SnapReach: 2.1
+  SnapDamage: 14
+  BaitOpen: 1.2
   BaitEvery: 7
   TwinAttacks: 2
-  StillTime: 1.9
+  StillTime: 1.6
   TwinWait: 1
   TwinShare: 0.5
-  TwinHolds: 110
-  TwinBurstOpen: 2.2
+  TwinHolds: 200
+  TwinBurstOpen: 1.9
   GuardFor: 3.5
-  BreakTime: 1.8
+  BreakTime: 1.6
   AgainTime: 1.2
   BodyRadius: 0.42

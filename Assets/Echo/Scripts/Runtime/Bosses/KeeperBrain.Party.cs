@@ -182,7 +182,7 @@ namespace Echo.Bosses
             _throwsAgain = near.Count > 2 ? KeeperMoves.BothLands + _config.BothAgain : 0f;
             for (int i = 0; i < near.Count && i < _hooks.Length; i++)
             {
-                _hooks[i] = new Hook { Id = near[i].Id, Aim = Flat(near[i]), LandsAt = i < 2 ? KeeperMoves.BothLands : _throwsAgain };
+                _hooks[i] = new Hook { Id = near[i].Id, Meant = near[i].Id, Aim = Flat(near[i]), LandsAt = i < 2 ? KeeperMoves.BothLands : _throwsAgain };
                 HadTheirTurn(near[i].Id);
             }
 

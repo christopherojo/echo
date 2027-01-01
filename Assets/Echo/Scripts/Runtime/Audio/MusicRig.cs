@@ -48,6 +48,9 @@ namespace Echo.Audio
         public FightTension Tension => _tension;
         public bool IsWaking => _waking.IsWaking;
 
+        /// <summary>Where the piece that plays now is (samples), -1 without one: so others can lay themselves over it beat on beat.</summary>
+        public int PieceAt => _toSource != null && _toSource.isPlaying ? _toSource.timeSamples : -1;
+
         void Awake()
         {
             _fromSource = CreateMusicSource();

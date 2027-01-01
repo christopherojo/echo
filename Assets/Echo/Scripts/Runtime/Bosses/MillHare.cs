@@ -16,7 +16,7 @@ namespace Echo.Bosses
     /// blow that can be parried. No marks and no pictures of a blow before it comes (D49, N131). Halfway through it bursts out of its
     /// armour, and the light inside it lies bare.
     /// </summary>
-    public sealed class MillHare : MonoBehaviour, IHittable
+    public sealed class MillHare : MonoBehaviour, IHittable, IBossNotice
     {
         [SerializeField] MillHareConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
@@ -61,6 +61,9 @@ namespace Echo.Bosses
         /// <summary>On open ground it pushes itself off this far inside the edge (m).</summary>
         const float RimInside = 1f;
 
+        /// <summary>What the players' echoes leave on it circles its body so far out (m).</summary>
+        const float SplintersOut = 1.5f;
+
         /// <summary>How quickly the body turns to a new facing (1/s).</summary>
         const float TurnSharpness = 11f;
 
@@ -89,6 +92,8 @@ namespace Echo.Bosses
         readonly List<int> _landed = new List<int>();
         readonly List<Vector2> _planted = new List<Vector2>(4);
         MaterialPropertyBlock _coreBlock;
+        public Transform Eye => _head;
+
         Transform _head, _foreLeft, _foreRight, _hindLeft, _hindRight;
         Vector3 _shownFacing;
         float _headYaw;
@@ -108,6 +113,7 @@ namespace Echo.Bosses
         HitReel _reel;
         BossShatter _shatter;
         BossProgress _progress;
+        BossStrain _strain;
         Mesh _slab;
 
         public MillHareBrain Brain => _brain;
@@ -154,6 +160,7 @@ namespace Echo.Bosses
                 }
             }
 
+            Transform body = transform;
             if (_animator != null)
             {
                 _poser = new ClipPoser(_animator, "Mill Hare");
@@ -162,6 +169,7 @@ namespace Echo.Bosses
                 {
                     switch (bone.name)
                     {
+                        case "Body": body = bone; break;
                         case "Head": _head = bone; break;
                         case "ForePawL": _foreLeft = bone; break;
                         case "ForePawR": _foreRight = bone; break;
@@ -173,6 +181,7 @@ namespace Echo.Bosses
                 PrepareZones();
             }
 
+            _strain = BossStrain.On(body, SplintersOut, () => Players.Count);
             _coreBlock = new MaterialPropertyBlock();
             _shownFacing = _brain.Facing;
             _dust = new DustCloud(transform.parent, _debrisMaterial, PaleDust, Dust);
@@ -225,6 +234,7 @@ namespace Echo.Bosses
             }
 
             _progress.Lost(_health.Fraction);
+            _strain.Clear();
             _brain.Reset();
             _health.Restore();
             _reel?.Clear();
@@ -250,6 +260,7 @@ namespace Echo.Bosses
                 return false;
             }
 
+            _strain.Strike(hit);
             float damage = hit.Damage * _brain.DamageShare;
             SwordSounds.Hit(hit, transform.position);
             _reel?.Hit(hit.HitStop);
@@ -262,6 +273,13 @@ namespace Echo.Bosses
         {
             float beforeHealth = _health.Current;
             damage = BossNumbers.Taken(damage);
+            if (damage < _health.Max)
+            {
+                // Only a test strikes harder than that, to have it over with. The last blow takes all there is, or a hair of it would be left for good.
+                float share = _brain.Bears(damage / _health.Max);
+                damage = share < _brain.HealthLeft ? share * _health.Max : _health.Current;
+            }
+
             bool defeated = _health.Damage(damage);
             StageStats.Current?.RecordDamageDone(attacker, beforeHealth - _health.Current, defeated, boss: true);
             FloatingText.Spawn(transform.position + Vector3.up * 2f, Mathf.RoundToInt(damage).ToString(), shown);
@@ -271,6 +289,7 @@ namespace Echo.Bosses
             {
                 SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
                 _brain.Defeat();
+                _strain.Clear();
                 if (_animator != null)
                 {
                     _shatter = BossShatter.Play(_animator.gameObject, _debrisMaterial, Stone, Brass, _config.BurstTime);
@@ -307,7 +326,7 @@ namespace Echo.Bosses
                     continue;
                 }
 
-                _targets.Add(new BossTarget(i, players[i].transform.position, !players[i].IsDead, players[i].IsPlunging));
+                _targets.Add(new BossTarget(i, players[i].transform.position, !players[i].IsDead, players[i].IsPlunging, players[i].IsDrinkingFlask));
                 if (players[i].IsCharging)
                 {
                     _brain.Watch.Charging.Add(i);
@@ -315,6 +334,11 @@ namespace Echo.Bosses
             }
 
             HarePhase before = _brain.Phase;
+            if (_strain.IsDue && _brain.StrainOpens())
+            {
+                _strain.Spend();
+            }
+
             foreach (HareEvent hareEvent in _brain.Tick(dt, _targets))
             {
                 Show(hareEvent);

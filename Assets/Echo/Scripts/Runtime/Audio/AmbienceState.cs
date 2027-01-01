@@ -91,6 +91,7 @@ namespace Echo.Audio
                 case SceneNames.Highmarch:
                 case SceneNames.MusterGround:
                 case SceneNames.BuriedPass:
+                case SceneNames.TangledMile:
                 case SceneNames.Ashforge:
                 case SceneNames.Greenwood:
                 case SceneNames.LastSpan:

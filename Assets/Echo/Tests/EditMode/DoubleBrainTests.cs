@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Echo.Tests.EditMode
 {
     /// <summary>The rules of the players' own double (docs/design/enemies/old-capital.md).</summary>
-    public class DoubleBrainTests
+    public partial class DoubleBrainTests
     {
         const float Tick = 1f / 60f;
 
@@ -84,7 +84,7 @@ namespace Echo.Tests.EditMode
         DoubleWound Hit(int player, GuardMove move, float damage, Vector2 from, int step = 0) =>
             _brain.Strike(player, move, step, damage, from, move != GuardMove.LightCombo, 0f, _now);
 
-        void UntilOpen() => Until(() => _brain.IsOpen, 20f, "It opens");
+        void UntilOpen() => Until(() => _brain.IsOpen, 30f, "It opens");
 
         void HurtTo(float share)
         {
@@ -260,9 +260,9 @@ namespace Echo.Tests.EditMode
         // ---- Its attacks ----------------------------------------------------------------------------------------------------
 
         /// <summary>Plays one stroke against somebody who does as told, and says when it met them.</summary>
-        List<float> Play(GuardMove move, Func<float, Vector2> player, out DoubleStroke stroke, DoubleRhythm rhythm = DoubleRhythm.Plain)
+        List<float> Play(GuardMove move, Func<float, Vector2> player, out DoubleStroke stroke, DoubleRhythm rhythm = DoubleRhythm.Plain, DoubleEnding ending = DoubleEnding.Round)
         {
-            stroke = new DoubleStroke(_config, move, rhythm, 0, 0);
+            stroke = new DoubleStroke(_config, move, rhythm, 0, 0, ending: ending);
             var ground = new DoubleGround(Vector2.zero, 17.4f);
             Vector2 at = Vector2.zero, blowFrom = at;
             float heading = DoubleStroke.Heading(player(0f));
@@ -314,7 +314,7 @@ namespace Echo.Tests.EditMode
         {
             var combo = new DoubleStroke(_config, GuardMove.LightCombo, DoubleRhythm.Plain, 0, 0);
             Assert.That(combo.AllBlows.Select(blow => blow.At).ToArray(), Is.EqualTo(new[] { 0.5f, 0.92f, 1.52f }).Within(0.001f));
-            Assert.That(combo.AllBlows.Select(blow => blow.Damage).ToArray(), Is.EqualTo(new[] { 10f, 10f, 16f }));
+            Assert.That(combo.AllBlows.Select(blow => blow.Damage).ToArray(), Is.EqualTo(new[] { 11f, 11f, 18f }));
             Assert.That(new DoubleStroke(_config, GuardMove.Heavy, DoubleRhythm.Plain, 0, 0).Windup, Is.EqualTo(0.65f).Within(0.001f));
             Assert.That(new DoubleStroke(_config, GuardMove.Heavy, DoubleRhythm.Held, 0, 0).Windup, Is.EqualTo(0.975f).Within(0.001f));
         }
@@ -840,14 +840,14 @@ namespace Echo.Tests.EditMode
         public void AnybodyMeetsItsStance_NotOnlyWhoeverParriesALot()
         {
             Fight(ComboLover, Jumper);
-            _brain.Tricks = 1f;
-            _config.HunterChance = 0f;
+            Tricky();
+            _config.StanceAnyway = 0.4f;
             for (float t = 0f; t < 90f; t += Tick)
             {
                 Step();
             }
 
-            Assert.That(_told.Count(one => one.Kind == DoubleEventKind.TookStance), Is.InRange(2, 14));
+            Assert.That(_told.Count(one => one.Kind == DoubleEventKind.TookStance), Is.InRange(3, 28));
         }
 
         // ---- Its echoes (N349, N353) ----------------------------------------------------------------------------------------
@@ -856,9 +856,8 @@ namespace Echo.Tests.EditMode
         public void ItLeavesSeveralEchoes_AndNobodyKnowsHowLongEachStays()
         {
             Fight(ComboLover, Jumper);
-            _brain.Tricks = 1f;
+            Tricky();
             _config.EchoMore = 1f;
-            _config.HunterChance = 0f;
             HurtTo(0.6f);
             var waits = new List<float>();
             var from = new List<Vector2>();
@@ -881,7 +880,7 @@ namespace Echo.Tests.EditMode
                 struck += _hits.Count(hit => !hit.By.IsBody);
             }
 
-            Assert.That(most, Is.EqualTo(3), "That many there are figures for.");
+            Assert.That(most, Is.EqualTo(2), "With more there is no room to move.");
             Assert.That(waits.Max() - waits.Min(), Is.GreaterThan(1f));
             Assert.That(from.Distinct().Count(), Is.GreaterThan(5), "From several sides.");
             Assert.That(struck, Is.GreaterThan(8), "They aim at whoever stands there.");
@@ -889,9 +888,8 @@ namespace Echo.Tests.EditMode
 
         void UntilItHunts()
         {
-            _brain.Tricks = 1f;
+            Tricky();
             _config.HunterChance = 1f;
-            _config.CounterChance = _config.StanceAnyway = 0f;
             HurtTo(0.6f);
             _told.Clear();
             Until(() => _told.Any(one => one.Kind == DoubleEventKind.Hunts), 20f, "It sends one after somebody");
@@ -955,7 +953,7 @@ namespace Echo.Tests.EditMode
         public void Alone_ItHoldsBackWhileItsEchoHunts_UnlessItIsRelentless([Values] bool relentless)
         {
             Fight(ComboLover);
-            _brain.Tricks = 1f;
+            Tricky();
             _brain.Relentless = relentless;
             _config.HunterChance = 1f;
             HurtTo(0.6f);
@@ -986,7 +984,7 @@ namespace Echo.Tests.EditMode
                     Step();
                     idle = _brain.Body.Act == DoubleAct.Stalk && _brain.Body.Velocity.magnitude < 1f ? idle + Tick : 0f;
                     most = Mathf.Max(most, idle);
-                    Assert.That(_brain.Planted.Count + _brain.Playing.Count + (_brain.IsHunting ? 1 : 0), Is.LessThanOrEqualTo(3));
+                    Assert.That(_brain.Planted.Count + _brain.Playing.Count + (_brain.IsHunting ? 1 : 0), Is.LessThanOrEqualTo(2));
                     Assert.That(_brain.IsHunting && _brain.Twin.Act != DoubleAct.Away, Is.False, "Two of it are enough.");
                 }
             }

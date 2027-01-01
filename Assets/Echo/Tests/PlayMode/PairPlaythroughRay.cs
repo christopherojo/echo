@@ -138,7 +138,7 @@ namespace Echo.Tests.PlayMode
 
             // Rings of water: jumped when they are about to arrive, and whoever runs against one meets it sooner.
             float wave = 9f;
-            foreach ((RingWaves waves, float speed) in new[] { (_ray.Waves, _ray.Config.WaveSpeed), (_ray.Ripples, _ray.Config.WaveSpeed), (_ray.Dips, _ray.Config.DipSpeed) })
+            foreach ((RingWaves waves, float speed) in new[] { (_ray.Waves, _ray.Config.WaveSpeed), (_ray.Ripples, _ray.Config.WaveSpeed) })
             {
                 for (int i = 0; i < waves.Count; i++)
                 {
@@ -157,6 +157,20 @@ namespace Echo.Tests.PlayMode
                         h.Stick = on;
                         return;
                     }
+                }
+            }
+
+            // The straight ones off its wings the same way.
+            float front = _ray.Fronts.TimeTo(me);
+            if (front > 0f && Will(who, "front" + stamp + B.Slaps, Skill))
+            {
+                wave = Mathf.Min(wave, front);
+                if (front < 0.18f)
+                {
+                    Jump();
+                    _overWave[who] = true;
+                    h.Stick = on;
+                    return;
                 }
             }
 

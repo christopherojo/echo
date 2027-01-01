@@ -14,6 +14,9 @@ namespace Echo.Bosses
         Break,
         Topple,
         Lure,
+
+        /// <summary>Echoes have worn it down.</summary>
+        Strain,
     }
 
     /// <summary>What the machine knows about the players: who waits with a raised sword, who holds its eye, and which way in they always take.</summary>
@@ -32,6 +35,7 @@ namespace Echo.Bosses
 
             /// <summary>How long none of its attacks has been for them (s).</summary>
             public float LeftAlone;
+            public bool Drinks;
         }
 
         const float WatchAngle = 80f;
@@ -176,6 +180,14 @@ namespace Echo.Bosses
                 }
 
                 _living++;
+                if (player.Drinking && !stance.Drinks && _dice.NextDouble() < _config.DrinkAnswer)
+                {
+                    // It turns to them, and rushes them if they are not at arm's length (N416).
+                    Provoke(player.Id);
+                    _chargeCooldown = 0f;
+                }
+
+                stance.Drinks = player.Drinking;
                 stance.LeftAlone = Means(player.Id) ? 0f : stance.LeftAlone + deltaTime;
                 Vector2 at = Flat(player.Position);
                 Vector2 offset = at - Position;

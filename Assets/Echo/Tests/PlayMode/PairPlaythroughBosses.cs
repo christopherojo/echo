@@ -872,8 +872,10 @@ namespace Echo.Tests.PlayMode
 
             foreach (KeeperPast past in B.Pasts)
             {
-                from = past.TargetId == who && past.CanBeParried && !past.Broken && Mathf.Abs(past.TimeToBlow(at) - left) < 0.02f ? past.At : from;
+                from = past.TargetId == who && past.CanBeParried && !past.Broken && Mathf.Abs(past.TimeToBlow(at, who) - left) < 0.02f ? past.At : from;
             }
+
+            from = B.Self != null && Mathf.Abs(B.TimeToSelf(who, at, heavy: false) - left) < 0.02f ? B.Self.At : from;
 
             // A swing reaches them sooner or later as they move, and it is still the same one.
             bool swings = B.Act == KeeperAct.Swing || B.Act == KeeperAct.SwingBack;
@@ -965,7 +967,7 @@ namespace Echo.Tests.PlayMode
         {
             if (B.Stage == KeeperStage.Fight)
             {
-                B.Strike(0, -B.Forward, false, 900f, out _);
+                B.Strike(0, -B.Forward, false, 9999f, out _);
             }
         }
     }

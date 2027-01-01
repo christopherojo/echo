@@ -225,6 +225,7 @@ namespace Echo.Tests.PlayMode
 
             Application.logMessageReceived -= Hear;
             Difficulty.Level = DifficultyLevel.AsMany;
+            BossEntrance.Brief = false;
             Time.captureFramerate = 0;
             _ways?.Dispose();
             _notes?.Dispose();
@@ -268,6 +269,7 @@ namespace Echo.Tests.PlayMode
             JourneyProgression.Reset();
             TestingCheats.Reset();
             BossChain.Singly = false;
+            BossEntrance.Brief = true;
             Difficulty.Level = Enum.TryParse(Given("-pairDifficulty", ""), out DifficultyLevel wanted) ? wanted : DifficultyLevel.AsMany;
             Time.captureFramerate = 30;
             yield return Load(scene);

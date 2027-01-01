@@ -83,6 +83,7 @@ namespace Echo.Bosses
 
         public Transform this[string bone] => _bone[bone];
         public Renderer Part(string name) => _part[name];
+        public AnimationClip Clip(string take) => _take[take];
         public float Length(string take) => _take[take].length;
 
         /// <summary>The head of a beater.</summary>
@@ -94,6 +95,37 @@ namespace Echo.Bosses
         public void Take(string name, float time, float fade, float deltaTime) => _poser.Pose(_take[name], time, fade, deltaTime);
 
         public void Loop(string name, float time, float fade, float deltaTime) => _poser.Pose(_take[name], Mathf.Repeat(time, _take[name].length), fade, deltaTime);
+
+        /// <summary>Held back, an arm stays here in its take (beats), until so long before it strikes.</summary>
+        const float HeldAt = 0.55f, HeldUntil = 0.45f;
+
+        /// <summary>
+        /// Which take a blow has, and how far into it she is on that beat (s). Up to its landing it takes as long as the beats give it, and after
+        /// that it swings out at the beat's pace. The same for her and for her echo.
+        /// </summary>
+        public static (string take, float time) TakeOf(DrumCue cue, double beats)
+        {
+            (string take, float lands) = cue.Take switch
+            {
+                DrumTake.Stroke => (cue.Left ? "StrokeL" : "StrokeR", 1f),
+                DrumTake.AboutTurn => (cue.Left ? "AboutTurnL" : "AboutTurn", 1f),
+                DrumTake.Call => (cue.Left ? "CallL" : "Call", 1f),
+                DrumTake.Gale => ("Call", 1f),
+                DrumTake.Slam => ("Slam", 1f),
+                DrumTake.Rise => ("Rise", 1f),
+                DrumTake.Leap => ("Downbeat", 2f),
+                DrumTake.Catch => ("Face", 2f),
+                _ => (cue.Take.ToString(), 2f), // Downbeat, Broadside, Face, Find
+            };
+            float since = (float)(beats - cue.Start), long_ = (float)(cue.Land - cue.Start);
+            float at = since >= long_ ? lands + since - long_
+                : cue.IsHeld ? since < long_ - HeldUntil ? Mathf.Min(since, HeldAt) : 1f - (long_ - since)
+                : since / long_ * lands;
+            return (take, at * Beat);
+        }
+
+        /// <summary>Two beats of the marching take from the beat of the bar (s).</summary>
+        public static float InStep(BeatClock clock) => (float)(clock.Beats - Math.Floor(clock.Beats / 2d) * 2d) * Beat;
 
         // ---- arms -------------------------------------------------------------------------------------------------------------
 

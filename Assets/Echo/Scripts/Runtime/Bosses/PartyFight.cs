@@ -79,7 +79,8 @@ namespace Echo.Bosses
                 if (players[i] != null)
                 {
                     targets.Add(new BossTarget(i, players[i].transform.position, !players[i].IsDead,
-                        !players[i].IsGrounded && players[i].CurrentAttack == AttackKind.AerialHeavy));
+                        !players[i].IsGrounded && players[i].CurrentAttack == AttackKind.AerialHeavy,
+                        players[i].IsDrinkingFlask));
                 }
             }
         }

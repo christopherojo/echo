@@ -139,6 +139,18 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>Blades that stand there all at once and are about to leave: those its echoes threw.</summary>
+        public void Stand(IReadOnlyList<Vector2> spots, Vector2 home)
+        {
+            foreach (Vector2 spot in spots)
+            {
+                Send(home, spot, 0f);
+                Blade blade = _blades.FindLast(one => one.State == BladeState.Flies);
+                blade.At = spot;
+                Enter(blade, BladeState.Rattles);
+            }
+        }
+
         static Vector2 Turned(Vector2 way, float degrees)
         {
             float a = degrees * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Echo.Bosses;
+using Echo.Mile;
 using Echo.Player;
 using Echo.Session;
 using Echo.Valley;
@@ -27,13 +28,14 @@ namespace Echo.Level
 
         /// <summary>
         /// Where the way north doesn't say what comes first. Ashforge winds round its hub; the salt gate's seals and the homes of
-        /// the valley may be done in any order.
+        /// the valley may be done in any order. The lessons of the couriers' road say it themselves (<see cref="IRiddleStep"/>).
         /// </summary>
         static readonly Dictionary<Type, int> Steps = new Dictionary<Type, int>
         {
             [typeof(HandWheel)] = 1, [typeof(SlagField)] = 2, [typeof(CastingYard)] = 3, [typeof(CastGear)] = 4,
             [typeof(BellSeal)] = 1, [typeof(LeverSeal)] = 1, [typeof(ValveSeal)] = 1,
             [typeof(MillHome)] = 1, [typeof(WashingHome)] = 1, [typeof(MarketHome)] = 1,
+            [typeof(SealGate)] = 5,
         };
 
         /// <summary>One done for them, and how far it was when that was last saved.</summary>
@@ -104,7 +106,7 @@ namespace Echo.Level
             return next;
         }
 
-        static int StepOf(IRiddle riddle) => Steps.TryGetValue(riddle.GetType(), out int step) ? step : 0;
+        static int StepOf(IRiddle riddle) => riddle is IRiddleStep own ? own.Step : Steps.TryGetValue(riddle.GetType(), out int step) ? step : 0;
 
         /// <summary>How far the nearest of them who is on their feet has to go to it (m).</summary>
         float Away(Vector3 place)

@@ -1,0 +1,224 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8752981f3f836e4388978bf78c953b7, type: 3}
+  m_Name: BossNotices
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.BossNoticeConfig
+  Bosses:
+  - Title: BELFRY STAG
+    Bone: head
+    Place: {x: 0, y: 0, z: 0}
+    Hidden: 0
+    Notices: 1.2
+    Wakes: 1.2
+    Over: 2.1
+    Back: 3.3
+    Hears: 1
+    Glint: 0.07
+    ByParty: 0
+    Round: 35
+    Away: 4.2
+    Up: 0.5
+    Wide: 32
+    Behind: 4.6
+    Side: 2.5
+    Above: 0.9
+    WideBehind: 40
+  - Title: CLOCKHORN RAM
+    Bone: head
+    Place: {x: 0, y: 0, z: 0}
+    Hidden: 0
+    Notices: 1.2
+    Wakes: 1.2
+    Over: 2.1
+    Back: 3.3
+    Hears: 4
+    Glint: 0.07
+    ByParty: 0
+    Round: 30
+    Away: 4.6
+    Up: 0.5
+    Wide: 32
+    Behind: 4.6
+    Side: 3
+    Above: 1.3
+    WideBehind: 40
+  - Title: KILN PANGOLIN
+    Bone: head
+    Place: {x: 0, y: 1.5, z: 0}
+    Hidden: 1
+    Notices: 1.2
+    Wakes: 1.2
+    Over: 2.1
+    Back: 3.3
+    Hears: 1
+    Glint: 0.06
+    ByParty: 0
+    Round: 25
+    Away: 5
+    Up: 0.4
+    Wide: 36
+    Behind: 4.6
+    Side: 2.3
+    Above: 1.1
+    WideBehind: 40
+  - Title: DRUM CAPTAIN
+    Bone: Head
+    Place: {x: 0, y: 0, z: 0}
+    Hidden: 0
+    Notices: 1.4
+    Wakes: 1.4
+    Over: 2.3
+    Back: 3.4
+    Hears: 1
+    Glint: 0.05
+    ByParty: 0
+    Round: 75
+    Away: 3.2
+    Up: 0.1
+    Wide: 34
+    Behind: 2.9
+    Side: 1.5
+    Above: 0.4
+    WideBehind: 40
+  - Title: THE CABLEWRIGHT
+    Bone: Head
+    Place: {x: 0, y: 0, z: 0}
+    Hidden: 0
+    Notices: 1.2
+    Wakes: 1.2
+    Over: 1.9
+    Back: 3.2
+    Hears: 2
+    Glint: 0.05
+    ByParty: 0
+    Round: 30
+    Away: 3
+    Up: -0.3
+    Wide: 34
+    Behind: 2.8
+    Side: 1.4
+    Above: 0.35
+    WideBehind: 40
+  - Title: LANTERN HERON
+    Bone: 
+    Place: {x: 0, y: 1, z: 0}
+    Hidden: 0
+    Notices: 0
+    Wakes: 0
+    Over: 0
+    Back: 3.1
+    Hears: 0
+    Glint: 0
+    ByParty: 0
+    Round: 30
+    Away: 4
+    Up: 0.3
+    Wide: 34
+    Behind: 10
+    Side: 2
+    Above: 9
+    WideBehind: 46
+  - Title: THE FERRY WARDEN
+    Bone: Head
+    Place: {x: 0, y: 0, z: 0}
+    Hidden: 0
+    Notices: 1.2
+    Wakes: 1
+    Over: 2.5
+    Back: 3.8
+    Hears: 2
+    Glint: 0.05
+    ByParty: 0
+    Round: 70
+    Away: 3.2
+    Up: 0
+    Wide: 34
+    Behind: 3.1
+    Side: -1.6
+    Above: 0.45
+    WideBehind: 40
+  - Title: GUARD-LORD
+    Bone: 
+    Place: {x: 0, y: 1.7, z: 2.4}
+    Hidden: 0
+    Notices: 1.2
+    Wakes: 1.4
+    Over: 1.6
+    Back: 2.5
+    Hears: 1
+    Glint: 0
+    ByParty: 0
+    Round: 20
+    Away: 5
+    Up: 0.3
+    Wide: 38
+    Behind: -1.5
+    Side: 0
+    Above: 3.2
+    WideBehind: 40
+  - Title: CUSTOMS MACHINE
+    Bone: Head
+    Place: {x: 0, y: 0, z: 0}
+    Hidden: 0
+    Notices: 1.2
+    Wakes: 2.7
+    Over: 1.9
+    Back: 3.1
+    Hears: 1
+    Glint: 0.05
+    ByParty: 0
+    Round: 25
+    Away: 3.4
+    Up: 0.2
+    Wide: 36
+    Behind: 4
+    Side: 2.3
+    Above: 1.1
+    WideBehind: 40
+  - Title: MILL HARE
+    Bone: Head
+    Place: {x: 0, y: 0, z: 0}
+    Hidden: 0
+    Notices: 1.2
+    Wakes: 2.6
+    Over: 1.8
+    Back: 2.9
+    Hears: 1
+    Glint: 0.05
+    ByParty: 0
+    Round: 30
+    Away: 4
+    Up: 0.2
+    Wide: 34
+    Behind: 3.8
+    Side: 2
+    Above: 0.7
+    WideBehind: 40
+  - Title: MIRROR RAY
+    Bone: head
+    Place: {x: 0, y: 0, z: 0}
+    Hidden: 0
+    Notices: 1.2
+    Wakes: 3
+    Over: 1.9
+    Back: 3
+    Hears: 3
+    Glint: 0.08
+    ByParty: 1
+    Round: 30
+    Away: 7
+    Up: 0.6
+    Wide: 40
+    Behind: 8
+    Side: 5
+    Above: 3.5
+    WideBehind: 42

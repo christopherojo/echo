@@ -1222,8 +1222,9 @@ namespace Echo.Editor
             barrier.transform.SetParent(parent, false);
             barrier.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             var solid = barrier.AddComponent<BoxCollider>();
-            solid.center = Vector3.up * 1.5f;
-            solid.size = new Vector3(width + 0.2f, 3.4f, 0.4f);
+            // Higher than it looks: a jump with an echo's push goes 2.3 m up, and crates stand about.
+            solid.center = Vector3.up * 3f;
+            solid.size = new Vector3(width + 0.2f, 6.4f, 0.4f);
             MistGateBuilder.Fill(barrier, width + 1.2f, low, look);
             return barrier;
         }

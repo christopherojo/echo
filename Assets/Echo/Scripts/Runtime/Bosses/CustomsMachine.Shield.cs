@@ -18,6 +18,12 @@ namespace Echo.Bosses
         const float SpinSpeed = 980f;
         const float StuckHeight = 0.78f;
 
+        /// <summary>How far it lunges into a shove, and into a blow of its free arm (m): the arm alone is shorter than the blow.</summary>
+        const float ShoveStep = 1.1f, SideStep = 0.95f;
+
+        /// <summary>From standing to the whole lunge, how long it stays there, and back (s).</summary>
+        const float LungeOut = 0.17f, LungeStays = 0.08f, LungeBack = 0.4f, LungeBackSoon = 0.2f;
+
         static readonly Collider[] Near = new Collider[64];
 
         Transform _freeArm;
@@ -331,12 +337,20 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>How it leans now. What is left of it as an attack goes straight on to the next runs out over the beat instead of snapping back.</summary>
+        /// <summary>How far it is into a lunge (0 to 1): all the way as the blow lands.</summary>
+        static float Lunge(float t, float lands, float back) => t < lands
+            ? Mathf.SmoothStep(0f, 1f, (t - lands + LungeOut) / LungeOut)
+            : Mathf.SmoothStep(1f, 0f, (t - lands - LungeStays) / back);
+
+        /// <summary>
+        /// How it leans now. What is left of it as an attack goes straight on to the next, or as somebody opens it in the middle of one, runs
+        /// out over the beat instead of snapping back.
+        /// </summary>
         void Lean(ref Vector3 offset, ref Vector3 lean)
         {
             Vector3 toOffset = Vector3.zero, toTurn = Vector3.zero;
             LeanForAnswers(ref toOffset, ref toTurn);
-            bool between = _brain.Phase == MachinePhase.Guarding && _brain.Chain.IsRunning;
+            bool between = _brain.Phase == MachinePhase.Guarding && _brain.Chain.IsRunning || _brain.Phase == MachinePhase.Open;
             if (between && !_between)
             {
                 _easeOffset = _leanOffset - toOffset;
@@ -360,6 +374,12 @@ namespace Echo.Bosses
             lean += new Vector3(9f, 0f, 0f) * _wary;
             switch (_brain.Phase)
             {
+                case MachinePhase.Bashing:
+                    offset += new Vector3(0f, 0f, ShoveStep * Lunge(t, _config.BashHitTime, LungeBack));
+                    break;
+                case MachinePhase.Jabbing:
+                    offset += new Vector3(0f, 0f, ShoveStep * Lunge(t, _brain.JabHit, _brain.IsLeadShove ? LungeBackSoon : LungeBack));
+                    break;
                 case MachinePhase.Thrown:
                     // An empty hand and a restless sway until the shield is back.
                     float waits = Mathf.Clamp01((t - 0.3f) / 0.3f);
@@ -396,7 +416,9 @@ namespace Echo.Bosses
                     break;
                 case MachinePhase.SideBlow:
                     float draw = _brain.TimeToSide > 0f ? Mathf.SmoothStep(0f, 1f, t / _config.SideHitTime) : Mathf.SmoothStep(1f, 0f, (t - _config.SideHitTime) / 0.3f);
-                    float toSide = Mathf.Sign(Vector3.Dot(transform.right, new Vector3(_brain.SideWay.x, 0f, _brain.SideWay.y)));
+                    Vector3 sideWay = transform.InverseTransformDirection(new Vector3(_brain.SideWay.x, 0f, _brain.SideWay.y));
+                    float toSide = Mathf.Sign(sideWay.x);
+                    offset += sideWay * (SideStep * Lunge(t, _config.SideHitTime, LungeBackSoon));
 
                     // Away from them while it draws back, over them as the arm comes round.
                     lean += new Vector3(0f, 0f, (_brain.TimeToSide > 0f ? 10f : -15f) * toSide) * draw;

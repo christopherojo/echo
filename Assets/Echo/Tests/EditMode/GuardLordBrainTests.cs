@@ -269,7 +269,7 @@ namespace Echo.Tests.EditMode
                 RunInto(LordPhase.Lunge, _config.Lunge.HitFrom, Players(At(0f, -4.4f)));
                 _brain.Together = together;
                 _brain.Parried();
-                _brain.Hurt(_config.TogetherOpenRoom);
+                _brain.ResolveLeft -= _config.OpenMostTogether + 0.001f;
                 Run(2f * Step, Players(At(0f, -2f), At(1f, -2f)));
                 Assert.That(_brain.Phase, Is.EqualTo(together ? LordPhase.Hop : LordPhase.Open));
             }

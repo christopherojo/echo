@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Echo.Bosses;
 using Echo.Combat;
+using Echo.Echoes;
 using Echo.Level;
 using Echo.Menus;
 using Echo.Player;
@@ -121,6 +122,8 @@ namespace Echo.Tests.PlayMode
             foreach (PlayerController player in Party.Players)
             {
                 Assert.That(player.Flask.Charges, Is.GreaterThanOrEqualTo(2), $"{title}: {State(player)}");
+                EchoCharges echoes = player.GetComponent<EchoCaster>().Charges;
+                Assert.That(echoes.Ready, Is.EqualTo(echoes.Max), $"{title}: every echo (N427). {State(player)}");
                 Assert.That(player.Life.Health.Fraction, Is.EqualTo(1f), title);
             }
 
@@ -166,6 +169,8 @@ namespace Echo.Tests.PlayMode
                 Assert.That(well, Is.Not.Null);
                 One.Drain(One.Life.Health.Max * 0.6f);
                 One.Flask.SetCharges(0);
+                EchoCharges echoes = One.GetComponent<EchoCaster>().Charges;
+                echoes.Restore(0);
                 float left = One.Life.Health.Current;
                 Vector3 beside = well.transform.position + Vector3.ClampMagnitude(boss.Place - well.transform.position, 1.4f) + Vector3.up * 0.1f;
 
@@ -181,6 +186,7 @@ namespace Echo.Tests.PlayMode
                 yield return For(0.4f);
                 Assert.That(One.Life.Health.Fraction, Is.EqualTo(1f));
                 Assert.That(One.Flask.Charges, Is.EqualTo(EchoFlaskLink.Load().BossFlasks));
+                Assert.That(echoes.Ready, Is.EqualTo(echoes.Max));
                 Assert.That(well.transform.Find("Dry").gameObject.activeSelf, Is.False);
 
                 IEnumerator Stand(string when)
@@ -192,6 +198,7 @@ namespace Echo.Tests.PlayMode
                     Assert.That(well.transform.Find("Dry").gameObject.activeSelf, Is.True, $"{when}: one sees that it is dry.");
                     Assert.That(One.Life.Health.Current, Is.EqualTo(left).Within(0.01f), when);
                     Assert.That(One.Flask.Charges, Is.Zero, when);
+                    Assert.That(echoes.Ready, Is.Zero, when);
                 }
             }
             finally

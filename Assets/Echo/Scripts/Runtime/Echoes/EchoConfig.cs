@@ -8,7 +8,10 @@ namespace Echo.Echoes
     {
         [Header("Charges")]
         [Tooltip("Most charges a player can hold.")]
-        [Min(1)] public int MaxCharges = 2;
+        [Min(1)] public int MaxCharges = 3;
+
+        [Tooltip("So many echoes of one player can be out at the same time (N425). One more, and the oldest makes room.")]
+        [Range(1, 6)] public int AtOnce = 3;
 
         [Tooltip("Charges a player starts with. None: the fountain before the echo gate gives the first one.")]
         [Min(0)] public int StartCharges = 0;
@@ -33,11 +36,14 @@ namespace Echo.Echoes
         [Min(0f)] public float FinishAttackTime = 0.8f;
 
         [Tooltip("In a fight nobody waits for the rest of the time: once a blow has struck a foe and you have only walked or stood for this long, the recording is over (s).")]
-        [Min(0.1f)] public float QuietTime = 0.6f;
+        [Min(0.1f)] public float QuietTime = 0.35f;
+
+        [Tooltip("Once a blow has struck a foe, the whole recording lasts no longer than this (s), and as much longer as upgrades add. Away from foes it has its full time, for bells, discs and bait (N417).")]
+        [Min(0.2f)] public float FightTime = 1.4f;
 
         [Header("Replay")]
         [Tooltip("Pause between the end of the recording and the echo starting to move (s).")]
-        [Min(0f)] public float ReplayDelay = 0.2f;
+        [Min(0f)] public float ReplayDelay = 0.05f;
 
         [Tooltip("With a foe where its first blow falls, it rushes through everything before that blow in this time (s), however long you took. Away from foes it keeps your own time, for bells, discs and bait.")]
         [Min(0.05f)] public float RushTime = 0.25f;
@@ -48,8 +54,24 @@ namespace Echo.Echoes
         [Tooltip("A foe this near the place of its first blow makes it rush (m).")]
         [Min(0f)] public float RushReach = 3.5f;
 
-        [Tooltip("Echo damage compared with yours.")]
-        [Range(0f, 2f)] public float DamageScale = 1.25f;
+        [Tooltip("Echo damage compared with yours, on ordinary enemies. They add their own share when a blade and an echo strike them together.")]
+        [Range(0f, 4f)] public float DamageScale = 1.5f;
+
+        [Tooltip("Echo damage compared with yours, on bosses (N427).")]
+        [Range(0f, 4f)] public float BossScale = 2f;
+
+        [Tooltip("And so many times that when a living player has just struck the same boss.")]
+        [Range(1f, 4f)] public float TogetherScale = 1.5f;
+
+        [Header("Going after a foe (N427)")]
+        [Tooltip("An echo with blows in it goes to a foe this near to where they were struck (m), and strikes it there. Not if one of them met a bell, a disc or anything else that isn't fought: then somebody counts on its place.")]
+        [Min(0f)] public float SeekDistance = 9f;
+
+        [Tooltip("How fast it goes there (m/s).")]
+        [Min(1f)] public float SeekSpeed = 30f;
+
+        [Tooltip("How fast it repeats everything when it is after a foe, against what its player did.")]
+        [Range(1f, 2f)] public float SeekPace = 1.25f;
 
         [Header("Aim help")]
         [Tooltip("On: the echo slides toward a nearby enemy as it swings, since your own hits may have pushed the enemy away. Off: it repeats your exact path.")]
@@ -63,6 +85,35 @@ namespace Echo.Echoes
 
         [Tooltip("How fast it slides (m/s).")]
         [Min(0.1f)] public float AimHelpSpeed = 8f;
+
+        [Header("Help at once: the button in the middle of a move (N419)")]
+        [Tooltip("What each costs, in parts of a charge (Parts Per Charge make a whole one).")]
+        [Min(0)] public int PushParts = 1;
+        [Min(0)] public int DodgeParts = 1;
+        [Min(0)] public int StrikeParts = 2;
+        [Min(0)] public int GuardParts = 2;
+
+        [Tooltip("In the air: how fast it sends its player on, where the stick points (m/s), and for how long nothing slows them (s).")]
+        [Min(0f)] public float PushSpeed = 13f;
+        [Min(0f)] public float PushTime = 0.18f;
+
+        [Tooltip("In the air: how fast it sends its player up (m/s).")]
+        [Min(0f)] public float PushUp = 7f;
+
+        [Tooltip("Out of a roll: for so long it takes whatever would strike its player (s).")]
+        [Min(0f)] public float DodgeSafeTime = 0.35f;
+
+        [Tooltip("Parts that come back when it really took a blow in that time.")]
+        [Min(0)] public int DodgeBack = 1;
+
+        [Tooltip("A heavy whose blade it strikes goes this much further (m).")]
+        [Min(0f)] public float StrikeLunge = 2.6f;
+
+        [Tooltip("For so long it holds its blade up for its player (s).")]
+        [Min(0f)] public float GuardTime = 1.5f;
+
+        [Tooltip("How long it can be seen when it only lends a hand (s).")]
+        [Min(0.05f)] public float HelpShows = 0.45f;
 
         [Header("Look")]
         [Tooltip("How solid the echo is while it replays (0 to 1).")]

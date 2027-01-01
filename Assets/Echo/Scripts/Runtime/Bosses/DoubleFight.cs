@@ -77,6 +77,7 @@ namespace Echo.Bosses
         // Of its echoes: gold for a blow to parry, red for one to dodge.
         readonly StarFlash[] _glints = new StarFlash[4], _embers = new StarFlash[4];
         DoubleBrain _brain;
+        BossStrain _strain;
         BossProgress _progress;
         DustCloud _dust;
         float[][] _shares;
@@ -165,6 +166,12 @@ namespace Echo.Bosses
                 }
             }
 
+            if (_strain == null)
+            {
+                _strain = _body.Strain = BossStrain.On(_body.Breast, 0.8f, () => _joinManager.Players.Count);
+            }
+
+            _strain.Clear();
             _brain = new DoubleBrain(_config, new DoubleGround(Middle, _radius - Rim), _shares, Seed != 0 ? Seed : Environment.TickCount);
             _body.Wake(_brain, _config, ColorOf, WhereIs, _joinManager.Players, _floor);
             _body.Show(false);
@@ -383,8 +390,13 @@ namespace Echo.Bosses
                 if (player != null)
                 {
                     Vector3 at = player.transform.position;
-                    _foes.Add(new DoubleFoe(i, new Vector2(at.x, at.z), !player.IsDead, at.y - _floor, Strikes(i, player)));
+                    _foes.Add(new DoubleFoe(i, new Vector2(at.x, at.z), !player.IsDead, at.y - _floor, Strikes(i, player), player.IsDrinkingFlask));
                 }
+            }
+
+            if (_strain.IsDue && _brain.GiveWay())
+            {
+                _strain.Spend();
             }
 
             float clock = BossNumbers.Clock(dt, _brain.WindUp);
@@ -409,6 +421,7 @@ namespace Echo.Bosses
             if (_brain.IsDown)
             {
                 Stage = DoubleStage.Ending;
+                _strain.Clear();
                 _bar.Hide();
                 foreach (DoubleGhost ghost in _ghosts)
                 {
@@ -439,9 +452,10 @@ namespace Echo.Bosses
         {
             HitsDealt++;
             Struck?.Invoke(hit);
-            bool heavy = hit.Damage >= 18f;
+            bool heavy = hit.Damage >= 20f;
+            float damage = BossNumbers.Dealt(hit.Damage * (_brain.Together ? 1f : _config.DamageAlone));
             float knockback = _config.Knockback * (heavy ? 1.3f : 0.8f) * (hit.By.IsBody ? 1f : 0.7f);
-            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(hit.Damage), new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, hit.Parryable, hit.Parryable ? () => _brain.Parried(hit) : (Action)null, throws: heavy && hit.By.IsBody));
+            player.ReceiveHit(new IncomingHit(damage, new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, hit.Parryable, hit.Parryable ? () => _brain.Parried(hit) : (Action)null, throws: heavy && hit.By.IsBody));
         }
 
         /// <summary>A player's blade met one of its echoes.</summary>
@@ -453,9 +467,21 @@ namespace Echo.Bosses
             }
 
             float before = _brain.Health;
+            bool twin = ghost.Is == _brain.Twin;
             DoubleWound wound = _brain.StrikeEcho(ghost.Is, hit.AttackerIndex, move, Mathf.Max(0, hit.StepIndex), hit.Damage, Time.time, hit.IsEcho);
             if (wound.Taken == DoubleTaken.Missed)
             {
+                return false;
+            }
+
+            if (twin)
+            {
+                _strain.Strike(hit);
+            }
+            else if (hit.IsEcho)
+            {
+                // Theirs has met its own: what follows is told by the brain.
+                _strain.StrikeMemory();
                 return false;
             }
 
@@ -544,9 +570,18 @@ namespace Echo.Bosses
                     // It only waits there; shortly before its turn it draws itself up.
                     float near = Mathf.Clamp01(1f - (one.In - 0.1f) / 0.5f);
                     DoubleGhost ghost = _ghosts[Repeats + slot];
-                    ghost.Is = null;
-                    ghost.Show(Stands(one.At, 0f), one.Heading, ColorOf(one.Style), Mathf.Lerp(0.2f, 0.6f, near) + 0.05f * Mathf.Sin(Time.time * 9f), 0.15f);
-                    ghost.Figure.Pose(DoublePoses.Of(one.Of, 0.02f, _config), dt, fades: false);
+                    // One that strikes together with it is there for all to see from the first moment.
+                    ghost.Is = one.Stands;
+                    ghost.Show(Stands(one.Stands.At, 0f), one.Heading, ColorOf(one.Style), Mathf.Lerp(one.Paired ? 0.6f : 0.2f, one.Paired ? 0.8f : 0.6f, near) + 0.05f * Mathf.Sin(Time.time * 9f), 0.15f);
+                    if (one.Out.HasValue && one.Whole - one.In < DoubleBrain.StepOut)
+                    {
+                        ghost.Figure.Go(_config.RunSpeed, dt);
+                    }
+                    else
+                    {
+                        ghost.Figure.Pose(DoublePoses.Of(one.Of, 0.02f, _config), dt, fades: false);
+                    }
+
                     ghost.Figure.Trail.Forget();
                     HideSigns(1 + slot);
                     slot++;
@@ -587,6 +622,12 @@ namespace Echo.Bosses
                     continue;
                 }
 
+                if (who.Act == DoubleAct.Quote)
+                {
+                    GatherIn(ghost, i, who, dt);
+                    continue;
+                }
+
                 if (!cuts)
                 {
                     ghost.Hide();
@@ -596,6 +637,19 @@ namespace Echo.Bosses
                 Moment then = _past.Find(one => one.Time >= Time.time - late);
                 ghost.Show(Stands(then.At, then.Height), then.Heading, _body.Color, 0.34f - 0.14f * i, 0.1f);
                 ghost.Figure.Pose(DoublePoses.Of(who.Stroke, who.Stroke.Time - late, _config), dt, fades: false);
+                ghost.Figure.Trail.Forget();
+            }
+        }
+
+        /// <summary>It gives something back: two pictures of itself run into it from both sides, while its sword stands before its face.</summary>
+        void GatherIn(DoubleGhost ghost, int which, DoubleFighter who, float dt)
+        {
+            float left = 1f - Mathf.Clamp01((who.Time - 0.12f * which) / (who.Lasts * 0.6f));
+            Vector2 at = who.At + who.Right * ((which == 0 ? 1.9f : -1.9f) * left * left);
+            ghost.Show(Stands(at, 0f), who.Heading, _body.Color, left > 0.02f ? 0.55f : 0f, 0.35f);
+            if (ghost.IsShown && DoublePoses.Of(who, _config) is DoublePose pose)
+            {
+                ghost.Figure.Pose(pose, dt, fades: false);
                 ghost.Figure.Trail.Forget();
             }
         }
@@ -617,7 +671,15 @@ namespace Echo.Bosses
         void DrawEcho(DoubleFighter who, DoubleGhost ghost, int sign, float alpha, float dt)
         {
             ghost.Is = who;
-            ghost.Show(Stands(who.At, who.Height), who.Heading, ColorOf(who.Style), alpha);
+            bool met = who.Act == DoubleAct.Met;
+            // Blade against blade: it trembles, whitens, and sparks fly, until it breaks.
+            Vector2 trembles = met ? who.Right * (0.035f * Mathf.Sin(Time.time * 95f)) : Vector2.zero;
+            ghost.Show(Stands(who.At + trembles, who.Height), who.Heading, ColorOf(who.Style), alpha, met ? 0.75f * Mathf.Clamp01(who.Time / Mathf.Max(0.01f, who.Lasts)) : 0f);
+            if (met && UnityEngine.Random.value < dt / 0.05f)
+            {
+                ShardBurst.Spawn(_debrisMaterial, ghost.Figure.Tip, Vector3.up, Color.white, ColorOf(who.Style), 4, 4.5f, 0.09f);
+            }
+
             if (DoublePoses.Of(who, _config) is DoublePose pose)
             {
                 ghost.Figure.Pose(pose, dt, fades: false);
@@ -707,6 +769,56 @@ namespace Echo.Bosses
                     SoundPlayer.PlayCue(lib => lib.GuardDisarm, volume: 1f, pitchJitter: 0f, cooldown: 0.05f, worldPos: at, pitch: 0.9f);
                     ShardBurst.Spawn(_debrisMaterial, _body.Figure.Tip, Vector3.up, Color.white, _body.Color, 28, 6.5f, 0.14f);
                     CameraShake.Add(0.32f);
+                    break;
+                case DoubleEventKind.EchoBurst when one.Who.Act == DoubleAct.Met:
+                    // What it was made of flies back into the double.
+                    SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at, pitch: 1.1f);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 1.1f, (_body.Heart - at).normalized * 2f + Vector3.up * 0.4f, ColorOf(one.Who.Style), Color.white, 34, 9f, 0.17f);
+                    CameraShake.Add(0.3f);
+                    break;
+                case DoubleEventKind.EchoesMet:
+                    // Two memories, blade on blade.
+                    SoundPlayer.PlayCue(lib => lib.DoubleEchoClash, volume: 1f, pitchJitter: 0f, cooldown: 0.05f, worldPos: at);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 1.3f, Vector3.up, Color.white, Violet, 20, 7f, 0.13f);
+                    _dust.Ring(at, 1.5f, 14, 0.3f);
+                    CameraShake.Add(0.28f);
+                    break;
+                case DoubleEventKind.StanceBroken:
+                    _body.Fence.Fly();
+                    SoundPlayer.PlayCue(lib => lib.GuardDisarm, volume: 1f, pitchJitter: 0f, cooldown: 0.05f, worldPos: at, pitch: 1.1f);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 1.3f, Vector3.up, Color.white, _body.Color, 30, 7f, 0.14f);
+                    CameraShake.Add(0.35f);
+                    break;
+                case DoubleEventKind.GaveWay:
+                    _dust.Ring(at, 2.2f, 22, 0.4f);
+                    break;
+                case DoubleEventKind.Quotes:
+                    SoundPlayer.PlayCue(lib => lib.DoubleSwordUp, volume: 1f, pitchJitter: 0f, cooldown: 0.05f, worldPos: at, rank: SoundRank.BossWarning);
+                    break;
+                case DoubleEventKind.Calls:
+                    SoundPlayer.PlayCue(lib => lib.DoubleTell, volume: 1f, pitchJitter: 0f, cooldown: 0.05f, worldPos: at, rank: SoundRank.BossWarning, pitch: 0.9f);
+                    SoundPlayer.PlayCue(lib => lib.EchoRush, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at, pitch: 1.1f);
+                    break;
+                case DoubleEventKind.Helped when one.Who.Helps == DoubleHelp.Struck:
+                    SoundPlayer.PlayCue(lib => lib.HeavyFull, volume: 1f, pitchJitter: 0f, cooldown: 0.05f, worldPos: at, rank: SoundRank.BossWarning, pitch: DoublePitch);
+                    ShardBurst.Spawn(_debrisMaterial, _body.Figure.Tip, Vector3.up, Color.white, _body.Color, 20, 6f, 0.13f);
+                    CameraShake.Add(0.2f);
+                    break;
+                case DoubleEventKind.Helped:
+                    SoundPlayer.PlayCue(lib => lib.LungeHeavy, volume: 1f, pitchJitter: 0f, cooldown: 0.05f, worldPos: at, pitch: DoublePitch);
+                    _dust.Ring(at, 1.3f, 14, 0.35f);
+                    break;
+                case DoubleEventKind.Leaves:
+                    SoundPlayer.PlayCue(lib => lib.Record, volume: 0.9f, pitchJitter: 0f, cooldown: 0.05f, worldPos: at, rank: SoundRank.BossWarning);
+                    break;
+                case DoubleEventKind.Changed:
+                    // Told of both places.
+                    SoundPlayer.PlayCue(lib => lib.DoubleSwap, volume: 1f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up, Vector3.up, _body.Color, Color.white, 26, 6.5f, 0.15f);
+                    CameraShake.Add(0.12f);
+                    break;
+                case DoubleEventKind.DrawsBack:
+                    SoundPlayer.PlayCue(lib => lib.DoubleTell, volume: loud, pitchJitter: 0f, cooldown: 0.05f, worldPos: at, rank: one.Who.IsBody ? SoundRank.BossWarning : SoundRank.Warning, pitch: 0.9f);
                     break;
                 case DoubleEventKind.EchoBurst:
                     bool twin = one.Who == _brain.Twin;

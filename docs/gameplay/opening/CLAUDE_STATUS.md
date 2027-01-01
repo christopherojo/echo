@@ -1336,3 +1336,34 @@ The owner asked what ChatGPT had made and whether to delete or investigate it, a
 - Alone, the Guard-lord's ward still opens without an echo (`combat/responses`; see N060 and N231).
 - Smaller: the lantern man in the Buried Pass waits for the nearest player, not the last; a group on the Salt Pans can wake early for one player; the sounds `ReturnHarbour` and `Scuttle` are never played.
 - Not from the studies: the Ram, the Hounds and the Drum Captain leave out the shortest warning (`BossNumbers.ShortestTell`) that every other boss keeps on Impossible.
+
+## 2027-01-01 · Version 1.5.0 · The owner's notes N406–N433: echoes that count, harder bosses, the Tangled Mile, the king and his guards · Ready for art review, awaiting the owner's playtest
+
+**Done** (decisions D104 to D112; the notes word for word in [2026-12-31-owner-notes-6.md](../../playtests/2026-12-31-owner-notes-6.md)):
+- **Echoes that count.** An echo comes sooner, goes after its foe and strikes harder; up to three at once. Four new moves: in a jump the echo pushes its player, in a roll it stays behind and draws the blows, in a charged blow it strikes too, at a parry it holds its blade up as well. Enough blows of echoes wear a boss out until it stands open; light splinters gather round it meanwhile. "Echo delay" is among the cheats.
+- **The Tangled Mile,** a new stage between the Buried Pass and Ashforge, without a boss. Each of the four moves opens at its own lesson there and not before. Then two fights in the couriers' court and a race against the clock over the road in the air: bronze opens the way on, silver and gold are for the record. Five courier seals to find.
+- **Every boss is harder by default,** not by upgrades. All blows were measured against what one sees and corrected (the ray's tail hits where the tail is, its wave is a line). New attacks, attacks in rows, their own echoes that fight beside them.
+  - The Drum Captain fights before full stands, with a march, wind and snowballs.
+  - The Cablewright hangs from the cables and can't be hurt until they are struck loose.
+  - The Stag has a field of thorns, the Ram a gale and an avalanche one hears coming.
+  - The last boss's chain is thrown, drags and hauls in; he lights two lamps at once, and his own echo steps out of him.
+- **Story.** The comics between the stages are one connected story now, three pages after each boss: the guard comes to themselves, what they remember of that night, and what you two do with it. None shows who waits next ([story-between.md](../../design/story-between.md)). Before its first fight each boss notices the party.
+- **Near the edge.** Whoever falls lies where they last stood and can be helped up there.
+
+**Checked:** all 4016 EditMode tests ran once over everything; the six that failed are put right and were run again (five were only waiting for the last comics, one still counted the Tangled Mile among the stages with a boss). Play tests of what changed: the bosses, the echo moves, the stages touched, and the Tangled Mile with one and with two players. The simulated runner needs 27.0 s, 30.6 s or, without any echo, 35.0 s for the race. All fifteen bosses were filmed from the running game.
+
+**Not checked:** nobody has heard the new sounds. Nobody has played the new difficulty: the simulated pair loses to the last boss every time, but it never drinks from its flasks. Whole stages were not run from end to end by the simulated pair this time. Three and four real controllers were not tried.
+
+**Pictures,** in [claude-status/2026-12-31-echoes-and-the-mile/](claude-status/2026-12-31-echoes-and-the-mile/), all from the game except the story pages:
+
+| File | What it shows |
+|---|---|
+| `drum-captain.jpg` | The Drum Captain before his full stands. |
+| `cablewright.jpg` | The Cablewright up in its cables. |
+| `stag-thorns.jpg` | The Belfry Stag's thorns. |
+| `ram-avalanche.jpg` | The Clockhorn Ram's avalanche. |
+| `mile-arrival.jpg`, `mile-race.jpg`, `mile-gate.jpg` | The Tangled Mile: where one arrives, the race's road in the air, its gate. |
+| `echo-push.jpg` | An echo pushes its player on in a jump. |
+| `story-mill-hare.jpg`, `story-clockhorn-ram.jpg`, `story-hounds.jpg` | Three of the thirteen new comics, each with its three pages. |
+
+**ChatGPT:** please verify the art style of the Tangled Mile, the stands of the Muster Ground and the new story pages.

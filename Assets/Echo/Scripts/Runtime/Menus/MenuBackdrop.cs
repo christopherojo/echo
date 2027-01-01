@@ -68,6 +68,8 @@ namespace Echo.Menus
                     return "Stages/Ashforge";
                 case "Fenlight":
                     return "Stages/Fenlight";
+                case "The Tangled Mile":
+                    return "Stages/TangledMile";
                 case "The Muster Ground":
                     return "Stages/MusterGround";
                 case "The Last Span":

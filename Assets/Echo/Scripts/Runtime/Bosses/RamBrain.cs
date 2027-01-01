@@ -34,8 +34,20 @@ namespace Echo.Bosses
         Sweep,
         Kick,
 
+        /// <summary>Its horns spin like a clock's wheels: it draws everybody in, then lets go with a blast of snow.</summary>
+        Gale,
+
+        /// <summary>It strikes twelve (<see cref="RamToll"/>).</summary>
+        Toll,
+
+        /// <summary>It bellows, and its echo steps out of it for the first time.</summary>
+        Part,
+
         /// <summary>Parried: on its knees. Open.</summary>
         Reel,
+
+        /// <summary>One opening has cost it enough: it tears itself loose, and is not open any more.</summary>
+        Shrug,
 
         /// <summary>Out of the court to the north, and up the slope with a leap.</summary>
         Leave,
@@ -55,6 +67,8 @@ namespace Echo.Bosses
         Run,
         Sweep,
         Stamp,
+        Gale,
+        Twelve,
     }
 
     public enum RamBlow
@@ -73,6 +87,19 @@ namespace Echo.Bosses
 
         /// <summary>A boulder from above, as long as a wall.</summary>
         Boulder,
+
+        /// <summary>The snow its horns let go.</summary>
+        Blast,
+
+        /// <summary>While it strikes twelve: its horns, which a parry holds, and its hooves, which none does.</summary>
+        TollHorns,
+        TollHooves,
+
+        /// <summary>The snow it throws up beside its line, in the last part.</summary>
+        Furrow,
+
+        /// <summary>Its echo's run.</summary>
+        Echo,
     }
 
     /// <summary>A player caught by the Ram.</summary>
@@ -115,8 +142,29 @@ namespace Echo.Bosses
         RockDown,
         SlideSent,
 
-        /// <summary>The Ram stomps on the perch to trigger the downhill avalanche.</summary>
+        /// <summary>It stomps on its perch, to break the slope loose; the number says the how manieth it is.</summary>
         PerchStomp,
+
+        /// <summary>One of the twelve quick clicks before it strikes twelve.</summary>
+        Notch,
+
+        /// <summary>One of the twelve strokes (0 to 11): its horns begin to swing, or its hooves strike.</summary>
+        Stroke,
+
+        /// <summary>Its horns begin to spin, and let go.</summary>
+        GaleRises,
+        Blast,
+
+        /// <summary>Its echo steps out of it for the first time.</summary>
+        EchoParted,
+
+        /// <summary>Its echo's horns click once: it is about to run. It runs. It breaks to pieces, on a wall or (index -1) because the ram fell.</summary>
+        EchoClick,
+        EchoRuns,
+        EchoBroke,
+
+        /// <summary>One opening has cost it enough: it tears itself loose.</summary>
+        TornLoose,
 
         /// <summary>The first swing of its horns was parried: it is held off, and they come back all the same.</summary>
         Stopped,
@@ -127,7 +175,7 @@ namespace Echo.Bosses
         public readonly RamEventKind Kind;
         public readonly Vector2 At;
 
-        /// <summary>The wall, or the number of the click.</summary>
+        /// <summary>The wall, or the number of the click, the stomp or the stroke.</summary>
         public readonly int Index;
 
         public RamEvent(RamEventKind kind, Vector2 at, int index = 0)
@@ -148,8 +196,11 @@ namespace Echo.Bosses
     /// another without a rest (N351), each run counting as one. Its horns stay true all the same: it runs as often as they
     /// clicked, then something else follows or it rests, never more runs. A parry that fells it, a wall and the avalanche end
     /// such a row.
+    /// Its wind draws everybody in and throws them out again (RamBrain.Gale). From the second part on it strikes twelve
+    /// (RamBrain.Toll), and its echo runs with it (RamBrain.Echo); in the last its runs throw snow to both sides
+    /// (<see cref="RamFurrow"/>). No opening costs it more than a share of its health, and no part of the fight can be skipped.
     /// </summary>
-    public sealed class RamBrain
+    public sealed partial class RamBrain
     {
         // From the clips of Art/Blender/Claude/ClockhornRam (30 frames a second).
         public const float RiseTime = 96 / 30f;
@@ -157,8 +208,28 @@ namespace Echo.Bosses
         const float SweepTime = 64 / 30f, KickAt = 16 / 30f, KickTime = 38 / 30f;
         static readonly Vector2[] Swings = { new Vector2(17 / 30f, 24 / 30f), new Vector2(37 / 30f, 45 / 30f) };
 
-        static readonly RamAttack[] Order = { RamAttack.Run, RamAttack.Stamp, RamAttack.Run, RamAttack.Sweep, RamAttack.Run, RamAttack.Sweep, RamAttack.Stamp };
+        // What comes next, in the first part and after it. Plain runs are only one in four of it.
+        static readonly RamAttack[] First = { RamAttack.Run, RamAttack.Stamp, RamAttack.Gale, RamAttack.Sweep, RamAttack.Run, RamAttack.Sweep, RamAttack.Stamp, RamAttack.Sweep };
+        static readonly RamAttack[] Later = { RamAttack.Run, RamAttack.Sweep, RamAttack.Twelve, RamAttack.Stamp, RamAttack.Run, RamAttack.Gale, RamAttack.Sweep, RamAttack.Stamp };
+
+        /// <summary>It goes for somebody who drinks with one of these, whichever fits first.</summary>
+        static readonly RamAttack[] ForDrinkers = { RamAttack.Run, RamAttack.Sweep, RamAttack.Stamp };
+
+        /// <summary>A sweep is held back with its horns drawn out to one side, before the first swing or before the way back (s).</summary>
+        const float FirstHold = 16 / 30f, SecondHold = 31 / 30f;
+
+        /// <summary>After its sweep it waits so long for whoever swept past to stay or to leave (s).</summary>
+        const float EndingWait = 0.6f;
+
+        /// <summary>So little beyond the mark its health stops until the part that begins there has begun.</summary>
+        const float PastMark = 0.001f;
+
+        /// <summary>As it wakes it looks round for them after this share of the time, and faces them so long before it is up (s).</summary>
+        const float NoticesAt = 1 / 3f, FacesBefore = 0.35f;
         const float WallRoom = 2f, SkidLeast = 0.25f;
+
+        /// <summary>So many quick stomps announce every avalanche after the first.</summary>
+        const int MoreStomps = 3;
 
         /// <summary>Whoever stands this near to a boulder's middle line as it lands is under it (m), and half a body more.</summary>
         const float BoulderHalfDepth = 1.1f, BodyRoom = 0.35f;
@@ -169,6 +240,7 @@ namespace Echo.Bosses
         readonly RockFall _rocks = new RockFall();
         readonly System.Random _chance;
         readonly System.Random _rowChance;
+        readonly System.Random _trickChance;
         readonly Vector2 _perch;
         readonly float _perchHeight;
         readonly List<RamHit> _hits = new List<RamHit>();
@@ -193,9 +265,22 @@ namespace Echo.Bosses
         readonly BossPatience _behind = new BossPatience();
         readonly BossPatience _temper = new BossPatience();
         readonly BossPrey _prey = new BossPrey();
+        readonly RamFurrow _furrow;
+        readonly HashSet<int> _drinks = new HashSet<int>();
+
+        /// <summary>What happened between two ticks (somebody struck it): the next one tells it.</summary>
+        readonly List<RamEvent> _told = new List<RamEvent>();
+        int _thirsty = -1;
         int _standing;
         float _bouldersIn;
-        float _stompBeat;
+        int _stomps;
+        float _hang;
+        float _hangAt;
+        float _lost;
+        bool _spent;
+
+        /// <summary>Its order came to the twelve strokes within a row, where they have no place: it begins the next row with them.</summary>
+        bool _owesTwelve;
         bool _doubled;
         bool _landing;
         bool _sliding;
@@ -208,11 +293,14 @@ namespace Echo.Bosses
         {
             _chance = new System.Random(seed);
             _rowChance = new System.Random(seed ^ 0x351);
+            _trickChance = new System.Random(seed ^ 0x411);
             _config = config;
             _court = court;
             _perch = perch;
             _perchHeight = perchHeight;
             _slides = new SnowSlides(config, court);
+            _furrow = new RamFurrow(config, court);
+            Echo = new RamEcho(config, court);
             Reset();
         }
 
@@ -247,6 +335,9 @@ namespace Echo.Bosses
         /// <summary>How long it stands and sways after its last run, and after a row that left no other opening.</summary>
         public float SkidFor => _config.SkidOpen * Chain.OpenShare * (_standing > 2 ? _config.ManyOpen : 1f);
 
+        /// <summary>How long it stands open once its spring has run out: after a row that left no other opening, longer once it has struck twelve.</summary>
+        public float PantFor => _spent ? _config.TollOpen * (_standing > 2 ? _config.ManyOpen : 1f) : SkidFor;
+
         /// <summary>Whom it is after; -1 for nobody.</summary>
         public int TargetId => _targetId;
 
@@ -255,6 +346,9 @@ namespace Echo.Bosses
 
         /// <summary>Set by the owner from what is left of its health.</summary>
         public float HealthLeft { get; set; }
+
+        /// <summary>Set by the owner: the height of the court's floor.</summary>
+        public float Floor { get; set; }
 
         /// <summary>Set by the owner as the fight begins: two play.</summary>
         public bool Together { get; set; }
@@ -267,6 +361,7 @@ namespace Echo.Bosses
 
         public SnowSlides Slides => _slides;
         public RockFall Rocks => _rocks;
+        public RamFurrow Furrow => _furrow;
         public IReadOnlyList<RamEvent> Events => _events;
         public int Attacks(RamAttack kind) => _attacks[(int)kind];
         public int Kicks { get; private set; }
@@ -285,11 +380,14 @@ namespace Echo.Bosses
         /// <summary>A second stamp follows the first.</summary>
         public bool StampsTwice => _doubled;
 
-        /// <summary>Every blow counts, wherever it lands.</summary>
-        public bool IsOpen => Phase == RamPhase.Skid && PhaseTime > SkidLeast || Phase == RamPhase.Jam || Phase == RamPhase.Reel || Phase == RamPhase.Pant && PhaseTime > SkidLeast;
+        /// <summary>Every blow counts, wherever it lands. Not any more once the next part of the fight is due.</summary>
+        public bool IsOpen => !IsDue && ((Phase == RamPhase.Skid || Phase == RamPhase.Pant) && PhaseTime > SkidLeast || Phase == RamPhase.Jam || Phase == RamPhase.Reel);
 
         /// <summary>It is in the court, where it can be struck.</summary>
         public bool IsThere => Phase != RamPhase.Buried && Phase != RamPhase.Rise && Phase != RamPhase.Above && Phase != RamPhase.Folded && Height < 1.2f;
+
+        /// <summary>The next part of the fight begins as soon as it is free.</summary>
+        bool IsDue => _done < Stage;
 
         /// <summary>How many of <see cref="RamConfig.Stages"/> are behind it.</summary>
         public int Stage
@@ -310,15 +408,30 @@ namespace Echo.Bosses
         public float WindTime => _config.FirstClick + _config.ClickEvery * (Runs - 1) + 0.2f;
 
         /// <summary>How wide its horns have swung (degrees, to the right of straight ahead); only while they swing.</summary>
-        public float SwingAngle
+        public float SwingAngle => Phase == RamPhase.Toll ? TollAngle : HornsAt(Mathf.Max(0, Swing));
+
+        float HornsAt(int swing)
         {
-            get
-            {
-                int swing = Swing;
-                float u = swing < 0 ? 0f : Mathf.Clamp01((PhaseTime - Swings[swing].x) / (Swings[swing].y - Swings[swing].x));
-                return Mathf.Lerp(_config.SweepAngle, -_config.SweepAngle, swing == 1 ? 1f - u : u);
-            }
+            float u = Mathf.Clamp01((PhaseTime - Swings[swing].x) / (Swings[swing].y - Swings[swing].x));
+            return Mathf.Lerp(_config.SweepAngle, -_config.SweepAngle, swing == 1 ? 1f - u : u);
         }
+
+        /// <summary>
+        /// How long the wind-up it is in takes at its usual speed (s), 0 for none: how much of its speed a harder fight may add
+        /// (<see cref="BossNumbers.Clock"/>).
+        /// </summary>
+        public float Tell => Phase switch
+        {
+            RamPhase.Wind => WindTime,
+            RamPhase.Wheel => _config.WheelTime,
+            RamPhase.Stamp => FirstStamp,
+            RamPhase.Sweep => PhaseTime < Swings[0].y ? Swings[0].x : Swings[1].x - Swings[0].y,
+            RamPhase.Kick => KickAt,
+            RamPhase.Gale => _config.GaleAt,
+            RamPhase.Toll => RamToll.Before(_config, _stroke),
+            RamPhase.Return => _config.LeapTime,
+            _ => 0f,
+        };
 
         /// <summary>The swing under way: 0, 1, or -1 for none.</summary>
         public int Swing => Phase != RamPhase.Sweep ? -1 : PhaseTime >= Swings[0].x && PhaseTime < Swings[0].y ? 0 : PhaseTime >= Swings[1].x && PhaseTime < Swings[1].y ? 1 : -1;
@@ -352,8 +465,17 @@ namespace Echo.Bosses
             HealthLeft = 1f;
             Kicks = Jams = Stops = 0;
             _targetId = -1;
-            _cursor = _step = _runsLeft = _done = _sent = _same = 0;
-            _speed = _wary = _bouldersIn = _stompBeat = 0f;
+            _cursor = _step = _runsLeft = _done = _sent = _same = _stomps = 0;
+            _speed = _wary = _bouldersIn = 0f;
+            _drinks.Clear();
+            _told.Clear();
+            _thirsty = -1;
+            _owesTwelve = false;
+            _spent = false;
+            _furrow.Clear();
+            ForgetGale();
+            ForgetToll();
+            ForgetEcho();
             _near.Clear();
             _behind.Clear();
             _temper.Clear();
@@ -386,6 +508,8 @@ namespace Echo.Bosses
         {
             _slides.Clear();
             _rocks.Clear();
+            _furrow.Clear();
+            Echo.Break();
             _speed = 0f;
             Height = 0f;
             Chain.End();
@@ -395,7 +519,11 @@ namespace Echo.Bosses
         /// <summary>A blow lands on it from this side. Returns the share of its damage that counts: 0 if it only rings.</summary>
         /// <param name="from">From its middle toward whoever strikes (x, z).</param>
         /// <param name="fromAbove">A smash from the air: it glances off the shell on its back.</param>
-        public float Share(Vector2 from, bool fromAbove)
+        /// <param name="echo">
+        /// An echo struck it: its horns turn swords, but not what the pass remembers (N427). That counts from every side and in full,
+        /// even while it runs.
+        /// </param>
+        public float Share(Vector2 from, bool fromAbove, bool echo = false)
         {
             if (!IsThere)
             {
@@ -405,6 +533,11 @@ namespace Echo.Bosses
             if (IsOpen)
             {
                 return Phase == RamPhase.Jam ? _config.JamShare : 1f;
+            }
+
+            if (echo)
+            {
+                return 1f;
             }
 
             return fromAbove || from.sqrMagnitude > 0.0001f && Vector2.Angle(Forward, from) < _config.FrontAngle ? 0f : _config.FlankShare;
@@ -420,24 +553,105 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Somebody parried its horns. The first time that only holds it off; on their way back it falls to its knees.</summary>
+        /// <summary>
+        /// So much of its health is left after a blow. An opening ends early once it has cost it enough, or as soon as the next part of
+        /// the fight is due: it tears itself loose (N416).
+        /// </summary>
+        public void Lost(float left)
+        {
+            bool open = IsOpen;
+            _lost += open ? HealthLeft - left : 0f;
+            HealthLeft = left;
+            if (open && left > 0f && (_lost >= _config.OpeningMost || IsDue))
+            {
+                TearLoose();
+            }
+        }
+
+        void TearLoose()
+        {
+            Chain.End();
+            _speed = 0f;
+            _told.Add(new RamEvent(RamEventKind.TornLoose, Position));
+            Enter(RamPhase.Shrug);
+        }
+
+        /// <summary>
+        /// How much of a blow gets through, both as a share of its health: nothing beyond the next mark, until what begins there has
+        /// begun.
+        /// </summary>
+        /// <param name="left">What it has before the blow.</param>
+        public float Allows(float left, float share)
+        {
+            if (_done >= _config.Stages.Length)
+            {
+                return share;
+            }
+
+            float room = left - (_config.Stages[_done] - PastMark);
+            return room < -PastMark * 0.5f ? share : room < PastMark * 0.5f ? 0f : Mathf.Min(share, room);
+        }
+
+        /// <summary>
+        /// The players' echoes have left so many splinters on it that it can't hold itself (N427): it goes to its knees, as after a
+        /// parry. False while it can't: before it is up, in full run, on the slope or in the air, already open, or about to climb.
+        /// </summary>
+        public bool GivesWay()
+        {
+            switch (Phase)
+            {
+                case RamPhase.Stalk:
+                case RamPhase.Wind:
+                case RamPhase.Wheel:
+                case RamPhase.Shift:
+                case RamPhase.Stamp:
+                case RamPhase.Sweep:
+                case RamPhase.Kick:
+                case RamPhase.Gale:
+                case RamPhase.Toll:
+                    break;
+                default:
+                    return false;
+            }
+
+            if (IsDue || (Phase == RamPhase.Wheel || Phase == RamPhase.Shift && _sliding) && _speed > 0f)
+            {
+                return false;
+            }
+
+            FallToKnees();
+            return true;
+        }
+
+        void FallToKnees()
+        {
+            _speed = 0f;
+            _runsLeft = 0;
+            Chain.End();
+            _furrow.End();
+            BreakEcho();
+            Enter(RamPhase.Reel);
+        }
+
+        /// <summary>
+        /// Somebody parried its horns. The first time that only holds it off; on their way back it falls to its knees. While it strikes
+        /// twelve only the last time they come back does.
+        /// </summary>
         public void Parried()
         {
-            if (Phase != RamPhase.Sweep)
+            if (Phase != RamPhase.Sweep && Phase != RamPhase.Toll)
             {
                 return;
             }
 
-            if (PhaseTime < Swings[1].x)
+            if (Phase == RamPhase.Sweep ? PhaseTime < Swings[1].x : _cut < RamToll.Fells)
             {
                 Stops++;
                 _events.Add(new RamEvent(RamEventKind.Stopped, Position));
                 return;
             }
 
-            _speed = 0f;
-            Chain.End();
-            Enter(RamPhase.Reel);
+            FallToKnees();
         }
 
         /// <summary>How soon its whole body or its hooves reach a player there: no parry holds either (N306). -1 for not at all.</summary>
@@ -460,6 +674,10 @@ namespace Echo.Bosses
                     return IsBehind(at, _config.KickReach, _config.KickAngle) ? Before(KickAt) : -1f;
                 case RamPhase.Return:
                     return (at - _to).magnitude < _config.LandRadius ? Before(_config.LeapTime) : -1f;
+                case RamPhase.Gale:
+                    return Blasts(at) ? Before(_config.GaleAt) : -1f;
+                case RamPhase.Toll:
+                    return TimeToTollHooves(at);
                 default:
                     return -1f;
             }
@@ -480,9 +698,14 @@ namespace Echo.Bosses
             return Mathf.Max(0f, starts) + gap / speed;
         }
 
-        /// <summary>How soon its horns reach a player there, while it sweeps; -1 for not at all.</summary>
+        /// <summary>How soon its horns reach a player there, while it sweeps or strikes twelve; -1 for not at all.</summary>
         public float TimeToHorns(Vector3 player)
         {
+            if (Phase == RamPhase.Toll)
+            {
+                return TimeToTollHorns(Flat(player));
+            }
+
             if (Phase != RamPhase.Sweep || !InSweep(Flat(player), out float angle))
             {
                 return -1f;
@@ -494,7 +717,7 @@ namespace Echo.Bosses
                 float at = Mathf.Lerp(Swings[i].x, Swings[i].y, i == 1 ? 1f - share : share);
                 if (at > PhaseTime)
                 {
-                    return at - PhaseTime;
+                    return at - PhaseTime + (at > _hangAt ? _hang : 0f);
                 }
             }
 
@@ -508,19 +731,36 @@ namespace Echo.Bosses
         {
             _hits.Clear();
             _events.Clear();
+            _events.AddRange(_told);
+            _told.Clear();
             PhaseTime += dt;
             if (Phase == RamPhase.Buried || Phase == RamPhase.Folded || dt <= 0f)
             {
                 return _hits;
             }
 
+            if (_hang > 0f && PhaseTime > _hangAt)
+            {
+                // It hangs there with its horns drawn out: whoever rolled at the usual moment has rolled too soon.
+                float held = Mathf.Min(_hang, PhaseTime - _hangAt);
+                _hang -= held;
+                PhaseTime -= held;
+            }
+
+            if (IsDue && _speed <= 0f && (Phase == RamPhase.Skid || Phase == RamPhase.Pant || Phase == RamPhase.Jam || Phase == RamPhase.Reel))
+            {
+                TearLoose(); // no blow counts any more, so it doesn't stand there either
+            }
+
             Watch(dt, players);
             _wary = Mathf.Max(0f, _wary - dt);
+            _galeRest = Mathf.Max(0f, _galeRest - dt);
             TickRocks(dt, players);
 
             switch (Phase)
             {
                 case RamPhase.Rise:
+                    Notice(dt, players);
                     if (PhaseTime >= RiseTime)
                     {
                         Stalk(players);
@@ -543,7 +783,7 @@ namespace Echo.Bosses
                         Turn(Aim(players) - Position, _config.WheelTurn, dt);
                     }
 
-                    if (PhaseTime >= _config.WheelTime)
+                    if (PhaseTime >= _config.WheelTime && !(Echo.State == RamEchoState.Runs && Collide(players)))
                     {
                         Launch(players);
                     }
@@ -553,10 +793,27 @@ namespace Echo.Bosses
                     TickShift(dt, players);
                     break;
                 case RamPhase.Pant:
-                    if (PhaseTime >= SkidFor)
+                    if (PhaseTime >= PantFor)
                     {
                         Stalk(players);
                     }
+
+                    break;
+                case RamPhase.Shrug:
+                    if (PhaseTime >= _config.ShrugTime)
+                    {
+                        Stalk(players);
+                    }
+
+                    break;
+                case RamPhase.Part:
+                    TickPart(dt, players);
+                    break;
+                case RamPhase.Gale:
+                    TickGale(dt, players);
+                    break;
+                case RamPhase.Toll:
+                    TickToll(dt, players);
 
                     break;
                 case RamPhase.Skid:
@@ -616,6 +873,8 @@ namespace Echo.Bosses
                     break;
             }
 
+            _furrow.Tick(dt, Floor, players, _struck, _hits);
+            TickEcho(dt, players);
             return _hits;
         }
 
@@ -624,7 +883,20 @@ namespace Echo.Bosses
         void Enter(RamPhase phase)
         {
             Phase = phase;
-            PhaseTime = 0f;
+            PhaseTime = _hang = _lost = 0f;
+        }
+
+        /// <summary>It has shaken off half the snow, and sees who is there: it turns to the nearest of them, softly, and faces them once it is up.</summary>
+        void Notice(float dt, IReadOnlyList<BossTarget> players)
+        {
+            if (PhaseTime < RiseTime * NoticesAt || !Closest(players, out BossTarget who))
+            {
+                return;
+            }
+
+            Vector2 off = Flat(who.Position) - Position;
+            float left = Mathf.Max(0.15f, RiseTime - FacesBefore - PhaseTime);
+            Turn(off, Mathf.Min(220f, Mathf.Abs(Mathf.DeltaAngle(Heading, Toward(off))) / left), dt);
         }
 
         /// <summary>Where everyone is going, and who has stayed close to it, or behind it, for how long.</summary>
@@ -648,6 +920,48 @@ namespace Echo.Bosses
             bool onGuard = Phase == RamPhase.Stalk || Phase == RamPhase.Wind;
             _near.Tick(dt, onGuard);
             _behind.Tick(dt, onGuard);
+            SeeDrinking(players);
+        }
+
+        /// <summary>Of those who begin to drink it goes for about every other one, if it is free before they have finished.</summary>
+        void SeeDrinking(IReadOnlyList<BossTarget> players)
+        {
+            foreach (BossTarget player in players)
+            {
+                if (!player.Alive || !player.Drinking)
+                {
+                    _drinks.Remove(player.Id);
+                    _thirsty = _thirsty == player.Id ? -1 : _thirsty;
+                }
+                else if (_drinks.Add(player.Id) && _trickChance.NextDouble() < _config.DrinkAnswer)
+                {
+                    _thirsty = player.Id;
+                }
+            }
+        }
+
+        /// <summary>Somebody drinks where one of its attacks reaches them from here: that comes at once, with all of its warning.</summary>
+        bool GoesForDrinker(IReadOnlyList<BossTarget> players)
+        {
+            if (_thirsty < 0 || EchoIsFirst(players) || !Find(players, _thirsty, out BossTarget who) || (Flat(who.Position) - Position).magnitude > _config.DrinkReach)
+            {
+                return false;
+            }
+
+            foreach (RamAttack with in ForDrinkers)
+            {
+                bool runsAgain = with == RamAttack.Run && Attack == RamAttack.Run && Phase == RamPhase.Shift;
+                if (!runsAgain && Fits(with, Flat(who.Position)))
+                {
+                    _targetId = who.Id;
+                    _thirsty = -1;
+                    _prey.Had(_targetId);
+                    Do(with);
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         bool IsBehind(Vector2 at, float reach, float angle)
@@ -670,11 +984,13 @@ namespace Echo.Bosses
             return false;
         }
 
-        bool Find(IReadOnlyList<BossTarget> players, out BossTarget target)
+        bool Find(IReadOnlyList<BossTarget> players, out BossTarget target) => Find(players, _targetId, out target);
+
+        static bool Find(IReadOnlyList<BossTarget> players, int id, out BossTarget target)
         {
             foreach (BossTarget player in players)
             {
-                if (player.Id == _targetId && player.Alive)
+                if (player.Id == id && player.Alive)
                 {
                     target = player;
                     return true;
@@ -724,8 +1040,13 @@ namespace Echo.Bosses
                 return Position + Forward * 6f;
             }
 
-            _going.TryGetValue(target.Id, out Vector2 going);
-            return Flat(target.Position) + going * (_config.Lead + _config.LeadMore * _done);
+            return Soon(target);
+        }
+
+        Vector2 Soon(in BossTarget player)
+        {
+            _going.TryGetValue(player.Id, out Vector2 going);
+            return Flat(player.Position) + going * (_config.Lead + _config.LeadMore * _done);
         }
 
         void Turn(Vector2 way, float speed, float dt)
@@ -738,9 +1059,12 @@ namespace Echo.Bosses
 
         // ---- Between attacks ------------------------------------------------------------------------------------------------
 
+        RamAttack[] Order => _done > 0 ? Later : First;
+
         void Stalk(IReadOnlyList<BossTarget> players)
         {
             _speed = 0f;
+            _spent = false;
             _temper.Clear();
             Chain.End();
             if (_done < Stage && StaysDown)
@@ -752,6 +1076,7 @@ namespace Echo.Bosses
 
             if (_done < Stage)
             {
+                SendEchoAway();
                 Enter(RamPhase.Leave);
                 _landing = false;
                 _struck.Clear();
@@ -759,7 +1084,27 @@ namespace Echo.Bosses
             }
 
             Next(players);
-            Attack = Order[_step++ % Order.Length];
+            if (HasEcho && !_parted)
+            {
+                Attack = RamAttack.Run;
+                Enter(RamPhase.Part);
+                return;
+            }
+
+            if (_owesTwelve)
+            {
+                _owesTwelve = false;
+                Attack = RamAttack.Twelve;
+            }
+            else
+            {
+                do
+                {
+                    Attack = Order[_step++ % Order.Length];
+                }
+                while (Attack == RamAttack.Gale && _galeRest > 0f);
+            }
+
             _circling = _step % 3 == 0 ? -_circling : _circling;
             Enter(RamPhase.Stalk);
         }
@@ -773,7 +1118,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            if (Answers(players))
+            if (Answers(players) || GoesForDrinker(players))
             {
                 return;
             }
@@ -783,9 +1128,21 @@ namespace Echo.Bosses
             bool blocked = _wary > 0f && _court.Between(Position, at);
             float least = BossNumbers.Rest(Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, _config.Stages.Length > 0 ? (float)_done / _config.Stages.Length : 0f));
             float most = BossNumbers.Rest(_config.StalkMost);
-            if (PhaseTime >= least)
+            if (PhaseTime >= least && !EchoIsFirst(players))
             {
                 bool faces = Vector2.Angle(Forward, off) < 50f;
+                if (Attack == RamAttack.Gale && (off.magnitude < _config.GaleNear || PhaseTime >= most))
+                {
+                    Gale();
+                    return;
+                }
+
+                if (Attack == RamAttack.Twelve && (faces && off.magnitude < _config.TollFrom || PhaseTime >= most))
+                {
+                    Toll();
+                    return;
+                }
+
                 if (Attack == RamAttack.Run && !blocked && off.magnitude >= _config.RunLeast || PhaseTime >= most && !blocked)
                 {
                     Wind();
@@ -842,6 +1199,11 @@ namespace Echo.Bosses
         /// <summary>Whoever stays behind it, beside it, or cuts at it for too long gets an answer.</summary>
         bool Answers(IReadOnlyList<BossTarget> players)
         {
+            if (EchoIsFirst(players))
+            {
+                return false;
+            }
+
             bool sore = _temper.IsOver(_config.Temper);
             if ((sore || _behind.IsOver(_config.BehindTime)) && SomebodyIsBehind(players))
             {
@@ -882,7 +1244,7 @@ namespace Echo.Bosses
         /// <summary>An attack begins: the next of its row, or the first of a new one. What takes the place of runs it was only winding up for belongs to those.</summary>
         void Count()
         {
-            if (Phase == RamPhase.Stalk || Phase == RamPhase.Shift)
+            if (Phase == RamPhase.Stalk || Phase == RamPhase.Shift || Phase == RamPhase.Part)
             {
                 Chain.Attack((float)_rowChance.NextDouble());
             }
@@ -931,7 +1293,7 @@ namespace Echo.Bosses
             }
 
             Enter(RamPhase.Shift);
-            if (!_sliding && _same > 0 && SomebodyIsBehind(players))
+            if (!_sliding && _same > 0 && SomebodyIsBehind(players) && !EchoIsFirst(players))
             {
                 Kick();
             }
@@ -957,6 +1319,15 @@ namespace Echo.Bosses
                 return;
             }
 
+            if (Closest(players, out BossTarget nearest))
+            {
+                _targetId = nearest.Id;
+            }
+        }
+
+        bool Closest(IReadOnlyList<BossTarget> players, out BossTarget nearest)
+        {
+            nearest = default;
             float least = float.MaxValue;
             foreach (BossTarget player in players)
             {
@@ -964,9 +1335,11 @@ namespace Echo.Bosses
                 if (player.Alive && far < least)
                 {
                     least = far;
-                    _targetId = player.Id;
+                    nearest = player;
                 }
             }
+
+            return least < float.MaxValue;
         }
 
         /// <summary>It comes round to its target and straight at it, only until something fits.</summary>
@@ -1000,7 +1373,7 @@ namespace Echo.Bosses
             {
                 Turn(off, _config.WheelTurn, dt);
             }
-            else if (PhaseTime < Chain.Beat || !Follows(at))
+            else if (PhaseTime < Chain.Beat || EchoIsFirst(players) || !GoesForDrinker(players) && !Follows(at))
             {
                 Pace(at, off.magnitude > 3.4f ? _config.RowSpeed : _config.WalkSpeed, _config.WheelTurn, dt);
             }
@@ -1008,13 +1381,31 @@ namespace Echo.Bosses
 
         /// <summary>
         /// Goes on with what comes next in its order and fits; with the same as before only if nothing else does, and never a third
-        /// time. It never winds up straight after its runs: the clicks have said how many there are.
+        /// time. It never winds up straight after its runs: the clicks have said how many there are. What follows its horns is up to
+        /// whoever they swept at: its hooves if they stay close, a run if they leave.
         /// </summary>
         bool Follows(Vector2 at)
         {
+            if (Attack == RamAttack.Sweep && _same > 0)
+            {
+                RamAttack ending = Fits(RamAttack.Stamp, at) ? RamAttack.Stamp : RamAttack.Run;
+                if (Fits(ending, at))
+                {
+                    Do(ending);
+                    return true;
+                }
+
+                if (PhaseTime < EndingWait)
+                {
+                    return false;
+                }
+            }
+
+            bool twelve = false;
             for (int i = 0; i < Order.Length * 2; i++)
             {
                 RamAttack next = Order[(_step + i) % Order.Length];
+                twelve |= next == RamAttack.Twelve;
                 bool again = i >= Order.Length, same = _same > 0 && next == Attack;
                 if (same != again || again && (_same >= 2 || next == RamAttack.Run) || !Fits(next, at))
                 {
@@ -1022,26 +1413,37 @@ namespace Echo.Bosses
                 }
 
                 _step += i % Order.Length + 1;
-                switch (next)
-                {
-                    case RamAttack.Run:
-                        Wind();
-                        break;
-                    case RamAttack.Sweep:
-                        Sweep();
-                        break;
-                    default:
-                        Stamp();
-                        break;
-                }
-
+                _owesTwelve |= twelve;
+                Do(next);
                 return true;
             }
 
             return false;
         }
 
-        /// <summary>It can do that from where it stands, without going anywhere first.</summary>
+        void Do(RamAttack attack)
+        {
+            switch (attack)
+            {
+                case RamAttack.Run:
+                    Wind();
+                    break;
+                case RamAttack.Sweep:
+                    Sweep();
+                    break;
+                case RamAttack.Gale:
+                    Gale();
+                    break;
+                case RamAttack.Twelve:
+                    Toll();
+                    break;
+                default:
+                    Stamp();
+                    break;
+            }
+        }
+
+        /// <summary>It can do that from where it stands, without going anywhere first. It strikes twelve on its own, never within a row.</summary>
         bool Fits(RamAttack attack, Vector2 at)
         {
             Vector2 off = at - Position;
@@ -1049,6 +1451,8 @@ namespace Echo.Bosses
             {
                 RamAttack.Run => off.magnitude >= _config.RunLeast && !(_wary > 0f && _court.Between(Position, at)),
                 RamAttack.Sweep => off.magnitude < _config.SweepReach - 0.6f && Vector2.Angle(Forward, off) < 50f,
+                RamAttack.Gale => _galeRest <= 0f && off.magnitude < _config.GaleNear,
+                RamAttack.Twelve => false,
                 _ => (at - Hooves).magnitude < _config.StampRadius - 0.3f,
             };
         }
@@ -1068,6 +1472,7 @@ namespace Echo.Bosses
 
             _runsLeft = Runs;
             Enter(RamPhase.Wind);
+            _echoCue = EchoMove.Beside;
         }
 
         void TickWind(float dt, IReadOnlyList<BossTarget> players)
@@ -1095,7 +1500,7 @@ namespace Echo.Bosses
                 Turn(Aim(players) - Position, _config.AimTurn, dt);
             }
 
-            if (PhaseTime >= WindTime)
+            if (PhaseTime >= WindTime && !(Echo.State == RamEchoState.Runs && Collide(players)))
             {
                 Launch(players);
             }
@@ -1109,6 +1514,12 @@ namespace Echo.Bosses
             float along = Find(players, out BossTarget target) ? Vector2.Dot(Flat(target.Position) - Position, Forward) : 0f;
             _runLeft = Mathf.Min(Mathf.Max(_config.RunShortest, along + _config.RunBeyond), _court.ToEdge(Position, Forward, _config.EdgeKeep) - BrakeWay);
             _events.Add(new RamEvent(RamEventKind.Launch, Position));
+            Remember();
+            if (_done > 0 && _done >= _config.Stages.Length)
+            {
+                _furrow.Begin(Position, Forward);
+            }
+
             if (_standing > 2)
             {
                 Shake(Pressure, players);
@@ -1132,6 +1543,8 @@ namespace Echo.Bosses
                 return;
             }
 
+            _furrow.End();
+            _echoCue = EchoMove.Back;
             if (_runsLeft > 0)
             {
                 if (Chain.GoesOn)
@@ -1180,11 +1593,14 @@ namespace Echo.Bosses
             Vector2 at = Position + Forward * reached;
             Catch(players, step);
             Position = _court.Inside(Position + Forward * step, _config.EdgeKeep);
+            _furrow.Grow(step);
             if (wall < 0)
             {
                 return false;
             }
 
+            _furrow.End();
+            BreakEcho();
             _court.Break(wall);
             _events.Add(new RamEvent(RamEventKind.WallBroken, at, wall));
             BouldersIn(_config.BoulderWait);
@@ -1230,6 +1646,7 @@ namespace Echo.Bosses
             _temper.Clear();
             _speed = 0f;
             Enter(RamPhase.Stamp);
+            _echoCue = EchoMove.Again;
         }
 
         void TickStamp(float dt, IReadOnlyList<BossTarget> players)
@@ -1247,27 +1664,33 @@ namespace Echo.Bosses
 
             if (Passed(FirstStamp, dt) || _doubled && Passed(SecondStamp, dt))
             {
-                Vector2 hooves = Hooves;
-                _events.Add(new RamEvent(RamEventKind.Hooves, hooves));
-                Crush(players, hooves, _config.StampRadius, RamBlow.Stamp);
-                Shake(RocksNow, players);
-
-                // The walls near it burst under the blow.
-                float breakRange = _config.StampRadius + 3.4f;
-                for (int w = 0; w < _court.Walls; w++)
-                {
-                    if (_court.IsStanding(w) && (_court.Centre(w) - hooves).magnitude <= breakRange + _court.HalfLength(w))
-                    {
-                        _court.Break(w);
-                        _events.Add(new RamEvent(RamEventKind.WallBroken, _court.Centre(w), w));
-                        BouldersIn(_config.BoulderWait);
-                    }
-                }
+                BothHooves(players);
             }
 
             if (PhaseTime >= (_doubled ? TwoStampsTime : OneStampTime))
             {
                 Over(players);
+            }
+        }
+
+        /// <summary>Both its fore hooves with all its weight: the court shakes, and a ring runs out from there.</summary>
+        void BothHooves(IReadOnlyList<BossTarget> players)
+        {
+            Vector2 hooves = Hooves;
+            _events.Add(new RamEvent(RamEventKind.Hooves, hooves));
+            Crush(players, hooves, _config.StampRadius, RamBlow.Stamp);
+            Shake(RocksNow, players);
+
+            // The walls near it burst under the blow.
+            float breakRange = _config.StampRadius + 3.4f;
+            for (int w = 0; w < _court.Walls; w++)
+            {
+                if (_court.IsStanding(w) && (_court.Centre(w) - hooves).magnitude <= breakRange + _court.HalfLength(w))
+                {
+                    _court.Break(w);
+                    _events.Add(new RamEvent(RamEventKind.WallBroken, _court.Centre(w), w));
+                    BouldersIn(_config.BoulderWait);
+                }
             }
         }
 
@@ -1289,6 +1712,11 @@ namespace Echo.Bosses
             _speed = 0f;
             _struck.Clear();
             Enter(RamPhase.Sweep);
+            if (_done > 0 && _trickChance.NextDouble() < _config.HoldChance * Tricks)
+            {
+                _hang = _config.HoldTime;
+                _hangAt = _trickChance.Next(2) == 0 ? FirstHold : SecondHold;
+            }
         }
 
         bool InSweep(Vector2 at, out float angle)
@@ -1317,20 +1745,26 @@ namespace Echo.Bosses
             }
             else
             {
-                float horns = SwingAngle;
-                foreach (BossTarget player in players)
-                {
-                    if (player.Alive && InSweep(Flat(player.Position), out float angle) && (swing == 0 ? angle >= horns : angle <= horns) && _struck.Add(player.Id))
-                    {
-                        Vector2 ahead = Forward, right = new Vector2(ahead.y, -ahead.x);
-                        _hits.Add(new RamHit(player.Id, RamBlow.Sweep, (ahead * 0.6f + right * (swing == 0 ? -1f : 1f)).normalized));
-                    }
-                }
+                Cut(players, SwingAngle, back: swing == 1, RamBlow.Sweep);
             }
 
             if (PhaseTime >= SweepTime)
             {
                 Over(players);
+            }
+        }
+
+        /// <summary>Its horns have come as far as this in their swing (degrees): whoever they have passed is struck.</summary>
+        /// <param name="back">They come back, from its left to its right.</param>
+        void Cut(IReadOnlyList<BossTarget> players, float horns, bool back, RamBlow blow)
+        {
+            foreach (BossTarget player in players)
+            {
+                if (player.Alive && InSweep(Flat(player.Position), out float angle) && (back ? angle <= horns : angle >= horns) && _struck.Add(player.Id))
+                {
+                    Vector2 ahead = Forward, right = new Vector2(ahead.y, -ahead.x);
+                    _hits.Add(new RamHit(player.Id, blow, (ahead * 0.6f + right * (back ? 1f : -1f)).normalized));
+                }
             }
         }
 
@@ -1373,8 +1807,7 @@ namespace Echo.Bosses
                 Height = _perchHeight;
                 Heading = 180f;
                 _speed = 0f;
-                _sent = 0;
-                _stompBeat = 0.85f; // the boulders land first, then it stomps until the snow comes
+                _sent = _stomps = 0;
                 Enter(RamPhase.Above);
                 CallBoulders(players);
             }
@@ -1390,25 +1823,63 @@ namespace Echo.Bosses
             Height = Mathf.Lerp(low, high, u) + 4f * _config.LeapHeight * u * (1f - u);
         }
 
-        void TickAbove(float dt, IReadOnlyList<BossTarget> players)
+        /// <summary>So many avalanches cross the court this time.</summary>
+        int SlidesNow => Mathf.Max(1, _config.Slides[Mathf.Min(_done, _config.Slides.Length - 1)] - (Together ? 0 : _config.FewerAlone));
+
+        /// <summary>So often it stomps up there until the last of them comes: a long row for the first, three quick ones for each further one.</summary>
+        int StompsNow => _config.Stomps + MoreStomps * (SlidesNow - 1);
+
+        /// <summary>When its hooves strike up there for this time (from 0), from when it landed there (s).</summary>
+        public float StompAt(int stomp)
         {
-            float warning = Mathf.Max(_config.SlideWarning, _config.BoulderFall + 1.4f); // time to reach the lee of what came down
-            if (PhaseTime >= 0.7f && (_sent < Mathf.Max(1, _config.Slides[Mathf.Min(_done, _config.Slides.Length - 1)] - (Together ? 0 : _config.FewerAlone)) || _slides.Crossing))
+            if (stomp >= _config.Stomps)
             {
-                _stompBeat -= dt;
-                if (_stompBeat <= 0f)
-                {
-                    _stompBeat = 0.62f;
-                    _events.Add(new RamEvent(RamEventKind.PerchStomp, _perch));
-                    if (!_slides.Crossing && _sent > 0)
-                    {
-                        Shake(1, players);
-                    }
-                }
+                int more = stomp - _config.Stomps;
+                return SlideAt(1 + more / MoreStomps) - _config.StompToSlide - (MoreStomps - 1 - more % MoreStomps) * _config.StompGapLast;
             }
 
-            int slides = Mathf.Max(1, _config.Slides[Mathf.Min(_done, _config.Slides.Length - 1)] - (Together ? 0 : _config.FewerAlone));
-            if (_sent < slides && PhaseTime >= warning + _config.SlideEvery * _sent)
+            float at = _config.StompFirst;
+            for (int i = 0; i < stomp; i++)
+            {
+                at += Mathf.Lerp(_config.StompGap, _config.StompGapLast, i / Mathf.Max(1f, _config.Stomps - 2f));
+            }
+
+            return at;
+        }
+
+        /// <summary>When the slope breaks for this avalanche (from 0), from when it landed there (s).</summary>
+        public float SlideAt(int slide) => StompAt(_config.Stomps - 1) + _config.StompToSlide + _config.SlideEvery * slide;
+
+        /// <summary>From its last stomp to the next one (0 to 1), for whoever draws it; -1 while none is near.</summary>
+        public float ToStomp
+        {
+            get
+            {
+                if (Phase != RamPhase.Above || _stomps >= StompsNow)
+                {
+                    return -1f;
+                }
+
+                float next = StompAt(_stomps), last = Mathf.Max(next - _config.StompGap, _stomps > 0 ? StompAt(_stomps - 1) : 0f);
+                return PhaseTime < last ? -1f : Mathf.Clamp01((PhaseTime - last) / (next - last));
+            }
+        }
+
+        void TickAbove(float dt, IReadOnlyList<BossTarget> players)
+        {
+            if (_stomps < StompsNow && PhaseTime >= StompAt(_stomps))
+            {
+                _events.Add(new RamEvent(RamEventKind.PerchStomp, _perch, _stomps));
+                if (_stomps >= _config.Stomps && (_stomps - _config.Stomps) % MoreStomps == 0)
+                {
+                    Shake(1, players);
+                }
+
+                _stomps++;
+            }
+
+            int slides = SlidesNow;
+            if (_sent < slides && PhaseTime >= SlideAt(_sent))
             {
                 _sent++;
                 _slides.Send();

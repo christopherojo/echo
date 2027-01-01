@@ -58,8 +58,8 @@ namespace Echo.Bosses
         /// <summary>One that follows finds its place round the spot where they will be so much later: it winds up while they run (s).</summary>
         const float Meanwhile = 0.7f;
 
-        // The Guard-lord walks up to them; her swing takes a third of a turn to either side.
-        const float LordReach = 2.95f, LordSpeed = 4.4f, LordStops = 2.2f, LordAngle = 80f, LordLow = 0.55f;
+        // The Guard-lord walks up to them, and stands so long before her hook is there (s); her swing takes a third of a turn to either side.
+        const float LordReach = 2.95f, LordSpeed = 4.4f, LordStops = 2.2f, LordSwings = 0.24f, LordAngle = 80f, LordLow = 0.55f;
 
         // The hound never stops: its jaws begin to close while it still runs, and it is beside them as they do.
         const float HoundReach = 2.1f, HoundSpeed = 12f, HoundBites = 15f, HoundAngle = 45f, TeethClose = 16 / 30f, RunsAtMost = 1.6f;
@@ -232,6 +232,8 @@ namespace Echo.Bosses
             KeeperPastKind.Stag => 0.18f,
             KeeperPastKind.Ram => 0.16f,
             KeeperPastKind.Pangolin => 0.16f,
+            // Else its bill comes down behind everybody who only walks on.
+            KeeperPastKind.Heron => 0.16f,
             _ => 0f,
         };
 
@@ -353,7 +355,7 @@ namespace Echo.Bosses
 
             Vector2 way = goal - At;
             float far = way.magnitude;
-            if (Kind == KeeperPastKind.GuardLord && Time > _stands && left > 0.24f && far > LordStops)
+            if (Kind == KeeperPastKind.GuardLord && Time > _stands && left > LordSwings && far > LordStops)
             {
                 At += way / far * Mathf.Min(LordSpeed * dt, far - LordStops);
             }
@@ -380,7 +382,7 @@ namespace Echo.Bosses
         /// <summary>The Heron's spot goes after them, slower than they run, and stands; it hops to where its bill reaches it, and draws back.</summary>
         void Reach(Vector2 goal, bool free, float left, float dt)
         {
-            if (free && Time > _stands)
+            if (free)
             {
                 _aim = Vector2.MoveTowards(_aim, goal, BillFollows * dt);
             }
@@ -503,7 +505,8 @@ namespace Echo.Bosses
         }
 
         /// <summary>Seconds until its blow reaches somebody there and can be parried, or -1.</summary>
-        public float TimeToBlow(Vector2 place)
+        /// <param name="id">Who stands there, if that is known: it has seen how the one it is after moves.</param>
+        public float TimeToBlow(Vector2 place, int id = -1)
         {
             float left = BlowAt - Time;
             if (!CanBeParried || Broken || left <= 0f || left > 1.5f)
@@ -516,11 +519,13 @@ namespace Echo.Bosses
                 return (place - _aim).magnitude <= BillWide + BodyReach + BillFollows * Mathf.Max(0f, left - Locks(Kind)) ? left : -1f;
             }
 
+            // What counts is where it stands by then, seen from there: it comes up to whoever it is after, and somebody else may be beside it or behind.
             bool hound = Kind == KeeperPastKind.Hound;
-            Vector2 off = place - At;
-            float comes = hound ? Mathf.Min(HoundBites * left, _away) : LordSpeed * Mathf.Max(0f, left - 0.24f), reach = (hound ? HoundReach : LordReach) + BodyReach;
-            bool ahead = Vector2.Angle(Way(Heading), off) <= (hound ? HoundAngle : LordAngle) || off.magnitude < 0.3f;
-            return off.magnitude - comes <= reach && ahead ? left : -1f;
+            Vector2 ahead = _aim - At, way = hound || ahead.sqrMagnitude < 0.01f ? Way(Heading) : ahead.normalized;
+            Vector2 from = At + way * (hound ? Mathf.Min(HoundBites * left, _away) : Mathf.Clamp(ahead.magnitude - LordStops, 0f, LordSpeed * Mathf.Max(0f, left - LordSwings)));
+            Vector2 off = place + (!hound && id == TargetId ? _going * left : Vector2.zero) - from;
+            bool before = off.magnitude < 0.3f || Vector2.Angle(Way(Heading), off) <= (hound ? HoundAngle : LordAngle);
+            return off.magnitude <= (hound ? HoundReach : LordReach) + BodyReach && before ? left : -1f;
         }
 
         /// <summary>The same for one that no blade holds: seconds until its body is there, or -1. Whoever has left its way is told nothing.</summary>

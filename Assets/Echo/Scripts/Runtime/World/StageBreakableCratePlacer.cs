@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Echo.Enemies;
 using Echo.Level;
 using Echo.Menus;
+using Echo.Mile;
 using Echo.Session;
 using Echo.Vfx;
 using UnityEngine;
@@ -255,6 +256,12 @@ namespace Echo.World
                         keepouts.Add(wagon.Gale.At(along, out _));
                     }
                 }
+            }
+
+            // Nor between the roots that snap: whoever rolls through there needs the whole lane.
+            foreach (RootSnatchers snatchers in FindAllInScene<RootSnatchers>(scene))
+            {
+                keepouts.AddRange(snatchers.Pairs);
             }
 
             // Sample along straight path segments between sequential anchors for smooth route coverage.

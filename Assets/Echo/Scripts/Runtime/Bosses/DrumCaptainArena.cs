@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Echo.Bosses
 {
     /// <summary>
-    /// The Muster Ground. No music plays here: her drum is the music, and when she loses the beat it is silent.
+    /// The Muster Ground. The stage's own music is silent here: the drum leads the march of the stands (<see cref="DrumMusic"/>), and when the beat is lost it is quiet.
     /// </summary>
     public sealed class DrumCaptainArena : BossGround
     {

@@ -18,7 +18,7 @@ namespace Echo.Enemies
         [Min(0f)] public float FreedGrace = 2f;
 
         [Tooltip("It lifts and trembles this long before it snaps (s), against two and against one: that is the moment to jump, roll, parry or stop.")]
-        [Min(0f)] public float TrembleTime = 0.22f;
+        [Min(0f)] public float TrembleTime = 0.26f;
         [Min(0f)] public float TrembleTimeAlone = 0.32f;
 
         [Tooltip("The snap from first to last (s). The petals meet a little before its half.")]
@@ -45,7 +45,7 @@ namespace Echo.Enemies
         [Tooltip("So many blows from somebody else cut its prisoner free. One heavy is enough.")]
         [Min(1)] public int BlowsToFree = 2;
 
-        [Tooltip("Its light flares this often (s). A roll or a heavy pressed while it does tears its prisoner loose; at any other time it costs them the next flare.")]
+        [Tooltip("Its light flares yellow this often (s). A roll or a heavy pressed while it does tears its prisoner loose; at any other time it costs them the next flare.")]
         [Min(0.1f)] public float FlareEvery = 1.2f;
 
         [Tooltip("How long that lasts (s), and the share of it that is left while a partner is on their feet.")]

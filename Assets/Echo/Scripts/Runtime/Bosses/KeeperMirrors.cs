@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Echo.Combat;
 using Echo.Player;
@@ -18,16 +19,20 @@ namespace Echo.Bosses
         readonly (string Clip, float Contact)[] _blows = new (string, float)[Most];
         readonly Vector2[] _was = new Vector2[Most];
         readonly float[] _came = new float[Most];
+        readonly MemoryBody[] _struck = new MemoryBody[Most];
         readonly Transform _middle;
 
-        public KeeperMirrors(Transform middle, DoubleGhost ghost)
+        /// <param name="struck">Told which of them an echo of a player has struck (its number). Swords go through them.</param>
+        public KeeperMirrors(Transform middle, DoubleGhost ghost, Action<int> struck)
         {
             _middle = middle;
             for (int i = 0; i < _ghosts.Length && ghost != null; i++)
             {
-                _ghosts[i] = Object.Instantiate(ghost, middle);
+                _ghosts[i] = UnityEngine.Object.Instantiate(ghost, middle);
                 _ghosts[i].name = "Mirror " + (i + 1);
                 _ghosts[i].Hide();
+                int number = i;
+                _struck[i] = MemoryBody.On(middle, 0.55f, 1.8f, () => struck(number));
             }
         }
 
@@ -38,6 +43,14 @@ namespace Echo.Bosses
                 if (ghost != null)
                 {
                     ghost.Hide();
+                }
+            }
+
+            foreach (MemoryBody one in _struck)
+            {
+                if (one != null)
+                {
+                    one.IsThere = false;
                 }
             }
         }
@@ -65,9 +78,10 @@ namespace Echo.Bosses
                 }
 
                 KeeperMirror mirror = i < brain.Mirrors.Count ? brain.Mirrors[i] : null;
-                if (mirror == null || mirror.Parried || mirror.Player >= players.Count)
+                if (mirror == null || mirror.Parried || mirror.Broken || mirror.Player >= players.Count)
                 {
                     ghost.Hide();
+                    _struck[i].IsThere = false;
                     continue;
                 }
 
@@ -88,6 +102,9 @@ namespace Echo.Bosses
                     _blows[i] = BlowOf(mirror.Player);
                     _was[i] = mirror.At;
                 }
+
+                _struck[i].transform.position = _middle.position + new Vector3(mirror.At.x, 0f, mirror.At.y);
+                _struck[i].IsThere = !mirror.Struck && comes > 0.5f;
 
                 // In its player's own colour, so that everybody knows which one is theirs.
                 Color color = Color.Lerp(KeeperLight.Violet, players[mirror.Player].Color, 0.55f);

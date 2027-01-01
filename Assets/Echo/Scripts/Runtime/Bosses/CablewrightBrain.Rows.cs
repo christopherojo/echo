@@ -6,7 +6,8 @@ namespace Echo.Bosses
     /// <summary>
     /// The Cablewright's moves in rows of one to five (N351), and what is different for three and four. A throw, a run round the pin and a hump
     /// along the line follow each other after a short beat. As long as a row runs, its line stays out if that can be, so that the breath it has to
-    /// get afterwards leaves the pin standing there to be nailed down. The longer the row, the longer the breath, and whatever else opens it.
+    /// get afterwards leaves the pin standing there to be nailed down. In the middle of a long one it may fly in after its pin, strike and throw
+    /// again. The longer the row, the longer the breath, and whatever else opens it.
     /// </summary>
     public sealed partial class CablewrightBrain
     {
@@ -17,6 +18,7 @@ namespace Echo.Bosses
         readonly BossPatience _temper = new BossPatience();
         WrightPhase _lastOnLine = WrightPhase.Stalk;
         int _turnsLeft;
+        bool _flew;
         float _winded, _windedFor = 1f, _time;
 
         /// <summary>Its moves come in rows of so many.</summary>
@@ -43,12 +45,19 @@ namespace Echo.Bosses
         bool Due => StageOf(HealthLeft) > _stageShown;
 
         /// <summary>A second cuff comes out of the first; in a row it is one of that.</summary>
-        bool CuffsBack => _stageShown > 0 && (Chain.Length <= 1 || Chain.GoesOn);
+        bool CuffsBack => _stageShown > 0 && (Chain.Length <= 1 || Chain.GoesOn) && !MustThrow;
+
+        /// <summary>In a row of four or five, once at the most: at whoever is on its line, and so that a throw still fits in at the end.</summary>
+        bool FliesOn => StaysOut && !_flew && Chain.Begun >= 2 && Chain.Length - Chain.Begun >= 2
+            && (_pins[0].State == PinState.Stuck || _pins[1].State == PinState.Stuck) && SomebodyOnTheLine() && Chance(0.5f);
+
+        /// <summary>It has its pins back, and this is the last move of its row: the line has to be out after it.</summary>
+        bool MustThrow => _flew && Chain.IsRunning && Chain.Length - Chain.Begun <= 1;
 
         /// <summary>The next move belongs to a row that runs already, and its line stays out for it.</summary>
         bool StaysOut => _stageShown > 0 && Chain.IsRunning && !Due;
 
-        bool TurnsBack => (_stageShown > 1 || Pressure > 0) && Chance(Mathf.Min(0.9f, 0.5f * Tricks));
+        bool TurnsBack => (_stageShown > 0 || Pressure > 0) && Chance(Mathf.Min(0.9f, 0.5f * Tricks));
 
         /// <summary>How many a pin must be deep enough for: whoever it is meant for, but never more than one beyond those who can strike it.</summary>
         int Meant => Mathf.Clamp(Mathf.Min(Fighters, Standing + 1), Together ? 2 : 1, MostMeant);
@@ -73,6 +82,7 @@ namespace Echo.Bosses
         void Start(WrightPhase phase)
         {
             Chain.Attack((float)_rowDice.NextDouble());
+            _flew &= Chain.Begun > 1;
             Enter(phase);
         }
 

@@ -1,5 +1,6 @@
 using System;
 using Echo.Bosses;
+using Echo.Echoes;
 using Echo.Player;
 using UnityEngine;
 
@@ -26,6 +27,7 @@ namespace Echo.Tests.PlayMode
         readonly PlayerController _me;
         readonly PlayerController _other;
         readonly KeeperFight _fight;
+        readonly EchoCaster _caster;
         readonly int _id;
         readonly float _slips;
         readonly float _off;
@@ -41,6 +43,8 @@ namespace Echo.Tests.PlayMode
         Echo.Tests.PlayMode.Act _tapped;
         float _rests;
         float _side = 1f;
+        bool _sends;
+        bool _records;
 
         /// <param name="slips">How often something isn't answered at all (0 to 1).</param>
         /// <param name="off">By how much a parry is mistimed (s, one standard deviation).</param>
@@ -48,6 +52,7 @@ namespace Echo.Tests.PlayMode
         public KeeperBot(KeeperFight fight, TestControls hands, PlayerController me, PlayerController other, int id, float slips, float off, float late, Way way, int seed)
         {
             (_fight, _hands, _me, _other, _id, _slips, _off, _late, _way) = (fight, hands, me, other, id, slips, off, late, way);
+            _caster = me.GetComponent<EchoCaster>();
             _random = new System.Random(seed * 31 + id);
             _side = id == 0 ? 1f : -1f;
         }
@@ -100,6 +105,9 @@ namespace Echo.Tests.PlayMode
             _hands.Stick = way.sqrMagnitude > 0.01f ? way.normalized * 0.4f : Vector2.zero;
         }
 
+        /// <summary>Turns there and stays where they are: the stick goes back as soon as they look that way.</summary>
+        void LooksAt(Vector2 place) => _hands.Stick = KeeperHands.Turns(_me, place - Me);
+
         public void Think(float dt)
         {
             _hands.Held = Act.None;
@@ -143,7 +151,7 @@ namespace Echo.Tests.PlayMode
             }
 
             _rests -= dt;
-            if (Helps() || Foe())
+            if (Jumps() || Helps() || Foe())
             {
                 return;
             }
@@ -156,11 +164,11 @@ namespace Echo.Tests.PlayMode
 
             if (He.Time < _late && He.Act != KeeperAct.Stalk)
             {
-                Lean(He.Position);
+                LooksAt(He.Position);
                 return;
             }
 
-            if (Jumps() || Leaves() || Dodges())
+            if (Leaves() || Dodges() || HisEcho())
             {
                 return;
             }
@@ -229,14 +237,10 @@ namespace Echo.Tests.PlayMode
 
             foreach (KeeperPast past in He.Pasts)
             {
-                float blow = past.TimeToBlow(Me);
+                float blow = past.TimeToBlow(Me, _id);
                 if (past.CanBeParried && !past.Broken && (blow > 0f || past.TargetId == _id && past.BlowAt - past.Time < 1.2f && !past.Strikes))
                 {
-                    if (blow > 0.35f || blow <= 0f)
-                    {
-                        Lean(past.At);
-                    }
-
+                    LooksAt(past.At);
                     Parry();
                     return true;
                 }
@@ -245,16 +249,74 @@ namespace Echo.Tests.PlayMode
             return false;
         }
 
+        /// <summary>The echo of himself that is after them: an own echo at it if there is still time; else they parry its blow, or roll out from under the one from above.</summary>
+        bool HisEcho()
+        {
+            KeeperSelf self = He.Self;
+            if (self == null || self.Struck || !_answers || self.Time < _late)
+            {
+                _sends = false;
+                return false;
+            }
+
+            if (SendsAt(self))
+            {
+                return true;
+            }
+
+            float falls = He.TimeToSelf(_id, Me, heavy: true), cuts = He.TimeToSelf(_id, Me, heavy: false);
+            if (falls > 0f && falls < 0.6f)
+            {
+                if (falls + _error < 0.25f)
+                {
+                    Vector2 way = Turned(self.Heading), across = new Vector2(way.y, -way.x);
+                    RollTo(Vector2.Dot(Me - self.At, across) >= 0f ? across : -across);
+                }
+
+                return true;
+            }
+
+            return cuts > 0f && Parry();
+        }
+
+        /// <summary>The button, one cut, the button again: so short an echo gets there before his strikes.</summary>
+        bool SendsAt(KeeperSelf self)
+        {
+            float left = self.StrikesAt - self.Time;
+            if (!_sends)
+            {
+                // It seeks whoever is nearest to it, and nothing else may be about to strike them.
+                _sends = left > 1f && HasEcho && (self.At - Me).sqrMagnitude < (He.Position - Me).sqrMagnitude && He.OwnBlow(_id, Me) <= 0f && He.TimeToHeavy(_id, Me) <= 0f;
+                _records = false;
+            }
+
+            bool records = _caster.Phase == EchoPhase.Recording;
+            if (!_sends || left < 0.5f || _records && !records)
+            {
+                _sends = false;
+                return false;
+            }
+
+            _records = records;
+            Lean(self.At);
+            Press(records && _caster.Recording.FirstHit < 0f ? Act.Light : Act.Echo);
+            return true;
+        }
+
+        /// <summary>One is earned, and the button would record it: in the middle of a jump, a roll or a parry it only lends a hand.</summary>
+        bool HasEcho => _caster.Charges.Ready > 0 && _caster.Phase == EchoPhase.Idle && _me.IsGrounded && !_me.IsRolling && !_me.Parry.IsBusy;
+
         void RollTo(Vector2 way)
         {
             _hands.Stick = way;
             Press(Act.Roll);
         }
 
-        /// <summary>A fallen partner comes first, unless something is about to strike.</summary>
+        /// <summary>A fallen partner comes first, unless something is about to strike that no blade holds.</summary>
         bool Helps()
         {
-            if (Alone || !_other.IsDead || He.Stage != KeeperStage.Fight)
+            float falls = He.TimeToHeavy(_id, Me);
+            if (Alone || !_other.IsDead || He.Stage != KeeperStage.Fight || _answers && falls > 0f && falls < 0.7f)
             {
                 return false;
             }
@@ -264,13 +326,18 @@ namespace Echo.Tests.PlayMode
             return true;
         }
 
-        /// <summary>The gold glint, and a moment later the parry.</summary>
+        /// <summary>The gold glint: they turn to what strikes, for only that can be parried, and a moment later comes the parry.</summary>
         bool Parry()
         {
             float time = He.TimeToBlow(_id, Me);
             if (time <= 0f || time > 0.6f)
             {
                 return false;
+            }
+
+            if (time > 0.12f)
+            {
+                LooksAt(ComesFrom());
             }
 
             if (_answers && time <= 0.095f + _error)
@@ -281,12 +348,57 @@ namespace Echo.Tests.PlayMode
             return true;
         }
 
-        void Strike(bool heavy = false)
+        /// <summary>Whose blow is the next one: his own, one of his echoes', or that of somebody he has called.</summary>
+        Vector2 ComesFrom()
+        {
+            float own = He.OwnBlow(_id, Me), cuts = He.TimeToSelf(_id, Me, heavy: false), soonest = own > 0f ? own : float.MaxValue;
+            Vector2 from = He.Position;
+            if (He.Act == KeeperAct.Mirror)
+            {
+                float first = float.MaxValue;
+                foreach (KeeperMirror mirror in He.Mirrors)
+                {
+                    if (mirror.Player == _id && !mirror.Struck && mirror.StrikesAt < first)
+                    {
+                        (first, from) = (mirror.StrikesAt, mirror.At);
+                    }
+                }
+            }
+
+            if (He.Self != null && cuts > 0f && cuts < soonest)
+            {
+                (soonest, from) = (cuts, He.Self.At);
+            }
+
+            foreach (KeeperPast past in He.Pasts)
+            {
+                float blow = past.TimeToBlow(Me, _id);
+                if (blow > 0f && blow < soonest)
+                {
+                    (soonest, from) = (blow, past.At);
+                }
+            }
+
+            return from;
+        }
+
+        /// <summary>With an echo first, if one is earned: it repeats the blows that come now.</summary>
+        void Strike()
         {
             if (Far < 1.7f + 0.42f * He.Size)
             {
                 Lean(He.Position);
-                Press(heavy ? Act.Heavy : Act.Light);
+                Press(HasEcho ? Act.Echo : Act.Light);
+            }
+        }
+
+        /// <summary>Over what he drags home along the floor, as it comes past.</summary>
+        void LeapsOver()
+        {
+            float comes = He.TimeToHeavy(_id, Me);
+            if (_answers && comes > 0f && comes + _error < 0.22f && _me.IsGrounded)
+            {
+                Leap();
             }
         }
 
@@ -342,9 +454,8 @@ namespace Echo.Tests.PlayMode
                     {
                         if (He.TargetId == _id || Alone)
                         {
-                            // Where only the lantern reaches.
-                            Vector2 off = Me - He.Position;
-                            Go(He.Position + (off.sqrMagnitude > 0.01f ? off.normalized : He.Forward) * 2.8f, 0.15f);
+                            // They stand their ground. A step back would turn their back on him.
+                            LooksAt(He.Position);
                         }
                         else
                         {
@@ -374,7 +485,19 @@ namespace Echo.Tests.PlayMode
 
                     return;
                 case KeeperAct.Both:
+                case KeeperAct.Fetch:
                     Parry();
+                    return;
+                case KeeperAct.Cast:
+                    // The lantern as it comes flying; if nobody has held it, over it as he hauls it home.
+                    if (!Parry())
+                    {
+                        LeapsOver();
+                    }
+
+                    return;
+                case KeeperAct.Rake:
+                    LeapsOver();
                     return;
                 case KeeperAct.Drop:
                     Vector2 way = Me - He.Position;
@@ -390,7 +513,7 @@ namespace Echo.Tests.PlayMode
 
                     return;
                 case KeeperAct.Ward:
-                    if (_answers && Far < (He.Part == KeeperPart.Echo ? _fight.Config.Shove.Reach + 0.8f : 3.4f))
+                    if (_answers && Far < 3.4f)
                     {
                         Go(Me + (Me - He.Position).normalized * 2f);
                     }
@@ -439,7 +562,7 @@ namespace Echo.Tests.PlayMode
                     return;
                 case KeeperAct.Reap:
                 case KeeperAct.Mirror:
-                    LooksAtIt();
+                    LooksAt(ComesFrom());
                     Parry();
                     return;
             }
@@ -509,28 +632,6 @@ namespace Echo.Tests.PlayMode
                 Lean(He.StuckAt);
                 Press(Act.Light);
             }
-        }
-
-        /// <summary>Only what one looks at can be parried.</summary>
-        void LooksAtIt()
-        {
-            if (He.TimeToBlow(_id, Me) < 0.35f)
-            {
-                return;
-            }
-
-            Vector2 from = He.Position;
-            float soonest = float.MaxValue;
-            foreach (KeeperMirror mirror in He.Mirrors)
-            {
-                if (mirror.Player == _id && !mirror.Struck && mirror.StrikesAt < soonest)
-                {
-                    soonest = mirror.StrikesAt;
-                    from = mirror.At;
-                }
-            }
-
-            Lean(from);
         }
 
         /// <summary>The hand comes low over the floor: over it, as it passes.</summary>
@@ -709,15 +810,34 @@ namespace Echo.Tests.PlayMode
             {
                 // Whoever is nearer; one each while two of them burn.
                 bool mine = Alone || _other.IsDead || (He.Lamps.Count > 1 ? lamp.Owner != _id : (lamp.At - Me).magnitude <= (lamp.At - Other).magnitude);
-                if (mine && lamp.Burns - lamp.Left > 0.5f + (_answers ? 0f : 2f))
+                if (mine && lamp.Dark <= 0f && lamp.Burns - lamp.Left > 0.5f + (_answers ? 0f : 2f))
                 {
                     Go(lamp.At, 0.8f);
-                    if ((lamp.At - Me).magnitude < 1.5f)
+                    if ((lamp.At - Me).magnitude < 1.5f && !WaitsWithTheLast(lamp))
                     {
                         Lean(lamp.At);
                         Press(Act.Light);
                     }
 
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Two lamps have to go out together: the last flame of one waits until the other is as far, but not until it has drunk them empty.</summary>
+        bool WaitsWithTheLast(KeeperLampFor lamp)
+        {
+            if (Alone || _other.IsDead || lamp.Flames > 1 || lamp.Left < 3f)
+            {
+                return false;
+            }
+
+            foreach (KeeperLampFor other in He.Lamps)
+            {
+                if (other != lamp && other.Dark <= 0f && other.Flames > 1)
+                {
                     return true;
                 }
             }

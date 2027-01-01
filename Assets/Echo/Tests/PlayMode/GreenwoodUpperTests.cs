@@ -697,7 +697,10 @@ namespace Echo.Tests.PlayMode
                 {
                     StagWood.EchoRun run = Stag.Brain.Wood.Echo(i);
                     echo |= run.Used;
-                    Assert.That(run.Used && run.Age < 0f && Stag.transform.parent.Find($"Echo {i + 1}").gameObject.activeSelf, Is.False, "Nothing of it is seen before it runs.");
+                    if (run.Used && !run.Rakes && run.Age >= 0f && run.Age < 0.1f)
+                    {
+                        Assert.That(run.Shown, Is.GreaterThan(0.6f), "It is seen long before it runs.");
+                    }
                 }
 
                 wings |= Arena.Herd.Count > 0;

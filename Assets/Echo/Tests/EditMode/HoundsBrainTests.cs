@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Echo.Bosses;
+using Echo.Session;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -42,9 +43,9 @@ namespace Echo.Tests.EditMode
             _brain.Begin(again);
         }
 
-        void Tick()
+        void Tick(float dt = Step)
         {
-            _hits.AddRange(_brain.Tick(Step, _at.Select((at, i) => new BossTarget(i, new Vector3(at.x, i == 0 ? _up : 0f, at.y), true)).ToList()));
+            _hits.AddRange(_brain.Tick(dt, _at.Select((at, i) => new BossTarget(i, new Vector3(at.x, i == 0 ? _up : 0f, at.y), true)).ToList()));
             _events.AddRange(_brain.Events);
         }
 
@@ -371,6 +372,66 @@ namespace Echo.Tests.EditMode
 
             Assert.That(seen, Is.SupersetOf(new[] { HoundAct.Pounce, HoundAct.Snap, HoundAct.Back, HoundAct.Charge, HoundAct.Grab, HoundAct.Tug }));
             Assert.That(_hits.Select(hit => hit.Blow), Is.SupersetOf(new[] { HoundBlow.Pounce, HoundBlow.Snap, HoundBlow.Bite, HoundBlow.Grab }));
+        }
+
+        [Test]
+        public void HoweverFastTheyAre_NoSnapOrGrabComesSoonerThanTheShortestWarning()
+        {
+            const float Fine = 1f / 240f;
+            DifficultyLevel before = Difficulty.Level;
+            Difficulty.Level = DifficultyLevel.Impossible;
+            try
+            {
+                Only(HoundsFigure.Hunt, new Vector2(-4f, 0f), new Vector2(4f, 0f));
+                float shuts = _config.SnapTime * Hound.SnapShare, now = 0f;
+                var act = new HoundAct[2];
+                var time = new float[2];
+                var warned = new float?[2];
+                int snaps = 0;
+                for (int i = 0; i < 240 * 90; i++)
+                {
+                    float tell = ValleyHounds.Tell(_config, _brain);
+                    if (Dawn.Act == HoundAct.Go && Dusk.Act == HoundAct.Go)
+                    {
+                        Assert.That(tell, Is.Zero, "Neither is about to strike.");
+                    }
+
+                    Tick(BossNumbers.Clock(Fine, tell));
+                    now += Fine;
+                    for (int d = 0; d < 2; d++)
+                    {
+                        Hound dog = _brain.Dog(d);
+                        bool snapping = dog.Act == HoundAct.Snap;
+                        float strikes = snapping ? shuts : Hound.GrabAt;
+                        if (dog.Act != act[d] || dog.Time < time[d])
+                        {
+                            // The next snap of a chain has been on its way since the last one.
+                            bool goesOn = snapping && act[d] == HoundAct.Snap;
+                            warned[d] = (snapping || dog.Act == HoundAct.Grab) && dog.Holds > 0f ? now : goesOn ? warned[d] : null;
+                        }
+                        else if (warned[d].HasValue && time[d] < strikes && dog.Time >= strikes)
+                        {
+                            Assert.That(now - warned[d].Value, Is.GreaterThan(BossNumbers.ShortestTell - 2.5f * Fine), $"{dog.Act} at {now:F1} s");
+                            snaps += snapping ? 1 : 0;
+                            warned[d] = snapping && dog.Snaps > 0 ? now : (float?)null;
+                        }
+
+                        act[d] = dog.Act;
+                        time[d] = dog.Time;
+                    }
+
+                    if (_brain.Held >= 0)
+                    {
+                        _at[_brain.Held] = _brain.Mouth(_brain.Holder);
+                    }
+                }
+
+                Assert.That(snaps, Is.GreaterThan(2));
+            }
+            finally
+            {
+                Difficulty.Level = before;
+            }
         }
 
         [Test]

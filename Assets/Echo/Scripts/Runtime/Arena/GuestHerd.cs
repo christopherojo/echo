@@ -87,7 +87,8 @@ namespace Echo.Arena
             }
             else if (one.Kind == StagEventKind.Pealed)
             {
-                Call(_first + one.Index - 1, oneMore: true);
+                // Its echoes run with it: with them and the wings together there would be too many bodies.
+                Call(1, oneMore: true);
             }
         }
 
@@ -108,7 +109,13 @@ namespace Echo.Arena
             else if (one.Kind == PangolinEventKind.PourRuns && _calls < _pangolin.Brain.Stage)
             {
                 _calls = _pangolin.Brain.Stage;
-                Call(_places.Length, oneMore: false);
+
+                // Where its echoes roll they take the place of some of them: never more than two bodies besides it.
+                int count = _pangolin.Brain.Tricks > 0f ? Mathf.Min(_places.Length, PangolinEchoes.Most - _calls) : _places.Length;
+                if (count > 0)
+                {
+                    Call(count, oneMore: false);
+                }
             }
         }
 
@@ -140,6 +147,16 @@ namespace Echo.Arena
                 return;
             }
 
+            if (_stag != null)
+            {
+                _stag.Brain.Wood.Room = Mathf.Max(1, 2 - _herd.Living.Count);
+            }
+
+            if (_pangolin != null)
+            {
+                _pangolin.Brain.Crowd = _herd.Living.Count;
+            }
+
             if (_stag != null && _stag.Brain.Phase == StagPhase.Run)
             {
                 _herd.Trample(_stag.Brain.Position, _stag.Brain.Forward, _stag.Config.RackReach, _stag.Config.RunHalfWidth, _trample);
@@ -161,7 +178,7 @@ namespace Echo.Arena
             if (_calls < brain.Avalanches)
             {
                 _calls = brain.Avalanches;
-                Call(_first + _calls - 1, oneMore: true);
+                Call(brain.HasEcho ? 1 : _first + _calls - 1, oneMore: !brain.HasEcho);
             }
 
             if (brain.Phase == RamPhase.Drive)

@@ -131,6 +131,7 @@ namespace Echo.Audio
                     return 1;
                 case SceneNames.TideLock:
                 case SceneNames.TrainingGround:
+                case SceneNames.TangledMile:
                 case SceneNames.LastSpan when !bossFight:
                 case SceneNames.FenFerry when !bossFight:
                 case SceneNames.Highmarch when bossFight:
@@ -155,6 +156,7 @@ namespace Echo.Audio
                     return MusicTrack.Awakening;
                 case SceneNames.Highmarch:
                 case SceneNames.BuriedPass:
+                case SceneNames.TangledMile: // down from the snow: the same piece, from its quiet end
                     return MusicTrack.Snow;
                 case SceneNames.Ashforge:
                     return MusicTrack.Fire;

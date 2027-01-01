@@ -74,6 +74,9 @@ namespace Echo.Bosses
         // Landing: from here on it comes down out of a pass that was stopped, and here it stands again.
         const float LandsFrom = 13 / 30f, LandEnds = 28 / 30f;
 
+        /// <summary>What the players' echoes leave on it circles its body so far out (m).</summary>
+        const float SplintersOut = 1.9f;
+
         /// <summary>It lies still this long after its last blow (s), and bursts.</summary>
         const float FallTime = 2.7f;
 
@@ -119,6 +122,7 @@ namespace Echo.Bosses
         HeronWater _water;
         HeronEchoes _echoes;
         HeronEyes _darkEyes;
+        BossStrain _strain;
         HeronShadow _shadow;
         float _since;
         bool _echoShown;
@@ -175,7 +179,8 @@ namespace Echo.Bosses
             }
 
             // Before anything is added to its body.
-            _echoes = new HeronEchoes(transform.parent, _animator.gameObject, _bill, Clip("Spear"), Clip("Wake"), _config, _floor, _echoMaterial, _glintMaterial, _debrisMaterial);
+            _echoes = new HeronEchoes(transform.parent, _animator.gameObject, _bill, Clip("Spear"), Clip("Wake"), _config, _floor, _echoMaterial, _glintMaterial, _debrisMaterial, EchoBroken);
+            _strain = BossStrain.On(System.Array.Find(_animator.GetComponentsInChildren<Transform>(true), bone => bone.name == "body"), SplintersOut, () => _joinManager.Players.Count);
             _renderers = _animator.GetComponentsInChildren<Renderer>(true);
             _shadows = System.Array.ConvertAll(_renderers, part => part.shadowCastingMode);
             foreach (Renderer part in _renderers)
@@ -273,6 +278,7 @@ namespace Echo.Bosses
             _reel.Clear();
             _water.Clear();
             _echoes.Clear();
+            _strain.Clear();
             _echoShown = false;
             _gustTime = -1f;
             _gust.Hide();
@@ -318,8 +324,21 @@ namespace Echo.Bosses
 
             bool fromAbove = hit.Kind == AttackKind.AerialHeavy, open = _brain.IsOpen;
             Vector3 at = open ? _head.position : Foot(hit.Direction) + Vector3.up * 1.4f;
-            float damage = hit.Damage * _brain.Share(fromAbove);
-            if (damage <= 0f)
+            float damage = hit.Damage * _brain.Share(fromAbove), taken = BossNumbers.Taken(damage);
+            if (taken < _health.Max)
+            {
+                // Only a test strikes harder than that, to have it over with. The last blow takes all there is, or a hair of it would be left for good.
+                float share = _brain.Bears(taken / _health.Max);
+                taken = share < _brain.HealthLeft ? share * _health.Max : _health.Current;
+            }
+
+            if (!_brain.IsFlying)
+            {
+                // An echo leaves its splinters also where a blade only rings.
+                _strain.Strike(hit);
+            }
+
+            if (taken < 0.05f)
             {
                 _rang = true;
                 _rangAt = at;
@@ -328,7 +347,7 @@ namespace Echo.Bosses
             }
 
             _counted = true;
-            float beforeHealth = _health.Current, taken = BossNumbers.Taken(damage);
+            float beforeHealth = _health.Current;
             bool folded = _health.Damage(taken);
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, folded, boss: true);
             SwordSounds.Hit(hit, at);
@@ -344,6 +363,7 @@ namespace Echo.Bosses
                 _brain.Fold();
                 _water.Clear();
                 _echoes.Clear();
+                _strain.Clear();
                 _bar.Hide();
                 LightAll();
                 CameraShake.Add(0.8f);
@@ -402,6 +422,12 @@ namespace Echo.Bosses
             PartyFight.Collect(players, _targets);
             LookForLight(players);
             CutShort(players);
+            if (_strain.IsDue && _brain.StrainOpens())
+            {
+                _strain.Spend();
+                BossSounds.Do(lib => lib.HeronBuckle, _head.position, 1f, 0.9f);
+            }
+
             float dt = BossNumbers.Clock(_reel.Tick(Time.deltaTime), _brain.Tell);
             foreach (HeronHit hit in _brain.Tick(dt, _targets))
             {
@@ -518,6 +544,13 @@ namespace Echo.Bosses
             _echoes.Break(at);
         }
 
+        /// <summary>An echo of the players has broken one of its own: that strike never falls, and the real one feels it.</summary>
+        void EchoBroken(HeronRepeat echo)
+        {
+            _brain.Broken(echo);
+            _strain.StrikeMemory();
+        }
+
         /// <summary>Nobody stands inside one of its feet while it is on the ground.</summary>
         void KeepClear(IReadOnlyList<PlayerController> players)
         {
@@ -583,8 +616,15 @@ namespace Echo.Bosses
                     _spray.Ring(at, 3f, 34, 0.55f);
                     ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.3f, Vector3.up, Pale, Violet, 34, 8f, 0.24f);
                     break;
+                case HeronEventKind.Tears:
+                    // It has had enough: the floor breaks open round its bill.
+                    BossSounds.Do(lib => lib.HeronTear, _head.position, 1f);
+                    CameraShake.Add(0.6f);
+                    _spray.Ring(at, 2.6f, 30, 0.5f);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.3f, Vector3.up, Pale, Foam, 26, 8f, 0.2f);
+                    break;
                 case HeronEventKind.Lured when _bait != null:
-                    _bait.Linger(1.5f);
+                    _bait.StandAsBait(1.5f);
                     break;
                 case HeronEventKind.Fooled:
                     // Its bill goes through the echo into the floor, and the echo's light runs up it: there it stands.
@@ -614,7 +654,7 @@ namespace Echo.Bosses
                     break;
                 case HeronEventKind.Stumbles:
                     // Its feet slip away under it, in a sheet of water.
-                    BossSounds.Do(lib => lib.HeronCall, _head.position, 0.7f, 1.3f);
+                    BossSounds.Do(lib => lib.HeronBuckle, at, 1f);
                     CameraShake.Add(0.5f);
                     _spray.Ring(at, 4f, 40, 0.6f);
                     break;
@@ -698,8 +738,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            _gustTime += dt;
-            float u = _gustTime / 0.3f;
+            float u = _gustTime / HeronBrain.GustTime;
             if (u >= 1f)
             {
                 _gustTime = -1f;
@@ -707,7 +746,8 @@ namespace Echo.Bosses
                 return;
             }
 
-            _gust.Show(_gustAt, Mathf.Lerp(1f, _config.BuffetReach, 1f - (1f - u) * (1f - u)), 1f - u * u);
+            _gust.Show(_gustAt, _brain.GustReach(_gustTime), 1f - u * u * u);
+            _gustTime += dt;
         }
 
         /// <summary>A place on its low wing, so far in from the tip (share).</summary>

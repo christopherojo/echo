@@ -155,12 +155,19 @@ namespace Echo.Bosses
                         Enter(CourtState.Fighting);
                         _wayBack.SetActive(true);
                         PartyFight.BringEveryoneIn(_joinManager.Players, IsInside, Middle);
-                        StartFight();
+
+                        // The first time the boss has to notice them, and its fight begins in the middle of that.
+                        bool notices = _entrance != null && _entrance.IsToldInFull;
+                        if (!notices)
+                        {
+                            StartFight();
+                        }
+
                         NotifyFightStarted();
                         See(true);
                         if (_entrance != null)
                         {
-                            _entrance.Play(BossTitle, BossFocus ?? _centre);
+                            _entrance.Play(BossTitle, BossFocus ?? _centre, notices ? StartFight : (Action)null);
                         }
                     }
 
@@ -177,6 +184,11 @@ namespace Echo.Bosses
                     else if (PartyFight.EveryoneDown(_joinManager.Players))
                     {
                         Wipes++;
+                        if (_entrance != null)
+                        {
+                            _entrance.Stop();
+                        }
+
                         ResetFight();
                         BreakableCrate.MendAll(IsInside);
                         _wayBack.SetActive(false);

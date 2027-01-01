@@ -22,6 +22,9 @@ namespace Echo.World
         const float StandAbove = 0.4f;
         const float StandBelow = 0.35f;
 
+        // Whoever is no farther behind than this follows the one who touches a board (m).
+        const float FollowReach = 9f;
+
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] HighmarchConfig _config;
 
@@ -124,8 +127,11 @@ namespace Echo.World
 
             for (int i = 0; i < _built.Count; i++)
             {
+                int standing = StandingOn(_built[i], out PlayerController first);
+                int late = standing > 0 && !_wear[i].IsTriggered ? LateFor(_built[i], first) : 0;
+
                 // Under four it would be gone before anybody could step off it.
-                if (_wear[i].Tick(Mathf.Min(2, StandingOn(_built[i])), Time.deltaTime))
+                if (_wear[i].Tick(Mathf.Min(2, standing), Time.deltaTime, late))
                 {
                     _built[i].Solid.enabled = false;
                     _built[i].SinceBroken = 0f;
@@ -143,8 +149,9 @@ namespace Echo.World
             }
         }
 
-        int StandingOn(Board board)
+        int StandingOn(Board board, out PlayerController first)
         {
+            first = null;
             int standing = 0;
             foreach (PlayerController player in _joinManager.Players)
             {
@@ -158,11 +165,36 @@ namespace Echo.World
                 float above = (at.y - half.y) * board.Height;
                 if (Mathf.Abs(at.x) <= half.x && Mathf.Abs(at.z) <= half.z && above <= StandAbove && above >= -StandBelow)
                 {
+                    first = first != null ? first : player;
                     standing++;
                 }
             }
 
             return standing;
+        }
+
+        /// <summary>For how many a board lasts longer that <paramref name="first"/> has just touched: they come after them, from the same side.</summary>
+        int LateFor(Board board, PlayerController first)
+        {
+            bool fromFar = _cameFromFar.TryGetValue(first, out bool far) && far;
+            Vector3 way = fromFar ? -_along : _along;
+            int living = 0, behind = 0;
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player.IsDead)
+                {
+                    continue;
+                }
+
+                living++;
+                float back = Vector3.Dot(board.Position - player.transform.position, way);
+                if (player != first && back > 0f && back < FollowReach)
+                {
+                    behind++;
+                }
+            }
+
+            return PlankWear.Late(living, behind);
         }
 
         /// <summary>Remembers which bank a player set out from, and brings them back to it when they have fallen.</summary>

@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5585228a566ea9842b994bbd34aefec9, type: 3}
   m_Name: LanternHeron
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.HeronConfig
-  MaxHealth: 580
-  PartnerHealth: 580
+  MaxHealth: 930
+  PartnerHealth: 990
   Stages:
   - 0.62
   - 0.3
@@ -34,7 +34,7 @@ MonoBehaviour:
   LightSpeed: 4.6
   LightStands: 0.32
   CloseRadius: 0.95
-  SpearRadius: 1.3
+  SpearRadius: 1
   SpearHeight: 3
   SpearDamage: 28
   SpearKnockback: 12
@@ -48,7 +48,7 @@ MonoBehaviour:
   StuckTime: 2.9
   StuckBriefly: 1.4
   RepeatDelay: 0.9
-  RepeatRadius: 1.25
+  RepeatRadius: 1
   RepeatHeight: 2.4
   RepeatDamage: 16
   RepeatKnockback: 7
@@ -56,7 +56,7 @@ MonoBehaviour:
   FreedWarning: 0.7
   UnderRange: 3.4
   UnderTime: 0.85
-  BuffetReach: 5.4
+  BuffetReach: 5.1
   BuffetHeight: 1
   BuffetDamage: 16
   BuffetKnockback: 16

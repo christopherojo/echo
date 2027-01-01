@@ -1,3 +1,5 @@
+using System;
+
 namespace Echo.Echoes
 {
     /// <summary>When an echo recording starts and ends. Plain logic; <see cref="EchoCaster"/> captures the frames.</summary>
@@ -15,7 +17,14 @@ namespace Echo.Echoes
         /// <summary>Extra recording length granted by per-player upgrades (s).</summary>
         public float ExtraRecordTime { get; set; }
 
-        float EffectiveRecordTime => _config.RecordTime + ExtraRecordTime;
+        /// <summary>For testing: from the press of the button to the end of the recording (s), whatever else is set; below 0 as usual (N417).</summary>
+        public float FixedTime { get; set; } = -1f;
+
+        /// <summary>A foe was struck in this recording.</summary>
+        bool _struck;
+
+        float EffectiveRecordTime => FixedTime >= 0f ? FixedTime
+            : (_struck ? Math.Min(_config.FightTime, _config.RecordTime) : _config.RecordTime) + ExtraRecordTime;
 
         float _quiet;
 
@@ -35,7 +44,8 @@ namespace Echo.Echoes
         /// <param name="attacking">An attack is in progress, so the recording may run over to finish it.</param>
         /// <param name="interrupted">Staggered, dead or moved by the game: the recording ends before this moment.</param>
         /// <param name="quiet">A foe has been struck, and since then they only walk or stand: soon nothing more is worth waiting for.</param>
-        public void Tick(float deltaTime, bool pressed, bool attacking, bool interrupted, bool quiet = false)
+        /// <param name="struck">A foe has been struck since the recording began: from then on it is kept short.</param>
+        public void Tick(float deltaTime, bool pressed, bool attacking, bool interrupted, bool quiet = false, bool struck = false)
         {
             BeganThisTick = FinishedThisTick = CaptureThisTick = false;
             if (Phase == EchoPhase.Recording)
@@ -47,10 +57,11 @@ namespace Echo.Echoes
                 }
 
                 Time += deltaTime;
+                _struck |= struck;
                 CaptureThisTick = true;
                 bool timeUp = Time >= EffectiveRecordTime && (!attacking || Time >= EffectiveRecordTime + _config.FinishAttackTime);
                 _quiet = quiet ? _quiet + deltaTime : 0f;
-                if (pressed || timeUp || _quiet >= _config.QuietTime)
+                if (pressed || timeUp || FixedTime < 0f && _quiet >= _config.QuietTime)
                 {
                     Finish();
                 }
@@ -61,6 +72,7 @@ namespace Echo.Echoes
             if (pressed && !interrupted)
             {
                 Phase = EchoPhase.Recording;
+                _struck = false;
                 Time = _quiet = 0f;
                 BeganThisTick = CaptureThisTick = true;
             }

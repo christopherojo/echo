@@ -116,6 +116,9 @@ namespace Echo.Enemies
         int Fighters => Difficulty.Fighters(_joinManager.Players.Count);
         float EffectiveArriveRange => Mathf.Min(_arriveRange, GuardArrival.DefaultArriveRange);
 
+        /// <summary>So many of them come even when one plays alone.</summary>
+        int ForOne => Math.Max(0, _prefabs.Length - _forTwo);
+
         Vector3 _floorRest, _floorMoved;
 
         /// <summary>How far the ground they stand on has moved (a lift, a wagon).</summary>
@@ -285,7 +288,7 @@ namespace Echo.Enemies
         void Plan(List<int> order)
         {
             _postedFor = Fighters;
-            int soloCount = Math.Max(0, _prefabs.Length - _forTwo);
+            int soloCount = ForOne;
             string[] kinds = new string[_prefabs.Length];
             for (int i = 0; i < _prefabs.Length; i++)
             {
@@ -491,8 +494,11 @@ namespace Echo.Enemies
         /// </summary>
         bool MayArrive()
         {
+            // The place of one who only comes for two wakes nobody while one plays alone: it may lie far ahead of the others'.
+            int comes = Together ? _places.Length : ForOne;
+
             // Those who were called and had to wait come as soon as it is their turn, however far away the party is.
-            if (!_comesNext && !GuardArrival.ShouldArrive(_livingPlayers, _places, EffectiveArriveRange))
+            if (!_comesNext && !GuardArrival.ShouldArrive(_livingPlayers, _places, EffectiveArriveRange, comes: comes))
             {
                 _heldBack = false;
                 _crowdedSince = float.NegativeInfinity;
@@ -511,7 +517,7 @@ namespace Echo.Enemies
                 return false;
             }
 
-            if ((_heldBack || _returned) && GuardArrival.ShouldArrive(_livingPlayers, _places, _returned ? RoomAfterReturn : RoomToRise))
+            if ((_heldBack || _returned) && GuardArrival.ShouldArrive(_livingPlayers, _places, _returned ? RoomAfterReturn : RoomToRise, comes: comes))
             {
                 if (float.IsNegativeInfinity(_crowdedSince))
                 {

@@ -2,7 +2,7 @@
 
 A stylized 3D action-adventure for one to four players on one screen: sword fights that live from timing, movement, memories told without words, and an echo of yourself that repeats what you did.
 
-**Version 1.4.0** (31 December 2026). Thirteen stages from Awakening to the Old Capital with a boss in nearly every one, three endings, an endless Combat Arena and a Training Ground. Windows build: `Builds/Windows/Echo.exe`.
+**Version 1.5.0** (1 January 2027). Fourteen stages from Awakening to the Old Capital with a boss in nearly every one, three endings, an endless Combat Arena and a Training Ground. Windows build: `Builds/Windows/Echo.exe`.
 
 ## Versions
 
@@ -16,6 +16,7 @@ The same number stands in the game, under Settings, and in `ProjectSettings` (`b
 
 | Version | Date | What it brought |
 |---------|------|-----------------|
+| **1.5.0** | 2027-01-01 | **Echoes that count:** four new echo moves (the echo pushes you, dodges with you, adds its blow to your sword, catches a blow for you), up to three echoes at once, and their blows hurt bosses. A new stage, **The Tangled Mile**, teaches them one by one and ends in a race against the clock with bronze, silver and gold. **Every boss is harder:** more health from the start, new attacks, attacks in rows, echoes of their own; the blows hit where you see them. The Drum Captain fights before full stands with a march and snowballs; the Cablewright hangs from its cables until they are struck loose; the last boss throws his chain. After every boss a comic of three pages: together they tell what happened that night, and none gives the next boss away. Each boss notices you before the first fight. Whoever falls off an edge lies near it and can be helped up there. |
 | **1.4.0** | 2026-12-31 | A switch "No healing before bosses", always on with Impossible. The bells before the Customs Machine and the echo gates show a sword and a diamond for the two blows, in the colour of whoever they belong to; with two players each has a bell of their own. The upgrade stone in the Training Ground offers None, Some, All and Custom. Repaired: both lists there never showed which line was chosen, and its bows shot with nobody near. |
 | **1.3.0** | 2026-12-30 | A sign, a sound and a buzz when somebody swings too fast. A well before every boss that heals and fills flasks. A new try always begins with a flask. The three guards give a part of the crown. A place to try upgrades out in the Training Ground. A cheat for attacks without a wait. The title begins with one player; the others hold Enter or Start to join. |
 | **1.2.0** | 2026-12-29 | The endless Combat Arena, the new Training Ground with a place for every move, a course against the clock, and 22 foes and 10 bosses to call. |

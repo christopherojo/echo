@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Echo.Combat;
 using UnityEngine;
 
@@ -30,6 +31,7 @@ namespace Echo.Bosses
         readonly GuardMove[] _last;
         readonly int[] _row;
         readonly float[] _lastLight;
+        readonly List<GuardMove>[] _struck;
 
         /// <param name="shares">For each player the shares of the <see cref="MoveLedger"/>.</param>
         public DoubleMemory(DoubleConfig config, float[][] shares)
@@ -40,6 +42,7 @@ namespace Echo.Bosses
             _last = new GuardMove[shares.Length];
             _row = new int[shares.Length];
             _lastLight = new float[shares.Length];
+            _struck = Array.ConvertAll(shares, _ => new List<GuardMove>());
             Reset();
         }
 
@@ -51,6 +54,7 @@ namespace Echo.Bosses
                 _weights[player] = Array.ConvertAll(_past[player], share => share * _config.PastWeight);
                 _row[player] = 0;
                 _lastLight[player] = float.NegativeInfinity;
+                _struck[player].Clear();
             }
         }
 
@@ -84,6 +88,9 @@ namespace Echo.Bosses
 
             return _weights[player][(int)move] / sum;
         }
+
+        /// <summary>The last blows this player struck it with in this fight, in their order. The same one again and again is there once.</summary>
+        public IReadOnlyList<GuardMove> LastBlows(int player) => _struck[player];
 
         /// <summary>How often a player has done the same thing in a row.</summary>
         public int InARow(int player, GuardMove move) => _row[player] > 0 && _last[player] == move ? _row[player] : 0;
@@ -120,8 +127,23 @@ namespace Echo.Bosses
 
             _row[player] = _last[player] == move ? _row[player] + 1 : 1;
             _last[player] = move;
+            Note(_struck[player], move);
             _weights[player][(int)move] += _config.LearnWeight;
             return true;
+        }
+
+        void Note(List<GuardMove> struck, GuardMove move)
+        {
+            if (struck.Count > 0 && struck[struck.Count - 1] == move)
+            {
+                return;
+            }
+
+            struck.Add(move);
+            if (struck.Count > _config.QuoteMost)
+            {
+                struck.RemoveAt(0);
+            }
         }
     }
 }

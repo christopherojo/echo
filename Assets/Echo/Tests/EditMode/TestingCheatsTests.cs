@@ -19,6 +19,7 @@ namespace Echo.Tests.EditMode
             {
                 PlayerCheats one = TestingCheats.For(player);
                 Assert.That(one.Invincible || one.Lucky || one.InstantHeal || one.EndlessEcho || one.EndlessFlasks || one.NoCooldown, Is.False);
+                Assert.That(one.EchoDelay, Is.LessThan(0f), "As usual.");
                 Assert.That(new[] { one.EffectiveDamageDealt, one.EffectiveDamageTaken, one.EffectiveMoveSpeed, one.EffectiveAttackSpeed }, Is.All.EqualTo(1f));
             }
 
@@ -36,6 +37,9 @@ namespace Echo.Tests.EditMode
             TestingCheats.For(1).NoCooldown = true;
             Assert.That(TestingCheats.For(0).NoCooldown, Is.False);
             TestingCheats.For(1).StepMoveSpeed(1);
+            TestingCheats.For(1).StepEchoDelay(1);
+            Assert.That(TestingCheats.For(1).EchoDelay, Is.EqualTo(PlayerCheats.EchoDelayOptions[1]));
+            Assert.That(TestingCheats.For(0).EchoDelay, Is.LessThan(0f));
             Assert.That(TestingCheats.For(1).EffectiveDamageTaken, Is.Zero);
             Assert.That(TestingCheats.For(1).MoveSpeed, Is.EqualTo(1.25f));
             Assert.That(TestingCheats.For(0).EffectiveDamageTaken, Is.EqualTo(1f), "The other one's stays.");

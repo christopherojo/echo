@@ -120,7 +120,7 @@ namespace Echo.Tests.PlayMode
                 }
             });
             Shoot("21-burst-open");
-            Brain.Strike(0, -Brain.Forward, false, 900f, out _);
+            FellAPiece();
             yield return For(0.35f);
             Shoot("22-piece-falls");
         }
@@ -133,7 +133,7 @@ namespace Echo.Tests.PlayMode
             yield return ParryTheGreatOne(KeeperBlow.Lantern, () => Stand(Off(3f), Off(4f, 2f)));
             yield return For(0.4f);
             Shoot("23-parried-open");
-            Brain.Strike(0, -Brain.Forward, false, 900f, out _);
+            FellAPiece();
             yield return Shot("24-pole-breaks", KeeperAct.Break, 1.1f, () => Stand(Off(3f, -1f), Off(3.4f, 1.6f)));
             Action both = () => Stand(Off(2.4f, -2.6f), Off(2.8f, 2.6f));
             yield return Into(KeeperPart.Hooks, KeeperAct.Both);
@@ -184,7 +184,7 @@ namespace Echo.Tests.PlayMode
             yield return Act(KeeperAct.Dance, 0.3f);
             Brain.Parried(KeeperBlow.LastCut, 0);
             yield return For(0.4f);
-            Brain.Strike(0, -Brain.Forward, false, 900f, out _);
+            FellAPiece();
             yield return Shot("41-rise", KeeperAct.Rise, 2.4f, () => Stand(new Vector2(-3f, -5f), new Vector2(3f, -5f)));
             yield return Into(KeeperPart.Crown, KeeperAct.BeamStart);
             Stand(new Vector2(-3f, -5f), new Vector2(3f, -5f));
@@ -257,18 +257,8 @@ namespace Echo.Tests.PlayMode
             Shoot("81-shadow");
             yield return While(() => Brain.Act == KeeperAct.Leap && Brain.Time > Brain.LeapLands(0) + 0.1f, 2f, "It lands", Heal);
             Shoot("82-lands");
-            foreach (KeeperPart part in new[] { KeeperPart.Pole, KeeperPart.Hooks, KeeperPart.Crown })
-            {
-                yield return Into(part, KeeperAct.Spin);
-                yield return Shot($"85-spin-{part}-winds", KeeperAct.Spin, KeeperMoves.SpinFrom - 0.2f);
-                yield return Shot($"85-spin-{part}-round", KeeperAct.Spin, KeeperMoves.SpinFrom + 0.6f);
-            }
-
             yield return Into(KeeperPart.Echo, KeeperAct.Call, fewer: 1);
-            for (int i = 0; i < 2000 && Brain.Share > 0.2f; i++)
-            {
-                Brain.Strike(0, Brain.Forward, false, 2f, out _);
-            }
+            NearlyFells(0.2f);
 
             yield return While(() => Brain.Pasts.Where(past => !past.IsSpent).Count() == 2, 40f, "The next one comes", Heal);
             yield return For(0.4f);
@@ -283,6 +273,42 @@ namespace Echo.Tests.PlayMode
 
             yield return Into(KeeperPart.Echo, KeeperAct.Away, fewer: 1);
             yield return Shot("84-outside", KeeperAct.Away, KeeperMoves.AwayGoes + Fight.Config.AwayStrikesFirst + 0.9f);
+        }
+
+        /// <summary>What flies out at whoever keeps away, the chain across the hall, all the way round, and the echo of himself.</summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator FarOut()
+        {
+            yield return Begin();
+            yield return Into(KeeperPart.Pole, KeeperAct.Cast);
+            yield return Shot("85-cast-winds", KeeperAct.Cast, KeeperMoves.CastLeaves - 0.15f);
+            yield return Shot("85-cast-flies", KeeperAct.Cast, KeeperMoves.CastLands - 0.1f);
+            yield return Shot("85-cast-lands", KeeperAct.Cast, KeeperMoves.CastLands + 0.05f);
+            yield return Shot("85-cast-comes-home", KeeperAct.Cast, KeeperMoves.CastHauls + 0.35f);
+            yield return Into(KeeperPart.Hooks, KeeperAct.Fetch);
+            yield return Shot("87-hook-winds", KeeperAct.Fetch, KeeperMoves.FetchLands - KeeperMoves.FetchFlies - 0.1f);
+            yield return Shot("87-hook-flies", KeeperAct.Fetch, KeeperMoves.FetchLands - 0.1f);
+            yield return Shot("87-hook-hauls", KeeperAct.Fetch, KeeperMoves.FetchLands + KeeperMoves.HookHolds + 0.2f);
+            yield return Into(KeeperPart.Hooks, KeeperAct.Rake);
+            yield return Act(KeeperAct.Rake, 0f, Heal);
+            Stand(Off(4.5f, 1.4f), Off(4f, -1.4f));
+            yield return Shot("88-chain-lies", KeeperAct.Rake, KeeperMoves.RakeFrom - 0.1f);
+            yield return Shot("88-chain-comes", KeeperAct.Rake, KeeperMoves.RakeFrom + 0.45f);
+            yield return Into(KeeperPart.Hooks, KeeperAct.Spin);
+            yield return Shot("89-spin-winds", KeeperAct.Spin, KeeperMoves.SpinFrom - 0.2f);
+            yield return Shot("89-spin-round", KeeperAct.Spin, KeeperMoves.SpinFrom + 0.6f);
+
+            // It only comes in a real fight: of each part the first one, as it forms and as it strikes.
+            BossChain.Singly = false;
+            foreach (KeeperPart part in new[] { KeeperPart.Hooks, KeeperPart.Crown })
+            {
+                yield return Into(part);
+                yield return While(() => Brain.Self != null && Brain.Self.Time > 0.5f, 60f, "His own echo", Heal);
+                Shoot($"90-his-echo-{part}-forms");
+                int first = Brain.Self.Number;
+                yield return While(() => Brain.Self == null || Brain.Self.Number != first || Brain.Self.Struck, 4f, "It strikes", Heal);
+                Shoot($"90-his-echo-{part}-strikes");
+            }
         }
 
         [UnityTest, Timeout(900000)]
@@ -303,7 +329,7 @@ namespace Echo.Tests.PlayMode
                 });
                 yield return ParryTheGreatOne(by[i / 2], Heal);
                 yield return For(0.3f);
-                Brain.Strike(0, -Brain.Forward, false, 900f, out _);
+                FellAPiece();
                 yield return For(1.6f);
                 if (i == 5)
                 {

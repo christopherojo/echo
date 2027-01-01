@@ -42,6 +42,18 @@ namespace Echo.Bosses
             return true;
         }
 
+        /// <summary>The boss is met in the longer scene instead (<see cref="BossNoticeScene"/>): that counts as played. False if it has been already.</summary>
+        public bool TryTell()
+        {
+            if (HasPlayed)
+            {
+                return false;
+            }
+
+            HasPlayed = true;
+            return true;
+        }
+
         /// <summary>Advances the reveal timer; optionally skips once past <see cref="SkipDelay"/>.</summary>
         public void Tick(float deltaTime, bool skipPressed = false)
         {

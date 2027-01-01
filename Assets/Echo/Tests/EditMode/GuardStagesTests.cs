@@ -30,6 +30,7 @@ namespace Echo.Tests.EditMode
         }
 
         [TestCase(SceneNames.Highmarch, SceneNames.MusterGround, SceneNames.BuriedPass)]
+        [TestCase(SceneNames.BuriedPass, SceneNames.TangledMile, SceneNames.Ashforge)]
         [TestCase(SceneNames.Ashforge, SceneNames.LastSpan, SceneNames.Fenlight)]
         [TestCase(SceneNames.Fenlight, SceneNames.FenFerry, SceneNames.LostValley)]
         public void AGuardsStage_LiesBetweenItsTwoLands(string before, string stage, string after)
@@ -43,7 +44,7 @@ namespace Echo.Tests.EditMode
         {
             string[] stages = LevelsPanel.Stages.Select(stage => stage.Scene).ToArray();
             Assert.That(BossStart.All.Select(boss => System.Array.IndexOf(stages, boss.Scene)), Is.Ordered);
-            Assert.That(BossStart.All.Select(boss => boss.Scene).Distinct().Count(), Is.EqualTo(stages.Length - 1), "Highmarch's road has none.");
+            Assert.That(BossStart.All.Select(boss => boss.Scene).Distinct().Count(), Is.EqualTo(stages.Length - 2), "Highmarch's road and the Tangled Mile have none.");
         }
 
         /// <summary>No page is better than a wrong one, but a page that is there is shown.</summary>

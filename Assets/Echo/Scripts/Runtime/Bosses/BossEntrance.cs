@@ -1,3 +1,4 @@
+using System;
 using Echo.CameraRig;
 using Echo.Player;
 using Echo.Session;
@@ -5,13 +6,15 @@ using Echo.UI;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
 namespace Echo.Bosses
 {
     /// <summary>
-    /// Non-blocking boss entrance reveal: sleek letterbox bars, minimal bold boss name card (zero prose), and a brief
-    /// gentle camera focus toward the boss that releases smoothly back to the players in 1.8 s (skippable after 0.25 s with a blow,
-    /// plays once per boss encounter so retries after a wipe jump straight into combat).
+    /// How a boss is met: sleek letterbox bars and a minimal bold boss name card (zero prose), once per boss, so retries after a wipe jump
+    /// straight into combat. If its ground leaves the beginning of the fight to it, this is the short scene in which the boss notices the
+    /// party (<see cref="BossNoticeScene"/>), left early by everybody holding their button. Otherwise the camera only leans toward the boss
+    /// and back in 1.8 s while they fight already (skippable after 0.25 s with a blow).
     /// </summary>
     public sealed class BossEntrance : MonoBehaviour
     {
@@ -38,9 +41,21 @@ namespace Echo.Bosses
         RectTransform _bottomBar;
         CanvasGroup _titleGroup;
         MillHare _millHare;
+        BossNoticeScene _told;
+
+        /// <summary>For tests that count from a fight's first moment: no boss takes its time to notice them.</summary>
+        public static bool Brief { get; set; }
 
         public BossEntranceState State => _state;
-        public bool IsPlaying => _state.IsActive;
+        public bool IsPlaying => _state.IsActive || _told != null;
+
+        /// <summary>
+        /// This boss is met for the first time, and will notice the party in a scene of its own: whoever asks leaves the beginning of the
+        /// fight to <see cref="Play"/>. Tests in which each blow comes singly count from the first moment too.
+        /// </summary>
+        public bool IsToldInFull => !_state.HasPlayed && !Brief && !BossChain.Singly && Time.timeScale > 0f && _joinManager != null && _focus != null
+            && BossNoticeLink.Load().Of(_title) != null;
+
         public string Title => _title;
 
         /// <summary>Attaches or retrieves a <see cref="BossEntrance"/> on a boss arena host without needing a scene rebuild.</summary>
@@ -85,7 +100,9 @@ namespace Echo.Bosses
         }
 
         /// <summary>Plays the entrance reveal if this boss has not been introduced yet.</summary>
-        public bool Play(string title = null, Transform focus = null)
+        /// <param name="begin">Begins the fight. With it the boss notices the party first (<see cref="IsToldInFull"/>), and it is called as the boss
+        /// wakes; if there is no such scene, at once.</param>
+        public bool Play(string title = null, Transform focus = null, Action begin = null)
         {
             if (!string.IsNullOrEmpty(title))
             {
@@ -97,7 +114,13 @@ namespace Echo.Bosses
                 _focus = focus;
             }
 
-            if (string.IsNullOrEmpty(_title) || !_state.TryBegin())
+            bool full = begin != null && IsToldInFull;
+            if (!full)
+            {
+                begin?.Invoke();
+            }
+
+            if (string.IsNullOrEmpty(_title) || !(full ? _state.TryTell() : _state.TryBegin()))
             {
                 return false;
             }
@@ -114,10 +137,15 @@ namespace Echo.Bosses
                 return false;
             }
 
+            if (full)
+            {
+                _told = new BossNoticeScene(transform, _joinManager, _focus, BossNoticeLink.Load().Of(_title), begin);
+            }
+
             SharedCameraRig rig = FindAnyObjectByType<SharedCameraRig>();
             if (rig != null)
             {
-                OverlookMixer.For(rig).Hurry(_state.Duration);
+                OverlookMixer.For(rig).Hurry(full ? _told.State.Duration : _state.Duration);
             }
 
             AttachCameraFocus();
@@ -126,16 +154,34 @@ namespace Echo.Bosses
             return true;
         }
 
+        /// <summary>The fight is off before it began: a scene that still runs ends, and nothing begins any more.</summary>
+        public void Stop()
+        {
+            if (_told != null)
+            {
+                _told.Stop();
+                Cleanup();
+            }
+        }
+
         void Update()
         {
-            if (!_state.IsActive || GamePause.IsPaused)
+            if (!IsPlaying || GamePause.IsPaused)
             {
                 return;
             }
 
             bool skip = AnyPlayerActionPressed();
-            _state.Tick(Time.deltaTime, skip);
-            if (_state.IsActive)
+            if (_told != null)
+            {
+                _told.Tick(Time.deltaTime, skip);
+            }
+            else
+            {
+                _state.Tick(Time.deltaTime, skip);
+            }
+
+            if (_told != null ? !_told.State.IsOver : _state.IsActive)
             {
                 ApplyVisuals();
             }
@@ -315,7 +361,7 @@ namespace Echo.Bosses
 
         void ApplyVisuals()
         {
-            float barHeight = MaxBarHeight * _state.LetterboxAlpha;
+            float barHeight = MaxBarHeight * (_told != null ? _told.State.Bars : _state.LetterboxAlpha);
             if (_topBar != null)
             {
                 _topBar.sizeDelta = new Vector2(0f, barHeight);
@@ -328,7 +374,7 @@ namespace Echo.Bosses
 
             if (_titleGroup != null)
             {
-                _titleGroup.alpha = _state.TitleAlpha;
+                _titleGroup.alpha = _told != null ? _told.State.Name : _state.TitleAlpha;
             }
 
             if (_memberAdded && _targetGroup != null && _focusAnchor != null)
@@ -342,7 +388,7 @@ namespace Echo.Bosses
                 if (index >= 0 && index < _targetGroup.Targets.Count)
                 {
                     CinemachineTargetGroup.Target target = _targetGroup.Targets[index];
-                    float focus = _state.CameraFocusWeight;
+                    float focus = _told != null ? _told.State.Lean : _state.CameraFocusWeight;
                     target.Weight = _ground != null ? focus * focus * GroundWeightPeak : focus * FocusWeightPeak;
                     _targetGroup.Targets[index] = target;
                 }
@@ -351,6 +397,12 @@ namespace Echo.Bosses
 
         void Cleanup()
         {
+            if (_told != null)
+            {
+                _told.Leave();
+                _told = null;
+            }
+
             if (_memberAdded && _targetGroup != null && _focusAnchor != null)
             {
                 _targetGroup.RemoveMember(_focusAnchor);

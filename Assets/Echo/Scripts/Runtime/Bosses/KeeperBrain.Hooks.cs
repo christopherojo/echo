@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -12,12 +13,16 @@ namespace Echo.Bosses
         /// <summary>One of his two hooks on its way.</summary>
         public struct Hook
         {
-            /// <summary>For whom it is, or -1.</summary>
+            /// <summary>Whom it gets, or -1; and for whom it is: somebody who stands in the way of the chain is caught in their place.</summary>
             public int Id;
+            public int Meant;
             public Vector2 Aim;
             public float LandsAt;
             public bool Landed;
             public bool Parried;
+
+            /// <summary>It has them: he hauls them in.</summary>
+            public bool Caught;
         }
 
         /// <summary>The right one and the left one; and for whom each is when he throws once more.</summary>
@@ -32,6 +37,8 @@ namespace Echo.Bosses
         float _tieLeft;
         float _tieRest;
         float _bothRest;
+        float _rakeRest;
+        readonly Vector2[] _rakeTo = new Vector2[2];
         bool _seesChain;
         KeeperAct? _plan;
 
@@ -68,11 +75,13 @@ namespace Echo.Bosses
         public int TiedA => FirstTie.A;
         public int TiedB => FirstTie.B;
 
+        static Hook NoHook => new Hook { Id = -1, Meant = -1 };
+
         void NoHooks()
         {
             for (int i = 0; i < _hooks.Length; i++)
             {
-                _hooks[i] = new Hook { Id = -1 };
+                _hooks[i] = NoHook;
             }
 
             _throwsAgain = 0f;
@@ -86,11 +95,12 @@ namespace Echo.Bosses
             _paths.Clear();
             _tieLeft = _bothRest = 0f;
             _tieRest = 5f;
+            _rakeRest = 4f;
             _seesChain = false;
             _plan = null;
         }
 
-        bool IsAttackOfHooks => Act == KeeperAct.Both || Act == KeeperAct.Dance || Act == KeeperAct.Snatch || Act == KeeperAct.Spin;
+        bool IsAttackOfHooks => Act == KeeperAct.Both || Act == KeeperAct.Dance || Act == KeeperAct.Snatch || Act == KeeperAct.Spin || Act == KeeperAct.Fetch;
 
         void StalkWithHooks(in BossTarget target, float dt)
         {
@@ -102,6 +112,12 @@ namespace Echo.Bosses
                 return;
             }
 
+            float away = (Flat(target) - Position).magnitude;
+            if (Wanted == null && (_plan == KeeperAct.Fetch && !IsForFetching(away) || _plan == KeeperAct.Rake && !CanRake()))
+            {
+                _plan = null;
+            }
+
             _plan ??= PlanHooks(target) ?? (Wanted == null ? KeeperAct.Dance : (KeeperAct?)null);
             if (_pause < -2.5f && Wanted == null)
             {
@@ -111,6 +127,13 @@ namespace Echo.Bosses
             Vector2 off = Flat(target) - Position;
             float far = off.magnitude;
             Vector2 toward = far > 0.01f ? off / far : Forward;
+            bool getsAway = GetsAway(far);
+            if (HasWiles && _pause <= 0f && _last != KeeperAct.Fetch && Runs(target) && IsForFetching(far) || getsAway)
+            {
+                // He was after them, and they only run.
+                _plan = KeeperAct.Fetch;
+            }
+
             bool can = _plan switch
             {
                 null => false,
@@ -118,7 +141,9 @@ namespace Echo.Bosses
                 KeeperAct.Both => CanThrow(),
                 KeeperAct.Snatch => far < 2.1f * Size,
                 KeeperAct.Spin => far < SpinComes,
-                _ => far < 2.4f + Size && Vector2.Angle(Forward, off) < 60f,
+                KeeperAct.Fetch => (getsAway || IsForFetching(far)) && Vector2.Angle(Forward, off) < 60f,
+                KeeperAct.Rake => CanRake(),
+                _ => far < DanceNear && Vector2.Angle(Forward, off) < 60f,
             };
             if (_pause <= 0f && can)
             {
@@ -143,9 +168,10 @@ namespace Echo.Bosses
             bool near = Pair && Nearest() < 9.5f;
             bool leftAlone = _alone[target.Id] > LeavesAlone && Wanted == null;
             float far = (Flat(target) - Position).magnitude, runs = _config.RunSpeed;
-            return Pick((KeeperAct.Dance, Gets(far, 2.4f + Size, runs) ? 3f : 0f), (KeeperAct.Both, !leftAlone && _bothRest <= 0f && !OneIsDown && (near || !Pair) && (!Chain.IsRunning || CanThrow()) ? 3.5f : 0f),
+            return Pick((KeeperAct.Dance, Gets(far, DanceNear, runs) ? 3f : 0f), (KeeperAct.Both, !leftAlone && _bothRest <= 0f && !OneIsDown && (near || !Pair) && (!Chain.IsRunning || CanThrow()) ? 3.5f : 0f),
                 (KeeperAct.Bind, !leftAlone && CanTie() ? Last(IsAlwaysNext()) : 0f), (KeeperAct.Snatch, !Gets(far, 2.1f * Size, runs) ? 0f : Beside(2.4f) > 1 ? 3.5f : 1.3f),
-                (KeeperAct.Spin, Gets(far, SpinComes, runs) ? SpinOften(0f) : 0f));
+                (KeeperAct.Spin, Gets(far, SpinComes, runs) ? SpinOften(0f) : 0f), (KeeperAct.Fetch, IsForFetching(far) && (Wanted == KeeperAct.Fetch || Runs(target)) ? Wile(KeeperAct.Fetch, 4f) : 0f),
+                (KeeperAct.Rake, CanRake() ? Wile(KeeperAct.Rake, Last(3.2f)) : 0f));
         }
 
         /// <summary>How near to each other the two are who stand nearest (m).</summary>
@@ -240,6 +266,14 @@ namespace Echo.Bosses
             }
 
             Attack(act);
+            if (act == KeeperAct.Fetch)
+            {
+                NoHooks();
+                TryFind(TargetId, out BossTarget who);
+                _hooks[0] = new Hook { Id = who.Id, Meant = who.Id, Aim = Flat(who), LandsAt = KeeperMoves.FetchLands };
+                return;
+            }
+
             if (act != KeeperAct.Both)
             {
                 return;
@@ -256,7 +290,7 @@ namespace Echo.Bosses
             for (int i = 0; i < 2; i++)
             {
                 BossTarget at = _standing[Mathf.Min(i, _standing.Count - 1)];
-                _hooks[i] = new Hook { Id = at.Id, Aim = Flat(at), LandsAt = KeeperMoves.BothLands + (Pair ? 0f : i * _config.BothApart) };
+                _hooks[i] = new Hook { Id = at.Id, Meant = at.Id, Aim = Flat(at), LandsAt = KeeperMoves.BothLands + (Pair ? 0f : i * _config.BothApart) };
             }
 
             // The right hook for whoever stands further right.
@@ -285,7 +319,11 @@ namespace Echo.Bosses
 
                     break;
                 case KeeperAct.Both:
-                    TickBoth(dt);
+                case KeeperAct.Fetch:
+                    TickHooksOut(dt);
+                    break;
+                case KeeperAct.Rake:
+                    TickRake(dt);
                     break;
                 case KeeperAct.Dance:
                     TickDance(target, found, dt);
@@ -323,6 +361,14 @@ namespace Echo.Bosses
                         Tie();
                     }
 
+                    if (HasWiles && IsTied && Time >= KeeperMoves.BindAt + 0.35f)
+                    {
+                        // Tied together they have him at them at once; and as long as he is busy they can take his legs away.
+                        Stalk(0f);
+                        _pause = 0f;
+                        return;
+                    }
+
                     EndsAfter(KeeperMoves.BindAt + 0.05f, 0.6f);
                     break;
                 case KeeperAct.Hop:
@@ -337,18 +383,27 @@ namespace Echo.Bosses
 
         // ---- One for each ---------------------------------------------------------------------------------------------------
 
-        void TickBoth(float dt)
+        /// <summary>One for each of them, or one far out for somebody who runs.</summary>
+        void TickHooksOut(float dt)
         {
-            Face(Between(), _config.HooksTurn * 0.4f, dt);
+            bool fetches = Act == KeeperAct.Fetch;
+            LanternKeeperConfig.Blow blow = fetches ? _config.Fetch : _config.Both;
+            float flies = fetches ? KeeperMoves.FetchFlies : KeeperMoves.HookFlies;
+            Face(fetches ? _hooks[0].Aim : Between(), _config.HooksTurn * 0.4f, dt);
             float last = 0f;
             int parried = 0, thrown = 0;
             _hasThrown |= _throwsAgain > 0f && Time >= KeeperMoves.BothLands + KeeperMoves.BothBack;
             for (int i = 0; i < _hooks.Length; i++)
             {
+                if (_hooks[i].Id >= 0 && Time < _hooks[i].LandsAt - flies)
+                {
+                    _hooks[i].Id = FirstInTheWay(_hooks[i].Meant);
+                }
+
                 if (_players.Count > 2 && _hooks[i].Id >= 0 && !_hooks[i].Landed && !Stands(_hooks[i].Id))
                 {
                     // Down before it came: he keeps that one in his hand.
-                    _hooks[i] = new Hook { Id = -1 };
+                    _hooks[i] = NoHook;
                 }
 
                 if (_hooks[i].Id < 0)
@@ -369,7 +424,7 @@ namespace Echo.Bosses
                     _hooks[i].Aim = Flat(player);
                 }
 
-                if (Passed(_hooks[i].LandsAt - 0.1f))
+                if (Passed(_hooks[i].LandsAt - flies))
                 {
                     Say(KeeperEventKind.HooksThrown, _hooks[i].Aim, i % 2);
                 }
@@ -378,9 +433,13 @@ namespace Echo.Bosses
                 {
                     _hooks[i].Landed = true;
                     Vector2 off = _hooks[i].Aim - Position;
-                    if (player.Alive && (Flat(player) - _hooks[i].Aim).magnitude <= _config.BothHalf && off.magnitude <= _config.Both.Reach + BodyReach)
+
+                    // Two chains that meet the same one strike them once.
+                    bool alone = !Array.Exists(_hooks, one => one.Id == player.Id && one.Caught && one.LandsAt == _hooks[i].LandsAt);
+                    if (alone && player.Alive && (Flat(player) - _hooks[i].Aim).magnitude <= _config.BothHalf && off.magnitude <= blow.Reach + BodyReach)
                     {
-                        Catch(player, KeeperBlow.Hook, i, off);
+                        _hooks[i].Caught = true;
+                        Catch(player, fetches ? KeeperBlow.Fetch : KeeperBlow.Hook, i, fetches || HasWiles ? -off : off);
                     }
                 }
             }
@@ -393,45 +452,297 @@ namespace Echo.Bosses
 
             if (parried > 0)
             {
-                bool all = parried >= thrown;
+                bool all = parried >= thrown && !fetches && (thrown < 2 || !Pair || _hooks[0].Id != _hooks[1].Id);
                 Say(KeeperEventKind.HooksDriven, all ? 2 : 1);
-                OpenUp(all ? KeeperOpening.Both : KeeperOpening.One, all ? 0f : ForSome(parried, thrown, _config.OpenOne, _config.OpenBoth));
+                OpenUp(all ? KeeperOpening.Both : KeeperOpening.One, all || fetches ? 0f : ForSome(Mathf.Min(parried, thrown - 1), thrown, _config.OpenOne, _config.OpenBoth));
                 return;
             }
 
-            EndsAfter(last, _config.Both.After, KeeperMoves.BothHome - KeeperMoves.BothLands);
+            if ((fetches || HasWiles) && Array.Exists(_hooks, one => one.Caught))
+            {
+                HaulsThemIn(last + KeeperMoves.HookHolds, blow.After, dt);
+                return;
+            }
+
+            EndsAfter(last, blow.After, KeeperMoves.BothHome - KeeperMoves.BothLands);
+        }
+
+        /// <summary>The first one a chain meets on its way to somebody, or they themselves. Nobody who has a hook of their own coming in the same throw, unless there are only two.</summary>
+        int FirstInTheWay(int meant)
+        {
+            if (!TryFind(meant, out BossTarget target))
+            {
+                return meant;
+            }
+
+            Vector2 way = Flat(target) - Position;
+            float nearest = way.magnitude - 0.8f;
+            int first = meant;
+            foreach (BossTarget player in _standing)
+            {
+                Vector2 off = Flat(player) - Position;
+                if (player.Id == meant || off.magnitude >= nearest || Vector2.Dot(off, way) <= 0f || Mathf.Abs(Cross(way.normalized, off)) > _config.InTheWay || Beyond > 0 && Array.Exists(_hooks, one => one.Meant == player.Id))
+                {
+                    continue;
+                }
+
+                nearest = off.magnitude;
+                first = player.Id;
+            }
+
+            return first;
+        }
+
+        /// <summary>
+        /// Whoever hangs on a hook comes with it, over the floor to his feet. There the string goes on: with the dance for one of them, or with the chain
+        /// off the floor under both.
+        /// </summary>
+        void HaulsThemIn(float from, float after, float dt)
+        {
+            float left = from + _config.ReelTakes - Time;
+            int count = 0, first = -1;
+            for (int i = 0; i < _hooks.Length; i++)
+            {
+                // Of three or four those of the first throw are off it again.
+                if (!_hooks[i].Caught || from - _hooks[i].LandsAt > 0.8f || !TryFind(_hooks[i].Id, out BossTarget player) || !player.Alive)
+                {
+                    continue;
+                }
+
+                count++;
+                first = first < 0 || _self != null && first == _self.TargetId ? player.Id : first;
+                _hooks[i].Aim = Flat(player);
+                Vector2 way = Position - Flat(player);
+                float far = way.magnitude - _config.ReelsTo;
+                if (Time >= from && left > 0f && far > 0f)
+                {
+                    Pull(player.Id, way.normalized * (far * Mathf.Min(1f, dt / Mathf.Max(dt, left))));
+                }
+            }
+
+            if (left > 0f)
+            {
+                return;
+            }
+
+            // Not onto somebody his echo is about to strike.
+            if (count > 0 && HasWiles && (_self == null || _self.Struck || Pair && (count > 1 || first != _self.TargetId)))
+            {
+                TargetId = first;
+                LinksTo(count > 1 ? KeeperAct.Snatch : KeeperAct.Dance);
+                return;
+            }
+
+            EndsAfter(from + _config.ReelTakes, after);
         }
 
         void ParriedHook(int player)
         {
+            float landed = -1f;
             for (int i = 0; i < _hooks.Length; i++)
             {
-                if (_hooks[i].Id == player && _hooks[i].Landed && !_hooks[i].Parried && Time - _hooks[i].LandsAt <= _config.BothWithin)
+                // Two that came at the same moment have both met the same blade.
+                if (_hooks[i].Id == player && _hooks[i].Landed && !_hooks[i].Parried && Time - _hooks[i].LandsAt <= _config.BothWithin && (landed < 0f || _hooks[i].LandsAt == landed))
                 {
                     _hooks[i].Parried = true;
-                    return;
+                    _hooks[i].Caught = false;
+                    landed = _hooks[i].LandsAt;
                 }
             }
         }
 
+        // ---- Far out, and across the hall -----------------------------------------------------------------------------------
+
+        bool IsForFetching(float far) => far >= _config.FetchNear && far <= _config.Fetch.Reach - 0.5f;
+
+        /// <summary>
+        /// He has run after them for long and doesn't come near enough to strike: they are a little faster than he is, and whoever ran on in a
+        /// wide circle would be safe from everything. If a hook was the last thing he tried, he runs for longer before he throws the next.
+        /// </summary>
+        bool GetsAway(float far) => HasWiles && -_pause > (_last == KeeperAct.Fetch ? _config.ChasesAgain : _config.Chases) && far >= DanceNear && far <= _config.Fetch.Reach - 0.5f;
+
+        /// <summary>His hands are free for it, and somebody stands where the chain will come through.</summary>
+        bool CanRake() => !IsTied && _rakeRest <= 0f && _standing.Exists(one => (Flat(one) - Position).magnitude > 2.4f && (Flat(one) - Position).magnitude < _config.Rake.Reach - 1.5f);
+
+        /// <summary>Where each of the two hooks is, with the chain between them: the right one (0) and the left one (from the middle of the floor).</summary>
+        public Vector2 RakeAt(int index) => RakeAt(index, Time);
+        public Vector2 RakeTo(int index) => _rakeTo[index];
+        Vector2 RakeAt(int index, float time) => Vector2.Lerp(_rakeTo[index], Position + Forward * (0.5f * Size) + Right * ((index == 0 ? 0.7f : -0.7f) * Size), KeeperMoves.RakeHome(time));
+
+        void TickRake(float dt)
+        {
+            if (_before <= 0f)
+            {
+                _rakeRest = _config.RakeRest;
+            }
+
+            if (Time < KeeperMoves.RakeLands - KeeperMoves.RakeFlies)
+            {
+                // Out past the furthest of them who stands that way.
+                Face(TryFind(TargetId, out BossTarget target) ? (Flat(target) + Between()) * 0.5f : Between(), _config.HooksTurn * 0.5f, dt);
+                float far = 5.5f;
+                foreach (BossTarget player in _standing)
+                {
+                    Vector2 off = Flat(player) - Position;
+                    far = Vector2.Angle(Forward, off) < 60f ? Mathf.Max(far, Vector2.Dot(off, Forward) + 2f) : far;
+                }
+
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector2 to = Position + Forward * Mathf.Min(far, _config.Rake.Reach) + Right * (i == 0 ? _config.RakeHalf : -_config.RakeHalf);
+                    _rakeTo[i] = Vector2.ClampMagnitude(to, _radius - 0.7f);
+                }
+            }
+
+            if (Passed(KeeperMoves.RakeLands - KeeperMoves.RakeFlies))
+            {
+                Say(KeeperEventKind.HooksThrown, _rakeTo[0], 0);
+                Say(KeeperEventKind.HooksThrown, _rakeTo[1], 1);
+            }
+
+            if (Passed(KeeperMoves.RakeFrom))
+            {
+                Say(KeeperEventKind.Hauls, (_rakeTo[0] + _rakeTo[1]) * 0.5f, 1);
+            }
+
+            if (Time >= KeeperMoves.RakeFrom && _before < KeeperMoves.RakeEnds)
+            {
+                foreach (BossTarget player in _players)
+                {
+                    if (player.Alive && player.Position.y < _config.RakeHeight && OnTheChain(Flat(player), Time))
+                    {
+                        Catch(player, KeeperBlow.Rake, 0, Position - Flat(player));
+                    }
+                }
+            }
+
+            EndsAfter(KeeperMoves.RakeEnds, _config.Rake.After);
+        }
+
+        bool OnTheChain(Vector2 place, float time) => OffLine(place, RakeAt(0, time), RakeAt(1, time)) <= 0.3f + BodyReach;
+
+        /// <summary>When the chain comes through somebody there, or -1 (s).</summary>
+        float TimeToRake(int id, Vector2 place)
+        {
+            const float step = 1f / 60f;
+            for (float t = Mathf.Max(Time, KeeperMoves.RakeFrom); t < Mathf.Min(Time + ParrySigns, KeeperMoves.RakeEnds) && !_caught.Contains(CaughtAs(id, 0)); t += step)
+            {
+                if (OnTheChain(place, t))
+                {
+                    return Mathf.Max(0.001f, t - Time);
+                }
+            }
+
+            return -1f;
+        }
+
         // ---- The dance ------------------------------------------------------------------------------------------------------
+
+        /// <summary>A long step goes with each cut of the dance: it takes so long, and begins so long before the cut (s).</summary>
+        const float DanceSteps = 0.24f, DanceStepsBefore = 0.168f;
+
+        /// <summary>So far to each side a cut reaches (degrees), and so much of his usual turning he does meanwhile (share).</summary>
+        const float DanceWide = 80f, DanceTurns = 0.55f;
+
+        /// <summary>So near to them he stops, and so near to them he has to be before he begins it (m).</summary>
+        float DanceStops => 1.2f * Size;
+        float DanceNear => 2.4f + Size;
+
+        /// <summary>He is in the middle of one of these steps.</summary>
+        static bool IsDanceStep(float time)
+        {
+            foreach (Vector2 cut in KeeperMoves.Dance)
+            {
+                if (time >= cut.x - DanceStepsBefore && time < cut.x - DanceStepsBefore + DanceSteps)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Between the cuts he turns after them, until the last one comes.</summary>
+        static bool IsDanceTurn(float before, float time)
+        {
+            foreach (Vector2 cut in KeeperMoves.Dance)
+            {
+                if (time >= cut.x && before <= cut.y)
+                {
+                    return false;
+                }
+            }
+
+            return time < KeeperMoves.Dance[KeeperMoves.Dance.Length - 1].x;
+        }
+
+        float DanceReach(int cut) => (cut == KeeperMoves.Dance.Length - 1 ? _config.DanceLast.Reach : _config.Dance.Reach) * Size + BodyReach;
+
+        /// <summary>
+        /// When the next cut of the dance reaches somebody there, or -1 (s): frame after frame as it is going to be, with his step and his turn.
+        /// Whoever he only comes up to in the middle of a cut has a sign as well; whoever is walking away from him so fast that it falls short has none.
+        /// </summary>
+        float TimeToCut(int id, Vector2 place)
+        {
+            const float frame = 1f / 60f;
+            Vector2[] cuts = KeeperMoves.Dance;
+            int next = 0;
+            while (next < cuts.Length && (cuts[next].y < Time || _caught.Contains(CaughtAs(id, next))))
+            {
+                next++;
+            }
+
+            if (next == cuts.Length || next == cuts.Length - 1 && _breaksAfter == 1)
+            {
+                // None is left, or the last one isn't coming: no sign for it.
+                return -1f;
+            }
+
+            // Only whether they go away from him or come counts: whoever runs round him stays as near as they are.
+            Vector2 off = place - Position, way = off.sqrMagnitude > 1e-4f ? off.normalized : Forward, at = Position;
+            float leaves = _going.TryGetValue(id, out Vector2 going) ? Vector2.Dot(going, way) : 0f, heading = Heading, step = frame * Pace;
+            bool found = TryFind(TargetId, out BossTarget target);
+            for (float before = Time, t = Time + step, gone = 0f; before <= cuts[next].y; before = t, t += step, gone += leaves * frame)
+            {
+                Vector2 there = Position + way * Mathf.Max(0.3f, off.magnitude + gone), aim = TargetId == id ? there : Flat(target);
+                if (found && IsDanceStep(t))
+                {
+                    Vector2 to = aim - at;
+                    at += to.normalized * Mathf.Clamp(to.magnitude - DanceStops, 0f, _config.DanceStep / DanceSteps * step);
+                }
+
+                if (t >= cuts[next].x && (there - at).magnitude <= DanceReach(next) && Vector2.Angle(Way(heading), there - at) <= DanceWide)
+                {
+                    return t - Time;
+                }
+
+                if (found && IsDanceTurn(before, t))
+                {
+                    heading = Mathf.MoveTowardsAngle(heading, HeadingOf(aim - at), _config.HooksTurn * DanceTurns * frame);
+                }
+            }
+
+            return -1f;
+        }
 
         void TickDance(in BossTarget target, bool found, float dt)
         {
             Vector2[] cuts = KeeperMoves.Dance;
+            if (found && IsDanceStep(Time))
+            {
+                StepTo(target, _config.DanceStep / DanceSteps * Pace, DanceStops, dt);
+            }
+
             for (int i = 0; i < cuts.Length; i++)
             {
                 bool last = i == cuts.Length - 1;
-                // A long step with each cut.
-                float steps = 0.24f, from = cuts[i].x - steps * 0.7f;
-                if (found && Time >= from && Time < from + steps)
-                {
-                    StepTo(target, _config.DanceStep / steps * Pace, 1.2f * Size, dt);
-                }
-
                 if (Passed(cuts[i].x))
                 {
                     Say(KeeperEventKind.Came, i);
+                    if (last)
+                    {
+                        Remembers(KeeperSelfKind.Cut);
+                    }
                 }
 
                 if (!During(cuts[i]))
@@ -441,16 +752,27 @@ namespace Echo.Bosses
 
                 foreach (BossTarget player in _players)
                 {
-                    if (Reaches(player, last ? _config.DanceLast.Reach : _config.Dance.Reach, 80f))
+                    if (Reaches(player, last ? _config.DanceLast.Reach : _config.Dance.Reach, DanceWide))
                     {
                         Catch(player, last ? KeeperBlow.LastCut : KeeperBlow.Cut, i, Flat(player) - Position);
                     }
                 }
             }
 
-            if (found && !During(cuts[0]) && !During(cuts[1]) && !During(cuts[2]) && Time < cuts[2].x)
+            if (found && IsDanceTurn(_before, Time))
             {
-                Face(Flat(target), _config.HooksTurn * 0.55f, dt);
+                Face(Flat(target), _config.HooksTurn * DanceTurns, dt);
+            }
+
+            if (_breaksAfter == 1 && Time >= cuts[1].y + 0.08f && Time < cuts[2].x - 0.5f)
+            {
+                _breaksAfter = -1;
+                if (Beside(_config.Snatch.Reach) > 0)
+                {
+                    // The same string, and instead of the last cut the chain comes up off the floor: a parry is no use against that.
+                    LinksTo(KeeperAct.Snatch);
+                    return;
+                }
             }
 
             EndsAfter(cuts[2].y, _config.DanceLast.After);
@@ -539,6 +861,7 @@ namespace Echo.Bosses
         {
             _tieRest -= dt;
             _bothRest -= dt;
+            _rakeRest -= dt;
             if (!IsTied)
             {
                 return;

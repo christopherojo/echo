@@ -72,7 +72,7 @@ namespace Echo.Tests.EditMode
         [Test]
         public void TheBanners_CanBeMoved()
         {
-            BeatCloth cloth = All<BeatCloth>().Single();
+            BeatCloth cloth = All<BeatCloth>().Single(one => AssetDatabase.GetAssetPath(one.GetComponent<MeshFilter>().sharedMesh).EndsWith("MG_Cloth.fbx"));
             Mesh mesh = cloth.GetComponent<MeshFilter>().sharedMesh;
             Assert.That(mesh.isReadable, Is.True);
             Assert.That(mesh.uv.Max(uv => uv.x), Is.GreaterThan(0.7f), "How loose each point is comes with the model.");

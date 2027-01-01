@@ -13,40 +13,40 @@ MonoBehaviour:
   m_Name: BossChains
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.BossChainConfig
   AsMany:
-  - 0.4
-  - 0.35
-  - 0.18
-  - 0.07
-  - 0
-  ForTwo:
-  - 0.3
-  - 0.35
-  - 0.22
-  - 0.1
+  - 0.28
+  - 0.34
+  - 0.24
+  - 0.11
   - 0.03
-  ForThree:
-  - 0.24
-  - 0.32
-  - 0.25
-  - 0.13
-  - 0.06
-  ForFour:
-  - 0.18
-  - 0.28
-  - 0.28
-  - 0.17
-  - 0.09
-  Evil:
-  - 0.13
-  - 0.24
-  - 0.29
-  - 0.21
-  - 0.13
-  Impossible:
-  - 0.08
+  ForTwo:
   - 0.2
-  - 0.29
-  - 0.25
+  - 0.32
+  - 0.27
+  - 0.15
+  - 0.06
+  ForThree:
+  - 0.16
+  - 0.28
+  - 0.28
   - 0.18
+  - 0.1
+  ForFour:
+  - 0.12
+  - 0.25
+  - 0.3
+  - 0.2
+  - 0.13
+  Evil:
+  - 0.09
+  - 0.21
+  - 0.3
+  - 0.23
+  - 0.17
+  Impossible:
+  - 0.05
+  - 0.17
+  - 0.29
+  - 0.28
+  - 0.21
   Beat: 0.2
   OpenMore: 0.2

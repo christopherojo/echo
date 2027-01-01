@@ -621,6 +621,7 @@ namespace Echo.Bosses
         {
             Facing = Quaternion.AngleAxis(Spin, Vector3.up) * Facing;
             Reels++;
+            _openedAt = HealthLeft;
             EndRow();
             _chain.Clear();
             TargetLocked = false;
@@ -633,7 +634,7 @@ namespace Echo.Bosses
             float fall = Mathf.Clamp01(PhaseTime / ReelFall);
             Position = Vector3.Lerp(_from, _to, fall);
             Height = Mathf.Lerp(_fromHeight, 0f, fall * fall);
-            if (Over)
+            if (Over || Bears(1f) < 0.001f)
             {
                 // What comes next can't be parried, so one parry doesn't lead straight to another.
                 _chain.Enqueue(Step.Small);

@@ -11,5 +11,8 @@ namespace Echo.Combat
 
         /// <summary>False for blows that go right through it: they neither land nor count.</summary>
         bool IsHitBy(in HitInfo hit) => true;
+
+        /// <summary>A shield is in the way of this blow. Ask before it lands: that may turn or break the shield.</summary>
+        bool IsShieldedFrom(in HitInfo hit) => false;
     }
 }

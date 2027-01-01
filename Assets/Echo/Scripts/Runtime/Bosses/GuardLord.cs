@@ -14,7 +14,8 @@ namespace Echo.Bosses
     /// The Guard-lord in the scene: runs the <see cref="GuardLordBrain"/>, moves and poses her, and hits through the players'
     /// normal defence. Nothing is drawn on the ground to show where she will strike (D49): her body says it, and dust flies only
     /// where the hook is. The ward's rings are water: they swell up at her feet, roll over the whole court and fall over its
-    /// edge, also when the ward breaks behind them. A blow her shaft catches rings, throws sparks and does little. What a parry holds
+    /// edge, also when the ward breaks behind them. A blow her shaft catches rings, throws sparks and does little. What echoes leave in
+    /// her (<see cref="BossStrain"/>) throws her open once there is enough of it, but never out of her ward. What a parry holds
     /// has the gold sign on the hook; her dash and her leap have the red one, and must be dodged. Before the duel she walks her rounds. At the end she is disarmed and
     /// stays standing.
     /// </summary>
@@ -92,6 +93,9 @@ namespace Echo.Bosses
         // A ring of water is drawn a little higher than it reaches, as its crest is thin.
         const float CrestOver = 1.15f;
 
+        // The splinters that echoes leave in her circle so far outside her body (m).
+        const float SplintersOut = 0.35f;
+
         // How far below the court the ground lies all round it, and in how many places a ring sends up spray there.
         const float EdgeDrop = 1.3f;
         const int SprayPlaces = 14;
@@ -115,6 +119,7 @@ namespace Echo.Bosses
         RingWaves _waves;
         Health _resolve;
         BossProgress _progress;
+        BossStrain _strain;
         ClipPoser _poser;
         StarFlash _glint;
         StarFlash _heavySign;
@@ -175,6 +180,7 @@ namespace Echo.Bosses
             _looks.AddRange(_animator.GetComponentsInChildren<SkinnedMeshRenderer>(true));
             _looks.AddRange(_animator.GetComponentsInChildren<MeshRenderer>(true));
             PrepareZones();
+            _strain = BossStrain.On(_heart.Bone, _config.BodyRadius + SplintersOut, () => _joinManager.Players.Count);
             _bar.SetMarks(_config.Stages);
             _bar.Hide();
             Present(0f);
@@ -237,6 +243,7 @@ namespace Echo.Bosses
             _progress.Lost(_resolve.Fraction);
             _resolve.Restore();
             _reelOnHit.Clear();
+            _strain.Clear();
             _sinceBlock = float.MaxValue;
             _jolt = 0f;
             _reaps.Reset();
@@ -304,10 +311,14 @@ namespace Echo.Bosses
             float damage = caught ? hit.Damage * _config.CaughtShare : hit.Damage;
             float taken = BossNumbers.Taken(damage);
             float beforeResolve = _resolve.Current;
-            bool disarmed = _resolve.Damage(taken);
+
+            // At the mark of the next stage it stops: first comes her ward.
+            float room = Mathf.Max(0f, beforeResolve - _resolve.Max * _brain.LeastLeft);
+            bool disarmed = _resolve.Damage(Mathf.Min(taken, room));
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeResolve - _resolve.Current, disarmed, boss: true);
             _brain.ResolveLeft = _resolve.Fraction;
             _brain.Hurt(damage, hit.AttackerIndex);
+            _strain.Strike(hit);
             if (caught)
             {
                 Catch(hit);
@@ -320,17 +331,22 @@ namespace Echo.Bosses
 
             if (met == GuardedBlow.Opened)
             {
-                SoundPlayer.PlayCue(lib => lib.ShieldCrack, volume: 0.9f, pitchJitter: 0f, cooldown: 0.05f, worldPos: transform.position);
+                BossSounds.Do(lib => lib.LordStagger, transform.position, 1f);
                 ShardBurst.Spawn(_debrisMaterial, Chest, -hit.Direction + Vector3.up * 0.5f, Pearl, Color.white, 22, 6.5f, 0.2f);
                 CameraShake.Add(0.4f);
             }
 
-            FloatingText.Spawn(transform.position + Vector3.up * (2.4f * _config.Size), Mathf.RoundToInt(taken).ToString(), caught ? Pale : hit.DisplayColor);
+            if (room > 0f)
+            {
+                FloatingText.Spawn(transform.position + Vector3.up * (2.4f * _config.Size), Mathf.RoundToInt(taken).ToString(), caught ? Pale : hit.DisplayColor);
+            }
+
             _bar.Show(_resolve.Fraction);
             if (_resolve.IsDead)
             {
                 SoundPlayer.PlayCue(lib => lib.GuardDisarm, volume: 0.95f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position, duckAmbience: true);
                 _brain.Disarm();
+                _strain.Clear();
                 _bar.Hide();
                 CameraShake.Add(0.5f);
             }
@@ -363,6 +379,11 @@ namespace Echo.Bosses
             int waves = _brain.Waves;
             _brain.Together = Difficulty.Together(_targets.FindAll(target => target.Alive).Count);
             _sinceBlock += dt;
+            if (_strain.IsDue && _brain.StrainOpens())
+            {
+                _strain.Spend();
+            }
+
             foreach (int id in _brain.Tick(dt, _targets))
             {
                 Strike(players[id]);
@@ -631,6 +652,11 @@ namespace Echo.Bosses
                         CameraShake.Add(0.25f);
                     }
 
+                    break;
+
+                case LordPhase.Open when began:
+                    // By a parry, or worn down by echoes. A guard that swords have broken is heard where they meet it.
+                    BossSounds.Do(lib => lib.LordStagger, feet, 1f);
                     break;
 
                 case LordPhase.Ward when began:

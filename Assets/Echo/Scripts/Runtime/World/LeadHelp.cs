@@ -1,13 +1,15 @@
 using System;
+using System.Collections.Generic;
 using Echo.Audio;
 using Echo.Combat;
+using Echo.Player;
 using UnityEngine;
 
 namespace Echo.World
 {
     /// <summary>
     /// The Buried Pass: he goes ahead through the snow with his lamp, up to where the wind begins. Drifts on the way melt before it, and
-    /// there is some healing in each. He waits for whoever is behind, and where guards still stand.
+    /// there is some healing in each. He waits for the last of the party, and where guards still stand.
     /// </summary>
     public sealed class LeadHelp : FriendHelp
     {
@@ -20,6 +22,7 @@ namespace Echo.World
 
         float[] _melts;
         Vector3[] _sizes;
+        readonly List<Vector3> _party = new List<Vector3>(4);
         int _next;
 
         /// <summary>So many drifts are gone.</summary>
@@ -41,7 +44,8 @@ namespace Echo.World
             }
 
             Vector3 ahead = Vector3.MoveTowards(here, _way[_next], 3f);
-            if (behind > By.Config.LeadAhead || Lamplighter.AnyFoe(ahead, By.Config.LeadFoes, onlyAwake: false))
+            float last = LastBehind(here, _way[_way.Length - 1]);
+            if (Mathf.Max(behind, last) > By.Config.LeadAhead || Lamplighter.AnyFoe(ahead, By.Config.LeadFoes, onlyAwake: false))
             {
                 Friend.Play("LampUp", fade: 0.35f);
             }
@@ -52,6 +56,41 @@ namespace Echo.World
 
             return false;
         }
+
+        float LastBehind(Vector3 here, Vector3 end)
+        {
+            _party.Clear();
+            foreach (PlayerController player in By.Players)
+            {
+                if (player != null && !player.IsDead)
+                {
+                    _party.Add(player.transform.position);
+                }
+            }
+
+            return LastBehind(here, end, _party, By.Config.LeadLast);
+        }
+
+        /// <summary>
+        /// How far behind him the last of them is, on the ground (m); 0 when nobody is. Whoever is nearer to the end of his way than he
+        /// is, or farther off than <paramref name="within"/>, doesn't count.
+        /// </summary>
+        public static float LastBehind(Vector3 here, Vector3 end, IReadOnlyList<Vector3> party, float within)
+        {
+            float last = 0f, left = Level(end - here);
+            for (int i = 0; i < party.Count; i++)
+            {
+                float off = Level(party[i] - here);
+                if (off > last && off <= within && Level(end - party[i]) > left)
+                {
+                    last = off;
+                }
+            }
+
+            return last;
+        }
+
+        static float Level(Vector3 way) => new Vector2(way.x, way.z).magnitude;
 
         /// <summary>He stands where he led them, and the snow on the way there is gone.</summary>
         public override void Restore()

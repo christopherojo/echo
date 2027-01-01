@@ -123,6 +123,47 @@ namespace Echo.Tests.EditMode
             Assert.That(ticks * Dt, Is.EqualTo(0.6f).Within(Dt * 1.5f), "N222: no waiting for the two seconds.");
         }
 
+        /// <summary>N417: in a fight nobody waits two seconds for it.</summary>
+        [Test]
+        public void OnceAFoeIsStruck_TheRecordingIsKeptShort()
+        {
+            _config.FightTime = 1.4f;
+            StartRecording();
+            int ticks = 0;
+            while (!_recorder.FinishedThisTick && ticks < 100)
+            {
+                _recorder.Tick(Dt, false, false, false, quiet: false, struck: ticks == 5);
+                ticks++;
+            }
+
+            Assert.That(ticks * Dt, Is.EqualTo(1.4f).Within(Dt * 1.5f));
+
+            // The next one has its full time again.
+            StartRecording();
+            for (int i = 0; i < 17; i++)
+            {
+                Tick();
+            }
+
+            Assert.That(_recorder.Phase, Is.EqualTo(EchoPhase.Recording));
+        }
+
+        [TestCase(0.5f)]
+        [TestCase(3f)]
+        public void ForTesting_TheDelayIsWhatIsSet(float delay)
+        {
+            _recorder.FixedTime = delay;
+            StartRecording();
+            int ticks = 0;
+            while (!_recorder.FinishedThisTick && ticks < 100)
+            {
+                _recorder.Tick(Dt, false, false, false, quiet: true, struck: true);
+                ticks++;
+            }
+
+            Assert.That(ticks * Dt, Is.EqualTo(delay).Within(Dt * 1.5f));
+        }
+
         [Test]
         public void AnEchosFirstBlowOnAFoe_FallsWithinPointEightSeconds_HoweverLongTheWayToItWas()
         {

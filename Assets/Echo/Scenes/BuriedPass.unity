@@ -916,6 +916,9 @@ MonoBehaviour:
   _joinManager: {fileID: 517433110}
   _order: 1
   _again: 0
+  _after: {fileID: 0}
+  _passedAt: {x: 0, y: 0, z: 0}
+  _passedReach: 0
   _marker: {fileID: 0}
 --- !u!4 &79736928
 Transform:
@@ -7100,6 +7103,7 @@ MonoBehaviour:
   _joinManager: {fileID: 517433110}
   _rig: {fileID: 1102914239}
   _config: {fileID: 11400000, guid: 998f225388e27fe46b3de7e9ebb76209, type: 2}
+  _half: {x: 0, y: 0}
 --- !u!4 &383045547
 Transform:
   m_ObjectHideFlags: 0
@@ -7676,15 +7680,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echo.Runtime::Echo.World.StageExit
   _joinManager: {fileID: 517433110}
-  _config: {fileID: 11400000, guid: 0b5ab49c80dbc7142920e70183827e95, type: 2}
+  _config: {fileID: 11400000, guid: b3cd4043fd1520f47a374e7855b81aac, type: 2}
   _area:
     serializedVersion: 2
     x: -2.5
     y: 171.29999
     width: 5
     height: 10.600006
-  _nextScene: Ashforge
+  _nextScene: TangledMile
   _arena: {fileID: 0}
+  _guard: {fileID: 0}
   _onward: {x: 0, y: 0.55}
   _fade: 1.3
 --- !u!4 &473604379
@@ -8393,6 +8398,7 @@ MonoBehaviour:
   _joinManager: {fileID: 517433110}
   _rig: {fileID: 1102914239}
   _config: {fileID: 11400000, guid: 4798b2d6fa4d78d4185266d6456fcc97, type: 2}
+  _half: {x: 0, y: 0}
 --- !u!4 &640905894
 Transform:
   m_ObjectHideFlags: 0
@@ -20170,6 +20176,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.ClockhornRam
   _config: {fileID: 11400000, guid: dac2c234f4cd5f843aaf5360238df747, type: 2}
   _joinManager: {fileID: 517433110}
+  _isGuest: 0
   _middle: {x: 30, y: 138}
   _radius: 16.7
   _wallCentres:
@@ -23898,6 +23905,7 @@ MonoBehaviour:
   _joinManager: {fileID: 517433110}
   _rig: {fileID: 1102914239}
   _config: {fileID: 11400000, guid: 655401a4029c1524590e8fcd974d74cb, type: 2}
+  _half: {x: 0, y: 0}
 --- !u!4 &1285378968
 Transform:
   m_ObjectHideFlags: 0
@@ -26204,6 +26212,9 @@ MonoBehaviour:
   _joinManager: {fileID: 517433110}
   _order: 2
   _again: 0
+  _after: {fileID: 0}
+  _passedAt: {x: 0, y: 0, z: 0}
+  _passedReach: 0
   _marker: {fileID: 0}
 --- !u!4 &1672698586
 Transform:
@@ -27156,6 +27167,7 @@ MonoBehaviour:
   _joinManager: {fileID: 517433110}
   _rig: {fileID: 1102914239}
   _config: {fileID: 11400000, guid: 2cb06983bba41174aad84e27ee95db71, type: 2}
+  _half: {x: 0, y: 0}
 --- !u!4 &1875389716
 Transform:
   m_ObjectHideFlags: 0

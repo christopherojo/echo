@@ -135,6 +135,10 @@ namespace Echo.Bosses
                 BossSounds.Do(lib => lib.RamCrash, at, 0.9f, 1.1f);
                 _ram.Dust.Ring(at, 3f, 30, 0.7f);
             }
+            else if (one.Kind == RamEventKind.PerchStomp)
+            {
+                Trickle(_ram.StompWeight(one.Index));
+            }
             else if (one.Kind == RamEventKind.RockLoose)
             {
                 Vector3 above = Ground(one.At) + Vector3.up * 8f;
@@ -254,7 +258,21 @@ namespace Echo.Bosses
 
         // ---- The avalanche ------------------------------------------------------------------------------------------------------
 
-        /// <summary>While the Ram stomps up on its perch, thin snow already streams downhill and parts round whatever will give shelter.</summary>
+        /// <summary>With every stomp little stones and lumps of snow come down over the north edge, more each time.</summary>
+        void Trickle(float weight)
+        {
+            RamCourt court = _ram.Court;
+            int places = Mathf.RoundToInt(Mathf.Lerp(3f, 9f, weight));
+            for (int i = 0; i < places; i++)
+            {
+                float turn = Random.Range(-55f, 55f) * Mathf.Deg2Rad;
+                Vector3 edge = Ground(court.Middle + new Vector2(Mathf.Sin(turn), Mathf.Cos(turn)) * court.Radius) + Vector3.up * Random.Range(0.8f, 2f);
+                ShardBurst.Spawn(_debrisMaterial, edge, Vector3.back + Vector3.up * 0.3f, Stone, StoneLit, Mathf.RoundToInt(Mathf.Lerp(3f, 8f, weight)), Mathf.Lerp(3f, 6f, weight), 0.2f);
+                _ram.Dust.Throw(edge, edge + new Vector3(Random.Range(-0.6f, 0.6f), -0.8f, -Random.Range(2f, 4f) * (1f + weight)), Mathf.Lerp(0.6f, 1.1f, weight), 0.9f);
+            }
+        }
+
+        /// <summary>While the Ram stomps up on its perch, snow already streams downhill, thicker and thicker, and parts round whatever will give shelter.</summary>
         void Warn()
         {
             if (_ram.Brain.Phase != RamPhase.Above)
@@ -263,7 +281,8 @@ namespace Echo.Bosses
             }
 
             RamCourt court = _ram.Court;
-            for (int i = 0; i < 4; i++)
+            int streams = Mathf.RoundToInt(Mathf.Lerp(1f, 7f, _ram.Brain.PhaseTime / _ram.Brain.SlideAt(0)));
+            for (int i = 0; i < streams; i++)
             {
                 float x = court.Middle.x + Random.Range(-1f, 1f) * court.Radius;
                 float z = court.Middle.y + court.Radius * Random.Range(-0.8f, 1f);

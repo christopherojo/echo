@@ -172,7 +172,7 @@ namespace Echo.Tests.EditMode
             FirstLeap(At(Spot));
             Vector3 back = -_brain.Facing, hare = _brain.Position;
             Vector3 Rotate(float degrees) => Quaternion.Euler(0f, degrees, 0f) * back;
-            BossTarget[] players = At(hare + Rotate(40f) * 2.5f, hare + Rotate(50f) * 2f, hare + back * (_config.KickRange + 0.1f));
+            BossTarget[] players = At(hare + Rotate(_config.KickHalfAngle - 5f) * 2.5f, hare + Rotate(_config.KickHalfAngle + 5f) * 2f, hare + back * (_config.KickRange + 0.1f));
             RunUntil(() => _brain.Phase != HarePhase.Recover, players);
             Assert.That(_brain.Phase, Is.EqualTo(HarePhase.BackKick), "It doesn't leave somebody standing behind it.");
             Assert.That(RunFor(MillHareBrain.KickAt - 0.05f, players), Is.Empty, "A whole second to get away.");
@@ -514,6 +514,116 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Leaps, Is.EqualTo(0));
             Assert.That(_brain.Flying, Is.Empty);
             Assert.That(_brain.Tick(1f, At(Home)), Is.Empty);
+        }
+
+        // ---- The players' echoes, one opening, and flasks (N427, N416) --------------------------------------------
+
+        /// <summary>The first time it does this.</summary>
+        void Reach(HarePhase phase)
+        {
+            switch (phase)
+            {
+                case HarePhase.Dormant:
+                    return;
+                case HarePhase.Defeated:
+                    FirstLeap(At(Spot));
+                    _brain.Defeat();
+                    return;
+                case HarePhase.Reel:
+                    FirstLeap(At(Spot));
+                    RunUntil(() => _brain.Phase == HarePhase.Haymaker && _brain.PhaseTime > MillHareBrain.HaymakerAt, At(Spot));
+                    _brain.Parried();
+                    return;
+                case HarePhase.Shed:
+                    FirstLeap(At(Spot));
+                    _brain.HealthLeft = 0.45f;
+                    break;
+                case HarePhase.Dive:
+                    GoBare(At(Spot));
+                    break;
+                default:
+                    _brain.Begin();
+                    break;
+            }
+
+            RunUntil(() => _brain.Phase == phase, At(Spot));
+        }
+
+        /// <summary>Who has to stand where for it to do this.</summary>
+        System.Func<BossTarget[]> Asking(HarePhase phase)
+        {
+            switch (phase)
+            {
+                case HarePhase.BackKick: return () => At(_brain.Position - _brain.Facing * 2.5f);
+                case HarePhase.Box: return () => At(_brain.Position + _brain.Facing * 2.4f);
+                case HarePhase.Sweep: return Circling(2.6f);
+                case HarePhase.Stones: return FarAway;
+                default: return () => At(Spot);
+            }
+        }
+
+        [Test]
+        public void EnoughEchoes_ThrowItOnItsHaunches_WhateverItIsAt(
+            [Values(HarePhase.Tell, HarePhase.BackKick, HarePhase.Box, HarePhase.Haymaker, HarePhase.Sweep, HarePhase.Stones, HarePhase.Perch)] HarePhase phase)
+        {
+            if (phase == HarePhase.Perch)
+            {
+                GoBare(At(Spot));
+            }
+            else
+            {
+                FirstLeap(At(Spot));
+            }
+
+            // Not just after it was open: then it stands for a moment first.
+            float since = 0f;
+            RunUntil(() =>
+            {
+                since = _brain.IsOpen ? 0f : since + Dt;
+                return _brain.Phase == phase && since > 1.25f;
+            }, Asking(phase), 90f, $"{phase}, a while after it was open.");
+            Assert.That(_brain.StrainOpens(), Is.True);
+            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Reel));
+            Assert.That(_brain.IsOpen, Is.True);
+            Assert.That(_brain.PhaseLength, Is.EqualTo(_config.StrainReel));
+            Assert.That(_brain.StrainOpens(), Is.False, "Once is enough.");
+            RunFor(1f, At(Spot));
+            Assert.That(_brain.Height, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void EnoughEchoes_HaveToWait_WhileItCannotFall(
+            [Values(HarePhase.Dormant, HarePhase.Rouse, HarePhase.Hop, HarePhase.Leap, HarePhase.Recover, HarePhase.Dive, HarePhase.Reel, HarePhase.Shed, HarePhase.Defeated)] HarePhase phase)
+        {
+            Reach(phase);
+            Assert.That(_brain.StrainOpens(), Is.False);
+            Assert.That(_brain.Phase, Is.EqualTo(phase));
+        }
+
+        [Test]
+        public void OnItsHaunches_ItLosesNoMoreThanAThird_AndIsUpAgainAtOnce()
+        {
+            Reach(HarePhase.Reel);
+            Assert.That(_brain.Bears(1f), Is.EqualTo(_config.OpenMost).Within(0.001f));
+            Assert.That(_brain.Bears(0.05f), Is.EqualTo(0.05f));
+            _brain.HealthLeft -= 0.1f;
+            RunFor(0.1f, At(Spot));
+            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Reel));
+            _brain.HealthLeft -= _brain.Bears(1f);
+            RunFor(2f * Dt, At(Spot));
+            Assert.That(_brain.IsOpen, Is.False);
+            Assert.That(_brain.Bears(1f), Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void WhoeverDrinks_MayGetStonesForIt([Values(false, true)] bool minds)
+        {
+            _config.DrinkAnswer = minds ? 1f : 0f;
+            FirstLeap(At(Spot));
+            BossTarget[] drinking = { new BossTarget(0, Centre + Vector3.right * 4f, true, drinking: true) };
+            RunUntil(() => _brain.Phase == HarePhase.Idle, drinking);
+            RunUntil(() => _brain.Phase != HarePhase.Idle, drinking, 1f);
+            Assert.That(_brain.Volleys, Is.EqualTo(minds ? 1 : 0));
         }
 
         // ---- Attacks in a row (N351) ------------------------------------------------------------------------------

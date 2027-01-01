@@ -1058,5 +1058,80 @@ The owner: "just do none, some, all, or custom on the rock [...] custom shouldn'
 - **Custom** is each player's own mixture. Only a change to a single upgrade alters it, and it is still there after a look at the other three. It begins with what they came with; whoever came with everything begins with nothing. *Filled in by Claude.*
 - **The bows** shoot only while somebody is in their lane or within two metres of it, and are less than half as loud.
 
+## D104 — Echoes that count (2026-12-31; built, waiting for the next playtest)
+The owner: "right now it seems like they are too slow and attack nothing or only show up useful in the hounds fight, they also do little damage to bosses so it seems like they are kind of pointless right now", "maybe you can use multiple echoes at once as well", "The echoes delay is maybe too long, maybe in cheats we can set echo delay", "maybe we could use an echo to attack our sword or push us giving us more momentum for an attack, or more movement tech" (N417, N418, N419, N425, N427). Changes D34 and N354.
+- **Sooner.** Away from foes an echo still records its full two seconds, because riddles count on them. Once a blow has struck a foe the recording ends after 1.4 s, or 0.35 s after the last blow. The pause before the replay is 0.05 s instead of 0.2.
+- **It goes after its foe.** An echo with blows in it dashes to a foe within 9 m of where they were struck, strikes there, and is a quarter faster. If one of its blows met a bell, a disc or anything else that isn't fought, it repeats exactly that, in that place.
+- **Shields and bait.** A blow that only met a shield doesn't end the recording: there is time to go round, and the echo strikes from behind. An echo a boss has taken for a player goes after nobody and stays where it is.
+- **Several at once.** Up to three echoes of one player can be out; a new one no longer replaces the last. Three charges instead of two (up to five with upgrades).
+- **Harder.** 1.5 times the sword's damage on ordinary enemies (it was 1.25), 2 times on bosses, 3 times when a living player has just struck the same boss.
+- **Ready for every boss.** The well before a boss fills every echo, as well as health and flasks; on Impossible it stands dry, as before.
+- **Echoes open bosses.** Each blow of an echo leaves splinters of violet light that circle the boss. With enough of them (6 alone, 8 to 9 for two) it stands open. Swords leave none. A boss's own violet echo can only be broken by a player's echo.
+- **An echo lends a hand** when its button is pressed in the middle of a move. It costs a third or two thirds of a charge:
+
+| While | What the echo does | Costs |
+|---|---|---|
+| in the air | pushes you on, once for each jump | 1 of 3 |
+| rolling | stays behind and takes the blow for you, and you roll on; free if it really took one | 1 of 3 |
+| raising a heavy | strikes your blade: fully charged at once, and it goes 2.6 m further | 2 of 3 |
+| parrying, or just after one that caught nothing | holds its own blade up for 1.5 s and parries the next blow for you | 2 of 3 |
+
+- **Locked until the Tangled Mile** (N431, "Maybe these echo moves you don't unlock until the tutorial mid story area"). In the stages before it none of the four works: the button plants an echo as always. On the Tangled Mile each opens at its own lesson, for everybody, and from Ashforge on all are open. It goes by the stage, so an earlier one played again is as it was built, without the longer jump. In the Training Ground, where boards for all four stand, and in the arenas they are open.
+- A push carries a jump up to 8 m far and 2.3 m high. Gates behind bosses are 6.2 m high for it, Ashforge's way out waits for its boss, and nothing pushes over Ashforge's slag before the crusts hold, because its riddle is the way across.
+- **Testing:** "Echo delay" on the cheats page sets the time from the press to the echo, from 0.25 to 3 s, for each player.
+- *Which moves, what they cost and all numbers were chosen by Claude.*
+
+## D105 — Whoever falls lies near the edge (2026-12-31; built, waiting for the next playtest)
+The owner: "falling off the edge for an instant kill should respawn near the edge the fell off, not the last checkpoint as it's too annoying to go all the way back for a fallen comrade" (N423). Changes D73 for two and more players.
+- With a partner on their feet they lie where they last stood firmly. Only where nobody can stand there any more it is the checkpoint, as before.
+- When the partner reaches the next checkpoint, they are brought along to it, as before.
+
+## D106 — Bosses have more health from the start (2026-12-31; built, waiting for the next playtest)
+The owner: "the boss health doesn't scale", then "Instead of boss health scaling with upgrades shouldn't it just by default be higher?" (N408, N426).
+- Health never looks at upgrades: a well-built party is meant to feel stronger.
+- Every boss has more than in 1.4.0, and the later in the journey the more: 1.25 times for the Hounds, about 1.4 for the Customs Machine and the Mirror Ray, 1.65 for the Stag and the Drum Captain, 1.75 to 1.85 from the Clockhorn Ram on. Alone a little less is added than for two.
+- It is meant for echoes that now strike twice as hard and open bosses (D104). A fight should take two skilled players two to three minutes, and its later parts should be seen.
+- *All factors were chosen by Claude.*
+
+## D107 — Bosses have echoes, and an echo answers an echo (2026-12-31; built, waiting for the next playtest)
+The owner: "the ram [...] its echo never showed up in the fight", "No echoes showed up. It would also be cool if these echoes would coordinate at times", "echoes could serve a greater purpose" (N411, N412, N414).
+- The Stag, the Drum Captain, the Ram, the Pangolin, the Ferry Warden, the double and the Lantern Keeper each have an echo of their own from the second part of the fight on at the latest, and it is sure to come: it repeats only what its boss has really done in this fight.
+- Boss and echo work together (two sides, two ends of a deck, blow for blow in a duet), and never strike the same player at the same moment.
+- A parry or a player's echo breaks it. Echoes that strike a boss fill a strain on it; once it is full the boss is torn open.
+- Every blow hits where and when it is seen to, whatever the move (N406): measured on the animation, not guessed.
+- *How each of them does it was chosen by Claude.*
+
+## D108 — The Cablewright hangs from its cables until they are struck loose (2026-12-31; built, waiting for the next playtest)
+The owner: "Could add stuff where you need to interact with his cables to force him out of an invulnerable state" (N413).
+- As each new part of the fight begins it hauls itself up between cables where no blade reaches it, and fights from there.
+- Each end can be struck loose for a moment, by a sword or an echo. Once all are loose together it falls and lies wide open. Whoever can't manage it finds it easier after a while.
+
+## D109 — The Drum Captain fights before full stands (2026-12-31; built, waiting for the next playtest)
+The owner: "He should have a stadium filled with people cheering him on and loud colles music, and more diverse attack, we could have wind, and snowballs" (N410).
+- Stands full of people who cheer, clap, stand up and throw snowballs, and a march of its own that follows the fight.
+- The people are how the Drum Captain remembers them, not living ones.
+
+## D110 — No picture gives away who waits next; the king and his guards (2026-12-31; built, waiting for the next playtest)
+The owner: "I don't like how the in between stage stories just expose the next boss, it's better to be a surprise", "we can highlight their relation to the king", "a short live cutscene before a boss as if the boss notices us" (N420, N421, N422).
+- No page between two stages shows the next guard. What the pages show instead is D112.
+- The first time a boss is met there is a short live scene: it notices the party. It can be skipped, and a retry doesn't show it again.
+- *Every tie between the king and a guard was invented by Claude.* Change any of them freely.
+
+## D111 — The Tangled Mile: the echo moves are learned there, and a race opens the way on (2026-12-31; built, waiting for the next playtest)
+The owner: "Maybe there can be a tangled area halfway through the game? That has a tutorial for the new moves, then some enemies, and an obstacle course with a timer and you have to hit a certain time in order to proceed, but you can go for a record time like there can be gold, silver, and bronze times or medals if you are facing a partner and there can be the trinkets there as well" (N429), and "Maybe these echo moves you don't unlock until the tutorial mid story area" (N431).
+- A stage of its own between the Buried Pass and Ashforge, without a boss. Design: [tangled-mile/DESIGN.md](gameplay/tangled-mile/DESIGN.md).
+- **The four echo moves are locked until then.** Each is given at its own lesson there (push, dodge, strike, guard) and works from then on, in every stage. The plain echo that repeats what somebody did is there from the start, as before.
+- **The course against the clock.** Bronze opens the way on for everybody as soon as one of the party has it. Silver and gold are only for the record. After three runs that missed bronze its time grows by 8 % with every further one, up to 40 %, so nobody is stuck for good.
+- The best time and medal are kept with the game. Against a partner the first at the bell gets the mark.
+- Five courier seals to find, none of them on the shortest line.
+- *Filled in by Claude:* the place and its story (the old king's couriers), the medal times, where the seals are.
+
+## D112 — The pages between the stages tell one story (2026-12-31; being drawn, waiting for the next playtest)
+The owner: "Why are the after beating a boss comics only 1 page still? And they don't contribute to the story much on top of just showing an interaction between the king and the boss? Do you think the story from all the panels right now is clear? Do you think that the in between comics add anything to the story?" (N432). Claude's answer was no, not in the middle; the owner then said to go on with redrawing them as one connected story.
+- **Three pages after each boss** (two after the Muster Ground and the Tangled Mile's way on, where no boss fell): the guard comes to themselves, what they remember, and what you two do with it. Each comic ends on the land that comes next, without its guard.
+- **Every comic adds one piece of the same night:** what the king ordered, what the guards did, and what became of the lost one. Whoever has seen them all knows the whole story before the last boss. The plan, picture by picture: [story-between.md](design/story-between.md).
+- No words, as everywhere (D64). The lost one is always known by the kite.
+- *What each guard did that night was invented by Claude.* Change any of it freely.
+
 ## Undecided — do not implement
 Progression beyond D63, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond D25 and D63 (names, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

@@ -3,9 +3,9 @@ using UnityEngine;
 namespace Echo.Bosses
 {
     /// <summary>
-    /// All the way round, in his first three parts (the great echo has its lantern on the long chain for that): he winds up far to his right, and then
-    /// goes round with the pole, both hooks or the lantern, once and a half or twice. It reaches everybody about him, also behind his back.
-    /// They jump over it, roll through it or are out of its reach.
+    /// All the way round, with both hooks on their chains (the great echo has its lantern on the long chain for that): he winds up far to his right,
+    /// and then goes round once and a half or twice. It reaches everybody about him, also behind his back. They jump over it, roll through it
+    /// or are out of its reach.
     /// </summary>
     public sealed partial class KeeperBrain
     {

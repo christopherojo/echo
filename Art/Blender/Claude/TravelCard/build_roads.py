@@ -65,10 +65,14 @@ LANDS = {
         file="BuriedPassLand/BuriedPassLand", road=[(-1.4, 79, 7.9), (2.6, 86, 9), (10, 92.6, 10.2), (18.4, 96.8, 11.2)], tilt=17,
         haze=("cdc6ea", .62, 60, 280), sun=(2.8, "ffe4dc"), air=("a9aee6", .85), water="8fa8dc",
         before=dict(file="MusterGroundLand/MusterGroundLand", road=[(0, -6, 0), (0, 4, 0), (0, 12, 0), (0, 16, 0), (-.4, 21, .7), (0, 24, 1.3)], low=True, gone=150, back=45)),
+    "TangledMile": dict(
+        file="TangledMileLand/TangledMileLand", road=[(-33, -4, .7), (-28, -1, 0), (-22, 1, 0), (-15, 2, 0)], tilt=15,
+        haze=("b9aee6", .6, 60, 300), sun=(3.0, "ffdcc8"), air=("a79ee6", .9), water="8fa8dc",
+        before=dict(file="BuriedPassLand/BuriedPassLand", road=[(-1.4, 79, 7.9), (2.6, 86, 9), (10, 92.6, 10.2), (18.4, 96.8, 11.2)])),
     "Ashforge": dict(
         file="AshforgeLand/AshforgeLand", road=[(2, 42, 3), (9, 43, 3), (14.4, 45.4, 2.5), (19, 45.6, 1.8), (22, 45.2, 1.4)], tilt=14,
         haze=("f2d6cc", .8, 48, 170), sun=(3.3, "ffdcb0"), air=("d6b8d2", .75), water="6fa8b0",
-        before=dict(file="BuriedPassLand/BuriedPassLand", road=[(-1.4, 79, 7.9), (2.6, 86, 9), (10, 92.6, 10.2), (18.4, 96.8, 11.2)], turn=-.1, at=.36)),
+        before=dict(file="TangledMileLand/TangledMileLand", road=[(18.6, 58, 18.7), (18.6, 61, 18.8), (21.4, 66, 19.1), (26, 70.4, 19.3), (28.6, 74.4, 19.2)], turn=-.1, at=.36)),
     "LastSpan": dict(
         file="LastSpanLand/LastSpanLand", loose=dict(land="LastSpan"), road=[(1, 86, 9.4), (.6, 89, 9.4), (0, 97.4, 10.5), (0, 108, 10.5)], tilt=15,
         haze=("dcc8c4", .6, 60, 300), sun=(3.2, "ffd8a8"), air=("c8b4d8", .85), water="6fa8b0",

@@ -131,7 +131,7 @@ namespace Echo.Tests.PlayMode
             yield return Unhurt(() => Keeper.Act == KeeperAct.Reap && Keeper.Time >= KeeperMoves.ReapFrom + KeeperMoves.ReapTakes * (KeeperMoves.ReapRounds - 1) + 0.05f, 40f, "His echo strikes");
             Keeper.Parried(KeeperBlow.Reap, 0);
             yield return For(0.4f);
-            Keeper.Strike(0, -Keeper.Forward, false, 900f, out _);
+            Keeper.Strike(0, -Keeper.Forward, false, 9999f, out _);
             Transform crown = GameObject.Find("Capital").transform.Find("Isle/Crown");
             Vector3 stand = new Vector3(0f, 2.2f, 226.5f);
             Assert.That(crown.gameObject.activeSelf, Is.False, "The echo still wears it");

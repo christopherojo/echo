@@ -52,6 +52,13 @@ namespace Echo.Editor
                 new Color(0.58f, 0.58f, 0.88f), new Color(0.5f, 0.48f, 0.7f), new Color(0.4f, 0.38f, 0.56f), new Color(0.12f, 0.08f, 0.3f), 0.16f);
         }
 
+        /// <summary>The Tangled Mile (docs/gameplay/tangled-mile/DESIGN.md): a cold evening over a deep basin; roots and lamps give the colour.</summary>
+        public static void ApplyMile()
+        {
+            Apply("MileLook", new Color(0.56f, 0.55f, 0.84f), new Color(0.98f, 0.86f, 0.9f), 1.32f, Quaternion.Euler(37f, 46f, 0f),
+                new Color(0.55f, 0.55f, 0.88f), new Color(0.48f, 0.45f, 0.7f), new Color(0.37f, 0.33f, 0.54f), new Color(0.1f, 0.06f, 0.29f), 0.18f);
+        }
+
         /// <summary>Ashforge (docs/splashart/16-ashforge.png): a rose-coloured evening over red brick, with violet in its shade.</summary>
         public static void ApplyForge()
         {

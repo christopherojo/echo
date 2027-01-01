@@ -503,6 +503,49 @@ def move_5():
         s.shape([(x, y - r), (x + r * .5, y), (x, y + r), (x - r * .5, y)], smooth=False)
     s.brush(GROUND, 3., press=(.1, .1)).save("move_5", .5)
 
+def with_echo(s, echo, gap=2.6):
+    """The echo as an outline, behind the one who called it."""
+    line = Sheet()
+    line.im = ImageChops.subtract(grown(echo.im, 2.2 * s.k), grown(echo.im, .5 * s.k))
+    line.im = ImageChops.subtract(line.im, grown(s.im, gap * s.k))
+    s.im = ImageChops.lighter(s.im, line.im)
+    return s
+
+@glyph
+def move_6():
+    """In the air: the echo pushes them on."""
+    s = with_echo(pose("Jump_Loop_20", 128, 66, 38), pose("Finisher_16", 122, 23, 62))
+    streaks(s, ((36, 52, 14), (30, 49, 27)))
+    for y, x in ((70, 62), (78, 72)):
+        s.brush([(x, y), (x + 12, y - 4), (x + 26, y - 13)], 3., press=(.05, .6))
+    s.brush(GROUND, 3., press=(.1, .1)).save("move_6", .5)
+
+@glyph
+def move_7():
+    """Out of a roll: the echo stays there, and they roll on."""
+    s = with_echo(pose("Roll_08", 128, 66, 68), pose("Finisher_12", 122, 21, 57))
+    streaks(s, ((36, 50, 50), (38, 48, 84)))
+    star(s, 34, 19, 12, 8, .36, .2, long=(1., .55))
+    star(s, 34, 19, 4., 6, .5, .5, ink=False)
+    s.brush([(66, 5), (55, 9), (45, 14.5)], 4., press=(.05, .7)).brush([(60, 22), (54, 21.5), (48, 20.5)], 3., press=(.05, .7))
+    s.brush(GROUND, 3., press=(.1, .1)).save("move_7", .5)
+
+@glyph
+def move_8():
+    """On a raised heavy: the echo strikes the blade."""
+    s = with_echo(pose("Heavy_Charge_13", 134, 74, 56), pose("Parry_06", 126, 17, 57))
+    star(s, 41, 25, 15, 8, .36, .2, long=(1., .55))
+    star(s, 41, 25, 4.8, 6, .5, .5, ink=False)
+    s.brush(GROUND, 3., press=(.1, .1)).save("move_8", .5)
+
+@glyph
+def move_9():
+    """With the blade up: the echo holds its own up for them."""
+    s = with_echo(pose("Finisher_12", 124, 25, 57), pose("Parry_06", 128, 60, 56))
+    star(s, 88, 22, 13, 8, .36, .2, long=(1., .55))
+    star(s, 88, 22, 4.2, 6, .5, .5, ink=False)
+    s.brush(GROUND, 3., press=(.1, .1)).save("move_9", .5)
+
 
 # ---- ornament ----------------------------------------------------------------------------------------------------------------------
 def petal_points(scale=1., x=50, y=50, turn=0.):

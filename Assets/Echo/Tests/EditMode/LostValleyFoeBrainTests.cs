@@ -103,6 +103,31 @@ namespace Echo.Tests.EditMode
 
         [TestCase(true)]
         [TestCase(false)]
+        public void Snare_ItsSignCountsDownToTheBite_AndIsLongEnough(bool together)
+        {
+            (SnarebloomBrain brain, SnarebloomConfig _) = Snare();
+            brain.Together = together;
+            Assert.That(brain.ToSnap, Is.Zero, "Shut, it warns of nothing.");
+            brain.Tick(Dt, true, true);
+            Assert.That(brain.State, Is.EqualTo(SnareState.Tremble));
+            float left = brain.ToSnap, took = 0f;
+            Assert.That(left, Is.GreaterThanOrEqualTo(0.45f));
+            Run(() => brain.SnapsThisTick, 3f, () =>
+            {
+                float before = brain.ToSnap;
+                brain.Tick(Dt, false, true);
+                took += Dt;
+                Assert.That(before - brain.ToSnap, Is.EqualTo(Dt).Within(Dt + 0.001f), "Evenly, from the trembling into the snap.");
+            });
+            Assert.That(took, Is.EqualTo(left).Within(2.5f * Dt));
+            Assert.That(brain.ToSnap, Is.Zero);
+            brain.Catch();
+            brain.Tick(Dt, true, true);
+            Assert.That(brain.ToSnap, Is.Zero, "Nothing to parry while it holds.");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
         public void Snare_TakesWhoeverRunsStraightOverIt_ButNobodyWhoHasJustLanded(bool together)
         {
             (SnarebloomBrain brain, SnarebloomConfig config) = Snare();

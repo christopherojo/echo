@@ -69,27 +69,36 @@ and because it is broken, not because time has passed, the violet floods the lan
 That you died is told four times, without blood: the stroke, the closed eyes, the graves, and the same graves a hundred years later. Only then the world remembers you.
 
 ## The pages between the stages
-Each page says the same things in the same order: **what the point just won remembers, where its light points, what the new land is, who waits there.**
+**Since N432 (2026-12-31) these are told as one story, three pages after each boss: [story-between.md](story-between.md).** The table below is what stood there before; its pictures are used again there.
+
+Each page says the same things in the same order (N420 to N422): **the king with the guard who has just fallen, what an echo is or what happened to you and the friend, where the light points, what the new land is.** Four panels, sometimes three or five, 12 to 18 seconds. Who waits in the next land is on no page: one sees it first in the fight.
+
+**The king and his guards** (`king`) are violet as every memory is; only his crown keeps its gold, and it is whole, for it broke but once. In the order of the journey they tell how he changed: from a young man who did everything with his own hands to an old one who looks at nobody. In the lower left corner lies what was won last, a point of the crown or a clasp.
+
+**What an echo is** (`echo`) comes in six steps from everybody's life, in daylight and warm colours: a deed the world kept; help with what it remembers; a push over a gap; near the crown a blow of its own; most only repeat, a few wake up; and it can carry somebody on.
 
 **The memories** are the points' own: violet, without a frame, coming and going like breath on glass; only the lamps and a little of your cloaks keep a colour. The lost one is an echo in them (N291); you two have your faces, for you put the masks on only after the murder.
 Each can be understood by itself. Together they lead to `LastWatch`: whom he lost, that he begged, that the gate was held, that somebody took your sword, for whom, and what the crown was to do.
 
 **The map** is the king's, and the violet comes in over its edges with its roots, as in the pictures in which he grows weaker (N321). With every land it is a step further in, but never as far as the way or the places.
 
-| Page | memory | land | waits |
+| Page | king | then | land |
 |---|---|---|---|
-| WarFront | You two arm in arm with the lost one, the kite between you. | The cliff road to the sea. **The friend shows the way with his lantern.** | The lady of the coast before her people, the second point on her. |
-| SaltPans | Somebody's old hands give the lost one a small lamp; one does not see whose. (Ahead of it stays `won`: she kneels and gives you the point.) | The blue gate with its three seals. | The ray over the water, the third point at its brow. |
-| Greenwood | The roots have the lost one. You stretch out your hand, and it is too far. | The great trees. | The stag, the fourth point over its antlers. |
-| Highmarch | The friend pleads before the map with its red cross. The king has turned to the window. | The keep in the snow. | The gate is shut, two Wayguards before it. |
-| MusterGround | (`won`: the keep's gate stands open and the light leads through.) The guards between the kingdoms give no point, so after them there is no memory. Each keeps a clasp of the crown instead (D99): the next map shows it on the crown. | The terrace of lances and banners, a small drummer before the empty pass. | She drums while her company, which never came back, fades into the pass, made of snow. |
-| BuriedPass | (`won`: her drum is set down, and the whole company stands round the place.) | The frozen fall. | The ram, the fifth point over its horns. |
-| Ashforge | The valley's gate: soldiers at both leaves, the lost one and the others in the gap. | The city of smiths. | The pangolin in its court, the sixth point over it. |
-| LastSpan | Night. You sleep; a dark hood with a small lamp takes one of your swords from the rack. | The gorge in the late sun, the great bridge far off. | The bridge's cable runs from both towers over the Cablewright's shoulders. |
-| Fenlight | (`won`: he has let go, the cable lies on the ground, and the bridge holds; you two cross it.) | The lantern town, the heron in the lake with the seventh point. | **The friend, large, at home: a wall of lamps for all who were lost, and one place without a lamp.** |
-| FenFerry | The dark hood from behind, before the same wall with the same empty place. | The ferry at dusk, somebody at the oar. | The old woman, the little shoes on the mast, and pale round her those the water took. |
-| LostValley | (`won`: the ferry has landed, the oar stands by itself, and the people go ashore.) | The long bridge. **He is not here; only his lantern burns at the edge.** | The lost one, large, between the hounds, one asleep, the eighth point above. |
-| OldCapital | The dark hood lifts the crown onto his own head, and before him stands, for a moment, the lost one. | The old capital in its haze. | A dark arm holds the ninth point up to the moon. |
+| WarFront | At the mill feast he dances with the hare, both its paws in his hands; the village claps. | `echo`: a woman pulls her door shut. Years later the house is gone, and her violet shape still pulls it shut. `memory`: you two arm in arm with the lost one, the kite between you. | The cliff road to the sea. **The friend shows the way with his lantern.** |
+| SaltPans | **He kneels, not she:** he puts the crook she guards the coast with into her hand. She turns her face away, so that he does not see it. | `memory`: somebody's old hands give the lost one a small lamp; one does not see whose. | The blue gate with its three seals. |
+| Greenwood | At night he lets the young ray out of his two hands into the sea; its light runs on over the water. | `echo`: a man at the long saw that needs two; at its other end pulls somebody who is only remembered. `memory`: the roots have the lost one. You stretch out your hand, and it is too far. | The great trees. |
+| Highmarch | On the tips of his toes he hangs the first bell on the stag's antler. | `memory`: the friend pleads before the map with its red cross. The king has turned to the window. | The keep in the snow. |
+| MusterGround | No guard fell before this one: the table where they all sat is empty, and he stands at the window with his back to it, with eyes for his map alone. | Nothing: this page has three panels. The guards between the kingdoms give no point of the crown. Each keeps a clasp of it instead (D99), and the next map shows it on the crown. | The terrace of lances and banners, and nobody on it. |
+| BuriedPass | She waits for his word before all her men. He reads on; only his arm says where they are to go. | `won`: her drum is set down, and the whole company stands round the place. | The frozen fall. |
+| TangledMile | He winds the ram's horn like a clock, and the gate of the pass comes down behind her company; their lights are far beyond. | `echo`: the road is broken off, the gap too wide for anybody. A courier leaps all the same: his own echo is behind him and pushes. | Pieces of a road hang in the air, roots hold them, and high on the other side stands a gate with three seals. |
+| Ashforge | None: nobody guards the Tangled Mile. | `echo`: the smith strikes, and a moment later his own violet shape strikes the same blow; on the anvil lies a splinter of the crown. `memory`: the valley's gate, soldiers at both leaves, the lost one and the others in the gap. | The city of smiths. |
+| LastSpan | A whole town bakes its bread in the pangolin and warms its hands. The king puts a sword into the fire instead. | `memory`: night. You sleep; a dark hood with a small lamp takes one of your swords from the rack. | The gorge in the late sun, the great bridge far off. |
+| Fenlight | The great bridge is opened: he and the man who built it shake hands over its last cable. Beside it the same two stands later: his is empty, and the knife lies at the cable. | `echo`: a row of echoes, all with the same step and without a face; one child has stopped and looks at us. `friend`: **the friend at home: a wall of lamps for all who were lost, and one place without a lamp.** | The lantern town at dusk; out on the open water something gives light from below. |
+| FenFerry | He is a lost boy with a crown too large, at night in the marsh. The heron comes with a light in its bill, and he goes home on its tail. | `memory`: the dark hood from behind, before the same wall with the same empty place. | The one ferry on the evening marsh. Its lamp burns, and nobody is on it. |
+| LostValley | She asks for boats for those who wave on the far bank. He turns his back, so she takes her oar and goes alone. | `echo`: a mother who is only remembered pushes an empty swing. Then a living child climbs on, and she carries it high. | The long bridge. **The friend is not here; only his lantern burns at the edge.** |
+| OldCapital | The hounds were his and lay at his feet by the fire. They get up and go to the one who stands in the door. | `memory`: the dark hood lifts the crown onto his own head, and before him stands, for a moment, the lost one. | The old capital in its haze. |
+
+Between `then` and `land` stands the map on every page. The Tangled Mile is a stop on it like the three places of the guards, but nobody kept a clasp there.
 
 From SaltPans to Ashforge you two are alone on the way (N238).
 

@@ -399,7 +399,7 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void AWingThatDips_SendsOneWaveFromThere_WhichComesWellAfterTheWing()
+        public void AWingThatDips_SendsOneStraightWaveOnItsWay_WhichComesWellAfterTheWing()
         {
             var at = new Vector3(0f, 0f, -3f);
             List<BossTarget> players = Players(at);
@@ -418,6 +418,9 @@ namespace Echo.Tests.EditMode
 
             Assert.That(dips.Count, Is.EqualTo(1));
             Assert.That(Vector2.Dot(dips[0].At - flight.From, wingSide), Is.GreaterThan(2f), "Under the low wing.");
+            Assert.That(Vector2.Dot(dips[0].Way, RayPose.Way(flight.Heading)), Is.GreaterThan(0.99f), "On along its flight, not round about (N407).");
+            Vector2 off = new Vector2(at.x, at.z) - dips[0].At;
+            Assert.That((off - dips[0].Way * Vector2.Dot(off, dips[0].Way)).magnitude, Is.LessThan(_config.DipHalf), "Whom the wing was for.");
             float wave = _config.DipTime + _config.DipRise + ((new Vector2(at.x, at.z) - dips[0].At).magnitude - 0.8f) / _config.DipSpeed;
             Assert.That(wave - wing, Is.GreaterThan(0.55f), "Time to come down from one jump.");
         }
@@ -478,6 +481,55 @@ namespace Echo.Tests.EditMode
             }
         }
 
+        /// <summary>N406: all along the tail as it is drawn, from one flank round to the other, and nowhere else. To its right and ahead of its middle (m).</summary>
+        [TestCase(0f, -6f, true)]
+        [TestCase(0f, -9f, true)]
+        [TestCase(2.6f, -3.6f, true)]
+        [TestCase(-2.6f, -3.6f, true)]
+        [TestCase(4f, -5f, true)]
+        [TestCase(0f, -11f, false)]
+        [TestCase(0f, 4f, false)]
+        [TestCase(3.4f, 0.5f, false)]
+        [TestCase(-3.4f, 0.5f, false)]
+        [TestCase(6f, 3f, false)]
+        [TestCase(-6f, 3f, false)]
+        public void ItsTail_StrikesWhereItIsSeen(float aside, float ahead, bool struck)
+        {
+            var players = Players(new Vector3(1f, 0f, 1f));
+            _brain.Begin();
+            Until(() => _brain.Phase == RayPhase.Drift, players);
+            Until(() =>
+            {
+                players[0] = new BossTarget(0, At(_brain.Pose.Position - _brain.Pose.Forward * 4.5f), true);
+                return _brain.Phase == RayPhase.Lash;
+            }, players);
+            players[0] = new BossTarget(0, At(_brain.Pose.Position + _brain.Pose.Forward * ahead + _brain.Pose.Right * aside), true);
+            Assert.That(_brain.TimeToTail(players[0].Position) > 0f, Is.EqualTo(struck), "The sign knows it as well.");
+            _hits.Clear();
+            float nearest = float.MaxValue;
+            for (float t = 0f; t < _config.LashTell + _config.LashTime; t += Step)
+            {
+                Tick(players);
+                if (_brain.LashShare >= 0f)
+                {
+                    nearest = Mathf.Min(nearest, RayTail.Away(_brain.Pose.Seen(new Vector2(players[0].Position.x, players[0].Position.z)), _brain.Pose.Tail));
+                }
+            }
+
+            Assert.That(_hits.Count(hit => hit.Blow == RayBlow.Tail), Is.EqualTo(struck ? 1 : 0), $"The tail came as near as {nearest:F2} m.");
+        }
+
+        [Test]
+        public void TheLineOfItsTail_BendsRoundToTheFlank()
+        {
+            Assert.That((RayTail.At(0f, 1f) - new Vector2(0f, -RayTail.Root - RayTail.Length)).magnitude, Is.LessThan(0.001f), "Straight behind it");
+            Vector2 end = RayTail.At(_config.SweepAngle, 1f);
+            Assert.That(end.x, Is.GreaterThan(3f), "To its right");
+            Assert.That(end.y, Is.GreaterThan(-1f), "Past its relays");
+            Assert.That(RayTail.Away(RayTail.At(70f, 0.6f), 70f), Is.LessThan(0.001f));
+            Assert.That(RayTail.Away(new Vector2(0f, 0f), 0f), Is.EqualTo(RayTail.Root).Within(0.001f));
+        }
+
         [Test]
         public void Together_ItGoesAfterEachInTurn()
         {
@@ -508,6 +560,15 @@ namespace Echo.Tests.EditMode
             Until(() => _brain.Phase == RayPhase.Slap, players, 1f);
             Until(() => _brain.Splashes.Count > 0, players, 1f);
             Assert.That(_brain.PhaseTime, Is.GreaterThanOrEqualTo(_config.SlapTell), "not before its wings have been up");
+            Assert.That(_brain.Splashes.Count, Is.EqualTo(2), "One straight wave from each wing (N407)");
+            foreach (RaySplash wave in _brain.Splashes)
+            {
+                Assert.That(wave.IsFront, Is.True);
+                Assert.That(Mathf.Abs(Vector2.Dot(wave.Way, _brain.Pose.Forward)), Is.LessThan(0.01f), "Out to its side");
+                Assert.That(Vector2.Dot(wave.At - _brain.Pose.Position, wave.Way), Is.GreaterThan(0f), "From under the wing on that side");
+            }
+
+            Assert.That(Vector2.Dot(_brain.Splashes[0].Way, _brain.Splashes[1].Way), Is.LessThan(-0.99f), "To its left and to its right");
             Until(() => _brain.Phase == RayPhase.Glide, players, 1f);
         }
 

@@ -4,14 +4,24 @@ using UnityEngine;
 
 namespace Echo.Training
 {
-    /// <summary>Each player's best time over the obstacle course. It belongs to the game, not to a journey, and is kept beside the settings.</summary>
+    /// <summary>
+    /// Each player's best time over a course, and the best medal anybody won there. It belongs to the game, not to a journey, and is kept
+    /// beside the settings, each course under a key of its own.
+    /// </summary>
     [Serializable]
     public sealed class CourseRecords
     {
-        const string Key = "Echo.TrainingCourse";
+        /// <summary>The training ground's obstacle course.</summary>
+        public const string TrainingKey = "Echo.TrainingCourse";
+
+        /// <summary>The race over the Tangled Mile.</summary>
+        public const string MileKey = "Echo.TangledMile";
 
         /// <summary>Seconds, by player; 0 for nobody's yet.</summary>
         public float[] Best = new float[PlayerDeviceRoster.MaxPlayers];
+
+        /// <summary>The best medal anybody won there: 0 none, then bronze, silver, gold. A course without medals leaves it at 0.</summary>
+        public int Medal;
 
         public bool Has(int player) => player >= 0 && player < Best.Length && Best[player] > 0f;
 
@@ -45,6 +55,18 @@ namespace Echo.Training
             return true;
         }
 
+        /// <returns>True if nobody had one as good.</returns>
+        public bool EnterMedal(int medal)
+        {
+            if (medal <= Medal)
+            {
+                return false;
+            }
+
+            Medal = medal;
+            return true;
+        }
+
         public string ToJson() => JsonUtility.ToJson(this);
 
         /// <summary>What was kept; nothing at all if it can't be read.</summary>
@@ -61,6 +83,7 @@ namespace Echo.Training
             }
 
             read ??= new CourseRecords();
+            read.Medal = Mathf.Clamp(read.Medal, 0, 3);
             float[] kept = read.Best ?? Array.Empty<float>();
             read.Best = new float[PlayerDeviceRoster.MaxPlayers];
             for (int i = 0; i < read.Best.Length && i < kept.Length; i++)
@@ -71,11 +94,11 @@ namespace Echo.Training
             return read;
         }
 
-        public static CourseRecords Load() => From(PlayerPrefs.GetString(Key, string.Empty));
+        public static CourseRecords Load(string key = TrainingKey) => From(PlayerPrefs.GetString(key, string.Empty));
 
-        public void Keep()
+        public void Keep(string key = TrainingKey)
         {
-            PlayerPrefs.SetString(Key, ToJson());
+            PlayerPrefs.SetString(key, ToJson());
             PlayerPrefs.Save();
         }
     }

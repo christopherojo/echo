@@ -50,7 +50,7 @@ namespace Echo.Tests.EditMode
         [Test]
         public void StageCollectiblesCatalog_MapsAllCampaignStages_AndTrustsLiveZeroCount()
         {
-            Assert.That(StageCollectiblesCatalog.CampaignStages.Count, Is.EqualTo(13));
+            Assert.That(StageCollectiblesCatalog.CampaignStages.Count, Is.EqualTo(14));
             foreach (StageCollectibleInfo info in StageCollectiblesCatalog.CampaignStages)
             {
                 Assert.That(info.StageScene, Is.Not.Empty);
@@ -102,8 +102,8 @@ namespace Echo.Tests.EditMode
         [Test]
         public void ThePartsOfTheCrown_AreWonInTheOrderOfTheJourney()
         {
-            string[] stages = LevelsPanel.Stages.Select(stage => stage.Scene).Where(scene => scene != SceneNames.Highmarch).ToArray();
-            Assert.That(CrownProgressOverlay.AllShards.Select(shard => shard.StageScene), Is.EqualTo(stages), "Every stage with a boss gives one; only Highmarch's road has none.");
+            string[] stages = LevelsPanel.Stages.Select(stage => stage.Scene).Where(scene => scene != SceneNames.Highmarch && scene != SceneNames.TangledMile).ToArray();
+            Assert.That(CrownProgressOverlay.AllShards.Select(shard => shard.StageScene), Is.EqualTo(stages), "Every stage with a boss gives one; only Highmarch's road and the Tangled Mile have none.");
             Assert.That(CrownProgressOverlay.AllShards.Select(shard => shard.ShardNumber), Is.EquivalentTo(Enumerable.Range(1, CrownArt.Parts)));
             for (int step = 0; step < CrownArt.Parts; step++)
             {

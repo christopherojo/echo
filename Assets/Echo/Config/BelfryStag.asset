@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc986f0cbdf12e8469a4789f90f99075, type: 3}
   m_Name: BelfryStag
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.StagConfig
-  MaxHealth: 600
-  PartnerHealth: 500
+  MaxHealth: 930
+  PartnerHealth: 820
   Stages:
   - 0.68
   - 0.34
@@ -25,34 +25,34 @@ MonoBehaviour:
   ElsewhereShare: 0.45
   SnagFlankShare: 1.6
   SnagShare: 1.2
-  Temper: 58
-  TrotSpeed: 7.4
+  Temper: 44
+  TrotSpeed: 8
   WalkSpeed: 2.6
   TurnSpeed: 190
-  StalkTime: 0.75
-  StalkTimeLate: 0.2
-  StalkMost: 2.4
+  StalkTime: 0.6
+  StalkTimeLate: 0.1
+  StalkMost: 1.9
   RunFrom: 9.5
   RunLeast: 5.5
   ScrapeTime: 1.2
   TurnTime: 1
-  ScrapeTimeLate: 0.95
-  TurnTimeLate: 0.85
+  ScrapeTimeLate: 0.88
+  TurnTimeLate: 0.78
   AimLock: 0.4
   AimTurn: 260
   Lead: 0.18
   LeadMore: 0.1
   RunSpeed: 19
-  RunHalfWidth: 1.5
+  RunHalfWidth: 1.9
   RunBeyond: 5
   RunShortest: 8
   RunDamage: 28
   RunKnockback: 15
   Runs: 010000000200000003000000
-  RunsAlone: 010000000100000002000000
+  RunsAlone: 010000000200000002000000
   BrakeTime: 0.36
-  BrakeOpen: 1.5
-  BrakeOpenLate: 1.25
+  BrakeOpen: 1.35
+  BrakeOpenLate: 1.05
   ManyOpen: 1.3
   ChainsFrom: 1
   ChainsFromAlone: 2
@@ -60,17 +60,17 @@ MonoBehaviour:
   ChainChance: 0.65
   RowTurn: 460
   RowWait: 1.2
-  SnagOpen: 4
+  SnagOpen: 3.6
   WaryTime: 7
   EchoDelay: 1
-  EchoHalfWidth: 1.1
+  EchoHalfWidth: 1.7
   EchoDamage: 20
   RakeReach: 5.6
-  RakeAngle: 88
+  RakeAngle: 76
   RakeStep: 4
   RakeDamage: 21
   RakeKnockback: 11
-  ReelOpen: 2.3
+  ReelOpen: 2
   ParryCueTime: 0.5
   SlamAhead: 1.6
   SlamRadius: 3.4
@@ -96,20 +96,20 @@ MonoBehaviour:
   LeapHeight: 4.4
   LandRadius: 3.2
   LandDamage: 25
-  LandOpen: 1
-  LandOpenLate: 0.8
-  TossReach: 4.8
+  LandOpen: 0.95
+  LandOpenLate: 0.7
+  TossReach: 5.4
   TossDamage: 24
   TossKnockback: 14
   TossRest: 1.2
-  KickReach: 5
-  KickAngle: 42
-  KickRest: 4
+  KickReach: 4.2
+  KickAngle: 30
+  KickRest: 3
   KickDamage: 22
   KickKnockback: 17
-  BehindTime: 0.55
+  BehindTime: 0.45
   CloseRange: 3.6
-  CloseTime: 1.4
+  CloseTime: 1
   GatherSpeed: 11
   Waves: 0300000004000000
   WaveEvery: 1.7

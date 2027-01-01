@@ -19,7 +19,7 @@ namespace Echo.Tests.PlayMode
         [UnityTest]
         [Timeout(120000)]
         public IEnumerator TheWayOut_IsWalkedWithoutAJump(
-            [Values("Awakening", "WarFront", "SaltPans", "Greenwood", "Highmarch", "MusterGround", "BuriedPass", "Ashforge", "LastSpan", "Fenlight", "FenFerry", "LostValley")] string stage)
+            [Values("Awakening", "WarFront", "SaltPans", "Greenwood", "Highmarch", "MusterGround", "BuriedPass", "TangledMile", "Ashforge", "LastSpan", "Fenlight", "FenFerry", "LostValley")] string stage)
         {
             yield return Load(stage);
             yield return For(0.3f);
@@ -70,6 +70,7 @@ namespace Echo.Tests.PlayMode
                 case "Highmarch": return new[] { (32f, 29f, 140f), (32f, 0f, 149f), (32f, 0f, 158f) };
                 case "MusterGround": return new[] { (0f, 2f, 12.5f), (0f, 0f, 16f), (-0.4f, 0f, 21f), (0.4f, 0f, 26f), (0.4f, 0f, 28.5f) };
                 case "BuriedPass": return new[] { (24f, 14f, 142f), (15.6f, 0f, 147.2f), (11f, 0f, 151.4f), (6.4f, 0f, 156.4f), (2f, 0f, 161.4f), (0f, 0f, 165f), (0f, 0f, 173.5f) };
+                case "TangledMile": return new[] { (18.5f, 19f, 56f), (18.6f, 0f, 61f), (21.4f, 0f, 66f), (26f, 0f, 70.4f), (28f, 0f, 73.4f) };
                 case "Ashforge": return new[] { (-42f, 23f, 126f), (-42f, 0f, 130f), (-43.6f, 0f, 134.6f), (-42f, 0f, 140f), (-42f, 0f, 151.5f) };
                 case "LastSpan": return new[] { (0f, 12f, 125.5f), (0f, 0f, 132f), (0f, 0f, 138f), (0f, 0f, 142f) };
                 case "FenFerry": return new[] { (11.5f, 3f, 0.8f), (16.5f, 0f, 0.4f), (21f, 0f, 0f), (24.5f, 0f, 0f) };
@@ -95,6 +96,12 @@ namespace Echo.Tests.PlayMode
             foreach (MonoBehaviour fight in Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None).Where(one => one is MillHareArena || one is GuardLordCourt))
             {
                 fight.enabled = false;
+            }
+
+            // The race is won.
+            foreach (Echo.Mile.SealGate gate in Object.FindObjectsByType<Echo.Mile.SealGate>(FindObjectsSortMode.None))
+            {
+                gate.SetDone(1);
             }
 
             foreach (string name in new[] { "Way On", "Way Back", "Mill Gate Ahead" })

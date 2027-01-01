@@ -11,6 +11,7 @@ namespace Echo.World
     {
         readonly HighmarchConfig _config;
         bool _triggered;
+        float _dropTime;
 
         public PlankWear(HighmarchConfig config)
         {
@@ -28,9 +29,13 @@ namespace Echo.World
         /// <summary>Worn enough to shake, as a warning.</summary>
         public bool IsCreaking => !IsBroken && (_triggered || (Wear > 0f && Wear >= _config.BoardCreakFrom));
 
+        /// <summary>For how many a one-shot board lasts longer: those still behind, but only as many as live beyond the two it is made for.</summary>
+        public static int Late(int living, int behind) => Mathf.Min(Mathf.Max(0, living - 2), behind);
+
         /// <summary>Advances the board. True on the one tick it breaks.</summary>
         /// <param name="standing">How many players stand on it.</param>
-        public bool Tick(int standing, float deltaTime)
+        /// <param name="late">For how many it lasts longer (<see cref="Late"/>). Only counts in the tick in which a one-shot board is first touched.</param>
+        public bool Tick(int standing, float deltaTime, int late = 0)
         {
             if (IsBroken)
             {
@@ -39,9 +44,10 @@ namespace Echo.World
 
             if (_config.OneShotTrigger)
             {
-                if (standing > 0)
+                if (standing > 0 && !_triggered)
                 {
                     _triggered = true;
+                    _dropTime = Mathf.Max(0.05f, _config.OneShotDropTime) + _config.OneShotForEach * late;
                 }
 
                 if (!_triggered)
@@ -49,8 +55,7 @@ namespace Echo.World
                     return false;
                 }
 
-                float dropTime = Mathf.Max(0.05f, _config.OneShotDropTime);
-                Wear = Mathf.Clamp01(Wear + deltaTime / dropTime);
+                Wear = Mathf.Clamp01(Wear + deltaTime / _dropTime);
                 IsBroken = Wear >= 1f;
                 return IsBroken;
             }

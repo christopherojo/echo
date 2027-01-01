@@ -17,6 +17,18 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void ShouldArrive_TakesNoNoticeOfAPlaceNobodyComesTo()
+        {
+            // The last one comes only for two, and stands far ahead of the others.
+            Vector3[] places = { new Vector3(40f, 0f, 0f), new Vector3(44f, 0f, 2f), new Vector3(20f, 0f, 0f) };
+            Vector3[] party = { new Vector3(8f, 0f, 0f) };
+            Assert.That(GuardArrival.ShouldArrive(party, places, 15.5f, comes: 2), Is.False, "Alone.");
+            Assert.That(GuardArrival.ShouldArrive(party, places, 15.5f, comes: 3), Is.True, "For two.");
+            Assert.That(GuardArrival.ShouldArrive(new[] { new Vector3(26f, 0f, 0f) }, places, 15.5f, comes: 2), Is.True, "Near one who does come.");
+            Assert.That(GuardArrival.ShouldArrive(party, places, 15.5f, comes: 0), Is.False, "Nobody comes at all.");
+        }
+
+        [Test]
         public void PickSafeSpot_KeepsAuthoredSpotWhenClear_ShiftsAwayWhenTooClose()
         {
             var authored = new Vector3(10f, 2f, 5f);

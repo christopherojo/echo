@@ -7,10 +7,11 @@ from stagekit import bpy, Matrix
 
 PLACES = {"Valley": (.02, -.40), "Coast": (-.50, -.27), "Pans": (-.66, -.03), "Wood": (-.44, .25), "March": (-.08, .40), "Pass": (.14, .41), "Forge": (.47, .24),
           "Fen": (.56, -.13), "Capital": (.02, .02)}                       # as in Figures/things.py
-STOPS = {"Muster": (.040, .325), "Span": (.545, .055), "Ferry": (.360, -.245)}         # small places on the way; they stand on the map once the way has come to them
+STOPS = {"Muster": (.040, .325), "Mile": (.303, .332), "Span": (.545, .055), "Ferry": (.360, -.245)}         # small places on the way; they stand on the map once the way has come to them
+NOBODY = ("Mile",)                                          # nobody guards that one, and nobody kept a clasp there
 # stage, from where, to where, points of the crown won so far, how many steps the violet has come in
 ROAD = [("WarFront", (-.23, -.42), "Coast", 1, 0), ("SaltPans", "Coast", "Pans", 2, 1), ("Greenwood", "Pans", "Wood", 3, 2), ("Highmarch", "Wood", "March", 4, 3),
-        ("MusterGround", "March", "Muster", 4, 3.5), ("BuriedPass", "Muster", "Pass", 4, 4), ("Ashforge", "Pass", "Forge", 5, 5), ("LastSpan", "Forge", "Span", 6, 5.5),
+        ("MusterGround", "March", "Muster", 4, 3.5), ("BuriedPass", "Muster", "Pass", 4, 4), ("TangledMile", "Pass", "Mile", 5, 4.5), ("Ashforge", "Mile", "Forge", 5, 5), ("LastSpan", "Forge", "Span", 6, 5.5),
         ("Fenlight", "Span", "Fen", 6, 6), ("FenFerry", "Fen", "Ferry", 7, 6.5), ("LostValley", "Ferry", "Valley", 7, 7), ("OldCapital", "Valley", "Capital", 8, 8)]
 
 
@@ -143,7 +144,7 @@ def the_map(stage):
         pieces = ROAD[k][3]
         c = crown(s, pieces=pieces).at(1.02, .02, .035, size=1.35, yaw=-10)
         # Whoever sets out from one of the small places has beaten its guard, and has the clasp they kept.
-        kept = [f"Clasp_{10 + i}" for i, r in enumerate([r for r in ROAD if r[1] in STOPS]) if ROAD.index(r) <= k]
+        kept = [f"Clasp_{10 + i}" for i, r in enumerate([r for r in ROAD if r[1] in STOPS and r[1] not in NOBODY]) if ROAD.index(r) <= k]
         held = [s.cast("Clasps").show(*kept).at(1.02, .02, .035, size=1.35, yaw=-10)] if kept else []
         # The violet comes in over the edges of the map, a step further with every land, and never as far as the way.
         now = 1.12 + .085 * step
@@ -155,7 +156,7 @@ def the_map(stage):
         for _, a, b, *_ in ROAD[:k]:
             p.trail(bend(a, b), "e0a54a", .0030, comet=False, strength=.5)
         p.people([c, *held], come=(.03, 0, 1.), after=golden, outer=1.6)
-        last = kept[-1] if ROAD[k][1] in STOPS else f"Crown_{pieces}"
+        last = kept[-1] if ROAD[k][1] in STOPS and ROAD[k][1] not in NOBODY else f"Crown_{pieces}"
         new = next(o for f in (c, *held) for o in f.meshes if o.name.startswith(last))
         tip = new.matrix_world @ (sum((V(v) for v in new.bound_box), V()) / 8 + V((0, 0, .05)))
         a, b = where(ROAD[k][1]), where(ROAD[k][2])
@@ -181,9 +182,12 @@ def the_coast(p, s):
     p.eye(s, (-3.4, -249, 8.6), (-13.5, -330, 6.2), 64)
     lit(s, "Front", 66, 36, 1.1)
     p.back(sky=sky(p, "fff0dc", "6f9fe6", "ffffff", .85, .62, 6))
-    p.glow(GOLD, ((-14, -330, 13), .15, .5), alpha=(.1, 1))
-    p.people(from_behind(p, s, ((.93, .64), (.83, .72)), point=(-14, -330, 8)), land=False, come=(.02, -.02, 1.04))
-    warmly(p, s, friend_near(p, s, (.19, .47), 4.9, "Greet", .5, 205, -12), come=(-.02, -.02, 1.04), land=False)
+    p.glow(GOLD, ((-14, -330, 13), .15, .32), alpha=(.1, 1))
+    from kings_a import grip_strip
+    you = from_behind(p, s, ((.895, .62), (.785, .70)), point=(-14, -330, 8))
+    grip_strip(s, you[0])
+    p.people(you, land=False, come=(.02, -.02, 1.04))
+    warmly(p, s, friend_near(p, s, (.20, .56), 3.5, "Greet", .5, 205, -12), come=(-.02, -.02, 1.04), land=False)
     p.drift("petal", 16, "ffffff", .006, 4)
 
 
@@ -236,8 +240,11 @@ def the_pans(p, s):
     p.eye(s, (6, -46, 13), (-12, -96, 5), 58)
     lit(s, "Pans", 62, 34, 1.08)
     p.back()
-    p.glow(GOLD, ((-6, -140, 14), .16, .55), alpha=(.1, 1))
-    p.people(from_behind(p, s, ((.80, .58), (.68, .66)), point=(-6, -140, 14)), land=False, come=(.02, -.02, 1.04))
+    p.glow(GOLD, ((-6, -140, 14), .16, .32), alpha=(.1, 1))
+    from kings_a import grip_strip
+    you = from_behind(p, s, ((.80, .58), (.68, .66)), point=(-6, -140, 14))
+    grip_strip(s, you[0])
+    p.people(you, land=False, come=(.02, -.02, 1.04))
     p.drift("petal", 24, "f0c8ff", .006, 4)
 
 
@@ -249,7 +256,10 @@ def the_wood(p, s):
     p.back(sky=sky(p, "f4f0c0", "b8d2b4", "f8f8dc", .6, .7, 4))
     p.glow(GOLD, ((-6, -60, 16), .17, .5), alpha=(.1, 1))
     p.glow("fff0b0", ((.45, .05), .30, .28))
-    p.people(from_behind(p, s, ((.84, .58), (.73, .66)), point=(-6, -60, 16)), land=False, come=(.02, -.02, 1.04))
+    from kings_a import grip_strip
+    you = from_behind(p, s, ((.84, .58), (.73, .66)), point=(-6, -60, 16))
+    grip_strip(s, you[0])
+    p.people(you, land=False, come=(.02, -.02, 1.04))
     p.drift("mote", 40, "fff2b0", .004, 4, add=True)
 
 
@@ -260,7 +270,10 @@ def the_march(p, s):
     lit(s, "March", 62, 30, 1.05)
     p.back()
     p.glow(GOLD, ((-30, -150, 50), .20, .5), alpha=(.1, 1))
-    p.people(from_behind(p, s, ((.14, .60), (.26, .67)), point=(-30, -150, 50)), land=False, come=(-.02, -.02, 1.04))
+    from kings_a import grip_strip
+    you = from_behind(p, s, ((.14, .60), (.26, .67)), point=(-30, -150, 50))
+    grip_strip(s, you[0])
+    p.people(you, land=False, come=(-.02, -.02, 1.04))
     p.drift("mote", 60, "ffffff", .005, 4)
 
 
@@ -311,13 +324,12 @@ def of_snow(p, men, **how):
 
 @scene("MusterGround", "land", "Muster")
 def the_muster(p, s):
-    """A round place with a lance for everybody who went, and before the empty pass somebody who stayed."""
+    """A round place with seats for hundreds, and nobody sits there; behind it the pass."""
     p.eye(s, (-6, 31, 11.5), (2.0, -10, 4.4), 54)
     lit(s, "Muster", 62, 32, 1.05)
-    d = stand(s, drummer(s, "StrokeR", 8), 0, -8.5, yaw=172, size=1.45)
-    p.back([d])
+    s.without("MG_Crowd")
+    p.back()
     p.glow(GOLD, ((0, -30, 6), .15, .5), alpha=(.1, 1))
-    p.people([d], lambda a: ink.grade(a, expose=1.15), come=(0, 0, 1.05), outer=1.1, inner=.5)
     p.people(from_behind(p, s, ((.88, .58), (.77, .66)), point=(0, -20, 5)), land=False, come=(.02, -.02, 1.04))
     p.drift("mote", 70, "ffffff", .006, 4, come=(.10, -.06, 1.12))
 
@@ -345,6 +357,7 @@ def the_drum_is_still(p, s):
     z = s.ground(x, y)
     p.eye(s, (x - .6, y + 6.6, z + 1.9), (x - 1.75, y - 4, z + 1.60), 54)
     lit(s, "Muster", 50, 32, 1.)
+    s.without("MG_Crowd")
     d = stand(s, drummer(s, "LetGo", 205), x, y, yaw=118)
     men = company(s, [(u, y0 + .05 * u * u, 3.2 * u) for y0, row in ((-10.4, (5.0, -1.0, -2.3, -3.6, -4.9)), (-12.3, (5.9, 4.3, 1.5, -1.7, -3.0, -4.3, -5.6))) for u in row])
     p.back([d, *men], without=men)
@@ -360,7 +373,7 @@ def the_pass(p, s):
     s.without("BP_Glow")
     lit(s, "Pass", 58, 30, 1.05)
     p.back()
-    p.glow(GOLD, ((-30, -136, 24), .17, .5), alpha=(.1, 1))
+    p.glow(GOLD, ((-30, -136, 24), .17, .36), alpha=(.1, 1))
     p.people(from_behind(p, s, ((.86, .58), (.74, .66)), point=(-30, -136, 24)), land=False, come=(.02, -.02, 1.04))
     p.drift("mote", 80, "ffffff", .006, 4, come=(.10, -.06, 1.12))
 
@@ -443,7 +456,10 @@ def the_gorge(p, s):
     lit(s, "Span", 60, 34, 1.05)
     p.back()
     p.glow(GOLD, (game(0, 134, 20), .15, .5), alpha=(.1, 1))
-    p.people(from_behind(p, s, ((.88, .58), (.77, .66)), point=game(0, 134, 18)), land=False, come=(.02, -.02, 1.04))
+    from kings_a import grip_strip
+    you = from_behind(p, s, ((.87, .70), (.71, .78)), point=game(0, 134, 18))
+    grip_strip(s, you[0])
+    p.people(you, land=False, come=(.02, -.02, 1.04))
     p.drift("mote", 30, "fff0d0", .004, 4, add=True)
 
 
@@ -669,12 +685,14 @@ def the_empty_place(p, s):
 def the_valley(p, s):
     """The bridge, and at its end the arch. On the way there only his lamp; he himself is nowhere."""
     from memories import his_lantern
-    p.eye(s, (32, -14, 33), (2, -112, 7), 54)
+    p.eye(s, (32, -14, 33), (2, -112, 13), 58)
     lit(s, "Valley", 60, 30, 1.05)
-    p.back(haze=("c8b2e8", .84, 60, 120), after=lambda a: ink.grade(a, contrast=1.42, sat=1.3, expose=.86), brush=6.)
-    p.glow("9a4dff", ((0, -120, 2), .34, .30))
-    p.glow(GOLD, ((-4, -204, 34), .15, .5), alpha=(.1, 1))
+    p.back(haze=("c8b2e8", .58, 60, 170), after=lambda a: ink.grade(a, contrast=1.30, sat=1.25, expose=.90), brush=4.)
+    p.glow("9a4dff", ((0, -120, 2), .30, .14))
+    p.glow(GOLD, ((-4, -204, 34), .09, .5), alpha=(.1, 1))
+    from kings_a import grip_strip
     pair = from_behind(p, s, ((.14, .58), (.26, .66)), point=(-4, -204, 34))
+    grip_strip(s, pair[0])
     p.people(pair, land=False, come=(-.02, -.02, 1.04))
     eye, m, wide = s.cam.matrix_world.translation.copy(), s.cam.matrix_world.to_3x3(), np.tan(s.cam.data.angle_x / 2)
     u, v = p.on((.84, .80))
@@ -713,9 +731,12 @@ def the_lost_one(p, s):
 @scene("OldCapital", "land", "Capital")
 def the_capital(p, s):
     """Out of the haze only the isle with the throne, and the light on it."""
-    p.eye(s, (4, 40, 32), (0, -60, 24), 56)
+    p.eye(s, (4, 40, 32), (0, -60, 31), 62)
     lit(s, "Capital", 60, 30, .95)
-    p.back(haze=("b9a0e2", .92, 90, 120), after=lambda a: ink.grade(a, contrast=1.36, sat=1.2, expose=.88), brush=6.)
-    p.glow(GOLD, ((0, -225, 40), .18, .5), alpha=(.1, 1))
-    p.people(from_behind(p, s, ((.14, .58), (.26, .66)), point=(0, -200, 60)), land=False, come=(-.02, -.02, 1.04))
+    p.back(haze=("b9a0e2", .70, 90, 200), after=lambda a: ink.grade(a, contrast=1.30, sat=1.15, expose=.92), brush=4.)
+    p.glow(GOLD, ((0, -225, 34), .07, .55), alpha=(.1, 1))
+    from kings_a import grip_strip
+    you = from_behind(p, s, ((.14, .58), (.26, .66)), point=(0, -200, 60))
+    grip_strip(s, you[0])
+    p.people(you, land=False, come=(-.02, -.02, 1.04))
     p.drift("splinter", 26, "d7b6ff", .008, 4)

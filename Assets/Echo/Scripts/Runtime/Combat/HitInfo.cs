@@ -30,8 +30,11 @@ namespace Echo.Combat
         /// <summary>True when this hit was delivered by a replaying planted echo.</summary>
         public readonly bool IsEcho;
 
+        /// <summary>An echo had struck the blade for this heavy (N419).</summary>
+        public readonly bool StruckByEcho;
+
         public HitInfo(float damage, AttackKind kind, int stepIndex, Vector3 direction, float hitStop,
-            bool isFinisher = false, int attackerIndex = -1, int chargeLevel = 0, bool isEcho = false)
+            bool isFinisher = false, int attackerIndex = -1, int chargeLevel = 0, bool isEcho = false, bool struckByEcho = false)
         {
             IsFinisher = isFinisher;
             AttackerIndex = attackerIndex;
@@ -42,6 +45,7 @@ namespace Echo.Combat
             HitStop = hitStop;
             ChargeLevel = chargeLevel;
             IsEcho = isEcho;
+            StruckByEcho = struckByEcho;
         }
 
         /// <summary>Heavy, plunging smash and rolling lunge: they push harder and break guards faster.</summary>

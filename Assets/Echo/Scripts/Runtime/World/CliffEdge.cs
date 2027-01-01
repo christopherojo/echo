@@ -13,8 +13,8 @@ namespace Echo.World
     /// </summary>
     public sealed class CliffEdge : MonoBehaviour
     {
-        /// <summary>One is over an edge only this near to it, sideways (m).</summary>
-        const float Reach = 7f;
+        /// <summary>One is over an edge only this near to it, sideways (m): as far as a jump goes with an echo's push, and more.</summary>
+        const float Reach = 12f;
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] HighmarchConfig _config;

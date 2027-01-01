@@ -12,8 +12,12 @@ namespace Echo.Bosses
         /// <summary>In the air with a plunging smash on its way down.</summary>
         public readonly bool Plunging;
 
-        public BossTarget(int id, Vector3 position, bool alive, bool plunging = false)
+        /// <summary>Has a flask at the lips and can hardly walk (N416): a boss may answer it with an attack it has anyway.</summary>
+        public readonly bool Drinking;
+
+        public BossTarget(int id, Vector3 position, bool alive, bool plunging = false, bool drinking = false)
         {
+            Drinking = drinking;
             Id = id;
             Position = position;
             Alive = alive;

@@ -53,6 +53,12 @@ namespace Echo.Bosses
         const float WalkPace = 2.16f, SidePace = 1.61f, RunPace = 5.5f;
         const float Fade = 0.14f;
 
+        /// <summary>The oar sways back so far while she holds a chop (s of its take).</summary>
+        const float HoldSway = 0.12f;
+
+        /// <summary>How far round her the splinters of the players' echoes go (m), and how thick her own echoes are to be struck (m).</summary>
+        const float SplintersOut = 1.3f, EchoThick = 1.2f;
+
         /// <summary>Her clasp of the crown rises this long after nothing is left of her (s).</summary>
         const float CrownAfter = 0.35f;
         const int CrownPart = 12;
@@ -68,7 +74,7 @@ namespace Echo.Bosses
         static readonly Color Wood = new Color(0.62f, 0.40f, 0.36f), DarkWood = new Color(0.34f, 0.22f, 0.30f);
         static readonly Color Dust = new Color(0.82f, 0.76f, 0.78f), DustShade = new Color(0.54f, 0.47f, 0.56f);
         static readonly Color Spray = new Color(0.86f, 0.90f, 1f), SprayShade = new Color(0.56f, 0.56f, 0.82f);
-        static readonly Color Lamp = new Color(0.65f, 0.94f, 0.78f);
+        static readonly Color Lamp = new Color(0.65f, 0.94f, 0.78f), Violet = new Color(0.7f, 0.36f, 1f);
 
         readonly List<BossTarget> _seen = new List<BossTarget>(), _targets = new List<BossTarget>();
         readonly Dictionary<string, AnimationClip> _take = new Dictionary<string, AnimationClip>();
@@ -85,7 +91,11 @@ namespace Echo.Bosses
         BossCrownDrop _crownDrop;
         BossHitZones _zones;
         BossHitZones.Zone _breast, _back;
+        BossMemory _memory;
+        BossStrain _strain;
+        Quaternion _modelTurn;
         FerryPhase _was;
+        int _moves;
         float _stride, _clock, _travelled, _dustClock, _slideSound, _creak;
         bool _turned, _lay, _winded;
         Vector3 _oarDown = Vector3.down;
@@ -98,6 +108,10 @@ namespace Echo.Bosses
 
         /// <summary>The red sign of what no blade holds.</summary>
         public StarFlash HeavySign => _heavy;
+
+        /// <summary>Her own echoes, and what the players' have left on her.</summary>
+        public BossMemory Memory => _memory;
+        public BossStrain Strain => _strain;
         public Vector3 Middle => _middle;
         public IReadOnlyList<FerryLoadBody> LoadBodies => _loads;
         public IReadOnlyList<FerryRailBody> RailBodies => _rails;
@@ -146,6 +160,8 @@ namespace Echo.Bosses
             }
 
             FindOar();
+            _strain = BossStrain.On(_bone["Torso"], SplintersOut, () => _joinManager.Players.Count);
+            MakeEchoes();
             _poser = new ClipPoser(_animator, "Ferry Warden");
             _glint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
             _heavy = StarFlash.Create(transform, _glintMaterial, StarHue.Ember);
@@ -167,7 +183,23 @@ namespace Echo.Bosses
             Present(0f);
         }
 
-        void OnDestroy() => _poser?.Destroy();
+        void OnDestroy()
+        {
+            _poser?.Destroy();
+            _memory?.Destroy();
+        }
+
+        /// <summary>Copies of her as she stands there now: one that stamps and one that runs. They have no glass float, since no sword hurts them.</summary>
+        void MakeEchoes()
+        {
+            _modelTurn = _animator.transform.localRotation;
+            _memory = new BossMemory(transform.parent, _animator.gameObject, 2, _glintMaterial) { Strain = _strain };
+            for (int i = 0; i < _memory.Count; i++)
+            {
+                _memory.Part(i, _float.transform).gameObject.SetActive(false);
+                _memory.Root(i).GetComponentInChildren<MemoryBody>().GetComponent<CapsuleCollider>().radius = EchoThick;
+            }
+        }
 
         public void Begin()
         {
@@ -179,6 +211,7 @@ namespace Echo.Bosses
             Brain.Chain.Set();
             Brain.Pressure = Difficulty.Pressure(players);
             Brain.Tricks = Difficulty.BossTricks;
+            Brain.Cunning = !BossChain.Singly;
             Brain.Begin();
             _bar.Show(_health.Fraction);
         }
@@ -190,6 +223,8 @@ namespace Echo.Bosses
             _progress.Lost(_health.Fraction);
             _health.Restore();
             _reelOnHit.Clear();
+            _strain.Clear();
+            _memory.Clear();
             if (_shatter != null)
             {
                 _shatter.Restore();
@@ -273,14 +308,20 @@ namespace Echo.Bosses
                 return false;
             }
 
-            float share = Brain.Share;
+            // The reeds keep out blades, not memories.
+            float share = hit.IsEcho ? Mathf.Max(Brain.Share, _config.FirmShareEcho) : Brain.Share;
             bool rings = share < 1f;
             float damage = hit.Damage * share, before = _health.Current;
             float taken = Mathf.Min(BossNumbers.Taken(damage), Mathf.Max(0f, before - _health.Max * Brain.Floor));
             bool died = _health.Damage(taken);
             StageStats.Current?.RecordDamageDone(hit.AttackerIndex, before - _health.Current, died, boss: true);
             Brain.HealthLeft = _health.Fraction;
-            Brain.Hurt(damage, hit.AttackerIndex);
+            _strain.Strike(hit);
+            if (!hit.IsEcho)
+            {
+                Brain.Hurt(damage, hit.AttackerIndex);
+            }
+
             if (rings)
             {
                 // The reeds take most of it.
@@ -303,6 +344,7 @@ namespace Echo.Bosses
             if (_health.IsDead)
             {
                 Brain.Beat();
+                _strain.Clear();
                 _bar.Hide();
                 BossSounds.Do(lib => lib.BossFall, transform.position, 0.9f);
                 SoundPlayer.PlayCue(lib => lib.GuardDisarm, volume: 0.95f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position, duckAmbience: true);
@@ -352,13 +394,14 @@ namespace Echo.Bosses
             _targets.Clear();
             foreach (BossTarget one in _seen)
             {
-                _targets.Add(new BossTarget(one.Id, one.Position - _middle, one.Alive, one.Plunging));
+                _targets.Add(new BossTarget(one.Id, one.Position - _middle, one.Alive, one.Plunging, one.Drinking));
                 PlayerController player = players[one.Id];
                 float held = player != null && player.IsCharging ? (_held.TryGetValue(one.Id, out float so) ? so : 0f) + Time.deltaTime : 0f;
                 _held[one.Id] = held;
                 Brain.Charging(one.Id, held);
             }
 
+            AnswerEchoes();
             float real = Time.deltaTime, dt = BossNumbers.Clock(_reelOnHit.Tick(real), Brain.Tell);
             foreach (FerryStrike strike in _boat.Tick(real, dt, _targets))
             {
@@ -371,6 +414,25 @@ namespace Echo.Bosses
             CarryRiders(players);
             KeepClear(players);
             Stir(real);
+        }
+
+        /// <summary>What the players' echoes have done: broken one of hers, or left so much on her that she can't hold herself.</summary>
+        void AnswerEchoes()
+        {
+            if (_memory.IsBroken(Brain.Stamper.Id))
+            {
+                Brain.Lose(Brain.Stamper);
+            }
+
+            if (_memory.IsBroken(Brain.Runner.Id))
+            {
+                Brain.Lose(Brain.Runner);
+            }
+
+            if (_strain.IsDue && Brain.Overcome())
+            {
+                _strain.Spend();
+            }
         }
 
         void Strike(PlayerController player, FerryStrike strike)
@@ -388,6 +450,8 @@ namespace Echo.Bosses
                 FerryBlow.Body => (_config.BodyDamage, _config.BodyKnockback),
                 FerryBlow.Shoved => (_config.Shove.Damage, _config.Shove.Knockback),
                 FerryBlow.Ballast => (_config.RockDamage, _config.RockKnockback),
+                FerryBlow.EchoStamp => (_config.Stamp.Damage * _config.EchoShare, _config.Stamp.Knockback),
+                FerryBlow.EchoLance => (_config.Lance.Damage * _config.EchoShare, _config.Lance.Knockback),
                 _ => (_config.LoadDamage, _config.LoadKnockback),
             };
             bool turned = strike.Blow == FerryBlow.Chop || strike.Blow == FerryBlow.Butt;
@@ -569,7 +633,7 @@ namespace Echo.Bosses
         void Hear()
         {
             Vector3 here = transform.position;
-            if (Brain.Phase != _was)
+            if (Brain.Phase != _was || Brain.Moves != _moves)
             {
                 float pitch = Brain.Phase switch
                 {
@@ -604,6 +668,7 @@ namespace Echo.Bosses
                 }
 
                 _was = Brain.Phase;
+                _moves = Brain.Moves;
             }
 
             if (Brain.IsWinded != _winded)
@@ -714,6 +779,33 @@ namespace Echo.Bosses
                     ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.6f, Vector3.up, Reed, DarkWood, 34, 6.5f, 0.24f);
                     ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.9f, Vector3.up, Dust, Wood, 14, 4f, 0.32f);
                     CameraShake.Add(0.3f);
+                    break;
+                case FerryEvent.HoldsBack:
+                    BossSounds.Warn(lib => lib.FerryOarHold, at + Vector3.up * 2.5f);
+                    break;
+                case FerryEvent.TearsLoose:
+                    BossSounds.Warn(lib => lib.LordTell, at, 0.95f, 1.1f);
+                    _dust.Ring(at, 2.2f, 22, 0.42f);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 1.4f, Vector3.up, Reed, Color.white, 26, 7f, 0.2f);
+                    CameraShake.Add(0.35f);
+                    break;
+                case FerryEvent.EchoComes:
+                    BossSounds.Do(lib => lib.EchoRush, at + Vector3.up * 1.4f, 0.9f, 0.8f);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 1.4f, Vector3.up, Violet, Color.white, 18, 4.5f, 0.15f);
+                    break;
+                case FerryEvent.EchoLanded:
+                    BossSounds.Do(lib => lib.FerryEchoStamp, at);
+                    _dust.Ring(at, _config.StampReach, 24, 0.42f);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.2f, Vector3.up, Violet, Color.white, 12, 4.5f, 0.14f);
+                    CameraShake.Add(0.35f);
+                    SprayAlong(_boat.Deck.Outness(one.At), 7);
+                    break;
+                case FerryEvent.EchoRuns:
+                    BossSounds.Do(lib => lib.FerryEchoRun, at);
+                    break;
+                case FerryEvent.EchoBroke:
+                    SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at);
+                    _memory.Break(one.Load);
                     break;
                 case FerryEvent.LoadOver:
                     Vector2 way = one.At.normalized;
@@ -840,6 +932,7 @@ namespace Echo.Bosses
                 _ballast.SetActive(!Brain.HasYoke);
             }
 
+            ShowEchoes(dt);
             if (IsGone)
             {
                 return;
@@ -863,6 +956,45 @@ namespace Echo.Bosses
             ParryCue.ShowHeavy(_heavy, transform.position + Ahead * 0.75f + Vector3.up * 2f, BossNumbers.RealTime(Mathf.Max(0f, soonest), Brain.Tell));
         }
 
+        void ShowEchoes(float dt)
+        {
+            FerryEcho stamper = Brain.Stamper, runner = Brain.Runner;
+            ShowEcho(stamper, _take["Stamp"], _config.Stamp.Tell - stamper.Left, 0f, dt);
+            if (runner.Left > 0f)
+            {
+                ShowEcho(runner, _take["LanceWind"], _config.Lance.Tell - runner.Left, 0f, dt);
+            }
+            else
+            {
+                AnimationClip run = _take["LanceRun"];
+                ShowEcho(runner, run, Mathf.Repeat(runner.Run / RunPace, run.length), 0.08f, dt);
+            }
+
+            _memory.Tick(Time.deltaTime);
+        }
+
+        void ShowEcho(FerryEcho echo, AnimationClip clip, float time, float fade, float dt)
+        {
+            if (!echo.IsThere)
+            {
+                _memory.Hide(echo.Id);
+                return;
+            }
+
+            var ahead = new Vector3(echo.Facing.x, 0f, echo.Facing.y);
+            Vector3 at = World(echo.At);
+            _memory.Show(echo.Id, at, Quaternion.LookRotation(ahead) * _modelTurn, clip, Mathf.Max(0f, time), 1f, fade, dt);
+            _memory.Part(echo.Id, _yoke.transform).gameObject.SetActive(Brain.HasYoke);
+            float soonest = -1f;
+            foreach (BossTarget target in _targets)
+            {
+                float left = Brain.TimeToEcho(echo, target);
+                soonest = left > 0f && (soonest < 0f || left < soonest) ? left : soonest;
+            }
+
+            _memory.ShowHeavy(echo.Id, at + ahead * 0.75f + Vector3.up * 2f, BossNumbers.RealTime(Mathf.Max(0f, soonest), Brain.Tell));
+        }
+
         void LateUpdate()
         {
             bool open = Brain.IsOpen, bare = Brain.IsBare;
@@ -883,7 +1015,7 @@ namespace Echo.Bosses
             {
                 case FerryPhase.Waiting: Loop("Steer", dt); break;
                 case FerryPhase.Entrance: Take("Entrance", t, dt); _turned = true; break;
-                case FerryPhase.Chop: Take("Chop", t, dt); break;
+                case FerryPhase.Chop: Take("Chop", t - HoldSway * Mathf.Sin(Brain.Holding * Mathf.PI), dt); break;
                 case FerryPhase.Butt: Take("Butt", t, dt); break;
                 case FerryPhase.ButtAgain: Take("ButtAgain", t, dt); break;
                 case FerryPhase.Scoop: Take("Scoop", t, dt); break;
@@ -931,7 +1063,7 @@ namespace Echo.Bosses
                 case FerryPhase.Crashed: Then("Crash", "Dazed", t, dt); break;
                 case FerryPhase.Down: Then("Trip", "Down", t, dt); break;
                 case FerryPhase.Brink: Loop("Brink", dt, 0.1f); break;
-                case FerryPhase.Reel: Take("Reel", t, dt, 0.06f); break;
+                case FerryPhase.Reel: Then("Reel", "Dazed", t, dt); break;
                 case FerryPhase.Brace: Then("Brace", "Braced", t, dt); break;
                 case FerryPhase.Rise: Take(_lay ? "Rise" : "GetUp", t, dt); break;
                 case FerryPhase.Beaten: Take("LetGo", t, dt); break;

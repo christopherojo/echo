@@ -167,7 +167,7 @@ namespace Echo.Bosses
         public bool CanBeStruck => Stage == KeeperStage.Fight && Act != KeeperAct.FalseEnd && Act != KeeperAct.Tear && Lift < 2.4f && !IsOutside;
 
         /// <summary>He is becoming somebody else, and loses no piece in it.</summary>
-        bool IsChanging => Act == KeeperAct.Break || Act == KeeperAct.Rise || Act == KeeperAct.Tear;
+        public bool IsChanging => Act == KeeperAct.Break || Act == KeeperAct.Rise || Act == KeeperAct.Tear;
 
         /// <summary>How long that takes, and when he begins to grow in it (s).</summary>
         float ChangeTakes => Act == KeeperAct.Break ? KeeperMoves.Break : Act == KeeperAct.Rise ? KeeperMoves.Rise : KeeperMoves.Tear;
@@ -247,6 +247,8 @@ namespace Echo.Bosses
             ClearCrown();
             Clearness = part == KeeperPart.Crown ? 0.25f : 0f;
             ClearEcho();
+            ClearWiles();
+            ClearSelf();
             _roused = false;
             _awayRest = _config.AwayFirst;
             LiesThere(HomeHeading);
@@ -338,7 +340,7 @@ namespace Echo.Bosses
             _pull.Clear();
             _manTime += HasMan && !IsStillHeld ? dt : 0f;
             _before = Time;
-            Time += dt * Pace;
+            Time += Goes(dt * Pace);
             Velocity = Vector2.zero;
             GiveWay(dt);
             TickAct(dt);
@@ -349,6 +351,7 @@ namespace Echo.Bosses
                 TickLamps(dt);
                 TickOutline(dt);
                 TickAround(dt);
+                TickSelf(dt);
             }
 
             return _hits;
@@ -392,6 +395,7 @@ namespace Echo.Bosses
                 _lastSeen[player.Id] = at;
                 _alone[player.Id] = _alone.TryGetValue(player.Id, out float alone) && player.Alive ? alone + dt : 0f;
                 _waits[player.Id] = _waits.TryGetValue(player.Id, out float waits) && player.Alive ? waits + dt : 0f;
+                Minds(player, dt);
             }
 
             Remember(dt);
@@ -527,6 +531,7 @@ namespace Echo.Bosses
             KeeperOpening.Mirrored => _config.OpenMirrored,
             KeeperOpening.HalfMirrored => _config.OpenHalfMirrored,
             KeeperOpening.Missed => _config.OpenMissed,
+            KeeperOpening.Strained => _config.OpenStrained,
             _ => _config.OpenFlail,
         };
 
@@ -542,6 +547,7 @@ namespace Echo.Bosses
             Chain.End();
             _mirrors.Clear();
             BreakPasts();
+            BreakSelf();
             Disturbed();
             Do(KeeperAct.Open);
         }
@@ -583,6 +589,8 @@ namespace Echo.Bosses
             ClearPole();
             ClearHooks();
             ClearCrown();
+            BreakSelf();
+            _cameInThisPart = false;
             Part++;
             Do(Part == KeeperPart.Hooks ? KeeperAct.Break : Part == KeeperPart.Crown ? KeeperAct.Rise : KeeperAct.Tear);
             Say(KeeperEventKind.Draws, (int)Part);
@@ -709,6 +717,12 @@ namespace Echo.Bosses
                 return;
             }
 
+            if (blow == KeeperBlow.Self)
+            {
+                BreakSelf();
+                return;
+            }
+
             if (Stage != KeeperStage.Fight || Act == KeeperAct.Open)
             {
                 return;
@@ -726,7 +740,11 @@ namespace Echo.Bosses
                     OpenUp(KeeperOpening.Flail);
                     break;
                 case KeeperBlow.Hook:
+                case KeeperBlow.Fetch:
                     ParriedHook(player);
+                    break;
+                case KeeperBlow.Cast when Act == KeeperAct.Cast:
+                    OpenUp(KeeperOpening.Lantern);
                     break;
                 case KeeperBlow.Reap when ReapRound(Time) == KeeperMoves.ReapRounds - 1:
                     OpenUp(KeeperOpening.Caught);
@@ -786,11 +804,12 @@ namespace Echo.Bosses
                 }
             }
 
-            if (RowIsLost())
+            if (RowIsLost() || AnswersWhoeverDrinks())
             {
                 return;
             }
 
+            WaitsForHisEcho();
             bool usesHisLight = Part == KeeperPart.Crown && _pause <= 0f && (_next == KeeperAct.BeamStart || _next == KeeperAct.LightLamp || _next == KeeperAct.Grasp);
             if (_temper.IsOver(_config.PatienceOf(Together)) && Wanted == null && !usesHisLight && !TakesHisTime)
             {
@@ -826,7 +845,7 @@ namespace Echo.Bosses
                 TargetId = striker.Id;
             }
 
-            Attack(Part == KeeperPart.Pole || Part == KeeperPart.Echo ? KeeperAct.Ward : Part == KeeperPart.Hooks ? KeeperAct.Snatch : KeeperAct.Flail);
+            Attack(Part == KeeperPart.Pole ? KeeperAct.Ward : Part == KeeperPart.Hooks ? KeeperAct.Snatch : Part == KeeperPart.Echo ? KeeperAct.Stomp : KeeperAct.Flail);
         }
 
         /// <summary>
@@ -869,10 +888,16 @@ namespace Echo.Bosses
                 _last = act;
             }
 
-            Counts(act);
+            if (!_links)
+            {
+                Counts(act);
+            }
+
             TakesTurns(act);
             Do(act);
+            ChoosesItsEnd(act);
             Say(KeeperEventKind.Winds, (int)act);
+            ComesAlong(act);
         }
 
         /// <summary>One of several by their weights; never the same one three times.</summary>
@@ -918,6 +943,8 @@ namespace Echo.Bosses
             _done[(int)act]++;
             _checked = false;
             _caught.Clear();
+            _hold = 0f;
+            _breaksAfter = -1;
         }
 
         /// <summary>His sweeping attacks grow quicker with the fight: how long each is wound up at usual speed (s); 0 for everything else.</summary>

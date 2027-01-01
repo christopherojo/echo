@@ -118,7 +118,7 @@ def three_friends(p, s):
     p.people(kite, lambda q: ink.grade(q, expose=1.1, sat=.6, tint="d8bcff"), come=(.005, 0, 1.03), alpha=(.35, .88))
     p.glow("f4e4ff", (a.spot("head") + V((0, 0, .1)), .20, .28), alpha=(0, 1))
     p.drift("petal", 26, "e6ccff", .011, 3)
-    token(p, s, 1), veil(p, 1)
+    token(p, s, 1, (.11, .80), .14), veil(p, 1)
 
 
 # ---- 2, the lady's: a lamp for somebody ----------------------------------------------------------------------------------
@@ -144,7 +144,7 @@ def the_gift(p, s):
     as_an_echo(p, a, (-.01, 0, 1.03))
     p.people([lamp], LIT, come=(0, 0, 1.03), land=False)
     p.glow("ffc060", (at, .20, .62), (at, .06, .8), alpha=(.15, 1))
-    token(p, s, 2, (.90, .80)), veil(p, 2)
+    token(p, s, 2, (.915, .80), .16), veil(p, 2)
 
 
 # ---- 3, the ray's: the hand that slipped ---------------------------------------------------------------------------------
@@ -178,7 +178,7 @@ def the_hand(p, s):
     p.people(hold, land=False, come=(.03, -.02, 1.04), when=(.05, .55))
     p.glow("fff0ff", (gap, .07, .60), alpha=(1, .35))
     p.drift("splinter", 40, "d7a6ff", .013, 5, come=(.08, -.02, 1.05))
-    token(p, s, 3, (.10, .20)), veil(p, 3)
+    token(p, s, 3, (.125, .21), .14), veil(p, 3)
 
 
 # ---- 4, the stag's: nobody listens ---------------------------------------------------------------------------------------
@@ -206,7 +206,7 @@ def the_plea(p, s):
     p.painting(weak_ring(p), come=(-.012, 0, 1.03))
     p.glow("8f45ff", ((0, 1.53, 1.0), .20, .42))
     p.glow("ffcf70", (f.spot("heart"), .045, .55))
-    token(p, s, 4, (.09, .22), .20), veil(p, 4)
+    veil(p, 4)
 
 
 # ---- 5, the ram's: the gate ----------------------------------------------------------------------------------------------
@@ -247,7 +247,7 @@ def the_gate_shut(p, s):
     p.people(gate[:len(gate) // 2], lambda q: ink.grade(remembered_as(q), expose=.80), come=(-.035, 0, 1.04))
     p.people(gate[len(gate) // 2:], lambda q: ink.grade(remembered_as(q), expose=.80), come=(.035, 0, 1.04))
     p.people(men, lambda q: ink.grade(q, expose=.86, sat=.5, tint="c8a4ff"), come=(0, 0, 1.05))
-    token(p, s, 5, (.10, .80)), veil(p, 5)
+    token(p, s, 5, (.155, .77)), veil(p, 5)
 
 
 # ---- 6, the pangolin's: by night -----------------------------------------------------------------------------------------

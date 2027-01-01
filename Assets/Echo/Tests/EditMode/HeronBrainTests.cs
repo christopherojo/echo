@@ -344,6 +344,182 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Phase, Is.EqualTo(HeronPhase.Buffet));
         }
 
+        /// <summary>What is seen is what hurts: the ring its wings beat out of the water, where that is now.</summary>
+        [Test]
+        public void TheRingOfItsWings_CatchesEachAsItComesBy([Values(1.5f, 3f, 4.8f)] float far)
+        {
+            _config.UnderRange = 6f;
+            Started();
+            List<BossTarget> There() => Players(_brain.Position + new Vector2(far, 0f));
+            Until(() => _brain.Phase == HeronPhase.Buffet, There);
+            _hits.Clear();
+            Until(() => Count(HeronEventKind.Buffeted) == 1, There);
+            float since = 0f;
+            Until(() => _hits.Count > 0, () => { since += Step; return There(); }, 1f);
+            Assert.That(_hits.Single().Blow, Is.EqualTo(HeronBlow.Buffet));
+            Assert.That(far, Is.InRange(_brain.GustReach(since) - 0.4f, _brain.GustReach(since + Step) + 0.35f));
+            Until(() => _brain.Phase != HeronPhase.Buffet, There);
+            Assert.That(_hits.Count, Is.EqualTo(1), "Once.");
+        }
+
+        [Test]
+        public void TheRingOfItsWings_PassesUnderAJump_AndEndsWhereItIsSeenTo([Values(true, false)] bool jumps)
+        {
+            _config.UnderRange = 6f;
+            Started();
+            List<BossTarget> There()
+            {
+                Vector2 at = _brain.Position + new Vector2(jumps ? 3f : _config.BuffetReach + 0.5f, 0f);
+                return new List<BossTarget> { new BossTarget(0, new Vector3(at.x, jumps ? _config.BuffetHeight + 0.1f : 0f, at.y), true) };
+            }
+
+            Until(() => _brain.Phase == HeronPhase.Buffet, There);
+            Until(() => _brain.Phase != HeronPhase.Buffet, There);
+            Assert.That(Count(HeronEventKind.Buffeted), Is.EqualTo(1));
+            Assert.That(_hits.Any(hit => hit.Blow == HeronBlow.Buffet), Is.False);
+        }
+
+        // ---- the players' echoes, one opening, and flasks (N427, N416) ----------------------------------------------------------
+
+        /// <summary>Somebody who is never caught: out of the way of its bill, and over its wing.</summary>
+        List<BossTarget> Evading() => _brain.Phase == HeronPhase.Skim ? new List<BossTarget> { new BossTarget(0, new Vector3(South.x, 1.2f, South.y), true) } : StepAside(South);
+
+        [Test]
+        public void EnoughEchoes_BringItDown_WhateverItDoesOnItsFeet([Values(HeronPhase.Stalk, HeronPhase.Spear, HeronPhase.Buffet)] HeronPhase phase)
+        {
+            Started();
+            List<BossTarget> There() => Players(phase == HeronPhase.Buffet ? _brain.Position + new Vector2(1f, 0f) : South);
+            Until(() => _brain.Phase == phase && _brain.PhaseTime > 0.3f, There);
+            _hits.Clear();
+            Assert.That(_brain.StrainOpens(), Is.True);
+            Assert.That(_brain.StrainOpens(), Is.False, "Once is enough.");
+            List<BossTarget> under = Players(_brain.Marks[0].At);
+            Assert.That(_brain.TimeToBlow(under[0].Position), Is.EqualTo(-1f), "No sign: that one can't be parried.");
+            Until(() => _brain.Phase == HeronPhase.Stuck, under, 0.7f);
+            Assert.That(_hits, Is.Empty, "It only falls.");
+            Assert.That(_brain.IsOpen, Is.True);
+            Assert.That(_brain.StuckFor, Is.EqualTo(_config.StrainStuck));
+            Assert.That((_brain.Position + _brain.Forward * _config.Reach).magnitude, Is.LessThan(Radius), "Its head lies where they can reach it.");
+        }
+
+        [Test]
+        public void EnoughEchoes_HaveToWait_WhileItCannotFall(
+            [Values(HeronPhase.Asleep, HeronPhase.Arrive, HeronPhase.Rise, HeronPhase.TakeOff, HeronPhase.Fly, HeronPhase.Skim, HeronPhase.Reel, HeronPhase.Land, HeronPhase.Withdraw, HeronPhase.Stuck, HeronPhase.Folded)]
+            HeronPhase phase)
+        {
+            if (phase != HeronPhase.Asleep)
+            {
+                Started();
+            }
+
+            if (phase == HeronPhase.Folded)
+            {
+                _brain.Fold();
+            }
+            else if (phase == HeronPhase.Withdraw)
+            {
+                Until(() => _brain.Phase == phase, Players(South), 60f);
+            }
+            else
+            {
+                Until(() => _brain.Phase == phase, Evading, 60f);
+            }
+
+            Assert.That(_brain.StrainOpens(), Is.False);
+            Assert.That(_brain.Phase, Is.EqualTo(phase));
+        }
+
+        [Test]
+        public void JustUpAgain_ItStandsForAMoment_AndThenEchoesOpenItAnew()
+        {
+            _config.StalkTime = _config.StalkTimeLate = 4f;
+            _config.UnderRange = 0f;
+            Started();
+            Until(() => _brain.Phase == HeronPhase.Stuck, () => StepAside(South));
+            Until(() => _brain.Phase == HeronPhase.Stalk, Players(South));
+            Assert.That(_brain.StrainOpens(), Is.False);
+            Until(() => _brain.Phase == HeronPhase.Stalk && _brain.PhaseTime > 1.3f, Players(South));
+            Assert.That(_brain.StrainOpens(), Is.True);
+        }
+
+        [Test]
+        public void OneOpening_CostsItNoMoreThanAThird_AndSkipsNoPart([Values(true, false)] bool nearTheNext)
+        {
+            float before = nearTheNext ? _config.Stages[0] + 0.08f : 1f;
+            Started(health: before);
+            Until(() => _brain.Phase == HeronPhase.Stuck, () => StepAside(South));
+            float cost = _brain.Bears(1f);
+            Assert.That(cost, Is.EqualTo(nearTheNext ? 0.08f : _config.OpenMost).Within(0.005f));
+            _brain.HealthLeft -= cost;
+            Tick(Players(South));
+            Assert.That(Count(HeronEventKind.Tears), Is.EqualTo(1));
+            Assert.That(_brain.IsOpen, Is.False, "It tears itself loose.");
+            Assert.That(_brain.Bears(1f), Is.LessThan(0.005f));
+            Until(() => _brain.Phase != HeronPhase.Stuck, Players(South), _config.FreedWarning + 0.1f);
+            Tick(Players(South));
+            Assert.That(_brain.Stage, Is.EqualTo(nearTheNext ? 1 : 0));
+            Assert.That(_brain.Bears(1f), Is.EqualTo(_brain.HealthLeft - _config.Stages[nearTheNext ? 1 : 0]).Within(0.005f), "And from here on it goes on.");
+        }
+
+        [Test]
+        public void WhoeverDrinks_MayHaveItsBillComing_WithItsWholeWarning([Values(true, false)] bool minds)
+        {
+            _config.StalkTime = _config.StalkTimeLate = 5f;
+            _config.DrinkAnswer = minds ? 1f : 0f;
+            Started(together: true);
+            List<BossTarget> players = Players(South, West);
+            Until(() => _brain.Phase == HeronPhase.Stalk && _brain.PhaseTime > 0.5f, players);
+            players[1] = new BossTarget(1, players[1].Position, true, drinking: true);
+            Tick(players);
+            Assert.That(_brain.Phase, Is.EqualTo(minds ? HeronPhase.Spear : HeronPhase.Stalk));
+            if (minds)
+            {
+                Assert.That(_brain.Marks[0].Target, Is.EqualTo(1));
+                Assert.That(_brain.Marks[0].Left, Is.EqualTo(_config.SpearWindup).Within(0.001f));
+            }
+        }
+
+        [Test]
+        public void WhoeverIsDoneBeforeItIsFree_HasDrunkInPeace()
+        {
+            _config.StalkTime = _config.StalkTimeLate = 5f;
+            _config.UnderRange = 0f;
+            _config.DrinkAnswer = 1f;
+            Started();
+            Until(() => _brain.Phase == HeronPhase.Spear, Players(South));
+            Tick(new List<BossTarget> { new BossTarget(0, new Vector3(South.x, 0f, South.y), true, drinking: true) });
+            Until(() => _brain.Phase == HeronPhase.Stalk && _brain.PhaseTime > 1f, Players(South), 6f);
+            Assert.That(_brain.Attacks(HeronAttack.Spear), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void LaterOn_AStrikeMayHangBack([Values(true, false)] bool later)
+        {
+            _config.SpearHeld = 1f;
+            Started(together: true, health: later ? 0.5f : 1f);
+            Until(() => _brain.Phase == HeronPhase.Spear, () => InTheLight(South, West));
+            float quicker = later ? _config.SpearQuicker : 1f;
+            Assert.That(_brain.Marks[0].Left, Is.EqualTo(_config.SpearWindup * quicker + (later ? _config.SpearHeldFor : 0f)).Within(0.01f));
+            Assert.That(_brain.Tell, Is.EqualTo(_brain.Marks[0].Left).Within(0.03f), "However quick it is, nobody gets less than that.");
+            Assert.That(_brain.Marks[1].Left - _brain.Marks[0].Left, Is.EqualTo(_config.SpearHold + _config.SpearNext * quicker).Within(0.001f), "One of a round.");
+        }
+
+        [Test]
+        public void AnEchoTheyBroke_StrikesNobody()
+        {
+            Started(health: 0.5f);
+            PutOutAllButOne();
+            Until(() => _brain.Repeats.Count > 0, Players(South));
+            _brain.Broken(_brain.Repeats[0]);
+            for (float t = 0f; t < _config.RepeatDelay + 0.05f; t += Step)
+            {
+                Tick(Players(South));
+            }
+
+            Assert.That(Count(HeronEventKind.Repeated), Is.Zero);
+            Assert.That(_hits.Any(hit => hit.Blow == HeronBlow.Repeat), Is.False);
+        }
+
         // ---- the wing and the lanterns -------------------------------------------------------------------------------------------
 
         [Test]

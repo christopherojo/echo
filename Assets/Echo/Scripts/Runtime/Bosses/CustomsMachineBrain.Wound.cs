@@ -6,13 +6,17 @@ namespace Echo.Bosses
     /// <summary>
     /// What being hurt does to the machine. It doesn't stand open for as many blows as fit in: after so many it heaves itself up with a
     /// slam, and whoever went for one blow too many is under it. And once half of it is gone its spring runs wild: it rushes several
-    /// times without a stop, at one and then at the other, and only the last rush ends in a long skid with its bell to them.
+    /// times without a stop, at one and then at the other, and only the last rush ends in a long skid with its bell to them. Echoes wear
+    /// it down as well, also through its shield (N427).
     /// </summary>
     public sealed partial class CustomsMachineBrain
     {
         /// <summary>However much is struck off it, an opening lasts this long (s).</summary>
         const float LeastOpen = 0.7f;
         const float RushAim = 6f;
+
+        /// <summary>So long after an opening echoes can't open it again (s).</summary>
+        const float StrainWaits = 1.2f;
 
         /// <summary>However fast they run round it, it goes after this long (s).</summary>
         const float LongestSwing = 1.2f;
@@ -22,6 +26,7 @@ namespace Echo.Bosses
 
         float _spent;
         float _roomShare;
+        float _sinceOpen;
         float _chainRest;
         int _rushesLeft;
         int _rushAt;
@@ -102,6 +107,20 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>
+        /// Echoes have worn it down: whatever it was about to do, it stands there open. False while it can't: asleep or waking, in the middle
+        /// of a rush or a spin, and while it is open or has only just got over that.
+        /// </summary>
+        public bool StrainOpens()
+        {
+            if (Phase == MachinePhase.Waking || Phase == MachinePhase.Charging || Phase == MachinePhase.Spinning || IsOpenForDamage || _sinceOpen < StrainWaits)
+            {
+                return false;
+            }
+
+            return Open(MachineOpening.Strain, _config.StrainOpenTime);
+        }
+
         /// <summary>Seconds until its rush reaches somebody who stands in its way; 0 when there is nobody.</summary>
         public float TimeToRush(IReadOnlyList<BossTarget> players)
         {
@@ -133,7 +152,7 @@ namespace Echo.Bosses
             Heaves = Chains = 0;
             HeavedThisTick = false;
             _wasWild = false;
-            _spent = 0f;
+            _spent = _sinceOpen = 0f;
             _roomShare = 1f;
             _chainRest = 0f;
             StopRushing();
@@ -160,7 +179,7 @@ namespace Echo.Bosses
         /// <summary>What was hard to win, or won by an echo, gives more room for blows.</summary>
         void GiveRoom(MachineOpening how)
         {
-            bool hard = how == MachineOpening.EchoBell || how == MachineOpening.Break || how == MachineOpening.Relay;
+            bool hard = how == MachineOpening.EchoBell || how == MachineOpening.Break || how == MachineOpening.Relay || how == MachineOpening.Strain;
             _roomShare = hard ? _config.HardWonRoom : how == MachineOpening.Parry ? _config.ParryRoom : 1f;
         }
 

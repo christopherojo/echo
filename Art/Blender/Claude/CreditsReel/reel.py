@@ -32,20 +32,13 @@ PICTURES = {
     "hare": ("Reel", "hare", TALL, 1.05, (0, -.01)),
     "coast": ("WarFront", "land", WIDE, 1., (0, 0)),
     "machine": ("Reel", "machine", TALL, 1.05, (-.01, 0)),
-    "guardlord": ("WarFront", "waits", TALL, 1., (0, 0)),
     "lantern": ("SaltPans", "memory", TALL, 1., (0, 0)),
     "pans": ("SaltPans", "land", WIDE, 1., (0, 0)),
-    "ray": ("SaltPans", "waits", TALL, 1., (.05, 0)),
     "afraid": ("Greenwood", "memory", WIDE, 1., (0, 0)),
     "wood": ("Greenwood", "land", WIDE, 1., (0, 0)),
-    "stag": ("Greenwood", "waits", TALL, 1., (0, 0)),
     "march": ("Highmarch", "land", WIDE, 1., (0, 0)),
-    "wayguards": ("Highmarch", "waits", TALL, 1., (0, 0)),
     "pass": ("BuriedPass", "land", WIDE, 1., (0, 0)),
-    "ram": ("BuriedPass", "waits", TALL, 1., (.02, 0)),
     "ashforge": ("Ashforge", "land", WIDE, 1., (0, 0)),
-    "pangolin": ("Ashforge", "waits", TALL, 1., (.05, 0)),
-    "keeper": ("Fenlight", "waits", TALL, 1., (.05, 0)),
     "heron": ("Reel", "heron", TALL, 1.12, (.05, -.02)),
     "valley": ("LostValley", "land", WIDE, 1., (0, 0)),
     "hounds": ("Reel", "hounds", TALL, 1., (.02, 0)),
@@ -68,6 +61,8 @@ ALONE = ("hold_back", "hold_bound", "let_morning", "stone_still", "stone_square"
 # Here only the king is to be seen, whoever that is. The game wants two cloths for each picture with cloaks: the second is empty.
 KING = ("hold_back", "hold_bound")
 # "out" (his lamp has gone out, the crown rises) stays as it was painted: LastChoice has been drawn anew since, without that panel.
+# So do those who waited at the end of each land, "guardlord", "ray", "stag", "wayguards", "ram", "pangolin" and "keeper": the pages between
+# the stages no longer show who waits there. Their pictures in Resources/CreditsReel are finished; nothing here makes them again.
 
 
 def edge(name, width, height, soft=46):

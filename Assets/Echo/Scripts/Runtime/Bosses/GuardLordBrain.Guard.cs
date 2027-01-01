@@ -20,6 +20,7 @@ namespace Echo.Bosses
     /// Why one blade alone gets little out of her (N231). Between her attacks she holds the shaft across whoever she faces, and she reads
     /// anybody who does the same again and again. Whoever strikes on at her guard gets the butt of the shaft, and so does whoever
     /// lingers at her back. A partner whom she doesn't face cuts freely, a parry of her lunge or of her second swing opens her, and an echo, which she can't read, throws her out of her guard or her wind-up.
+    /// The splinters that echoes leave in her do it once more. Whoever drinks near her has her at them.
     /// </summary>
     public sealed partial class GuardLordBrain
     {
@@ -36,6 +37,7 @@ namespace Echo.Bosses
 
             /// <summary>How long none of her attacks has been for them, while she fought (s).</summary>
             public float LeftAlone;
+            public bool Drinks;
         }
 
         readonly Dictionary<int, Foe> _foes = new Dictionary<int, Foe>();
@@ -50,6 +52,9 @@ namespace Echo.Bosses
         int _lungesParried;
         int _overlooked;
         float _roomShare;
+
+        /// <summary>Whom she goes for because they drink; -1 for nobody.</summary>
+        int _thirsty = -1;
 
         /// <summary>How many of them really stand there now. The bells ask for two people: that goes by this, not by <see cref="Together"/>.</summary>
         public int Living { get; private set; }
@@ -186,10 +191,7 @@ namespace Echo.Bosses
                     return GuardedBlow.Through;
                 }
 
-                EchoOpenings++;
-                _echoRest = _config.EchoRest;
-                Expose(_config.EchoOpenTime);
-                _roomShare = _config.EchoRoom;
+                GiveWay(_config.EchoOpenTime);
                 return GuardedBlow.Opened;
             }
 
@@ -221,6 +223,30 @@ namespace Echo.Bosses
             return GuardedBlow.Caught;
         }
 
+        /// <summary>
+        /// Echoes have worn her down (N427): she stands open as after a parry. False while she can't: in the middle of a blow or in the air, behind
+        /// her ward or on her way to raise it, and after any other opening until she has struck back once.
+        /// </summary>
+        public bool StrainOpens()
+        {
+            if (!Shaken || _stoodOpen)
+            {
+                return false;
+            }
+
+            GiveWay(_config.ParryOpenTime);
+            return true;
+        }
+
+        /// <summary>Echoes throw her open. The next one can't do it at once again.</summary>
+        void GiveWay(float seconds)
+        {
+            EchoOpenings++;
+            _echoRest = _config.EchoRest;
+            Expose(seconds);
+            _roomShare = _config.EchoRoom;
+        }
+
         /// <summary>While the bells feed her ward her resolve grows back: whoever leaves them alone fights her for longer.</summary>
         /// <param name="feeding">As much as so many of two bells give.</param>
         /// <returns>What is left of it now (0 to 1).</returns>
@@ -233,8 +259,11 @@ namespace Echo.Bosses
         /// <summary>An attack of hers is over, she stands on the ground, and no second one follows it.</summary>
         public bool Recovering => TryMove(out LordMove move) && EndsWithIt && PhaseTime > move.HitTo + 0.05f && Phase != LordPhase.Heel && Phase != LordPhase.Butt;
 
-        /// <summary>An echo's blow throws her now: on guard, while she still winds up, or after a blow of hers. Not in the air, and not in the middle of one.</summary>
-        bool Shaken => OnGuard && _warded >= Stage || Recovering || Phase != LordPhase.Leap && TryMove(out LordMove move) && PhaseTime < move.Lock;
+        /// <summary>
+        /// An echo's blow throws her now: on guard, while she still winds up, or after a blow of hers. Not in the air, not in the middle of one, and
+        /// not once her next ward waits.
+        /// </summary>
+        bool Shaken => _warded >= Stage && (OnGuard || Recovering || Phase != LordPhase.Leap && TryMove(out LordMove move) && PhaseTime < move.Lock);
 
         Foe FoeOf(int id)
         {
@@ -252,12 +281,12 @@ namespace Echo.Bosses
             Living = Caught = EchoOpenings = 0;
             _caught = _lunges = _lungesParried = _overlooked = 0;
             _sinceCaught = Never;
-            _answerTo = -1;
+            _answerTo = _thirsty = -1;
             _heelRest = _echoRest = _hold = 0f;
             _roomShare = 1f;
         }
 
-        /// <summary>Who stands still, who stands behind her, and how long ago each of them struck.</summary>
+        /// <summary>Who stands still, who stands behind her, who drinks, and how long ago each of them struck.</summary>
         void Watch(float deltaTime, IReadOnlyList<BossTarget> players)
         {
             _heelRest = Mathf.Max(0f, _heelRest - deltaTime);
@@ -270,6 +299,7 @@ namespace Echo.Bosses
                 foe.SinceStruck = Later(foe.SinceStruck, deltaTime);
                 foe.SinceMove = Later(foe.SinceMove, deltaTime);
                 Vector2 at = Flat(player.Position), offset = at - Position;
+                Notice(player, foe, offset.magnitude);
                 if (!player.Alive)
                 {
                     foe.Still = foe.Behind = foe.LeftAlone = 0f;
@@ -285,6 +315,22 @@ namespace Echo.Bosses
                 bool behind = offset.magnitude <= _config.HeelReach && Vector2.Angle(Facing, offset) >= _config.HeelFrom;
                 foe.Behind = behind && Phase != LordPhase.Open ? foe.Behind + deltaTime : 0f;
             }
+        }
+
+        /// <summary>Somebody begins to drink: every other time she goes for them as soon as she is on guard, if they still drink then.</summary>
+        void Notice(in BossTarget player, Foe foe, float distance)
+        {
+            bool drinks = player.Alive && player.Drinking;
+            if (drinks && !foe.Drinks && Dueling && distance <= _config.DrinkReach && _dice.NextDouble() < _config.DrinkAnswer)
+            {
+                _thirsty = player.Id;
+            }
+            else if (!drinks && _thirsty == player.Id)
+            {
+                _thirsty = -1;
+            }
+
+            foe.Drinks = drinks;
         }
 
         static float Later(float since, float deltaTime) => since < Never ? since + deltaTime : Never;
@@ -333,6 +379,7 @@ namespace Echo.Bosses
         {
             _answerTo = -1;
             _caught = 0;
+            _stoodOpen = false;
             _heelRest = BossNumbers.Rest(_config.HeelRest);
             _after = OnGuard ? _targetId : -1;
             _targetId = at;

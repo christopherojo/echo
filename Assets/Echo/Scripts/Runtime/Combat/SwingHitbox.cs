@@ -28,16 +28,17 @@ namespace Echo.Combat
         /// <param name="stoppedAttack">True if that stopped any target's attack.</param>
         public bool Apply(Collider[] buffer, HashSet<IHittable> alreadyHit, out bool hitFoe, out bool stoppedAttack)
         {
-            return Apply(buffer, alreadyHit, out hitFoe, out stoppedAttack, null);
+            return Apply(buffer, alreadyHit, out hitFoe, out _, out stoppedAttack, null);
         }
 
         /// <summary>Hits every target inside that is not in <paramref name="alreadyHit"/> yet and reports each landed foe hit.</summary>
-        public bool Apply(Collider[] buffer, HashSet<IHittable> alreadyHit, out bool hitFoe, out bool stoppedAttack,
+        /// <param name="gotThrough">True if at least one foe had no shield in its way.</param>
+        public bool Apply(Collider[] buffer, HashSet<IHittable> alreadyHit, out bool hitFoe, out bool gotThrough, out bool stoppedAttack,
             Action<IHittable, Vector3> onHitTarget)
         {
             int count = Physics.OverlapBoxNonAlloc(Center, Size * 0.5f, buffer, Rotation, Physics.AllLayers, QueryTriggerInteraction.Collide);
             bool landed = false;
-            hitFoe = stoppedAttack = false;
+            hitFoe = gotThrough = stoppedAttack = false;
             for (int i = 0; i < count; i++)
             {
                 Collider col = buffer[i];
@@ -49,6 +50,7 @@ namespace Echo.Combat
 
                 Vector3 hitCenter = col.bounds.center;
                 bool isFoe = target.IsFoe;
+                gotThrough |= isFoe && !target.IsShieldedFrom(Hit);
                 stoppedAttack |= target.ReceiveHit(Hit);
                 hitFoe |= isFoe;
                 landed = true;

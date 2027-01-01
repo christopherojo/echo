@@ -117,6 +117,7 @@ namespace Echo.Bosses
     /// plain blow that asks to be parried and throws it down for long. Of a row of punches only the last one parried does the same: its other
     /// blows a parry stops and no more, and its whole weight (leaps, dives, both fists) no blade stops at all. With half its health gone it bursts out of its armour, is quicker,
     /// chains more leaps and kicks, and dives feet first off the wall round the court. It never does the same chain twice running.
+    /// Enough of the players' echoes throw it on its haunches out of nearly anything (N427).
     /// <see cref="Chain"/> says how many attacks come in a row before it is open (N351): every link of a chain of its own that can hurt
     /// counts as one, and while the row isn't over it goes straight into the next chain that fits.
     /// </summary>
@@ -219,6 +220,16 @@ namespace Echo.Bosses
         Vector3 _to;
         float _fromHeight;
         float _toHeight;
+
+        /// <summary>Once it is up again it can't be brought down at once: so long at least (s), and how long it has been.</summary>
+        const float Recovers = 1.2f;
+        float _sinceOpen;
+
+        /// <summary>What was left of its health as it was thrown on its haunches.</summary>
+        float _openedAt = 1f;
+
+        /// <summary>Who has a flask at their lips and has been thought about.</summary>
+        readonly HashSet<int> _drinks = new HashSet<int>();
 
         /// <param name="seed">For the order of its chains.</param>
         public MillHareBrain(MillHareConfig config, Vector3 arenaCentre, Vector3 home, Vector3 homeFacing, int seed = 1)
@@ -325,6 +336,9 @@ namespace Echo.Bosses
         /// <summary>The share of a blow's damage that counts.</summary>
         public float DamageShare => IsOpen ? 1f : _config.GuardedShare;
 
+        /// <summary>So much of a blow its health takes now, in shares of the whole: on its haunches it loses only so much.</summary>
+        public float Bears(float share) => Phase == HarePhase.Reel ? Mathf.Clamp(HealthLeft - _openedAt + _config.OpenMost, 0f, share) : share;
+
         /// <summary>Back to the start: dormant at home in its armour, nothing on its way.</summary>
         public void Reset()
         {
@@ -348,6 +362,9 @@ namespace Echo.Bosses
             _sweepWay = 1;
             _sinceHaymaker = _config.HaymakerEvery; // Right after the first leap, so everyone meets it early.
             _perchHurt = 0f;
+            _sinceOpen = Recovers;
+            _openedAt = 1f;
+            _drinks.Clear();
             _lastChain = null;
             Enter(HarePhase.Dormant);
         }
@@ -392,6 +409,35 @@ namespace Echo.Bosses
         }
 
         /// <summary>
+        /// The players' echoes have worn it down: it is thrown on its haunches, also off the wall. False if that can't be now: high in the air,
+        /// while it changes, while it is open anyway, and just after it was.
+        /// </summary>
+        public bool StrainOpens()
+        {
+            switch (Phase)
+            {
+                case HarePhase.Dormant:
+                case HarePhase.Rouse:
+                case HarePhase.Hop:
+                case HarePhase.Leap:
+                case HarePhase.Dive:
+                case HarePhase.Splat:
+                case HarePhase.Reel:
+                case HarePhase.Shed:
+                case HarePhase.Defeated:
+                    return false;
+            }
+
+            if (IsOpen || _sinceOpen < Recovers)
+            {
+                return false;
+            }
+
+            Reel(_config.StrainReel);
+            return true;
+        }
+
+        /// <summary>
         /// Somebody parried its feet or fists. True if that throws it on its haunches: the slow blow does, and the last punch of a row.
         /// Anything else it goes on from.
         /// </summary>
@@ -432,6 +478,7 @@ namespace Echo.Bosses
                 Shed();
             }
 
+            _sinceOpen = IsOpen ? 0f : _sinceOpen + dt;
             float before = PhaseTime;
             PhaseTime += dt * Pace;
             switch (Phase)
@@ -677,6 +724,15 @@ namespace Echo.Bosses
 
         bool AnswerTo(BossTarget player, IReadOnlyList<BossTarget> players)
         {
+            if (!player.Drinking)
+            {
+                _drinks.Remove(player.Id);
+            }
+            else if (_drinks.Add(player.Id) && _rowDice.NextDouble() < _config.DrinkAnswer)
+            {
+                return Try(player.Id, players, Step.Stones);
+            }
+
             Vector3 offset = Flat(player.Position) - Position;
             float away = offset.magnitude;
             float angle = away > 0.01f ? Vector3.Angle(Facing, offset) : 0f;

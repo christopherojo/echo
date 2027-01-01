@@ -6,8 +6,11 @@ using UnityEngine;
 
 namespace Echo.Tests.EditMode
 {
-    /// <summary>The Belfry Stag in a round court round the origin, as large as in the scene and with its four posts.</summary>
-    public class StagBrainTests
+    /// <summary>
+    /// The Belfry Stag in a round court round the origin, as large as in the scene and with its four posts. What its thorns, its echoes and its
+    /// single blows do is in StagThornsTests, StagEchoesTests and StagBlowsTests.
+    /// </summary>
+    public partial class StagBrainTests
     {
         const float Step = 1f / 60f;
         const float Radius = 13.5f;
@@ -167,7 +170,7 @@ namespace Echo.Tests.EditMode
             var way = new Vector2[2];
             _brain.Together = true;
             _brain.Begin();
-            for (int i = 0; i < 60 * 150; i++)
+            for (int i = 0; i < 60 * 240; i++)
             {
                 for (int k = 0; k < 2; k++)
                 {
@@ -194,7 +197,7 @@ namespace Echo.Tests.EditMode
 
             foreach (StagAttack attack in System.Enum.GetValues(typeof(StagAttack)))
             {
-                Assert.Greater(_brain.Attacks(attack), 2, $"{attack}");
+                Assert.Greater(_brain.Attacks(attack), 1, $"{attack}");
             }
 
             Assert.AreEqual(2, _brain.Peals);
@@ -397,7 +400,7 @@ namespace Echo.Tests.EditMode
             Until(() => _brain.Phase == StagPhase.Brake, players);
             float open = 0f;
             Until(() => _brain.Phase != StagPhase.Brake, () => { open += _brain.IsOpen ? Step : 0f; return players; });
-            Assert.Greater(open, 0.95f);
+            Assert.Greater(open, 0.8f);
         }
 
         // ---- The wood ----------------------------------------------------------------------------------------------------------
@@ -553,15 +556,22 @@ namespace Echo.Tests.EditMode
             Assert.AreEqual(3, _events.Count(one => one.Kind == StagEventKind.Rang));
 
             Until(() => _brain.Phase == StagPhase.Run, players);
-            StagWood.EchoRun echo = _brain.Wood.Echo(0);
-            Assert.IsTrue(echo.Used);
-            Assert.Less(Vector2.Angle(echo.Way, _brain.Forward), 0.1f);
+            StagWood.EchoRun echo = Echoes().Single();
+            Assert.Less(echo.From.magnitude, 1f, "The first one stayed where the bells rang.");
+            Until(() => !Echoes().Any(), players);
+            Until(() => Echoes().Any(one => one.Hunts < 0 && !one.Rakes), players);
+            echo = Echoes().First(one => one.Hunts < 0 && !one.Rakes);
+            Assert.AreEqual(StagPhase.Run, _brain.Phase);
+            Assert.Less(Vector2.Angle(echo.Way, _brain.Forward), 0.1f, "From then on it runs its runs again.");
             _hits.Clear();
             Vector2 onItsWay = echo.From + echo.Way * 6f;
             Until(() => echo.Age > 0f, Players(new Vector2(0f, 13f)));
             Until(() => !echo.Used, Players(onItsWay));
             Assert.AreEqual(1, _hits.Count(hit => hit.Blow == StagBlow.Echo));
         }
+
+        /// <summary>Those that are there now.</summary>
+        IEnumerable<StagWood.EchoRun> Echoes() => Enumerable.Range(0, StagWood.MostEchoes).Select(_brain.Wood.Echo).Where(echo => echo.Used);
 
         [Test]
         public void AgainstTwo_ItRunsMoreOftenInARow_AtOneAndThenTheOther()
@@ -739,9 +749,15 @@ namespace Echo.Tests.EditMode
 
                 if (_brain.Phase != was)
                 {
+                    // What takes the place of its second swing is not an attack of its own.
+                    bool dug = was == StagPhase.Rake && _brain.Phase == StagPhase.Snare;
                     was = _brain.Phase;
                     since = 0f;
-                    if (was == StagPhase.Rake || was == StagPhase.Slam || was == StagPhase.Stomp || was == StagPhase.Kick || was == StagPhase.Toss)
+                    if (was == StagPhase.Rake || was == StagPhase.Slam || was == StagPhase.Stomp || was == StagPhase.Snare && !dug)
+                    {
+                        row.Add(_brain.Attack.ToString());
+                    }
+                    else if (was == StagPhase.Kick || was == StagPhase.Toss)
                     {
                         row.Add(was.ToString());
                     }

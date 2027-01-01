@@ -47,6 +47,14 @@ The owner's words, numbered: [2026-12-26-owner-notes-3.md](../playtests/2026-12-
 | **H Hard on purpose** | "No healing before bosses" on the testing page, always so with Impossible: the wells stand dry | N401 |
 | **L Lights and lists** | Sword and diamond over each bell in its owner's colour, also at the gates with two discs; None, Some, All and Custom on the upgrade stone, without the flowers; one sees where one is on both lists of the Training Ground; its bows rest while nobody is close, and are quieter | N403, N404, N405 |
 | **B Versions** | One number for each shared build, and what it brought, in the [README](../../README.md); this one is 1.4.0 | N400 |
+| **E4 Echoes that count** | They come sooner, go after their foe, up to three at once, strike harder, open bosses, and lend a hand in the middle of a jump, a roll, a heavy or a parry; "Echo delay" among the cheats | N417, N418, N419, N425, N427, N428 |
+| **B3 Bosses, harder and fairer** | Every blow hits where one sees it; more health by default; new attacks and their own echoes for the Stag, the Drum Captain, the Ram, the Pangolin, the Cablewright, the double and the last boss; what other games' bosses do better ([compared](../analysis/2026-12-31-boss-fights-compared.md)) | N406, N407, N408, N409, N411, N412, N413, N414, N415, N416, N426 |
+| **D2 The drum's stadium** | Stands full of people who cheer, a march that follows the fight, wind and snowballs | N410 |
+| **S3 Story between the stages** | The king with each guard, what an echo is, no picture of who waits next; before a fight the boss notices you | N420, N421, N422 |
+| **T4 The Tangled Mile** | A stage halfway: a lesson for each echo move, which opens there and not before, some foes, and a course against the clock with bronze, silver and gold | N429, N431 |
+| **N2 Near the edge** | Whoever falls lies where they last stood, not at the checkpoint | N423 |
+| **F2 Small faults** | Highmarch's boards for three and four, the Snarebloom's sign, the Cablewright's pins, Fenlight's jar and last float, Ashforge's wheel, short warnings on Impossible | N424 |
+| **V Videos** | Every boss with all its attacks | N430 |
 | **W Next** | More guard bosses on side branches; proposals for difficulty, a new ability, the map after the stats and new ideas in [NEXT_IDEAS.md](../design/NEXT_IDEAS.md), waiting for the owner's pick; more echoes for the double by difficulty (proposed) | N329, N331, N332, N333, N334, N335, N360 |
 
 **Questions, not work:** N227 (what a streak counts), N228 (what to compete for): answered to the owner, who chose: collectibles take the place of "hardest blow" (N267).

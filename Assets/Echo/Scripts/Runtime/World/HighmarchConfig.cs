@@ -25,6 +25,9 @@ namespace Echo.World
         [Tooltip("Countdown duration before a triggered one-shot board drops (s).")]
         [Min(0.05f)] public float OneShotDropTime = 0.5f;
 
+        [Tooltip("With more than two playing: so much longer for each of them beyond two who is still behind as somebody touches it (s).")]
+        [Min(0f)] public float OneShotForEach = 0.4f;
+
         [Header("Falling off a bridge")]
         [Tooltip("This far below the deck counts as fallen (m).")]
         [Min(0.5f)] public float BridgeFallDepth = 2f;

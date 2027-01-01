@@ -87,6 +87,9 @@ namespace Echo.Enemies
         public float Trembles => Together ? _config.TrembleTime : _config.TrembleTimeAlone;
         public float ToBite => Trembles + _config.SnapTime * Meets;
 
+        /// <summary>Until its petals meet (s), for the sign to parry; 0 while it isn't about to snap.</summary>
+        public float ToSnap => State == SnareState.Tremble ? ToBite - Time : State == SnareState.Snap && !_snapped ? Mathf.Max(0f, _config.SnapTime * Meets - Time) : 0f;
+
         /// <summary>How far it has come below the ground (0 to 1).</summary>
         public float Way => State == SnareState.Under ? Mathf.Clamp01(Time / _under) : 0f;
 

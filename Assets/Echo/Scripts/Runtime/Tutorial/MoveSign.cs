@@ -130,6 +130,7 @@ namespace Echo.Tutorial
             Sprite jump = glyphs.ButtonOf(GameButton.Jump, pad, PadOf);
             Sprite light = glyphs.ButtonOf(GameButton.Attack, pad, PadOf);
             Sprite heavy = glyphs.ButtonOf(GameButton.HeavyAttack, pad, PadOf);
+            Sprite echo = glyphs.ButtonOf(GameButton.Echo, pad, PadOf);
             return ability switch
             {
                 PlayerAbility.ChargedHeavy => (heavy, null),
@@ -137,7 +138,11 @@ namespace Echo.Tutorial
                 PlayerAbility.RollingLunge => (roll, heavy),
                 PlayerAbility.AerialSlash => (jump, light),
                 PlayerAbility.PlungingSmash => (jump, heavy),
-                _ => (glyphs.ButtonOf(GameButton.Echo, pad, PadOf), null),
+                PlayerAbility.EchoPush => (jump, echo),
+                PlayerAbility.EchoDodge => (roll, echo),
+                PlayerAbility.EchoStrike => (heavy, echo),
+                PlayerAbility.EchoGuard => (glyphs.ButtonOf(GameButton.Parry, pad, PadOf), echo),
+                _ => (echo, null),
             };
         }
 

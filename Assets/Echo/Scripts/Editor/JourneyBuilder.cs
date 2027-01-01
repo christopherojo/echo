@@ -29,7 +29,7 @@ namespace Echo.Editor
         static readonly string[] Stages =
         {
             SceneNames.Awakening, SceneNames.WarFront, SceneNames.SaltPans, SceneNames.Greenwood, SceneNames.Highmarch, SceneNames.MusterGround,
-            SceneNames.BuriedPass, SceneNames.Ashforge, SceneNames.LastSpan, SceneNames.Fenlight, SceneNames.FenFerry, SceneNames.LostValley, SceneNames.OldCapital,
+            SceneNames.BuriedPass, SceneNames.TangledMile, SceneNames.Ashforge, SceneNames.LastSpan, SceneNames.Fenlight, SceneNames.FenFerry, SceneNames.LostValley, SceneNames.OldCapital,
         };
 
         /// <summary>The stage that comes after this one; empty after the last.</summary>
@@ -87,6 +87,14 @@ namespace Echo.Editor
             light.FindProperty("_to").vector3Value = ground;
             light.ApplyModifiedPropertiesWithoutUndo();
             return exit;
+        }
+
+        /// <summary>A way out behind a boss's court stays shut until that boss has fallen, whichever way anybody got round the court's own gate.</summary>
+        internal static void Guard(StageExit exit)
+        {
+            var way = new SerializedObject(exit);
+            way.FindProperty("_guard").objectReferenceValue = UnityEngine.Object.FindObjectsByType<BossGround>(FindObjectsSortMode.None).Single();
+            way.ApplyModifiedPropertiesWithoutUndo();
         }
 
         [MenuItem("Echo/Build Journey (roads and exits)")]

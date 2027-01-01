@@ -17,7 +17,7 @@ namespace Echo.Editor
 {
     /// <summary>
     /// Puts the Drum Captain onto the Muster Ground, with her lost company and her drum by itself. The model and its takes are
-    /// Art/Blender/Claude/DrumCaptain, the sounds Art/Audio/Claude/make_drum.py.
+    /// Art/Blender/Claude/DrumCaptain, the sounds Art/Audio/Claude/make_drum.py and make_bosses.py.
     /// </summary>
     static class DrumCaptainBuilder
     {
@@ -154,6 +154,7 @@ namespace Echo.Editor
             serialized.FindProperty("_drumLeft").objectReferenceValue = left;
             serialized.FindProperty("_debrisMaterial").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
             serialized.FindProperty("_glintMaterial").objectReferenceValue = ArenaSceneBuilder.ParryGlintMaterial();
+            serialized.FindProperty("_shade").objectReferenceValue = GreenwoodFoeBuilder.Shade();
             serialized.FindProperty("_bar").objectReferenceValue = SaltcoastUpperBuilder.Bar(hud, "Drum Captain");
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return captain;

@@ -41,6 +41,9 @@ namespace Echo.Training
             _guard = new ShieldGuard(_config);
         }
 
+        public bool IsShieldedFrom(in HitInfo hit) =>
+            !_guard.IsBroken && FacingGuard.Stops(Facing, new Vector2(hit.Direction.x, hit.Direction.z), _config.Cover);
+
         public bool ReceiveHit(in HitInfo hit)
         {
             int heavyPower = hit.IsHeavy ? (hit.IsChargedHeavy ? 2 : 1) : 0;

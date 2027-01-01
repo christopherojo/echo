@@ -1201,7 +1201,13 @@ namespace Echo.Tests.PlayMode
             Assert.That(Object.FindAnyObjectByType<StageExit>(), Is.Null);
             yield return ToTheWard();
             _lord.SilenceBells();
-            _lord.ReceiveHit(new HitInfo(_lord.Resolve.Current - 1f, AttackKind.Light, 0, Vector3.forward, 0f));
+            _lord.ReceiveHit(new HitInfo(_lord.Resolve.Current, AttackKind.Light, 0, Vector3.forward, 0f));
+            yield return Until(() => _lord.IsWarded, 8f, "No blow skips her second ward");
+            One.Life.Health.Restore();
+            yield return Until(() => !One.IsStunned, 2f, "On their feet");
+            _lord.Resolve.Set(1f);
+            _lord.Brain.ResolveLeft = _lord.Resolve.Fraction;
+            _lord.SilenceBells();
             Put(One, FromHer(1.5f));
             yield return Face(Keys, One, _lord.transform.position);
             yield return Do(Keys, Act.Light, () => One.IsAttacking, "The last cut");

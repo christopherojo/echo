@@ -13,7 +13,8 @@ namespace Echo.Bosses
     /// <summary>
     /// One of the two Hounds in the scene: poses its model as the <see cref="HoundsBrain"/> says and takes the blades. On its guard its
     /// plates turn every one away and its light is out. While it is open its ribs burst with light, it sags and pants, and every
-    /// blade counts. A fallen one's light beats faster and faster while it wakes.
+    /// blade counts. A fallen one's light beats faster and faster while it wakes. The blows of echoes leave splinters on it even where
+    /// they only ring (<see cref="BossStrain"/>), and enough of those throw it back.
     /// </summary>
     public sealed class ValleyHound : MonoBehaviour, IHittable
     {
@@ -49,6 +50,9 @@ namespace Echo.Bosses
         /// <summary>One swing may reach two parts of it; it counts once (s).</summary>
         const float OneSwing = 0.18f;
 
+        /// <summary>The splinters that echoes leave on it circle so far outside its body (m).</summary>
+        const float SplintersOut = 0.45f;
+
         static readonly int StrengthId = Shader.PropertyToID("_Strength");
         static readonly int FadeId = Shader.PropertyToID("_Fade");
 
@@ -73,6 +77,8 @@ namespace Echo.Bosses
         BossHitZones _zones;
         BossHitZones.Zone _left, _right, _face, _back;
         readonly Dictionary<(int, bool, AttackKind, int), float> _swings = new Dictionary<(int, bool, AttackKind, int), float>();
+        readonly Dictionary<(int, bool, AttackKind, int), float> _stuck = new Dictionary<(int, bool, AttackKind, int), float>();
+        BossStrain _strain;
         bool _solid = true;
         bool _rang;
         bool _counted;
@@ -87,7 +93,8 @@ namespace Echo.Bosses
         public int Rings { get; private set; }
         public int Cuts { get; private set; }
 
-        public void Wake(HoundsBrain brain, int index, HoundsConfig config)
+        /// <param name="players">How many play now.</param>
+        public void Wake(HoundsBrain brain, int index, HoundsConfig config, System.Func<int> players)
         {
             _brain = brain;
             _dog = brain.Dog(index);
@@ -108,6 +115,7 @@ namespace Echo.Bosses
             _reel = new HitReel(_animator.gameObject, white: 0.45f);
             _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
             _block = new MaterialPropertyBlock();
+            _strain = BossStrain.On(_heart, config.BodyRadius + SplintersOut, players);
 
             // As drawn: the ribs 0.3 m to either side of the heart, the face, the blades on its back.
             _zones = BossHitZones.Create(transform, _animator.gameObject, _debrisMaterial, _light, core: 0.2f);
@@ -127,7 +135,13 @@ namespace Echo.Bosses
         {
             float share = _brain.ShareOf(_dog.Index, new Vector2(hit.Direction.x, hit.Direction.z), hit.Kind == AttackKind.AerialHeavy);
             var swing = (hit.AttackerIndex, hit.IsEcho, hit.Kind, hit.StepIndex);
-            if (_swings.TryGetValue(swing, out float last) && Time.time >= last && Time.time - last < OneSwing)
+            if (hit.IsEcho && !_dog.IsDown && !_brain.IsWon && !Has(_stuck, swing))
+            {
+                _stuck[swing] = Time.time;
+                _strain.Strike(hit);
+            }
+
+            if (Has(_swings, swing))
             {
                 return false;
             }
@@ -147,6 +161,11 @@ namespace Echo.Bosses
             HoundAct was = _dog.Act;
             bool down = _dog.IsDown;
             _brain.Hurt(_dog.Index, damage, takes);
+            if (_dog.IsDown)
+            {
+                _strain.Clear();
+            }
+
             StageStats.Current?.RecordDamageDone(hit.AttackerIndex, before - _dog.Health, _brain.IsWon, boss: true);
             _dog.Still = Mathf.Max(_dog.Still, hit.HitStop);
             _reel.Hit(hit.HitStop);
@@ -161,6 +180,22 @@ namespace Echo.Bosses
 
             return !down && _dog.Act == HoundAct.Reel && was != HoundAct.Reel;
         }
+
+        /// <summary>This very swing has already reached another part of it.</summary>
+        static bool Has(Dictionary<(int, bool, AttackKind, int), float> swings, (int, bool, AttackKind, int) swing) =>
+            swings.TryGetValue(swing, out float last) && Time.time >= last && Time.time - last < OneSwing;
+
+        /// <summary>With enough splinters on it, it is thrown back as soon as it can be.</summary>
+        public void GiveWay()
+        {
+            if (_strain.IsDue && _brain.StrainOpens(_dog.Index))
+            {
+                _strain.Spend();
+            }
+        }
+
+        /// <summary>A new try, or the end: no splinter is left on it.</summary>
+        public void Unburden() => _strain.Clear();
 
         /// <summary>One ring for all that only rang this frame, and none if the same frame also brought a blow that counts.</summary>
         void ShowRing()
@@ -440,7 +475,7 @@ namespace Echo.Bosses
                 }
             }
 
-            ParryCue.Show(_glint, _jaw.position, BossNumbers.RealTime(soonest), _config.ParryCueTime, _heart.position);
+            ParryCue.Show(_glint, _jaw.position, BossNumbers.RealTime(soonest, ValleyHounds.Tell(_config, _brain)), _config.ParryCueTime, _heart.position);
         }
 
         public void HideCue() => _glint.Hide();

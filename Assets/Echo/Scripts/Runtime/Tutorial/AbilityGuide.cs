@@ -154,6 +154,22 @@ namespace Echo.Tutorial
                 {
                     ReportLearned(PlayerAbility.PlantedEcho);
                 }
+
+                switch (caster.LastHelp)
+                {
+                    case EchoHelpKind.Push:
+                        ReportLearned(PlayerAbility.EchoPush);
+                        break;
+                    case EchoHelpKind.Dodge:
+                        ReportLearned(PlayerAbility.EchoDodge);
+                        break;
+                    case EchoHelpKind.Strike:
+                        ReportLearned(PlayerAbility.EchoStrike);
+                        break;
+                    case EchoHelpKind.Guard:
+                        ReportLearned(PlayerAbility.EchoGuard);
+                        break;
+                }
             }
         }
 

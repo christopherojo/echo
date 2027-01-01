@@ -90,11 +90,11 @@ No kneeling, no letting go: he is dead.
 
 | | Two | Alone |
 |---|---|---|
-| a piece in parts 1 and 2 | 300 | 125 |
-| a piece in parts 3 and 4 (1.6 times) | 480 | 200 |
-| all together | 3120 | 1300 |
+| a piece in parts 1 and 2 | 1000 | 460 |
+| a piece in parts 3 and 4 (1.6 times) | 1600 | 736 |
+| all together | 10400 | 4784 |
 
-Meant to last 5 to 6 minutes for two very skilled players. Not measured: `KeeperMeasured` (`-keeperFights`) does that. In a rough simulation of the rules alone (no way to walk round, no camera, nobody who hesitates)
+Since 2026-12-31 (D106); before it was 300 and 125, and two players were through in little more than a minute. Meant to last about 4 minutes, for two and alone. Not measured: `KeeperMeasured` (`-keeperFights`) does that. In a rough simulation of the rules alone (no way to walk round, no camera, nobody who hesitates)
 the change of `ShutShare` from 0.25 to 0.4 makes the fight about a sixth shorter. If it is too short, raise `PieceHealth` first, not the resistance; if it is too long, lower `PieceHealth`, then `EchoPieces`.
 
 ## Three and four (D87, 2026-12-29; not played yet)

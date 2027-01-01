@@ -13,15 +13,15 @@ MonoBehaviour:
   m_Name: ValleyHounds
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.HoundsConfig
   Size: 1.5
-  MaxHealth: 330
-  PartnerHealth: 220
+  MaxHealth: 400
+  PartnerHealth: 280
   AloneDamage: 1
   RibsAngle: 58
   OpenShare: 1.25
   ElsewhereShare: 0.5
   AboveShare: 0.15
-  OpenLimit: 65
-  OpenLimitTogether: 105
+  OpenLimit: 80
+  OpenLimitTogether: 130
   WakeTime: 4.8
   WakeTimeAlone: 7.5
   UnwatchedPace: 0.2

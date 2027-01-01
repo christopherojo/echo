@@ -17,6 +17,9 @@ namespace Echo.Editor
     public static class ThingsToFindBuilder
     {
         const string Source = "Art/Blender/Claude/ThingsToFind";
+
+        /// <summary>The couriers' seals were modelled with their road.</summary>
+        const string MileSource = "Art/Blender/Claude/TangledMileLand/FBX";
         const string Folder = "Assets/Echo/Art/ThingsToFind";
         const string Pictures = "Assets/Echo/Art/UI/ThingsToFind";
         const string ConfigPath = "Assets/Echo/Resources/ThingsToFind.asset";
@@ -30,6 +33,7 @@ namespace Echo.Editor
             (SceneNames.Greenwood, "TF_Owl", "owl", "d99a5c", false),
             (SceneNames.Highmarch, "TF_Parcel", "parcel", "e0586a", false),
             (SceneNames.BuriedPass, "TF_Bell", "bell", "f2c766", true),
+            (SceneNames.TangledMile, "TM_CourierSeal", "seal", "b9a6f2", false),
             (SceneNames.Ashforge, "TF_Salamander", "salamander", "ff9a4a", false),
             (SceneNames.Fenlight, "TF_Jar", "jar", "dff58a", false),
             (SceneNames.LostValley, "TF_Kite", "kite", "f4806f", false),
@@ -44,11 +48,11 @@ namespace Echo.Editor
             ArenaSceneBuilder.EnsureFolder(Pictures);
             Material painted = MillToSaltcoastBuilder.PaintedMaterial("TF_painted", outlined: true, Folder);
             painted.enableInstancing = true;
-            var materials = new Dictionary<string, Material> { ["TF_painted"] = painted };
+            var materials = new Dictionary<string, Material> { ["TF_painted"] = painted, ["TM_painted"] = painted };
             GameObject Model(string name)
             {
                 string path = $"{Folder}/{name}.fbx";
-                MillToSaltcoastBuilder.ImportModel($"{Source}/FBX/{name}.fbx", path, materials);
+                MillToSaltcoastBuilder.ImportModel(name.StartsWith("TM_") ? $"{MileSource}/{name}.fbx" : $"{Source}/FBX/{name}.fbx", path, materials);
                 return AssetDatabase.LoadAssetAtPath<GameObject>(path);
             }
 

@@ -10,7 +10,7 @@ namespace Echo.Bosses
     /// <summary>
     /// The Lantern Heron's echo: the same bird made of nothing but light. It stands where the real one stood, draws back as that did,
     /// and strikes in the old place once more. Up to four at a time; each fades as soon as its strike is over, or when somebody
-    /// brings light to where it aims.
+    /// brings light to where it aims. No sword meets it, but an echo of the players breaks it before it strikes (N427).
     /// </summary>
     public sealed class HeronEchoes
     {
@@ -23,6 +23,9 @@ namespace Echo.Bosses
         /// <summary>As it shows itself for the first time it steps out of the real one: so far to its side, for so long (m, s).</summary>
         const float StepAside = 5.5f, StepTime = 1.7f;
 
+        /// <summary>What can be struck of it: its legs, so far round its middle and so high (m); and only once so much of it can be seen (share).</summary>
+        const float LegsReach = 1.2f, LegsHeight = 5f, StruckFrom = 0.4f;
+
         static readonly int FadeId = Shader.PropertyToID("_Fade");
         static readonly Color Light = new Color(0.93f, 0.8f, 1f), Violet = new Color(0.7f, 0.36f, 1f);
 
@@ -32,6 +35,7 @@ namespace Echo.Bosses
             public Renderer[] Parts;
             public ClipPoser Poser;
             public StarFlash Glint;
+            public MemoryBody Legs;
 
             /// <summary>The strike it is here for; null: it is free.</summary>
             public HeronRepeat For;
@@ -46,6 +50,7 @@ namespace Echo.Bosses
         }
 
         readonly List<Bird> _birds = new List<Bird>();
+        readonly System.Action<HeronRepeat> _broken;
         readonly HeronConfig _config;
         readonly AnimationClip _spear, _wake;
         readonly Material _debris;
@@ -55,8 +60,11 @@ namespace Echo.Bosses
         /// <param name="model">The real one's body, as it is before anything is added to it.</param>
         /// <param name="bill">The tip of its bill, somewhere under that.</param>
         /// <param name="light">What its echo is made of (Echo/Memory).</param>
-        public HeronEchoes(Transform parent, GameObject model, Transform bill, AnimationClip spear, AnimationClip wake, HeronConfig config, float floor, Material light, Material glint, Material debris)
+        /// <param name="broken">An echo of the players has broken the one that stood there for this strike.</param>
+        public HeronEchoes(Transform parent, GameObject model, Transform bill, AnimationClip spear, AnimationClip wake, HeronConfig config, float floor, Material light, Material glint, Material debris,
+            System.Action<HeronRepeat> broken)
         {
+            _broken = broken;
             _config = config;
             _spear = spear;
             _wake = wake;
@@ -91,6 +99,7 @@ namespace Echo.Bosses
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 bird.Poser = new ClipPoser(animator, root.name);
                 bird.Glint = StarFlash.Create(parent, glint, StarHue.Gold);
+                bird.Legs = MemoryBody.On(root, LegsReach, LegsHeight, () => Struck(bird));
                 _birds.Add(bird);
             }
         }
@@ -266,11 +275,29 @@ namespace Echo.Bosses
         {
             if (Nearest(struck) is Bird bird)
             {
-                bird.Driven = true;
                 bird.Since = 0f;
-                ShardBurst.Spawn(_debris, bird.Bill.position, Vector3.up, Light, Violet, 26, 8f, 0.2f);
-                ShardBurst.Spawn(_debris, bird.Root.position + Vector3.up * 4f, Vector3.up, Light, Violet, 30, 7f, 0.24f);
+                Shatter(bird);
             }
+        }
+
+        /// <summary>One of the players' echoes met it on its feet: it strikes nobody any more.</summary>
+        void Struck(Bird bird)
+        {
+            if (bird.For == null || bird.Driven || bird.Since >= 0f)
+            {
+                return;
+            }
+
+            Shatter(bird);
+            bird.Legs.IsThere = false;
+            _broken(bird.For);
+        }
+
+        void Shatter(Bird bird)
+        {
+            bird.Driven = true;
+            ShardBurst.Spawn(_debris, bird.Bill.position, Vector3.up, Light, Violet, 26, 8f, 0.2f);
+            ShardBurst.Spawn(_debris, bird.Root.position + Vector3.up * 4f, Vector3.up, Light, Violet, 30, 7f, 0.24f);
         }
 
         Bird Nearest(Vector3 struck)
@@ -296,6 +323,7 @@ namespace Echo.Bosses
         void Fade(Bird bird)
         {
             bool there = bird.Shown > 0.01f;
+            bird.Legs.IsThere = bird.For != null && !bird.Driven && bird.Since < 0f && bird.Shown > StruckFrom;
             _block.SetFloat(FadeId, bird.Shown);
             foreach (Renderer part in bird.Parts)
             {

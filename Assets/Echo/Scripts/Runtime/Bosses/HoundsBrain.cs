@@ -171,6 +171,11 @@ namespace Echo.Bosses
         bool _steps;
         readonly Dictionary<int, Vector2> _lastSeen = new Dictionary<int, Vector2>();
         readonly Dictionary<int, Vector2> _going = new Dictionary<int, Vector2>();
+
+        // Who drinks, and whom one of them springs at for that; -1 for nobody.
+        readonly HashSet<int> _drinking = new HashSet<int>();
+        int _thirsty = -1;
+
         readonly int[] _done = new int[System.Enum.GetValues(typeof(HoundsFigure)).Length];
         IReadOnlyList<BossTarget> _players = System.Array.Empty<BossTarget>();
         HoundsConfig.Turn[] _turns = System.Array.Empty<HoundsConfig.Turn>();
@@ -301,6 +306,8 @@ namespace Echo.Bosses
             _waiting.Clear();
             _lastSeen.Clear();
             _going.Clear();
+            _drinking.Clear();
+            _thirsty = -1;
             _bumped.Clear();
             System.Array.Clear(_done, 0, _done.Length);
             _howls = _turn = _next = _wakes = _breaks = 0;
@@ -418,6 +425,15 @@ namespace Echo.Bosses
                 Vector2 speed = _lastSeen.TryGetValue(player.Id, out Vector2 last) ? Vector2.ClampMagnitude((at - last) / dt, 9f) : Vector2.zero;
                 _going[player.Id] = _going.TryGetValue(player.Id, out Vector2 before) ? Vector2.Lerp(before, speed, 1f - Mathf.Exp(-10f * dt)) : Vector2.zero;
                 _lastSeen[player.Id] = at;
+                if (!player.Alive || !player.Drinking)
+                {
+                    _drinking.Remove(player.Id);
+                    _thirsty = _thirsty == player.Id ? -1 : _thirsty;
+                }
+                else if (_drinking.Add(player.Id) && _dice.NextDouble() < _config.DrinkAnswer)
+                {
+                    _thirsty = player.Id;
+                }
             }
         }
 
@@ -604,6 +620,44 @@ namespace Echo.Bosses
             {
                 Reel(_dogs[index], Together ? _config.ReelOpenTogether : _config.ReelOpen);
             }
+        }
+
+        /// <summary>
+        /// Echoes have worn this one down (N427): it is thrown back as by a parry, out of the middle of a chain too, and away from the fallen
+        /// one if it bends over that. False while it can't be: open, down or getting up, in the air, only a memory, and while they come or howl.
+        /// </summary>
+        public bool StrainOpens(int index)
+        {
+            Hound dog = _dogs[index];
+            if (!dog.Solid || Figure == HoundsFigure.Arrive || Figure == HoundsFigure.Howl || IsWon)
+            {
+                return false;
+            }
+
+            if (dog.Act == HoundAct.Nudge)
+            {
+                BreakOff(dog);
+                return true;
+            }
+
+            bool can = !dog.IsOpen && (dog.IsFree || dog.Act switch
+            {
+                HoundAct.Charge => true,
+                HoundAct.Bite => true,
+                HoundAct.Snap => true,
+                HoundAct.Back => true,
+                HoundAct.Grab => true,
+                HoundAct.Flatten => true,
+                HoundAct.Flat => true,
+                HoundAct.Pounce => dog.Time < Hound.PounceUp || dog.Time > Hound.PounceAt + Late,
+                _ => false,
+            });
+            if (can)
+            {
+                Reel(dog, Together ? _config.ReelOpenTogether : _config.ReelOpen);
+            }
+
+            return can;
         }
 
         void Reel(Hound dog, float open)

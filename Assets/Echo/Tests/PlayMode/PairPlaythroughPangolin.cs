@@ -8,19 +8,28 @@ using UnityEngine;
 
 namespace Echo.Tests.PlayMode
 {
-    /// <summary>The Kiln Pangolin, fought by somebody who strikes the ball aside, gets out from under it when it leaps, and breaks the blades it leaves standing.</summary>
+    /// <summary>The Kiln Pangolin, fought by somebody who strikes the ball aside, gets out from under it when it leaps, breaks the blades it leaves standing, and sends their own echoes at its.</summary>
     sealed class PairPlaythroughPangolin : PairFight
     {
         readonly KilnPangolin _boss = Object.FindAnyObjectByType<KilnPangolin>();
         readonly KilnArena _arena = Object.FindAnyObjectByType<KilnArena>();
-        int _legs;
+        int _legs, _formed, _splits;
+
+        /// <summary>So many of its claws have come down in this rake.</summary>
+        int _claws;
+        bool _clawed;
 
         PangolinBrain B => _boss.Brain;
         protected override BossChain Chain => B?.Chain;
 
         public PairPlaythroughPangolin(PairSkill skill, int seed) : base(skill, seed)
         {
-            _boss.Happened += one => _legs += one.Kind == PangolinEventKind.Launch ? 1 : 0;
+            _boss.Happened += one =>
+            {
+                _legs += one.Kind == PangolinEventKind.Launch ? 1 : 0;
+                _formed += one.Kind == PangolinEventKind.EchoForms ? 1 : 0;
+                _splits += one.Kind == PangolinEventKind.StepsOut ? 1 : 0;
+            };
         }
 
         public override string Name => "Kiln Pangolin";
@@ -36,7 +45,21 @@ namespace Echo.Tests.PlayMode
 
         public override void Beat()
         {
+            // One opening costs it only so much; it takes a few of them.
+            B.GiveWay();
             _boss.ReceiveHit(Crushing(B.Forward));
+        }
+
+        public override void Tick()
+        {
+            if (B == null)
+            {
+                return;
+            }
+
+            bool claws = B.Swipe >= 0;
+            _claws = B.Phase != PangolinPhase.Rake ? 0 : _clawed && !claws ? _claws + 1 : _claws;
+            _clawed = claws;
         }
 
         protected override void Play(TestControls h, PlayerController p, int who, int players)
@@ -61,7 +84,7 @@ namespace Echo.Tests.PlayMode
 
             Vector2 me = Flat(p.transform.position), at = B.Position, fwd = B.Forward, rgt = new Vector2(fwd.y, -fwd.x), off = me - at;
             float along = Vector2.Dot(off, fwd), aside = Vector2.Dot(off, rgt);
-            Vector2 mid = B.Middle;
+            Vector2 mid = B.Middle, metal = B.PourAt;
             void Jump()
             {
                 if (_jumpRest[who] <= 0f)
@@ -98,7 +121,7 @@ namespace Echo.Tests.PlayMode
                     return -way;
                 }
 
-                if ((B.Pours || B.PourWarns) && (to - mid).magnitude < 5f)
+                if ((B.Pours || B.PourWarns) && (to - metal).magnitude < 5f)
                 {
                     return -way;
                 }
@@ -116,7 +139,7 @@ namespace Echo.Tests.PlayMode
 
                 if ((B.Pours || B.PourWarns) && h.Stick.sqrMagnitude > 0f)
                 {
-                    Vector2 m = me - mid;
+                    Vector2 m = me - metal;
                     if (m.magnitude < 6f && Vector2.Dot(h.Stick, -m) > 0f)
                     {
                         h.Stick = (h.Stick - m.normalized * Vector2.Dot(h.Stick, m.normalized) + m.normalized * 0.3f).normalized;
@@ -124,8 +147,49 @@ namespace Echo.Tests.PlayMode
                 }
             }
 
-            // The ball.
+            // Its echoes: whoever one of them reaches before the real one does strikes it to pieces, towards the real one, or gets out of its way.
             float blow = B.TimeToBlow(p.transform.position);
+            for (int i = 0; i < PangolinEchoes.Most; i++)
+            {
+                float echo = B.TimeToEcho(p.transform.position, i);
+                if (echo <= 0f || echo > 0.5f || blow > 0f && blow < echo)
+                {
+                    continue;
+                }
+
+                string ball = $"echo{i}.{_formed}";
+                if (Will(who, "p" + ball, 0.6f) && Will(who, ball, Skill))
+                {
+                    // One has to face what one parries; where that allows it, the real one, for the pieces fly where they look.
+                    Vector2 comes = B.Echoes.At(i) - me, look = Vector2.Angle(comes, -off) < 30f ? -off : comes;
+                    Eyes[who] = me + look;
+                    h.Stick = look.normalized * 0.2f;
+                    if (echo < 0.13f)
+                    {
+                        Parry();
+                    }
+
+                    return;
+                }
+
+                if (Will(who, ball, Skill))
+                {
+                    Vector2 way = B.Echoes.Way(i), side = new Vector2(way.y, -way.x);
+                    side = Safe(side * SideOf(who, ball, Vector2.Dot(me - B.Echoes.At(i), side)));
+                    if (echo < 0.3f)
+                    {
+                        Roll(side);
+                    }
+                    else
+                    {
+                        h.Stick = side.normalized;
+                    }
+
+                    return;
+                }
+            }
+
+            // The ball.
             if (B.Phase == PangolinPhase.Roll)
             {
                 string leg = "leg" + _legs + "." + B.Returns;
@@ -190,20 +254,20 @@ namespace Echo.Tests.PlayMode
             // Blades in the air: a parry, a jump over those that fly home, or a step out of the way. Between those that fly out there is
             // room: whoever none of them would hit stands still, for a step or a roll only leads into the next one.
             bool between = false;
-            for (int i = 0; i < B.Blades.Count; i++)
+            foreach ((PangolinBlades blades, int i) in new[] { B.Blades, B.EchoBlades }.SelectMany(set => Enumerable.Range(0, set.Count).Select(one => (set, one))))
             {
-                BladeState state = B.Blades.State(i);
+                BladeState state = blades.State(i);
                 if (state != BladeState.Flies && state != BladeState.Homes)
                 {
                     continue;
                 }
 
-                Vector2 to = me - B.Blades.At(i), way = B.Blades.Way(i);
+                Vector2 to = me - blades.At(i), way = blades.Way(i);
                 float a = Vector2.Dot(to, way), side = to.x * way.y - to.y * way.x, s = Mathf.Abs(side), time = a / 16f;
                 between |= state == BladeState.Flies && a > 0f && s < 1.6f && time < 0.35f;
                 if (a > 0f && s < 0.72f && time < 0.35f)
                 {
-                    string key = $"blade{i}.{state}.{B.Attacks(PangolinAttack.Throw)}.{_legs}";
+                    string key = $"{(blades == B.Blades ? "blade" : "violet")}{i}.{state}.{B.Attacks(PangolinAttack.Throw)}.{_legs}";
                     if (!Will(who, key, Skill))
                     {
                         continue;
@@ -246,16 +310,16 @@ namespace Echo.Tests.PlayMode
                 return;
             }
 
-            if (B.PourWarns && (me - mid).magnitude < _boss.Config.PourRadius + 0.6f && Will(who, "pour" + (int)(Time.time / 10f), Skill))
+            if (B.PourWarns && (me - metal).magnitude < _boss.Config.PourRadius + 0.6f && Will(who, "pour" + (int)(Time.time / 10f), Skill))
             {
-                h.Stick = (me - mid + new Vector2(0.01f, 0f)).normalized;
+                h.Stick = (me - metal + new Vector2(0.01f, 0f)).normalized;
                 return;
             }
 
             // Its claws.
             if (B.Phase == PangolinPhase.Rake)
             {
-                string swing = "rake" + B.Attacks(PangolinAttack.Rake) + (B.PhaseTime > 0.8f ? "b" : "a");
+                string swing = "rake" + B.Attacks(PangolinAttack.Rake) + "." + _claws;
                 if (blow > 0f && Will(who, "parry" + swing, 0.5f))
                 {
                     if (blow < 0.13f && Will(who, swing, Skill))
@@ -266,7 +330,7 @@ namespace Echo.Tests.PlayMode
                     return;
                 }
 
-                if (off.magnitude < 5.6f && B.PhaseTime > React && Will(who, swing, Skill))
+                if (off.magnitude < _boss.Config.RakeReach + 1.5f && B.ClawTime > React && Will(who, swing, Skill))
                 {
                     if (blow > 0f && blow < 0.2f)
                     {
@@ -281,14 +345,14 @@ namespace Echo.Tests.PlayMode
                 }
             }
 
-            // Its tail: over it, or out of reach.
+            // Its tail: over it, or out of reach. It may come straight out of its claws.
             if (B.Phase == PangolinPhase.Whip && off.magnitude < 6.4f)
             {
                 string whip = "whip" + B.Attacks(PangolinAttack.Whip);
                 if (Will(who, whip, Skill))
                 {
-                    float behind = Mathf.Repeat(Mathf.Atan2(off.x, off.y) * Mathf.Rad2Deg - B.TailHeading, 360f), until = B.PhaseTime < 0.8f ? 0.8f - B.PhaseTime + behind / 650f : behind / 650f;
-                    if (until < 0.22f && B.PhaseTime > 0.5f)
+                    float comes = B.TimeToHeavy(p.transform.position);
+                    if (comes > 0f && comes < 0.22f)
                     {
                         Jump();
                         return;
@@ -301,6 +365,20 @@ namespace Echo.Tests.PlayMode
 
                     return;
                 }
+            }
+
+            // Its echoes step out of it: an echo of their own goes for the nearer one by itself and breaks it.
+            Vector2 body = B.DoubleAt(0) - me, other = B.DoubleAt(1) - me;
+            body = B.Doubles > 1 && other.magnitude < body.magnitude ? other : body;
+            if (B.Doubles > 0 && body.magnitude < 7f && !p.IsRolling)
+            {
+                MayPlant(p, who, "body" + _splits, Skill);
+            }
+
+            // Once begun it is carried through, even if they roll by now.
+            if (Planting(h, p, who, was, body))
+            {
+                return;
             }
 
             // Embers: when they come close.

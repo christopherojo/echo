@@ -98,7 +98,7 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Coop_WhoeverFallsOffTheLand_LiesAtTheCheckpoint_AndComesAlongToTheNext()
+        public IEnumerator Coop_WhoeverFallsOffTheLand_LiesNearTheEdge_AndComesAlongToTheNextCheckpoint()
         {
             yield return LoadArenaTwoPlayers();
             PlayerController partner = _manager.Players[0];
@@ -106,12 +106,15 @@ namespace Echo.Tests.PlayMode
             var first = new Vector3(-2f, 0f, -2f);
             _manager.SetCheckpoint(first, 5);
             Teleport(partner, new Vector3(6f, 0.05f, 4f));
+            var edge = new Vector3(4f, 0.05f, 6f);
+            Teleport(fallen, edge);
+            yield return new WaitForSeconds(0.3f);
             Teleport(fallen, new Vector3(0f, -30f, 0f));
             yield return null;
             yield return null;
-            Assert.That(fallen.IsDead, Is.True);
-            Assert.That(fallen.LiesAtCheckpoint, Is.True);
-            Assert.That(Vector3.Distance(fallen.transform.position, first), Is.LessThan(0.5f));
+            Assert.That(fallen.IsDead && fallen.LiesAfterFall, Is.True);
+            Assert.That(fallen.LiesAtCheckpoint, Is.False);
+            Assert.That(Vector3.Distance(fallen.transform.position, edge), Is.LessThan(0.5f), "Where they last stood, not all the way back (N423).");
             yield return null;
             Assert.That(fallen.Life.WaitingForPartner, Is.True);
 

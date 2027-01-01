@@ -43,6 +43,11 @@ MonoBehaviour:
     Picture: {fileID: 21300000, guid: e3b5950317f44b24eb2e4cea39a57eca, type: 3}
     Color: {r: 0.9490196, g: 0.78039217, b: 0.4, a: 1}
     Rings: 1
+  - Scene: TangledMile
+    Model: {fileID: 919132149155446097, guid: 6910cd45e66616e40a85eaf983313bf3, type: 3}
+    Picture: {fileID: 21300000, guid: 90939e5505c58914eaab8f8804f2f859, type: 3}
+    Color: {r: 0.7254902, g: 0.6509804, b: 0.9490196, a: 1}
+    Rings: 0
   - Scene: Ashforge
     Model: {fileID: 919132149155446097, guid: a539144791f84614d9e38cf7ed51f69a, type: 3}
     Picture: {fileID: 21300000, guid: b519ba7679b9a0648b376b45d04cad4b, type: 3}

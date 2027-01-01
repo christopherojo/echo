@@ -35,6 +35,10 @@ namespace Echo.Level
         [Tooltip("Optional: the boss's ground it lies behind. It can't be reached before that is won.")]
         [SerializeField] MonoBehaviour _after;
 
+        [Tooltip("Optional: the ground that counts as having come to it, where it stands beside a way they could pass it on. Without a reach it is the ground round it.")]
+        [SerializeField] Vector3 _passedAt;
+        [Min(0f)] [SerializeField] float _passedReach;
+
         [Tooltip("Placeholder marker that lights up once reached.")]
         [SerializeField] Renderer _marker;
 
@@ -109,6 +113,9 @@ namespace Echo.Level
 
         bool AnyoneHere()
         {
+            bool ownGround = _passedReach > 0f;
+            Vector3 middle = ownGround ? _passedAt : transform.position;
+            float reach = ownGround ? _passedReach : _config.CheckpointRadius;
             foreach (PlayerController player in _joinManager.Players)
             {
                 if (player == null || player.IsDead || player.IsShutIn)
@@ -116,9 +123,9 @@ namespace Echo.Level
                     continue;
                 }
 
-                Vector3 offset = player.transform.position - transform.position;
+                Vector3 offset = player.transform.position - middle;
                 bool inRange = Mathf.Abs(offset.y) <= _config.CheckpointHeight
-                    && new Vector2(offset.x, offset.z).magnitude <= _config.CheckpointRadius;
+                    && new Vector2(offset.x, offset.z).magnitude <= reach;
                 if (inRange)
                 {
                     return true;

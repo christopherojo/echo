@@ -9,7 +9,13 @@ namespace Echo.Menus
         public static readonly float[] DamageTakenOptions = { 0f, 0.1f, 0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f, 3f };
         public static readonly float[] SpeedOptions = { 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 2.5f, 3f };
 
+        /// <summary>From the press of the echo button until the echo sets off (s); the first one: as usual.</summary>
+        public static readonly float[] EchoDelayOptions = { -1f, 0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f, 3f };
+
         public bool Invincible { get; set; }
+
+        /// <summary>How long this player's echo records before it sets off (s); below 0 as usual (N417). A blow that has begun may still end.</summary>
+        public float EchoDelay { get; set; } = -1f;
 
         /// <summary>Blows hit as usual, but the one that would kill misses.</summary>
         public bool Lucky { get; set; }
@@ -64,6 +70,8 @@ namespace Echo.Menus
         public void StepDamageDealt(int direction) => DamageDealt = Step(DamageDealtOptions, DamageDealt, direction);
 
         public void StepDamageTaken(int direction) => DamageTaken = Step(DamageTakenOptions, DamageTaken, direction);
+
+        public void StepEchoDelay(int direction) => EchoDelay = Step(EchoDelayOptions, EchoDelay, direction);
 
         public void StepMoveSpeed(int direction) => MoveSpeed = Step(SpeedOptions, MoveSpeed, direction);
 

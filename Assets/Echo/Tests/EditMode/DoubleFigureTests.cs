@@ -28,6 +28,28 @@ namespace Echo.Tests.EditMode
 
         static IEnumerable<DoubleRhythm> Rhythms => (DoubleRhythm[])Enum.GetValues(typeof(DoubleRhythm));
 
+        /// <summary>Everything it strikes with: each attack in each rhythm, each end of its combo, held back, and what an echo helps it with.</summary>
+        IEnumerable<DoubleStroke> Strokes
+        {
+            get
+            {
+                foreach (GuardMove move in Attacks)
+                {
+                    foreach (DoubleRhythm rhythm in Rhythms)
+                    {
+                        yield return new DoubleStroke(_config, move, rhythm, 0, 0);
+                    }
+
+                    yield return new DoubleStroke(_config, move, DoubleRhythm.Plain, 0, 0, late: true);
+                }
+
+                yield return new DoubleStroke(_config, GuardMove.LightCombo, DoubleRhythm.Plain, 0, 0, ending: DoubleEnding.Heavy);
+                yield return new DoubleStroke(_config, GuardMove.LightCombo, DoubleRhythm.Plain, 0, 0, ending: DoubleEnding.Fourth);
+                yield return new DoubleStroke(_config, GuardMove.ChargedHeavy, DoubleRhythm.Plain, 0, 0, help: DoubleHelp.Struck);
+                yield return new DoubleStroke(_config, GuardMove.JumpingHeavy, DoubleRhythm.Plain, 0, 0, help: DoubleHelp.Thrown);
+            }
+        }
+
         [Test]
         public void A_blow_meets_at_the_same_moment_of_its_clip_in_every_rhythm()
         {
@@ -45,23 +67,19 @@ namespace Echo.Tests.EditMode
         [Test]
         public void No_clip_jumps_while_an_attack_goes_on()
         {
-            foreach (GuardMove move in Attacks)
+            foreach (DoubleStroke stroke in Strokes)
             {
-                foreach (DoubleRhythm rhythm in Rhythms)
+                DoublePose before = DoublePoses.Of(stroke, 0f, _config);
+                for (float t = 1f / 120f; t < stroke.Length; t += 1f / 120f)
                 {
-                    var stroke = new DoubleStroke(_config, move, rhythm, 0, 0);
-                    DoublePose before = DoublePoses.Of(stroke, 0f, _config);
-                    for (float t = 1f / 120f; t < stroke.Length; t += 1f / 120f)
+                    DoublePose now = DoublePoses.Of(stroke, t, _config);
+                    Assert.That(now.Time, Is.GreaterThanOrEqualTo(0f));
+                    if (now.Clip == before.Clip)
                     {
-                        DoublePose now = DoublePoses.Of(stroke, t, _config);
-                        Assert.That(now.Time, Is.GreaterThanOrEqualTo(0f));
-                        if (now.Clip == before.Clip)
-                        {
-                            Assert.That(Mathf.Abs(now.Time - before.Time), Is.LessThan(0.07f), $"{move} {rhythm} at {t:F2}: {now.Clip}");
-                        }
-
-                        before = now;
+                        Assert.That(Mathf.Abs(now.Time - before.Time), Is.LessThan(0.07f), $"{stroke.Move} {stroke.Rhythm} {stroke.Ending} {stroke.Help} at {t:F2}: {now.Clip}");
                     }
+
+                    before = now;
                 }
             }
         }
@@ -72,15 +90,14 @@ namespace Echo.Tests.EditMode
             var figure = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath)).GetComponentInChildren<DoubleBody>(true).Figure;
             try
             {
-                foreach (GuardMove move in Attacks)
+                foreach (DoubleStroke stroke in Strokes)
                 {
-                    var stroke = new DoubleStroke(_config, move, DoubleRhythm.Held, 0, 0);
                     for (float t = 0f; t < stroke.Length; t += 0.05f)
                     {
                         DoublePose pose = DoublePoses.Of(stroke, t, _config);
                         AnimationClip clip = figure.Clip(pose.Clip);
-                        Assert.That(clip, Is.Not.Null, $"{move}: {pose.Clip}");
-                        Assert.That(pose.Time, Is.LessThanOrEqualTo(clip.length + 0.12f), $"{move}: {pose.Clip} at {t:F2}");
+                        Assert.That(clip, Is.Not.Null, $"{stroke.Move}: {pose.Clip}");
+                        Assert.That(pose.Time, Is.LessThanOrEqualTo(clip.length + 0.12f), $"{stroke.Move} {stroke.Ending} {stroke.Help}: {pose.Clip} at {t:F2}");
                     }
                 }
 

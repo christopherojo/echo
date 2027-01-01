@@ -49,10 +49,11 @@ namespace Echo.Editor
             "Music_Credits",
             "Ambience_Gorge",
             "Music_Wright",
+            "Ambience_Mile",
         };
 
         /// <summary>Stereo loops that are not streamed: they are lined up with another piece to the sample.</summary>
-        const string InMemoryPrefix = "Music_Tense";
+        static readonly string[] InMemoryPrefixes = { "Music_Tense", "Music_Mile" };
 
         [MenuItem("Echo/Audio/Build Audio Library")]
         public static void Build()
@@ -118,7 +119,7 @@ namespace Echo.Editor
                 }
 
                 string clipName = Path.GetFileNameWithoutExtension(path);
-                bool inMemory = clipName.StartsWith(InMemoryPrefix, StringComparison.OrdinalIgnoreCase);
+                bool inMemory = Array.Exists(InMemoryPrefixes, prefix => clipName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
                 ConfigureImporter(path, inMemory || StereoStreamingCues.Contains(clipName), inMemory);
 
                 AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
@@ -225,6 +226,72 @@ namespace Echo.Editor
             library.AmbienceGorge = Get("Ambience_Gorge");
             library.MusicWright = Get("Music_Wright");
             library.MusicTenseWright = Get("Music_TenseWright");
+
+            // The reworked bosses (Art/Audio/Claude/make_bosses.py)
+            library.ThornBurst = Get("ThornBurst");
+            library.ThornCreep = Get("ThornCreep");
+            library.StagTearLoose = Get("StagTearLoose");
+            library.RamPerchStomp1 = Get("RamPerchStomp1");
+            library.RamPerchStomp2 = Get("RamPerchStomp2");
+            library.RamPerchStomp3 = Get("RamPerchStomp3");
+            library.RamGale = Get("RamGale");
+            library.RamBlast = Get("RamBlast");
+            library.RamToll = Get("RamToll");
+            library.RamEchoRun = Get("RamEchoRun");
+            library.FerryEchoStamp = Get("FerryEchoStamp");
+            library.FerryEchoRun = Get("FerryEchoRun");
+            library.FerryOarHold = Get("FerryOarHold");
+            library.HeronTear = Get("HeronTear");
+            library.HeronBuckle = Get("HeronBuckle");
+            library.RayFront = Get("RayFront");
+            library.LordStagger = Get("LordStagger");
+            library.BossSeesYou = Get("BossSeesYou");
+            library.DoubleEchoClash = Get("DoubleEchoClash");
+            library.DoubleSwordUp = Get("DoubleSwordUp");
+            library.DoubleSwap = Get("DoubleSwap");
+            library.WrightPinHalf = Get("WrightPinHalf");
+            library.WrightEndSlips = Get("WrightEndSlips");
+            library.WrightEndGrips = Get("WrightEndGrips");
+            library.WrightHoist = Get("WrightHoist");
+            library.WrightSwing = Get("WrightSwing");
+            library.WrightComesDown = Get("WrightComesDown");
+            library.WrightEchoCatch = Get("WrightEchoCatch");
+            library.PangolinEchoOut = Get("PangolinEchoOut");
+            library.PangolinEchoGathers = Get("PangolinEchoGathers");
+            library.PangolinEchoRoll = Get("PangolinEchoRoll");
+            library.PangolinPieces = Get("PangolinPieces");
+            library.PangolinPaw = Get("PangolinPaw");
+            library.PangolinLoose = Get("PangolinLoose");
+            library.KeeperCast = Get("KeeperCast");
+            library.KeeperCastLands = Get("KeeperCastLands");
+            library.KeeperChainDrag = Get("KeeperChainDrag");
+            library.KeeperHook = Get("KeeperHook");
+            library.KeeperEchoOut = Get("KeeperEchoOut");
+            library.KeeperLampDims = Get("KeeperLampDims");
+            library.KeeperLampWakes = Get("KeeperLampWakes");
+
+            // The Tangled Mile (Art/Audio/Claude/make_mile.py)
+            library.MileLamp1 = Get("MileLamp1");
+            library.MileLamp2 = Get("MileLamp2");
+            library.MileLamp3 = Get("MileLamp3");
+            library.MileGo = Get("MileGo");
+            library.MileBell = Get("MileBell");
+            library.MileMedalBronze = Get("MileMedalBronze");
+            library.MileMedalSilver = Get("MileMedalSilver");
+            library.MileMedalGold = Get("MileMedalGold");
+            library.MileMissed = Get("MileMissed");
+            library.SnatcherSnap = Get("SnatcherSnap");
+            library.SnatcherCreak = Get("SnatcherCreak");
+            library.KnotBreaks = Get("KnotBreaks");
+            library.KnotHolds = Get("KnotHolds");
+            library.HammerFalls = Get("HammerFalls");
+            library.HammerCreak = Get("HammerCreak");
+            library.MilePush = Get("MilePush");
+            library.MusicMileBeat = Get("Music_MileBeat");
+            library.MusicMileBronze = Get("Music_MileBronze");
+            library.MusicMileSilver = Get("Music_MileSilver");
+            library.MusicMileGold = Get("Music_MileGold");
+            library.AmbienceMile = Get("Ambience_Mile");
 
             // Footsteps
             library.Stone1 = Get("Stone1");

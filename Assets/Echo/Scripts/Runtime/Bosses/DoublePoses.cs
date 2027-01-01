@@ -55,11 +55,24 @@ namespace Echo.Bosses
                 case GuardMove.LightCombo:
                     float second = blows[1].At, third = blows[2].At;
                     const float follow = 0.13f;
-                    return time < at + follow ? Cut("Slash1", 0.19f, 0.265f, time, at)
-                        : time < second + follow ? Cut("Slash2", 0.17f, 0.235f, time - at - follow, second - at - follow)
+                    if (time < second + follow)
+                    {
+                        return time < at + follow ? Cut("Slash1", 0.19f, 0.265f, time, at) : Cut("Slash2", 0.17f, 0.235f, time - at - follow, second - at - follow);
+                    }
+
+                    if (stroke.Ending == DoubleEnding.Heavy)
+                    {
+                        // Over its shoulder, deep in its knees, as before a charged one.
+                        return Down(time - second - follow, third - second - follow);
+                    }
+
+                    return stroke.Ending == DoubleEnding.Fourth && time >= third + follow
+                        ? Cut("Slash1", 0.19f, 0.265f, time - third - follow, blows[3].At - third - follow)
                         : Cut("Finisher", 0.135f, 0.29f, time - second - follow, third - second - follow);
                 case GuardMove.Heavy:
                     return Cut("Heavy", 0.14f, 0.315f, time, at);
+                case GuardMove.ChargedHeavy when stroke.Help == DoubleHelp.Struck:
+                    return Down(time + 0.4f, at + 0.4f);
                 case GuardMove.ChargedHeavy:
                     return time < at - 0.2f ? new DoublePose("Heavy_Charge", Mathf.Min(0.4f, time * 1.1f)) : Cut("Heavy", 0.14f, 0.315f, time - at + 0.2f, 0.2f);
                 case GuardMove.JumpingHeavy:
@@ -77,6 +90,10 @@ namespace Echo.Bosses
                     return Cut("Aerial", 0.14f, 0.205f, time, at);
             }
         }
+
+        /// <summary>The blade held back over its shoulder, and down as fast as yours.</summary>
+        static DoublePose Down(float since, float whole) =>
+            since < whole - 0.17f ? new DoublePose("Heavy_Charge", Mathf.Min(0.4f, since * 1.1f), 0.09f) : new DoublePose("Heavy", 0.315f + since - whole, 0.03f);
 
         static DoublePose Rolling(float share) => new DoublePose("Roll", Mathf.Lerp(0.06f, 1f, share), 0.05f);
 
@@ -101,6 +118,20 @@ namespace Echo.Bosses
                 case DoubleAct.Send:
                     // Its sword points at whoever it is meant for.
                     return new DoublePose("Lunge", Mathf.Min(0.13f, t * 0.45f), 0.12f);
+                case DoubleAct.Quote:
+                    // The sword stands upright before its face, and turns over at last.
+                    float turns = who.Lasts - 0.5f;
+                    return new DoublePose("Turn", t < turns ? Mathf.Min(0.1f, t) : 0.1f + t - turns, 0.12f);
+                case DoubleAct.Called:
+                    // The blade over its shoulder, for the echo to strike it; or down on its heels, to be thrown.
+                    return who.Helps == DoubleHelp.Struck ? new DoublePose("Heavy_Charge", Mathf.Min(0.4f, t * 1.1f), 0.12f) : new DoublePose("Plunge_Land", 0.1f, 0.16f);
+                case DoubleAct.Change:
+                    // It points at where it will be.
+                    return new DoublePose("Lunge", Mathf.Min(0.13f, t * 0.45f), 0.1f);
+                case DoubleAct.Help:
+                    return Lends(who, t);
+                case DoubleAct.Met:
+                    return who.Stroke != null ? Of(who.Stroke, who.Stroke.Time, config) : new DoublePose("Slash1", 0.265f);
                 case DoubleAct.Slip:
                     float lean = who.Struck ? 0f : config.LeanTime;
                     return t < lean ? new DoublePose("Roll", 0.06f * t / lean, 0.08f) : Rolling((t - lean) / Mathf.Max(0.05f, who.Lasts - lean));
@@ -110,6 +141,24 @@ namespace Echo.Bosses
                         : new DoublePose("Death01", t < who.Lasts - 0.35f ? Mathf.Lerp(0.2f, 0.62f, (t - 0.3f) / 0.45f) : Mathf.Lerp(0.62f, 0.15f, (t - who.Lasts + 0.35f) / 0.35f), 0.12f);
                 case DoubleAct.Down:
                     return new DoublePose("Death01", Mathf.Min(0.8f, t * 0.8f), 0.08f);
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>An echo that lends it a hand. Null while it is still on its way.</summary>
+        static DoublePose? Lends(DoubleFighter who, float t)
+        {
+            float steps = DoubleBrain.StepOut, left = who.Lasts - steps;
+            t = Mathf.Min(t, who.Lasts + 0.1f);
+            switch (who.Helps)
+            {
+                case DoubleHelp.Struck when t > steps:
+                    return Cut("Slash1", 0.19f, 0.265f, t - steps, left);
+                case DoubleHelp.Thrown when t > steps:
+                    return Cut("Lunge", 0.02f, 0.12f, t - steps, left);
+                case DoubleHelp.Change:
+                    return new DoublePose("Guard_Idle", 0f);
                 default:
                     return null;
             }
@@ -139,6 +188,8 @@ namespace Echo.Bosses
                     return false;
                 case DoubleAct.Riposte:
                     return who.Time > who.Lasts - 0.09f && who.Time < who.Lasts + 0.1f;
+                case DoubleAct.Help:
+                    return who.Helps == DoubleHelp.Struck && who.Time > who.Lasts - 0.09f;
                 case DoubleAct.Snap:
                     return who.Time > config.SnapTime - 0.09f && who.Time < config.SnapTime + 0.1f;
                 default:

@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85db177d735970d4dba2146a01c2edc9, type: 3}
+  m_Name: TangledMile
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Mile.TangledMileConfig
+  SpringOpens: 3.4
+  SignReach: 9
+  WaitsForPartner: 25
+  LessonDamage: 10
+  SnapsAfter: 0.24
+  SnapsAgainAfter: 0.2
+  SnatcherRests: 0.5
+  HoldsEcho: 4
+  SnapThrows: 11
+  TremblesFrom: 6
+  CourseSnapsAfter: 0.14
+  CourseSnatcherRests: 0.7
+  CourseSnapThrows: 7
+  CourseKnotTough: 9
+  CourseKnotGrows: 5
+  HammersRaise: 1.5
+  HammersRest: 1.1
+  HammerThrows: 9
+  CourtBreath: 2.5
+  LightMends: 7
+  FallsBelow: 4
+  BackAfter: 0.25
+  LampEvery: 0.75
+  GateDrops: 0.25
+  PlaceReach: 3.2
+  PlacesMissed: 2
+  StrayFrom: 26
+  StrayTime: 8
+  LongestRun: 150
+  Bronze: 50
+  Silver: 40
+  Gold: 33
+  BronzePatience: 3
+  BronzeGrows: 0.08
+  BronzeGrowsMost: 0.4
+  SlideTime: 3
+  WreathStays: 20
+  BeatVolume: 0.5
+  CourierAgainAfter: 7
+  CourierShows: 0.85

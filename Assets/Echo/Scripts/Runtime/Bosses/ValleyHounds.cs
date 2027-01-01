@@ -107,7 +107,7 @@ namespace Echo.Bosses
             _grip = new Grip(player => _brain.Shake(IndexOf(player)));
             for (int i = 0; i < _hounds.Length; i++)
             {
-                _hounds[i].Wake(_brain, i, _config);
+                _hounds[i].Wake(_brain, i, _config, () => _joinManager.Players.Count);
             }
 
             _bar.Hide();
@@ -140,6 +140,10 @@ namespace Echo.Bosses
             _brain.Begin(again);
             _brain.GoOnFrom(_progress.Start);
             _shown = false;
+            foreach (ValleyHound hound in _hounds)
+            {
+                hound.Unburden();
+            }
         }
 
         /// <summary>The fight was won long ago: both lie under their tree.</summary>
@@ -147,6 +151,10 @@ namespace Echo.Bosses
         {
             _brain.RestAtHome();
             _bar.Hide();
+            foreach (ValleyHound hound in _hounds)
+            {
+                hound.Unburden();
+            }
         }
 
         /// <summary>After a wipe they lie in the court and wait.</summary>
@@ -159,6 +167,7 @@ namespace Echo.Bosses
             foreach (ValleyHound hound in _hounds)
             {
                 hound.HideCue();
+                hound.Unburden();
                 hound.Present(0f, _joinManager.Players);
             }
 
@@ -180,13 +189,18 @@ namespace Echo.Bosses
             {
                 if (players[i] != null)
                 {
-                    _targets.Add(new BossTarget(i, players[i].transform.position - Vector3.up * _floor, !players[i].IsDead));
+                    _targets.Add(new BossTarget(i, players[i].transform.position - Vector3.up * _floor, !players[i].IsDead, drinking: players[i].IsDrinkingFlask));
                 }
             }
 
             LookForEchoes(players);
-            float dt = BossNumbers.Clock(Time.deltaTime);
+            float dt = BossNumbers.Clock(Time.deltaTime, Tell(_config, _brain));
             _brain.Alone = players.Count < 2;
+            foreach (ValleyHound hound in _hounds)
+            {
+                hound.GiveWay();
+            }
+
             foreach (HoundHit hit in _brain.Tick(dt, _targets))
             {
                 Strike(players[hit.Id], hit);
@@ -209,6 +223,33 @@ namespace Echo.Bosses
             Stir(Time.deltaTime);
             Rescue(Time.deltaTime);
             ShowBar();
+        }
+
+        /// <summary>The shortest wind-up that one of them is in right now, at the usual speed (s); 0 while neither is about to strike.</summary>
+        public static float Tell(HoundsConfig config, HoundsBrain brain)
+        {
+            float dawn = Tell(config, brain, HoundsBrain.Dawn), dusk = Tell(config, brain, HoundsBrain.Dusk);
+            return dawn <= 0f ? dusk : dusk <= 0f ? dawn : Mathf.Min(dawn, dusk);
+        }
+
+        static float Tell(HoundsConfig config, HoundsBrain brain, int index)
+        {
+            Hound dog = brain.Dog(index);
+            float shuts = config.SnapTime * Hound.SnapShare;
+            return !dog.Solid ? 0f : dog.Act switch
+            {
+                HoundAct.Bite when dog.Time < Hound.BiteAt => Hound.BiteAt,
+                HoundAct.Pounce when dog.Time < Hound.PounceAt => Hound.PounceAt,
+
+                // The snap that follows a spring.
+                HoundAct.Pounce when dog.GoesOn => (brain.Together ? config.ChainRest : config.ChainRestAlone) + shuts,
+                HoundAct.Grab when dog.Time < Hound.GrabAt => Hound.GrabAt + config.GrabHold,
+                HoundAct.Snap when dog.Time < shuts => shuts + config.SnapHold,
+
+                // And the next one of a chain.
+                HoundAct.Snap when dog.Snaps > 0 => config.SnapTime,
+                _ => 0f,
+            };
         }
 
         /// <summary>The players' planted echoes run about like prey. The one a dog has gone for goes to pieces as soon as it lets go.</summary>
@@ -398,7 +439,7 @@ namespace Echo.Bosses
                     _bait = _planted.Nearest(one.At, 2f);
                     if (_bait != null)
                     {
-                        _bait.Linger(3f);
+                        _bait.StandAsBait(3f);
                     }
 
                     break;

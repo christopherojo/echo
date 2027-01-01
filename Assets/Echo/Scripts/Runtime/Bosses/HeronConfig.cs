@@ -32,6 +32,9 @@ namespace Echo.Bosses
         [Tooltip("After this much damage to its stilts it beats its wings at once.")]
         [Min(1f)] public float Temper = 48f;
 
+        [Tooltip("One opening costs it at most this share of its whole health; then it tears its bill loose.")]
+        [Range(0.05f, 1f)] public float OpenMost = 0.3f;
+
         [Header("On its feet, between attacks")]
         [Min(0f)] public float WalkSpeed = 3.4f;
         [Min(0f)] public float TurnSpeed = 170f;
@@ -60,13 +63,20 @@ namespace Echo.Bosses
 
         [Tooltip("Whoever was this near to where it aims when that stopped, and is not struck, has answered the strike.")]
         [Min(0f)] public float CloseRadius = 0.95f;
-        [Min(0f)] public float SpearRadius = 1.3f;
+        [Min(0f)] public float SpearRadius = 1f;
         [Min(0f)] public float SpearHeight = 3f;
         [Min(0f)] public float SpearDamage = 28f;
         [Min(0f)] public float SpearKnockback = 12f;
 
         [Tooltip("The bill stays in the floor this long before it goes on.")]
         [Min(0f)] public float SpearHold = 0.13f;
+
+        [Tooltip("After its first stage it hangs back before a strike this often (share of its strikes, once a round at most), for so much longer (s).")]
+        [Range(0f, 1f)] public float SpearHeld = 0.25f;
+        [Min(0f)] public float SpearHeldFor = 0.4f;
+
+        [Tooltip("So often its bill comes for whoever drinks (share), with its whole warning.")]
+        [Range(0f, 1f)] public float DrinkAnswer = 0.5f;
 
         [Tooltip("It strikes at everybody once, and against two so many times more; and more again after each of its stages, against two and against one.")]
         [Min(0)] public int ExtraStrikes = 1;
@@ -84,9 +94,12 @@ namespace Echo.Bosses
         [Min(0f)] public float StuckTime = 2.9f;
         [Min(0f)] public float StuckBriefly = 1.4f;
 
+        [Tooltip("The same when the players' echoes have brought it down (s).")]
+        [Min(0f)] public float StrainStuck = 2.6f;
+
         [Header("Its echo repeats a strike, in the same place, but not where light lies")]
         [Min(0f)] public float RepeatDelay = 0.9f;
-        [Min(0f)] public float RepeatRadius = 1.25f;
+        [Min(0f)] public float RepeatRadius = 1f;
         [Min(0f)] public float RepeatHeight = 2.4f;
         [Min(0f)] public float RepeatDamage = 16f;
         [Min(0f)] public float RepeatKnockback = 7f;
@@ -100,7 +113,9 @@ namespace Echo.Bosses
         [Header("Buffet: for whoever stays under it")]
         [Min(0f)] public float UnderRange = 3.4f;
         [Min(0f)] public float UnderTime = 0.85f;
-        [Min(0f)] public float BuffetReach = 5.4f;
+
+        [Tooltip("So far the ring runs that its wings beat out of the water (m).")]
+        [Min(0f)] public float BuffetReach = 5.1f;
 
         [Tooltip("Feet this high are clear of it.")]
         [Min(0f)] public float BuffetHeight = 1f;

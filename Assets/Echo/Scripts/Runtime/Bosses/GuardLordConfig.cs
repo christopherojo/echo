@@ -94,8 +94,8 @@ namespace Echo.Bosses
         [Tooltip("Whoever has cut at her for this much since her last attack gets the next one, wherever they stand.")]
         [Min(0f)] public float Grudge = 20f;
 
-        [Tooltip("An opening is over once it has cost her this much: she hops away and strikes back. Otherwise two would skip a whole stage in one.")]
-        [Min(1f)] public float TogetherOpenRoom = 50f;
+        [Tooltip("An opening is over once it has cost her this share of her whole resolve: she hops away and strikes back. Otherwise two would skip a whole stage in one.")]
+        [Range(0.01f, 1f)] public float OpenMostTogether = 0.06f;
 
         [Tooltip("From the second stage on a leap sends a ring of water out from under the hook, this long after it lands (s).")]
         [Min(0f)] public float LeapWaveAfter = 0.15f;
@@ -143,7 +143,7 @@ namespace Echo.Bosses
         [Tooltip("Not again until this long after (s). Until then an echo's blows simply go through.")]
         [Min(0f)] public float EchoRest = 8f;
 
-        [Tooltip("Such an opening may cost her this much more before she is up again (times).")]
+        [Tooltip("Such an opening, and one from the splinters that echoes leave in her, may cost her this much more before two have her up again (times).")]
         [Min(1f)] public float EchoRoom = 1.6f;
 
         [Header("The butt of the shaft: back at whoever is behind her, forward at whoever strikes on at her guard. A parry only stops it.")]
@@ -178,6 +178,10 @@ namespace Echo.Bosses
         [Tooltip("... for this long (s) counts as standing there. Then her pauses are only this share.")]
         [Min(0f)] public float StillAfter = 1.3f;
         [Range(0f, 1f)] public float StillPause = 0.35f;
+
+        [Tooltip("How often she goes at once for somebody who begins to drink (share), with the attack she would have for them there, and from how far off at most (m).")]
+        [Range(0f, 1f)] public float DrinkAnswer = 0.5f;
+        [Min(0f)] public float DrinkReach = 9f;
 
         [Tooltip("Who hasn't struck her for this long (s) is mostly overlooked while the other one strikes.")]
         [Min(0f)] public float IdleAfter = 7f;
@@ -373,6 +377,9 @@ namespace Echo.Bosses
         [Min(0.1f)] public float BellQuietTime = 3.6f;
 
         [Header("Openings: she can do nothing")]
+        [Tooltip("None ever costs her more than this share of her whole resolve, against one player either: then she tears herself loose.")]
+        [Range(0.01f, 1f)] public float OpenMost = 0.3f;
+
         [Tooltip("After the ward breaks (s).")]
         [Min(0f)] public float BellOpenTime = 4f;
 

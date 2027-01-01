@@ -257,13 +257,13 @@ namespace Echo.Tests.PlayMode
             yield return null;
             Assume.That(_director.Progress.HasCrossed(_player.GetInstanceID()), Is.True);
 
-            // Out of the world: with a partner on their feet they lie at the checkpoint, on this side of the line.
+            // Out of the world: with a partner on their feet they lie where they last stood, on this side of the line.
             Teleport(_player, new Vector3(0f, -60f, 12f));
             yield return WaitUntil(() => _player.transform.position.y > -1f, 6f, "Recovered from the fall.");
             yield return null;
 
-            Assert.That(_player.IsDead && _player.LiesAtCheckpoint, Is.True, "Until they are helped up.");
-            Assert.That(_player.transform.position.z, Is.LessThan(9f));
+            Assert.That(_player.IsDead && _player.LiesAfterFall, Is.True, "Until they are helped up.");
+            Assert.That(_player.transform.position.z, Is.EqualTo(9f).Within(1f));
             Assert.That(_director.Progress.HasCrossed(_player.GetInstanceID()), Is.False);
             Assert.That(_director.IsComplete, Is.False);
         }

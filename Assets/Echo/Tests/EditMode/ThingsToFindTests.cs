@@ -47,6 +47,13 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void InFenlight_NothingLiesWhereTheWaterStaysHigh()
+        {
+            // Once the locks have let it in, it stands at 0.1 for good.
+            Assert.That(StageCollectiblesCatalog.ForStage(SceneNames.Fenlight).Spots.Select(spot => spot.At.y), Is.All.GreaterThan(0.1f));
+        }
+
+        [Test]
         public void AStar_NeedsEverything_AndTheHaresOfOldSavesCount()
         {
             const string Scene = SceneNames.Awakening;

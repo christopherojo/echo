@@ -12,7 +12,8 @@ import bpy
 from mathutils import Vector as V
 
 ROOT = Path(__file__).resolve().parent
-POSES = [("Heavy", 7), ("Dash", 7), ("Lunge", 12), ("Aerial", 11), ("Plunge_Air", 14), ("Slash1", 11)]
+POSES = [("Heavy", 7), ("Dash", 7), ("Lunge", 12), ("Aerial", 11), ("Plunge_Air", 14), ("Slash1", 11),
+         ("Jump_Loop", 20), ("Roll", 8), ("Parry", 6), ("Heavy_Charge", 13), ("Finisher", 16), ("Finisher", 12)]
 arguments = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 out = Path(arguments[1]) if arguments else ROOT / "moves"
 if arguments:

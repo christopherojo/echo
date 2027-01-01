@@ -493,6 +493,9 @@ namespace Echo.Tests.EditMode
         /// <summary>
         /// "As for two" makes him stronger, but gives one alone no second player: every opening that takes two of them must be there for one. This
         /// one does all of it right and is never hurt; what counts is that nothing waits for somebody who isn't there.
+        /// What a blow is worth: three light ones do 10 + 12 + 20 = 42 in 1.48 s. By then they have chosen about 14 times, twice more damage
+        /// (1.3 times) and twice more speed (1.24 times): 54.6 in 1.37 s, the moments of each hit included, or 24 in the 0.6 s between two blows
+        /// here. Three such rounds earn an echo, which does one of them again and counts twice against a boss: two thirds more, 40.
         /// </summary>
         [Test]
         public void OneAlone_CanBeatAllOfHim([Values] DifficultyLevel level)
@@ -518,11 +521,11 @@ namespace Echo.Tests.EditMode
                     }
                     else if (_brain.IsStuck)
                     {
-                        _brain.StrikeLantern(0, 15f, false, out _);
+                        _brain.StrikeLantern(0, 40f, false, out _);
                     }
                     else
                     {
-                        _brain.Strike(0, _brain.Position - _at[0], false, 15f, out _);
+                        _brain.Strike(0, _brain.Position - _at[0], false, 40f, out _);
                     }
                 }
 
@@ -547,6 +550,7 @@ namespace Echo.Tests.EditMode
 
             Assert.That(_brain.Stage, Is.EqualTo(KeeperStage.Over), $"After {time:F0} s: {_brain.Part} {_brain.Act}, {_brain.Pieces} pieces left");
             Assert.That(opened, Is.SupersetOf(new[] { KeeperOpening.Lantern, KeeperOpening.Dance }));
+            TestContext.WriteLine($"{level}: {time:F0} s");
         }
 
         [TestCase(KeeperAct.Both, KeeperPart.Hooks)]

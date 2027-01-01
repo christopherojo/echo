@@ -122,5 +122,38 @@ namespace Echo.Tests.EditMode
             Assert.That(board.IsTriggered || board.IsBroken, Is.False);
             Object.DestroyImmediate(cfg);
         }
+
+        [TestCase(1, 0, ExpectedResult = 0)]
+        [TestCase(2, 1, ExpectedResult = 0)]
+        [TestCase(3, 2, ExpectedResult = 1)]
+        [TestCase(3, 0, ExpectedResult = 0)]
+        [TestCase(4, 3, ExpectedResult = 2)]
+        [TestCase(4, 1, ExpectedResult = 1)]
+        public int OneShot_LastsLonger_OnlyForThoseBeyondTwoWhoAreStillBehind(int living, int behind) => PlankWear.Late(living, behind);
+
+        [TestCase(0, 0.5f)]
+        [TestCase(1, 0.9f)]
+        [TestCase(2, 1.3f)]
+        public void OneShot_FallsLater_ForEachWhoIsLate_FromItsFirstTouchOn(int late, float falls)
+        {
+            _config.OneShotTrigger = true;
+            _config.OneShotDropTime = 0.5f;
+            _config.OneShotForEach = 0.4f;
+            Assert.That(_board.Tick(1, Step, late), Is.False);
+            float time = Step;
+            while (!_board.IsBroken && time < 3f)
+            {
+                // Whoever else comes onto it changes nothing any more.
+                _board.Tick(2, Step, 2 - late);
+                time += Step;
+            }
+
+            Assert.That(time, Is.EqualTo(falls).Within(1.5f * Step));
+
+            // Whole again it counts anew.
+            _board.Restore();
+            Assert.That(For(0.45f, 1), Is.Zero);
+            Assert.That(For(0.1f, 1), Is.EqualTo(1));
+        }
     }
 }

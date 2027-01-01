@@ -395,6 +395,8 @@ namespace Echo.Enemies
             UpdateHealthBarVisibility();
         }
 
+        public bool IsShieldedFrom(in HitInfo hit) => !IsDead && TurnsAway(hit, HitMatchup.Evaluate(hit, _config, BuildMatchupContext(hit)));
+
         public bool ReceiveHit(in HitInfo hit)
         {
             if (IsDead || _melee != null && _melee.IsUnder)
@@ -1175,6 +1177,11 @@ namespace Echo.Enemies
                         bool cut = _melee.Attack == MeleeAttackKind.Cut;
                         SoundPlayer.PlayCue(lib => EnemySounds.Strike(lib, _config.Voice, cut), volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: transform.position);
                     }
+                }
+                else if (state == MeleeState.Chase && shelled)
+                {
+                    // Its many feet as it sets off. Of several at once only one is heard.
+                    SoundPlayer.PlayCue(lib => lib.Scuttle, volume: 0.8f, pitchJitter: 0.05f, cooldown: 0.3f, worldPos: transform.position, rank: SoundRank.Small);
                 }
 
                 _prevMeleeState = state;

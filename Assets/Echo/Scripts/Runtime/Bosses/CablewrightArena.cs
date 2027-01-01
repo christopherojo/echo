@@ -21,6 +21,9 @@ namespace Echo.Bosses
         [SerializeField] Material _cableMaterial;
         [Min(0.01f)] [SerializeField] float _thick = 0.1f;
 
+        [Tooltip("Up in the towers, this high over the cable's own ends, the two cables are fixed that take the keeper up (m).")]
+        [Min(0f)] [SerializeField] float _mastHigh = 5.2f;
+
         [Header("The bridge")]
         [SerializeField] Transform _bridge;
 
@@ -61,6 +64,7 @@ namespace Echo.Bosses
             _cable = new WrightCable(transform, "Great Cable", _cableMaterial, _thick);
             _bridgeAt = _bridge.position;
             _wright.KeepsCrownPart = true;
+            _wright.Masts = System.Array.ConvertAll(_ends, end => end.position + Vector3.up * _mastHigh);
         }
 
         void OnDestroy() => _cable?.Destroy();

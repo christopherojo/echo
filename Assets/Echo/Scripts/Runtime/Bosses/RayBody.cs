@@ -57,6 +57,9 @@ namespace Echo.Bosses
         public Vector3 WingMiddle(int side) => (side == 0 ? _wingL : _wingR)[2].Bone.position;
         public Vector3 TailTip => _tail[5].Bone.position;
 
+        /// <summary>The bone in the middle of it.</summary>
+        public Transform Core => _joints[0].Bone;
+
         Joint Find(string name, Joint parent)
         {
             foreach (Transform one in _root.GetComponentsInChildren<Transform>(true))
@@ -119,7 +122,7 @@ namespace Echo.Bosses
             {
                 float share = (k + 1f) / _tail.Length;
                 float sway = lively * 5f * share * Mathf.Sin(_time * 2.3f - k * 0.7f);
-                Turn(_tail[k], Quaternion.AngleAxis(-pose.Tail * Mathf.Lerp(0.45f, 1.15f, share) + sway - pose.Roll * 0.25f * share, Vector3.up)
+                Turn(_tail[k], Quaternion.AngleAxis(-pose.Tail * RayTail.Bend(k) + sway - pose.Roll * 0.25f * share, Vector3.up)
                     * Quaternion.AngleAxis(pose.TailUp * share + pose.Pitch * 0.2f * share, Vector3.right));
             }
 

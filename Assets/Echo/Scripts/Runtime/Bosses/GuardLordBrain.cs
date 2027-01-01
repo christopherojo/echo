@@ -55,7 +55,7 @@ namespace Echo.Bosses
     /// lunges from further off, dashes past or leaps at whoever keeps away. After each she is slow for a moment. Hit too much,
     /// or plunged at twice, she hops away and strikes back. At each stage she leaps to the middle and raises the ward; the
     /// two bells break it, and left alone it sinks. Against two she rests less, goes from one straight on to the other, dashes
-    /// back past the partner, slips out from between them, turns on whoever cuts at her back, and is on her feet again once an opening has cost her enough.
+    /// back past the partner, slips out from between them, turns on whoever cuts at her back, and is on her feet again sooner once an opening has cost her enough.
     /// Her water comes faster then, and later her leaps send out a ring too. How many attacks she makes before she is slow for a moment, one or
     /// several, <see cref="BossChain"/> says. How she guards herself is in the other part of this class.
     /// </summary>
@@ -65,6 +65,9 @@ namespace Echo.Bosses
 
         /// <summary>If she can't get round to anybody for this long, a row of attacks is over early (s).</summary>
         const float LongestBeat = 1f;
+
+        /// <summary>The blow that brings her to a stage can stop a hair above its mark (share of her resolve).</summary>
+        const float Hair = 0.0005f;
 
         readonly GuardLordConfig _config;
         readonly System.Random _dice;
@@ -99,7 +102,8 @@ namespace Echo.Bosses
         bool _splashed;
         bool _hopped;
         bool _dashOut;
-        float _openHurt;
+        float _openedAt;
+        bool _stoodOpen;
         int _lastTarget;
         int _targetInARow;
         readonly Dictionary<int, float> _grudge = new Dictionary<int, float>();
@@ -200,7 +204,7 @@ namespace Echo.Bosses
             get
             {
                 int stage = _warded;
-                while (stage < _config.Stages.Length && ResolveLeft <= _config.Stages[stage])
+                while (stage < _config.Stages.Length && ResolveLeft <= _config.Stages[stage] + Hair)
                 {
                     stage++;
                 }
@@ -208,6 +212,12 @@ namespace Echo.Bosses
                 return stage;
             }
         }
+
+        /// <summary>No blow brings her below this share of her resolve before the ward that waits there: none of them is left out.</summary>
+        public float LeastLeft => HasBells && _warded < _config.Stages.Length ? _config.Stages[_warded] : 0f;
+
+        /// <summary>So much of her whole resolve the opening she stands in may cost her.</summary>
+        float OpenMost => Together ? Mathf.Min(_config.OpenMost, _config.OpenMostTogether * _roomShare) : _config.OpenMost;
 
         /// <summary>The numbers of the attack she is making.</summary>
         public LordMove Move => TryMove(out LordMove move) ? move : default;
@@ -254,8 +264,8 @@ namespace Echo.Bosses
             _sincePlunge = Never;
             Wards = Waves = _warded = WavesThisWard = _station = 0;
             WaveBeat = _stood = 0f;
-            _chain = _splashed = _hopped = _dashOut = false;
-            _openHurt = 0f;
+            _chain = _splashed = _hopped = _dashOut = _stoodOpen = false;
+            _openedAt = 1f;
             _lastTarget = -1;
             _targetInARow = 0;
             _grudge.Clear();
@@ -312,8 +322,7 @@ namespace Echo.Bosses
         {
             if (Phase == LordPhase.Open)
             {
-                _openHurt += damage;
-                return;
+                return; // how much of that she stands goes by what it costs her
             }
 
             _hurt += damage;
@@ -352,7 +361,9 @@ namespace Echo.Bosses
         void Expose(float seconds)
         {
             OpenLength = seconds;
-            _hurt = _openHurt = 0f;
+            _openedAt = ResolveLeft;
+            _stoodOpen = true;
+            _hurt = 0f;
             _targetId = -1;
             _roomShare = 1f;
             _answerTo = -1;
@@ -462,9 +473,14 @@ namespace Echo.Bosses
                     break;
 
                 case LordPhase.Open:
-                    if (Together && _openHurt >= _config.TogetherOpenRoom * _roomShare)
+                    if (_warded < Stage)
                     {
-                        // Two have done all that one opening allows: up, away from them, and at them again.
+                        // The next ward waits: she tears herself loose, and is off to raise it.
+                        Enter(LordPhase.Stalk);
+                    }
+                    else if (_openedAt - ResolveLeft >= OpenMost)
+                    {
+                        // They have done all that one opening allows: up, away from them, and at them again.
                         Hop(players);
                     }
                     else if (PhaseTime >= OpenLength)
@@ -586,6 +602,11 @@ namespace Echo.Bosses
                 return;
             }
 
+            if (_thirsty != _targetId && Find(players, _thirsty, out _))
+            {
+                Aimed(_thirsty);
+            }
+
             if (!Find(players, _targetId, out Vector2 toTarget))
             {
                 PickTarget(players);
@@ -621,6 +642,11 @@ namespace Echo.Bosses
         /// <summary>From the end of an attack, or of a row of them, to the next one (s).</summary>
         float Pause(float distance)
         {
+            if (_targetId == _thirsty)
+            {
+                return _config.HopPause; // no rest for whoever drinks: only her warning
+            }
+
             float pause = _strikeBack ? _config.HopPause : _config.Pauses[Mathf.Min(Stage, _config.Pauses.Length - 1)];
             if (distance > _config.LungeRange)
             {
@@ -697,7 +723,8 @@ namespace Echo.Bosses
 
             _side = -_side;
             _chain = !_chain;
-            _strikeBack = _splashed = _hopped = false;
+            _strikeBack = _splashed = _hopped = _stoodOpen = false;
+            _thirsty = _targetId == _thirsty ? -1 : _thirsty; // one answer for each drink
             if (attack == LordPhase.Lunge)
             {
                 MeasureLunge();

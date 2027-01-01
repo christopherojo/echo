@@ -66,7 +66,7 @@ namespace Echo.Tests.PlayMode
             yield return Frame();
         }
 
-        /// <summary>Where a blow that can be parried comes from: a player has to look there. Null: from himself, in front of whom they stand.</summary>
+        /// <summary>Where a blow that can be parried comes from: a player has to look there. Null: from himself.</summary>
         protected static Vector2? ComesFrom(KeeperBrain brain, int player)
         {
             if (brain.Act == KeeperAct.Mirror)
@@ -106,6 +106,24 @@ namespace Echo.Tests.PlayMode
 
             Assert.That(until(), Is.True, () => $"{what} (he: {Brain.Stage} {Brain.Part} {Brain.Act} {Brain.Time:F2} s at {Brain.Position}; player 1: {State(One)})");
         }
+
+        /// <summary>He lies open, and one blow takes all of his piece: no blow ever costs him more than one.</summary>
+        protected void FellAPiece() => Brain.Strike(0, -Brain.Forward, false, 9999f, out _);
+
+        /// <summary>They have struck at him until only so much of him is left.</summary>
+        protected void NearlyFells(float share)
+        {
+            for (int i = 0; i < 2000 && Brain.Share > share; i++)
+            {
+                Brain.Strike(0, Brain.Forward, false, 20f, out _);
+            }
+
+            Assert.That(Brain.Share, Is.LessThanOrEqualTo(share));
+        }
+
+        /// <summary>Which way to push the stick so that they look there, and nowhere once they do: whoever goes on walks into it, or in under it.</summary>
+        internal static Vector2 Turns(PlayerController player, Vector2 way) =>
+            way.sqrMagnitude > 0.01f && Vector3.Angle(player.transform.forward, new Vector3(way.x, 0f, way.y)) > 30f ? way.normalized : Vector2.zero;
 
         /// <summary>The one blow of each attack whose parry opens him: the lantern as it comes back, the last cut, the last stroke, the last round.</summary>
         protected IEnumerator ParryTheGreatOne(KeeperBlow blow, Action each = null)

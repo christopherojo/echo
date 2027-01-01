@@ -33,7 +33,7 @@ namespace Echo.Echoes
         [Tooltip("Same hierarchy as the player's visual.")]
         [SerializeField] Transform _visual;
 
-        readonly Collider[] _overlaps = new Collider[16];
+        readonly Collider[] _overlaps = new Collider[48];
         readonly HashSet<IHittable> _hitThisSwing = new HashSet<IHittable>();
         readonly List<SwingHitbox> _hits = new List<SwingHitbox>();
         Action<IHittable, Vector3> _onTargetHit;
@@ -55,9 +55,25 @@ namespace Echo.Echoes
         float _rushUntil;
         float _rushSpeed;
 
+        /// <summary>It never hangs in the air before a blow for longer than this (s).</summary>
+        const float LongestWait = 0.5f;
+
+        Collider _prey;
+        IHittable _foe;
+        Vector3 _wanted;
+        bool _seeks;
+        float _waited;
+        bool _isBait;
+
         public bool IsVisible => _mode != Mode.Hidden;
         public bool IsReplaying => _mode == Mode.Replaying;
         public bool IsHeld => _mode == Mode.Held;
+
+        /// <summary>It stands where a boss has heard or seen it, its replay over or not.</summary>
+        public bool IsBait => _isBait && (_mode == Mode.Replaying || _mode == Mode.Held);
+
+        /// <summary>It is after a foe, wherever that has gone since.</summary>
+        public bool IsSeeking => _seeks && IsReplaying;
 
         /// <summary>How often it has swung its sword, all replays together: somebody may hear it.</summary>
         public int Swings { get; private set; }
@@ -97,15 +113,20 @@ namespace Echo.Echoes
         }
 
         /// <summary>Replays the recording from its start, after the configured pause, then fades.</summary>
-        public void Replay(Color color)
+        /// <param name="atOnce">Without the pause, and clear from the first moment: it only lends a hand.</param>
+        public void Replay(Color color, bool atOnce = false)
         {
             _color = color;
-            _time = -_config.ReplayDelay;
+            _time = atOnce ? 0f : -_config.ReplayDelay;
             _swingId = -1;
             _hitThisSwing.Clear();
             _stays = 0f;
             Show(Mode.Replaying);
             Rush();
+            if (atOnce)
+            {
+                SetAlpha(_config.ReplayAlpha);
+            }
         }
 
         /// <summary>
@@ -116,14 +137,22 @@ namespace Echo.Echoes
         {
             _rushUntil = 0f;
             _rushSpeed = 1f;
+            _prey = null;
+            _foe = null;
+            _seeks = false;
+            _wanted = Vector3.zero;
+            _waited = 0f;
+            _isBait = false;
             float first = _recording.FirstHit;
             if (first < 0f)
             {
                 return;
             }
 
-            _recording.GetHits(first - 0.001f, first, _hits);
-            if (_hits.Count > 0 && TryFindTarget(_hits[0], _config.RushReach, out _))
+            _recording.TryGetNextHit(-1f, out SwingHitbox blow);
+            bool exact = _recording.StruckThing;
+            _seeks = !exact && Find(blow, blow.Center, _config.SeekDistance);
+            if (_seeks || Find(blow, blow.Center, _config.RushReach))
             {
                 _rushSpeed = EchoRecording.RushSpeed(first, _config.RushKeeps, _config.RushTime, out _rushUntil);
             }
@@ -132,6 +161,14 @@ namespace Echo.Echoes
         /// <summary>It is there for at least so much longer (s): once its replay is over it stands still, and only then does it fade.</summary>
         public void Linger(float seconds) => _stays = Mathf.Max(_stays, seconds);
 
+        /// <summary>A boss has taken it for a player: it goes after nobody any more, and for so long (s) it can be found where it is.</summary>
+        public void StandAsBait(float seconds)
+        {
+            Linger(seconds);
+            _isBait = true;
+            _seeks = false;
+        }
+
         /// <summary>Something has hold of it: it stops where it is and stays there for so long (s).</summary>
         public void Hold(float seconds)
         {
@@ -139,6 +176,15 @@ namespace Echo.Echoes
             {
                 _mode = Mode.Held;
                 _stays = seconds;
+            }
+        }
+
+        /// <summary>One that only stands there goes along with its player.</summary>
+        public void StandAt(Vector3 position, Quaternion facing)
+        {
+            if (_mode == Mode.Held)
+            {
+                transform.SetPositionAndRotation(position, facing);
             }
         }
 
@@ -195,7 +241,19 @@ namespace Echo.Echoes
         void TickReplay(float deltaTime)
         {
             float before = _time;
-            _time = _time >= 0f && _time < _rushUntil ? Mathf.Min(_time + deltaTime * _rushSpeed, _rushUntil) : _time + deltaTime;
+            float pace = _seeks && _time >= 0f ? _config.SeekPace : 1f;
+            _time = _time >= 0f && _time < _rushUntil ? Mathf.Min(_time + deltaTime * Mathf.Max(_rushSpeed, pace), _rushUntil) : _time + deltaTime * pace;
+            if (_seeks && before >= 0f && _waited < LongestWait && (_wanted - _slide).magnitude > 0.6f)
+            {
+                // The blow waits until it is there.
+                _recording.GetHits(before <= 0f ? -1f : before, _time, _hits);
+                if (_hits.Count > 0)
+                {
+                    _waited += deltaTime;
+                    _time = before;
+                }
+            }
+
             SetAlpha(Mathf.MoveTowards(_alpha, _config.ReplayAlpha, AppearSpeed * deltaTime));
             if (_time < 0f)
             {
@@ -228,12 +286,14 @@ namespace Echo.Echoes
             }
 
             HitInfo hit = recorded.Hit;
-            var weaker = new HitInfo(hit.Damage * _config.DamageScale, hit.Kind, hit.StepIndex, hit.Direction, hit.HitStop,
+            IHittable foe = _foe != null || Find(recorded, recorded.Center + _slide, 0.5f) ? _foe : null;
+            float scale = foe is Enemies.Enemy ? _config.DamageScale : _config.BossScale * (StruckTogether.IsOn(foe, Time.time) ? _config.TogetherScale : 1f);
+            var echoed = new HitInfo(hit.Damage * scale, hit.Kind, hit.StepIndex, hit.Direction, hit.HitStop,
                 hit.IsFinisher, hit.AttackerIndex, hit.ChargeLevel, isEcho: true);
-            var hitbox = new SwingHitbox(recorded.SwingId, recorded.Center + _slide, recorded.Rotation, recorded.Size, weaker);
+            var hitbox = new SwingHitbox(recorded.SwingId, recorded.Center + _slide, recorded.Rotation, recorded.Size, echoed);
             _activeAttackerIndex = hit.AttackerIndex;
             _onTargetHit ??= OnTargetHit;
-            hitbox.Apply(_overlaps, _hitThisSwing, out _, out _, _onTargetHit);
+            hitbox.Apply(_overlaps, _hitThisSwing, out _, out _, out _, _onTargetHit);
         }
 
         void OnTargetHit(IHittable target, Vector3 targetPos)
@@ -247,8 +307,27 @@ namespace Echo.Echoes
         /// <summary>Aim help: drift toward an enemy just before and during a swing, and back to the recorded path after it.</summary>
         void UpdateSlide(float deltaTime)
         {
+            if (_isBait)
+            {
+                return;
+            }
+
             Vector3 wanted = Vector3.zero;
             float speed = _config.AimHelpSpeed;
+            if (_seeks)
+            {
+                _recording.TryGetNextHit(_time - 0.001f, out SwingHitbox next);
+                if (IsThere(_prey) || Find(next, next.Center + _slide, _config.SeekDistance))
+                {
+                    Vector3 place = EchoAim.PlaceOn(_prey.bounds, next.Center + _slide, next.Size);
+                    _wanted = EchoAim.Slide(next.Center, next.Size, place, _config.SeekDistance * 2f);
+                    _wanted.y = Mathf.Clamp(place.y - next.Center.y, -4f, 4f);
+                }
+
+                _slide = Vector3.MoveTowards(_slide, _wanted, _config.SeekSpeed * deltaTime);
+                return;
+            }
+
             if (_config.AimHelp)
             {
                 _recording.GetHits(_time, _time + _config.AimHelpLead, _hits);
@@ -256,39 +335,45 @@ namespace Echo.Echoes
                 {
                     speed *= 0.5f;
                 }
-                else if (TryFindTarget(_hits[0], _config.AimHelpDistance, out Vector3 target))
+                else if (Find(_hits[0], _hits[0].Center, _config.AimHelpDistance))
                 {
-                    wanted = EchoAim.Slide(_hits[0].Center, _hits[0].Size, target, _config.AimHelpDistance);
+                    wanted = EchoAim.Slide(_hits[0].Center, _hits[0].Size, _prey.bounds.center, _config.AimHelpDistance);
                 }
             }
 
             _slide = Vector3.MoveTowards(_slide, wanted, speed * deltaTime);
         }
 
-        bool TryFindTarget(in SwingHitbox hitbox, float within, out Vector3 target)
+        static bool IsThere(Collider prey) => prey != null && prey.enabled && prey.gameObject.activeInHierarchy;
+
+        /// <summary>The foe nearest to a place whom this blow could strike.</summary>
+        bool Find(in SwingHitbox hitbox, Vector3 from, float within)
         {
-            target = default;
+            _prey = null;
+            _foe = null;
+            HitInfo own = hitbox.Hit;
+            var hit = new HitInfo(own.Damage, own.Kind, own.StepIndex, own.Direction, own.HitStop, own.IsFinisher, own.AttackerIndex, own.ChargeLevel, isEcho: true);
             float radius = within + Mathf.Max(hitbox.Size.x, hitbox.Size.z) * 0.5f;
-            int count = Physics.OverlapSphereNonAlloc(hitbox.Center, radius, _overlaps, Physics.AllLayers, QueryTriggerInteraction.Collide);
+            int count = Physics.OverlapSphereNonAlloc(from, radius, _overlaps, Physics.AllLayers, QueryTriggerInteraction.Collide);
             float best = float.MaxValue;
             for (int i = 0; i < count; i++)
             {
                 var candidate = _overlaps[i].GetComponentInParent<IHittable>();
-                if (candidate == null || !candidate.IsFoe || !candidate.IsHitBy(hitbox.Hit))
+                if (candidate == null || !candidate.IsFoe || !candidate.IsHitBy(hit))
                 {
                     continue;
                 }
 
-                Vector3 center = _overlaps[i].bounds.center;
-                float distance = Vector3.ProjectOnPlane(center - hitbox.Center, Vector3.up).sqrMagnitude;
+                float distance = Vector3.ProjectOnPlane(_overlaps[i].bounds.center - from, Vector3.up).sqrMagnitude;
                 if (distance < best)
                 {
                     best = distance;
-                    target = center;
+                    _prey = _overlaps[i];
+                    _foe = candidate;
                 }
             }
 
-            return best < float.MaxValue;
+            return _foe != null;
         }
 
         void Pose(float time)

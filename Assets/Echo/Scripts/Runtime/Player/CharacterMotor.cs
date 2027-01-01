@@ -17,6 +17,7 @@ namespace Echo.Player
         bool _jumpAscending;
         float _rollBufferTimer;
         float _rollElapsed;
+        float _pushedFor;
 
         public CharacterMotor(MovementConfig config)
         {
@@ -75,6 +76,12 @@ namespace Echo.Player
             else if (input.IsLocked)
             {
                 horizontal = input.LockedHorizontalVelocity;
+                _pushedFor = 0f;
+            }
+            else if (_pushedFor > 0f && !input.IsGrounded)
+            {
+                // Nothing slows them or turns them yet.
+                _pushedFor -= deltaTime;
             }
             else
             {
@@ -130,6 +137,25 @@ namespace Echo.Player
             }
         }
 
+        /// <summary>Something pushes them on in the air. Without a direction it only lifts them.</summary>
+        /// <param name="along">World-space (x, z) speed (m/s).</param>
+        /// <param name="time">For so long nothing slows them (s).</param>
+        public void Push(Vector2 along, float up, float time)
+        {
+            bool aside = along.sqrMagnitude > 0.01f;
+            Velocity = new Vector3(aside ? along.x : Velocity.x, Mathf.Max(Velocity.y, up), aside ? along.y : Velocity.z);
+            _jumpAscending = false;
+            _pushedFor = aside ? time : 0f;
+        }
+
+        /// <summary>A roll begins anew, this way.</summary>
+        public void RollOn(Vector2 direction)
+        {
+            RollDirection = direction.sqrMagnitude > 1e-6f ? direction.normalized : RollDirection;
+            IsRolling = true;
+            _rollElapsed = 0f;
+        }
+
         /// <summary>Ends a roll early (e.g. an attack out of it). Speed is then set by whatever drives the next tick.</summary>
         public void CancelRoll()
         {
@@ -142,6 +168,7 @@ namespace Echo.Player
         {
             CancelRoll();
             Velocity = Vector3.zero;
+            _pushedFor = 0f;
             _jumpAscending = false;
             _rollBufferTimer = 0f;
             _jumpBufferTimer = 0f;

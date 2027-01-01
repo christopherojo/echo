@@ -71,6 +71,20 @@ namespace Echo.Capital
         /// <summary>Since it began (s).</summary>
         public float Now { get; private set; }
 
+        /// <summary>One that is made while the game runs, for a stage that was built without it.</summary>
+        public static ToldScene Create(string name, Transform parent, PlayerJoinManager party)
+        {
+            var eye = new GameObject(name);
+            eye.transform.SetParent(parent, false);
+            var camera = eye.AddComponent<CinemachineCamera>();
+            LensSettings lens = camera.Lens;
+            lens.FarClipPlane = 1500f; // as far as the game's own camera
+            camera.Lens = lens;
+            var scene = eye.AddComponent<ToldScene>();
+            scene._joinManager = party;
+            return scene;
+        }
+
         void Awake()
         {
             _camera = GetComponent<CinemachineCamera>();

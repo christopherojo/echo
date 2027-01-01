@@ -223,7 +223,7 @@ namespace Echo.Tests.EditMode
             }
 
             RayPose pose = _brain.Pose;
-            var beside = new[] { new Vector2(-3f, -2.9f), new Vector2(3f, -2.9f), new Vector2(3.2f, -0.8f), new Vector2(-3.2f, -0.8f) };
+            var beside = new[] { new Vector2(-3f, -2.9f), new Vector2(3f, -2.9f), new Vector2(3.2f, -1.6f), new Vector2(-3.2f, -1.6f) };
             return beside.Take(count).Select((off, i) =>
             {
                 Vector2 at = pose.Position + pose.Right * off.x + pose.Forward * off.y;

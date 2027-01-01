@@ -99,17 +99,18 @@ namespace Echo.Bosses
         [Min(0f)] public float VaultHeight = 2.8f;
 
         [Header("Back kick (it leans, coils, kicks, then lands on its belly: the opening)")]
-        [Tooltip("How far behind its middle the kick reaches (m). The body itself fills the first 1.5 m.")]
-        [Min(0f)] public float KickRange = 3.5f;
+        [Tooltip("How far behind its middle the kick reaches (m). The body itself fills the first 1.5 m, and its feet come to 2.6 m.")]
+        [Min(0f)] public float KickRange = 3f;
 
         [Tooltip("Half the rear cone (degrees): 45 is a 90-degree cone straight behind.")]
-        [Range(0f, 180f)] public float KickHalfAngle = 45f;
+        [Range(0f, 180f)] public float KickHalfAngle = 38f;
         [Min(0f)] public float KickDamage = 16f;
         [Min(0f)] public float KickKnockback = 15f;
 
         [Header("Boxing: for whoever stands in front of it")]
-        [Min(0f)] public float BoxRange = 3.2f;
-        [Range(0f, 180f)] public float BoxHalfAngle = 45f;
+        [Tooltip("How far from its middle a punch reaches (m), and half how wide (degrees). Its fists come to 2.3 m.")]
+        [Min(0f)] public float BoxRange = 2.75f;
+        [Range(0f, 180f)] public float BoxHalfAngle = 35f;
 
         [Tooltip("How far it steps with each punch (m), and how fast it turns after its target (degrees/s).")]
         [Min(0f)] public float BoxStep = 0.8f;
@@ -133,8 +134,10 @@ namespace Echo.Bosses
         [Tooltip("How fast it turns after its target while it winds up (degrees/s), and how far it falls forward into the blow (m).")]
         [Min(0f)] public float HaymakerTurn = 150f;
         [Min(0f)] public float HaymakerStep = 1.8f;
-        [Min(0f)] public float HaymakerRange = 3.3f;
-        [Range(0f, 180f)] public float HaymakerHalfAngle = 38f;
+
+        [Tooltip("How far from its middle the blow reaches (m), and half how wide (degrees). Its fist comes to 2.5 m.")]
+        [Min(0f)] public float HaymakerRange = 2.9f;
+        [Range(0f, 180f)] public float HaymakerHalfAngle = 34f;
         [Min(0f)] public float HaymakerDamage = 18f;
         [Min(0f)] public float HaymakerKnockback = 13f;
 
@@ -142,7 +145,8 @@ namespace Echo.Bosses
         [Min(0.1f)] public float HaymakerReel = 3.2f;
 
         [Header("Sweep: once round with both hind legs, low; for whoever walks circles round it")]
-        [Min(0f)] public float SweepRange = 3f;
+        [Tooltip("How far from its middle its legs reach (m). They come to 2.5 m themselves.")]
+        [Min(0f)] public float SweepRange = 2.9f;
 
         [Tooltip("Feet higher than this are clear of its legs (m): jump.")]
         [Min(0f)] public float SweepClears = 0.6f;
@@ -188,12 +192,21 @@ namespace Echo.Bosses
         [Min(0f)] public float CircleAngle = 130f;
 
         [Tooltip("Someone who keeps this far away (m), for this long (s).")]
-        [Min(0f)] public float FarDistance = 8f;
+        [Min(0f)] public float FarDistance = 6.5f;
         [Min(0f)] public float FarTime = 2.2f;
+
+        [Tooltip("So often whoever drinks gets a volley of stones for it, if it is free to (share).")]
+        [Range(0f, 1f)] public float DrinkAnswer = 0.5f;
 
         [Header("Openings and the change")]
         [Tooltip("The last punch of a row parried, or its own stone, throws it on its haunches this long (s). Other parries only stop a blow.")]
         [Min(0.1f)] public float ReelTime = 2.5f;
+
+        [Tooltip("The same when the players' echoes have brought it down (s).")]
+        [Min(0.1f)] public float StrainReel = 2.2f;
+
+        [Tooltip("On its haunches it loses at most this share of its whole health; then it is up again at once.")]
+        [Range(0.05f, 1f)] public float OpenMost = 0.3f;
 
         [Tooltip("The armour flies: how far it reaches (m), and what it does.")]
         [Min(0f)] public float ShedRadius = 2.8f;

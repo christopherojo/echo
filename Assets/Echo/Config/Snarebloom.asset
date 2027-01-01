@@ -50,7 +50,7 @@ MonoBehaviour:
   SenseRadius: 3.6
   LandingGrace: 0.35
   FreedGrace: 2
-  TrembleTime: 0.22
+  TrembleTime: 0.26
   TrembleTimeAlone: 0.32
   SnapTime: 0.5
   GrabRadius: 0.8

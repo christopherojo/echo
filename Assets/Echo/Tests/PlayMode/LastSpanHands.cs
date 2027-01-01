@@ -121,7 +121,7 @@ namespace Echo.Tests.PlayMode
             }
 
             Vector2 me = Flat(p.transform.position);
-            if (_jumpRest[who] <= 0f && (LineComes(me) || HumpComes(me)))
+            if (_jumpRest[who] <= 0f && (LineComes(me) || HumpComes(me) || LowLine(p, who)))
             {
                 h.Held = Act.Jump;
                 _jumpRest[who] = 0.9f;
@@ -131,6 +131,15 @@ namespace Echo.Tests.PlayMode
             if (Brain.IsOpen || Brain.Phase == WrightPhase.Gather)
             {
                 Strike(h, p, who, Brain.Position, 1.5f);
+                return;
+            }
+
+            if (Hammers && Brain.EndsHold)
+            {
+                // It hangs on the cable: one of its ends for each of them, and alone one after the other.
+                CablewrightEnd end = Brain.Ends[who % Brain.Ends.Count];
+                end = Party.Players.Count < 2 && end.IsLoose ? Brain.Ends[1] : end;
+                Strike(h, p, who, end.Position, 1.15f);
                 return;
             }
 
@@ -154,6 +163,13 @@ namespace Echo.Tests.PlayMode
             Vector2 stand = Brain.Position + (Vector2)(Quaternion.Euler(0f, 0f, who == 0 ? 14f : -14f) * away.normalized * 6.5f);
             stand = Vector2.ClampMagnitude(stand - Flat(Wright.Middle), 12f) + Flat(Wright.Middle);
             h.Stick = (stand - me).magnitude > 0.8f ? (stand - me).normalized : Vector2.zero;
+        }
+
+        /// <summary>The low cable it draws over the ground, or the line its echo and it hold between them.</summary>
+        bool LowLine(PlayerController p, int who)
+        {
+            float time = Brain.TimeToHeavy(new BossTarget(who, p.transform.position - Vector3.up * Wright.Middle.y, true), out int line);
+            return line >= 0 && time >= 0f && time < 0.2f && (Brain.Sweeps || Brain.SpanRuns);
         }
 
         /// <summary>One frame in the winch's yard: each at a pin of their own, over the line as it comes, hammering in between.</summary>

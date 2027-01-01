@@ -1,0 +1,2667 @@
+{
+ "about": "The Tangled Mile. Unity coordinates [x, y, z] in metres: x east, y up, z north; yaw in degrees, 0 looks north, 90 east. Written by Art/Blender/Claude/TangledMileLand/layout.py from land.py; what each entry means: LAYOUT.md.",
+ "scene": {
+  "name": "TangledMile",
+  "fbx": "Art/Blender/Claude/TangledMileLand/FBX",
+  "places": "Art/Blender/Claude/TangledMileLand/FBX/places.json"
+ },
+ "arrival": {
+  "at": [
+   -54.0,
+   7.0,
+   -5.6
+  ],
+  "yaw": 90,
+  "spawns": [
+   [
+    -53.4,
+    7.0,
+    -5.0
+   ],
+   [
+    -53.4,
+    7.0,
+    -6.8
+   ],
+   [
+    -55.0,
+    7.0,
+    -4.6
+   ],
+   [
+    -55.0,
+    7.0,
+    -6.8
+   ]
+  ],
+  "door": [
+   -58.6,
+   7.0,
+   -5.6
+  ]
+ },
+ "checkpoints": [
+  {
+   "name": "Hollow",
+   "at": [
+    -30.0,
+    0.0,
+    4.4
+   ],
+   "yaw": 90,
+   "area": {
+    "at": [
+     -29.0,
+     0.0,
+     0.0
+    ],
+    "radius": 6.5
+   }
+  },
+  {
+   "name": "Court",
+   "at": [
+    30.4,
+    8.0,
+    25.4
+   ],
+   "yaw": 0,
+   "area": {
+    "at": [
+     34.4,
+     8.0,
+     21.6
+    ],
+    "radius": 3.5
+   }
+  },
+  {
+   "name": "Start",
+   "at": [
+    22.4,
+    8.6,
+    31.2
+   ],
+   "yaw": 270,
+   "area": {
+    "at": [
+     20.6,
+     8.6,
+     34.4
+    ],
+    "radius": 4.5
+   }
+  }
+ ],
+ "hollow": {
+  "at": [
+   -26.0,
+   0.0,
+   0.0
+  ],
+  "radius": 7.6,
+  "courier": [
+   [
+    -30.5,
+    0.0,
+    1.2
+   ],
+   [
+    -24.0,
+    0.0,
+    1.4
+   ],
+   [
+    -18.0,
+    0.0,
+    2.0
+   ],
+   [
+    -12.5,
+    0.0,
+    2.0
+   ],
+   [
+    -9.3,
+    2.3,
+    2.0
+   ],
+   [
+    -5.9,
+    1.5,
+    2.0
+   ],
+   [
+    -1.0,
+    1.5,
+    2.6
+   ],
+   [
+    3.0,
+    1.86,
+    4.8
+   ],
+   [
+    4.9,
+    2.49,
+    9.0
+   ]
+  ],
+  "courier_jump": {
+   "from": 3,
+   "pushed": 4,
+   "lands": 5
+  },
+  "starts_when_within": 7.0
+ },
+ "gap": {
+  "near": [
+   -12.05,
+   0.0,
+   2.0
+  ],
+  "far": [
+   -6.55,
+   1.48,
+   2.0
+  ],
+  "near_edge": [
+   [
+    -12.0,
+    0.0,
+    -1.0
+   ],
+   [
+    -12.0,
+    0.0,
+    5.0
+   ]
+  ],
+  "far_edge": [
+   [
+    -6.6,
+    1.5,
+    0.6
+   ],
+   [
+    -6.6,
+    1.5,
+    3.4
+   ]
+  ],
+  "yaw": 90,
+  "width": 5.4,
+  "rise": 1.5,
+  "spring": [
+   -16.2,
+   0.0,
+   4.2
+  ],
+  "sign": [
+   -14.2,
+   2.6,
+   4.3
+  ],
+  "done": {
+   "at": [
+    -3.4,
+    1.5,
+    2.0
+   ],
+   "radius": 3.2
+  },
+  "side_ledge": {
+   "at": [
+    -12.4,
+    -0.3,
+    13.2
+   ],
+   "radius": 2.1,
+   "gap": 6.05,
+   "spring": [
+    -13.5,
+    -0.3,
+    14.2
+   ]
+  }
+ },
+ "snatchers": {
+  "lane": [
+   [
+    3.6,
+    1.98,
+    5.6
+   ],
+   [
+    4.7,
+    2.35,
+    8.0
+   ],
+   [
+    5.0,
+    2.9,
+    12.0
+   ],
+   [
+    5.3,
+    3.36,
+    15.0
+   ],
+   [
+    6.4,
+    4.0,
+    18.0
+   ]
+  ],
+  "half_width": 1.6,
+  "pairs": [
+   {
+    "at": [
+     4.74,
+     2.41,
+     8.38
+    ],
+    "yaw": 7.3,
+    "left": [
+     2.81,
+     2.41,
+     8.63
+    ],
+    "right": [
+     6.68,
+     2.41,
+     8.13
+    ]
+   },
+   {
+    "at": [
+     4.92,
+     2.77,
+     11.06
+    ],
+    "yaw": 3.5,
+    "left": [
+     2.98,
+     2.77,
+     11.18
+    ],
+    "right": [
+     6.87,
+     2.77,
+     10.94
+    ]
+   },
+   {
+    "at": [
+     5.15,
+     3.16,
+     13.78
+    ],
+    "yaw": 4.3,
+    "left": [
+     3.2,
+     3.16,
+     13.93
+    ],
+    "right": [
+     7.09,
+     3.16,
+     13.63
+    ]
+   }
+  ],
+  "stand": [
+   2.4,
+   1.71,
+   4.4
+  ],
+  "spring": [
+   -0.6,
+   1.5,
+   5.2
+  ],
+  "sign": [
+   1.6,
+   4.23,
+   6.4
+  ],
+  "done": {
+   "at": [
+    8.6,
+    4.0,
+    20.0
+   ],
+   "radius": 3.2
+  },
+  "holds_echo_seconds": 4
+ },
+ "knot": {
+  "at": [
+   20.4,
+   5.2,
+   16.6
+  ],
+  "yaw": 135.0,
+  "wide": 4.6,
+  "tall": 2.6,
+  "deep": 1.6,
+  "stand": [
+   16.2,
+   4.7,
+   18.1
+  ],
+  "spring": [
+   13.4,
+   4.7,
+   20.4
+  ],
+  "sign": [
+   16.4,
+   7.1,
+   20.2
+  ],
+  "solid": {
+   "at": [
+    20.4,
+    6.6,
+    16.6
+   ],
+   "size": [
+    5.6,
+    2.8,
+    1.5
+   ],
+   "yaw": 135.0
+  },
+  "done": {
+   "at": [
+    23.6,
+    5.61,
+    14.6
+   ],
+   "radius": 2.2
+  }
+ },
+ "hammers": {
+  "plate": [
+   34.0,
+   7.0,
+   11.2
+  ],
+  "plate_radius": 1.3,
+  "pair": [
+   {
+    "at": [
+     30.5,
+     7.0,
+     11.2
+    ],
+    "yaw": 90,
+    "falls": "east"
+   },
+   {
+    "at": [
+     37.5,
+     7.0,
+     11.2
+    ],
+    "yaw": 270,
+    "falls": "west"
+   }
+  ],
+  "up_degrees": -14,
+  "down_degrees": 76,
+  "strikes_at": [
+   34.0,
+   8.75,
+   11.2
+  ],
+  "spring": [
+   36.4,
+   7.0,
+   7.9
+  ],
+  "sign": [
+   34.0,
+   9.7,
+   14.4
+  ],
+  "gate": {
+   "at": [
+    34.0,
+    7.31,
+    17.8
+   ],
+   "yaw": 0,
+   "wide": 3.5,
+   "tall": 3.1,
+   "sinks": 3.3
+  },
+  "done": {
+   "at": [
+    34.4,
+    8.0,
+    21.0
+   ],
+   "radius": 2.6
+  }
+ },
+ "court": {
+  "middle": [
+   37.0,
+   8.0,
+   31.0
+  ],
+  "radius": 11.5,
+  "begins": {
+   "at": [
+    37.0,
+    8.0,
+    30.0
+   ],
+   "radius": 7.5
+  },
+  "foes_from": [
+   {
+    "name": "post house door",
+    "at": [
+     36.2,
+     8.0,
+     41.2
+    ],
+    "yaw": 180
+   },
+   {
+    "name": "broken stable, west",
+    "at": [
+     28.0,
+     8.0,
+     37.6
+    ],
+    "yaw": 130
+   },
+   {
+    "name": "yard door, east",
+    "at": [
+     47.4,
+     8.0,
+     28.6
+    ],
+    "yaw": 270
+   },
+   {
+    "name": "wagon, south-east",
+    "at": [
+     43.6,
+     8.0,
+     22.4
+    ],
+    "yaw": 320
+   },
+   {
+    "name": "from the wall, north-east",
+    "at": [
+     42.4,
+     8.0,
+     37.2
+    ],
+    "yaw": 220
+   }
+  ],
+  "foes_stand": [
+   [
+    37.0,
+    8.0,
+    35.5
+   ],
+   [
+    32.4,
+    8.0,
+    33.0
+   ],
+   [
+    41.6,
+    8.0,
+    32.6
+   ],
+   [
+    39.8,
+    8.0,
+    27.4
+   ],
+   [
+    34.4,
+    8.0,
+    27.6
+   ]
+  ],
+  "spring": [
+   44.8,
+   8.0,
+   32.8
+  ],
+  "ways": {
+   "in": {
+    "at": [
+     34.3,
+     8.0,
+     20.2
+    ],
+    "yaw": 0,
+    "wide": 4.6
+   },
+   "on": {
+    "at": [
+     26.4,
+     8.01,
+     33.1
+    ],
+    "yaw": 290,
+    "wide": 5.4
+   }
+  }
+ },
+ "course": {
+  "start": {
+   "area": {
+    "at": [
+     16.2,
+     8.6,
+     34.5
+    ],
+    "size": [
+     4.2,
+     5.2
+    ]
+   },
+   "waits_at": [
+    [
+     15.1,
+     8.6,
+     33.2
+    ],
+    [
+     15.1,
+     8.6,
+     35.8
+    ],
+    [
+     16.9,
+     8.6,
+     33.2
+    ],
+    [
+     16.9,
+     8.6,
+     35.8
+    ]
+   ],
+   "gate": {
+    "at": [
+     13.6,
+     8.6,
+     34.5
+    ],
+    "yaw": 270,
+    "wide": 5.2,
+    "tall": 1.5,
+    "sinks": 1.7
+   },
+   "lamps": [
+    [
+     17.9,
+     11.5,
+     38.1
+    ],
+    [
+     16.3,
+     11.5,
+     38.3
+    ],
+    [
+     14.7,
+     11.5,
+     38.4
+    ]
+   ],
+   "spring": [
+    22.6,
+    8.6,
+    37.8
+   ],
+   "mark_post": [
+    19.8,
+    8.6,
+    30.3
+   ],
+   "sign": [
+    20.0,
+    11.6,
+    39.0
+   ]
+  },
+  "clock": {
+   "main": [
+    14.0,
+    11.63,
+    41.4
+   ],
+   "at_bell": [
+    14.2,
+    21.4,
+    56.4
+   ],
+   "along": [
+    [
+     -4,
+     14.4,
+     40.6
+    ],
+    [
+     -31,
+     15.8,
+     41.6
+    ],
+    [
+     -56,
+     16.8,
+     42.4
+    ],
+    [
+     -74,
+     18.2,
+     51.0
+    ],
+    [
+     -58,
+     19.4,
+     61.6
+    ],
+    [
+     -29,
+     21.0,
+     61.2
+    ],
+    [
+     -4,
+     22.6,
+     58.6
+    ]
+   ],
+   "size": 1.6
+  },
+  "places": [
+   {
+    "name": "start",
+    "at": [
+     15.1,
+     8.6,
+     34.5
+    ],
+    "yaw": 270.0,
+    "radius": 2.6,
+    "short": true,
+    "long": true
+   },
+   {
+    "name": "R1",
+    "at": [
+     2.2,
+     8.68,
+     34.0
+    ],
+    "yaw": 258.7,
+    "radius": 2.6,
+    "short": true,
+    "long": true
+   },
+   {
+    "name": "R2",
+    "at": [
+     -16.2,
+     10.33,
+     35.0
+    ],
+    "yaw": 286.7,
+    "radius": 2.4,
+    "short": true,
+    "long": true
+   },
+   {
+    "name": "R2 behind the knot",
+    "at": [
+     -24.2,
+     10.93,
+     35.6
+    ],
+    "yaw": 270.0,
+    "radius": 2.2,
+    "short": true,
+    "long": true
+   },
+   {
+    "name": "R3",
+    "at": [
+     -38.8,
+     11.21,
+     34.5
+    ],
+    "yaw": 258.7,
+    "radius": 2.5,
+    "short": true,
+    "long": true
+   },
+   {
+    "name": "R4",
+    "at": [
+     -51.2,
+     11.54,
+     35.2
+    ],
+    "yaw": 281.3,
+    "radius": 2.5,
+    "short": true,
+    "long": true
+   },
+   {
+    "name": "fork",
+    "at": [
+     -62.2,
+     11.19,
+     36.4
+    ],
+    "yaw": 0.0,
+    "radius": 2.8,
+    "short": true,
+    "long": true
+   },
+   {
+    "name": "Q1",
+    "at": [
+     -62.4,
+     12.6,
+     46.5
+    ],
+    "yaw": 0.0,
+    "radius": 1.8,
+    "short": true,
+    "long": false
+   },
+   {
+    "name": "R5",
+    "at": [
+     -69.2,
+     11.64,
+     37.6
+    ],
+    "yaw": 301.0,
+    "radius": 2.2,
+    "short": false,
+    "long": true
+   },
+   {
+    "name": "tower",
+    "at": [
+     -76.0,
+     12.8,
+     46.0
+    ],
+    "yaw": 0.0,
+    "radius": 3.4,
+    "short": false,
+    "long": true
+   },
+   {
+    "name": "R6",
+    "at": [
+     -74.6,
+     13.37,
+     53.0
+    ],
+    "yaw": 45.0,
+    "radius": 2.0,
+    "short": false,
+    "long": true
+   },
+   {
+    "name": "ledge",
+    "at": [
+     -62.2,
+     14.0,
+     56.4
+    ],
+    "yaw": 90.0,
+    "radius": 2.8,
+    "short": true,
+    "long": true
+   },
+   {
+    "name": "R7",
+    "at": [
+     -43.2,
+     14.69,
+     56.7
+    ],
+    "yaw": 101.3,
+    "radius": 2.4,
+    "short": true,
+    "long": true
+   },
+   {
+    "name": "R8",
+    "at": [
+     -20.0,
+     16.98,
+     53.6
+    ],
+    "yaw": 101.3,
+    "radius": 2.4,
+    "short": true,
+    "long": true
+   },
+   {
+    "name": "R9",
+    "at": [
+     -4.8,
+     17.59,
+     52.8
+    ],
+    "yaw": 84.3,
+    "radius": 2.4,
+    "short": true,
+    "long": true
+   },
+   {
+    "name": "headland",
+    "at": [
+     10.4,
+     18.35,
+     52.2
+    ],
+    "yaw": 90.0,
+    "radius": 2.6,
+    "short": true,
+    "long": true
+   },
+   {
+    "name": "bell",
+    "at": [
+     18.5,
+     18.6,
+     51.5
+    ],
+    "yaw": 90.0,
+    "radius": 3.0,
+    "short": true,
+    "long": true
+   }
+  ],
+  "ways": {
+   "short": [
+    [
+     16.0,
+     8.6,
+     34.5
+    ],
+    [
+     13.63,
+     8.6,
+     34.5
+    ],
+    [
+     10.37,
+     8.6,
+     34.5
+    ],
+    [
+     8.0,
+     8.6,
+     34.5
+    ],
+    [
+     3.9,
+     8.6,
+     34.4
+    ],
+    [
+     1.82,
+     8.71,
+     33.84
+    ],
+    [
+     -1.0,
+     8.9,
+     33.2
+    ],
+    [
+     -4.03,
+     9.23,
+     32.72
+    ],
+    [
+     -7.0,
+     9.6,
+     32.5
+    ],
+    [
+     -9.57,
+     9.94,
+     32.91
+    ],
+    [
+     -11.4,
+     10.2,
+     33.4
+    ],
+    [
+     -14.4,
+     10.2,
+     34.4
+    ],
+    [
+     -16.23,
+     10.33,
+     34.98
+    ],
+    [
+     -18.5,
+     10.5,
+     35.6
+    ],
+    [
+     -20.29,
+     10.66,
+     35.86
+    ],
+    [
+     -22.0,
+     10.8,
+     35.9
+    ],
+    [
+     -23.97,
+     10.92,
+     35.67
+    ],
+    [
+     -25.5,
+     11.0,
+     35.4
+    ],
+    [
+     -31.3,
+     11.1,
+     35.0
+    ],
+    [
+     -37.1,
+     11.1,
+     34.8
+    ],
+    [
+     -39.26,
+     11.24,
+     34.39
+    ],
+    [
+     -42.0,
+     11.4,
+     34.0
+    ],
+    [
+     -44.61,
+     11.52,
+     34.05
+    ],
+    [
+     -46.6,
+     11.6,
+     34.2
+    ],
+    [
+     -49.6,
+     11.6,
+     34.8
+    ],
+    [
+     -52.01,
+     11.51,
+     35.49
+    ],
+    [
+     -55.0,
+     11.4,
+     36.2
+    ],
+    [
+     -57.31,
+     11.29,
+     36.4
+    ],
+    [
+     -59.6,
+     11.2,
+     36.4
+    ],
+    [
+     -62.49,
+     11.19,
+     36.31
+    ],
+    [
+     -64.8,
+     11.2,
+     36.2
+    ],
+    [
+     -62.4,
+     11.19,
+     38.6
+    ],
+    [
+     -62.4,
+     12.6,
+     46.5
+    ],
+    [
+     -62.4,
+     13.99,
+     54.4
+    ],
+    [
+     -59.1,
+     14.09,
+     56.94
+    ],
+    [
+     -56.0,
+     14.2,
+     57.2
+    ],
+    [
+     -53.48,
+     14.3,
+     57.19
+    ],
+    [
+     -50.85,
+     14.42,
+     57.08
+    ],
+    [
+     -49.0,
+     14.5,
+     57.0
+    ],
+    [
+     -44.9,
+     14.5,
+     57.0
+    ],
+    [
+     -42.45,
+     14.77,
+     56.55
+    ],
+    [
+     -39.4,
+     15.1,
+     56.0
+    ],
+    [
+     -36.66,
+     15.34,
+     55.54
+    ],
+    [
+     -34.6,
+     15.5,
+     55.2
+    ],
+    [
+     -31.1,
+     16.1,
+     55.0
+    ],
+    [
+     -25.3,
+     16.3,
+     54.5
+    ],
+    [
+     -21.6,
+     16.9,
+     54.0
+    ],
+    [
+     -18.99,
+     17.03,
+     53.43
+    ],
+    [
+     -15.6,
+     17.2,
+     52.8
+    ],
+    [
+     -12.12,
+     17.37,
+     52.52
+    ],
+    [
+     -9.4,
+     17.5,
+     52.4
+    ],
+    [
+     -6.4,
+     17.5,
+     52.6
+    ],
+    [
+     -4.05,
+     17.63,
+     52.92
+    ],
+    [
+     -1.0,
+     17.8,
+     53.2
+    ],
+    [
+     2.14,
+     17.97,
+     53.04
+    ],
+    [
+     4.6,
+     18.1,
+     52.8
+    ],
+    [
+     6.0,
+     18.2,
+     52.4
+    ],
+    [
+     8.69,
+     18.29,
+     52.34
+    ],
+    [
+     12.0,
+     18.4,
+     52.2
+    ],
+    [
+     14.88,
+     18.51,
+     51.89
+    ],
+    [
+     17.0,
+     18.6,
+     51.6
+    ],
+    [
+     19.6,
+     18.6,
+     51.4
+    ]
+   ],
+   "long": [
+    [
+     16.0,
+     8.6,
+     34.5
+    ],
+    [
+     13.63,
+     8.6,
+     34.5
+    ],
+    [
+     10.37,
+     8.6,
+     34.5
+    ],
+    [
+     8.0,
+     8.6,
+     34.5
+    ],
+    [
+     3.9,
+     8.6,
+     34.4
+    ],
+    [
+     1.82,
+     8.71,
+     33.84
+    ],
+    [
+     -1.0,
+     8.9,
+     33.2
+    ],
+    [
+     -4.03,
+     9.23,
+     32.72
+    ],
+    [
+     -7.0,
+     9.6,
+     32.5
+    ],
+    [
+     -9.57,
+     9.94,
+     32.91
+    ],
+    [
+     -11.4,
+     10.2,
+     33.4
+    ],
+    [
+     -14.4,
+     10.2,
+     34.4
+    ],
+    [
+     -16.23,
+     10.33,
+     34.98
+    ],
+    [
+     -18.5,
+     10.5,
+     35.6
+    ],
+    [
+     -20.29,
+     10.66,
+     35.86
+    ],
+    [
+     -22.0,
+     10.8,
+     35.9
+    ],
+    [
+     -23.97,
+     10.92,
+     35.67
+    ],
+    [
+     -25.5,
+     11.0,
+     35.4
+    ],
+    [
+     -31.3,
+     11.1,
+     35.0
+    ],
+    [
+     -37.1,
+     11.1,
+     34.8
+    ],
+    [
+     -39.26,
+     11.24,
+     34.39
+    ],
+    [
+     -42.0,
+     11.4,
+     34.0
+    ],
+    [
+     -44.61,
+     11.52,
+     34.05
+    ],
+    [
+     -46.6,
+     11.6,
+     34.2
+    ],
+    [
+     -49.6,
+     11.6,
+     34.8
+    ],
+    [
+     -52.01,
+     11.51,
+     35.49
+    ],
+    [
+     -55.0,
+     11.4,
+     36.2
+    ],
+    [
+     -57.31,
+     11.29,
+     36.4
+    ],
+    [
+     -59.6,
+     11.2,
+     36.4
+    ],
+    [
+     -62.49,
+     11.19,
+     36.31
+    ],
+    [
+     -64.8,
+     11.2,
+     36.2
+    ],
+    [
+     -67.6,
+     11.4,
+     37.0
+    ],
+    [
+     -69.56,
+     11.71,
+     37.84
+    ],
+    [
+     -72.0,
+     12.1,
+     39.2
+    ],
+    [
+     -74.17,
+     12.49,
+     41.44
+    ],
+    [
+     -75.8,
+     12.8,
+     43.4
+    ],
+    [
+     -76.0,
+     12.8,
+     46.0
+    ],
+    [
+     -76.4,
+     12.8,
+     48.6
+    ],
+    [
+     -76.08,
+     12.97,
+     50.14
+    ],
+    [
+     -75.4,
+     13.2,
+     52.0
+    ],
+    [
+     -73.94,
+     13.47,
+     53.51
+    ],
+    [
+     -72.6,
+     13.7,
+     54.6
+    ],
+    [
+     -67.4,
+     13.9,
+     56.2
+    ],
+    [
+     -65.08,
+     13.94,
+     56.36
+    ],
+    [
+     -62.0,
+     14.0,
+     56.6
+    ],
+    [
+     -59.1,
+     14.09,
+     56.94
+    ],
+    [
+     -56.0,
+     14.2,
+     57.2
+    ],
+    [
+     -53.48,
+     14.3,
+     57.19
+    ],
+    [
+     -50.85,
+     14.42,
+     57.08
+    ],
+    [
+     -49.0,
+     14.5,
+     57.0
+    ],
+    [
+     -44.9,
+     14.5,
+     57.0
+    ],
+    [
+     -42.45,
+     14.77,
+     56.55
+    ],
+    [
+     -39.4,
+     15.1,
+     56.0
+    ],
+    [
+     -36.66,
+     15.34,
+     55.54
+    ],
+    [
+     -34.6,
+     15.5,
+     55.2
+    ],
+    [
+     -31.1,
+     16.1,
+     55.0
+    ],
+    [
+     -25.3,
+     16.3,
+     54.5
+    ],
+    [
+     -21.6,
+     16.9,
+     54.0
+    ],
+    [
+     -18.99,
+     17.03,
+     53.43
+    ],
+    [
+     -15.6,
+     17.2,
+     52.8
+    ],
+    [
+     -12.12,
+     17.37,
+     52.52
+    ],
+    [
+     -9.4,
+     17.5,
+     52.4
+    ],
+    [
+     -6.4,
+     17.5,
+     52.6
+    ],
+    [
+     -4.05,
+     17.63,
+     52.92
+    ],
+    [
+     -1.0,
+     17.8,
+     53.2
+    ],
+    [
+     2.14,
+     17.97,
+     53.04
+    ],
+    [
+     4.6,
+     18.1,
+     52.8
+    ],
+    [
+     6.0,
+     18.2,
+     52.4
+    ],
+    [
+     8.69,
+     18.29,
+     52.34
+    ],
+    [
+     12.0,
+     18.4,
+     52.2
+    ],
+    [
+     14.88,
+     18.51,
+     51.89
+    ],
+    [
+     17.0,
+     18.6,
+     51.6
+    ],
+    [
+     19.6,
+     18.6,
+     51.4
+    ]
+   ]
+  },
+  "moving": [
+   {
+    "name": "M1",
+    "from": [
+     -28.3,
+     11.1,
+     35.1
+    ],
+    "to": [
+     -34.3,
+     11.1,
+     34.9
+    ],
+    "seconds": 2.2,
+    "phase": 0.0,
+    "size": [
+     3.6,
+     0.9,
+     3.4
+    ],
+    "fbx": "TM_Moving",
+    "note": "the middle of its top; eased at both ends; sounds and starts with the start gate, so that every run is alike"
+   },
+   {
+    "name": "M2",
+    "from": [
+     -31.1,
+     15.2,
+     55.0
+    ],
+    "to": [
+     -31.1,
+     17.0,
+     55.0
+    ],
+    "seconds": 1.6,
+    "phase": 0.0,
+    "size": [
+     3.6,
+     0.9,
+     3.4
+    ],
+    "fbx": "TM_Moving",
+    "note": "the middle of its top; eased at both ends; sounds and starts with the start gate, so that every run is alike"
+   },
+   {
+    "name": "M3",
+    "from": [
+     -25.3,
+     17.2,
+     54.5
+    ],
+    "to": [
+     -25.3,
+     15.4,
+     54.5
+    ],
+    "seconds": 1.6,
+    "phase": 0.0,
+    "size": [
+     3.6,
+     0.9,
+     3.4
+    ],
+    "fbx": "TM_Moving",
+    "note": "the middle of its top; eased at both ends; sounds and starts with the start gate, so that every run is alike"
+   }
+  ],
+  "knot": {
+   "at": [
+    -20.24,
+    10.65,
+    35.85
+   ],
+   "yaw": 307.0,
+   "wide": 4.8,
+   "tall": 2.6,
+   "deep": 1.6,
+   "solid": {
+    "at": [
+     -20.24,
+     12.05,
+     35.85
+    ],
+    "size": [
+     5.8,
+     2.8,
+     1.5
+    ],
+    "yaw": 307.0
+   }
+  },
+  "snatchers": [
+   {
+    "at": [
+     0.36,
+     8.79,
+     33.48
+    ],
+    "yaw": 257.0,
+    "left": [
+     0.88,
+     8.79,
+     31.24
+    ],
+    "right": [
+     -0.16,
+     8.79,
+     35.72
+    ]
+   },
+   {
+    "at": [
+     -2.36,
+     9.04,
+     32.97
+    ],
+    "yaw": 260.7,
+    "left": [
+     -1.99,
+     9.04,
+     30.7
+    ],
+    "right": [
+     -2.73,
+     9.04,
+     35.24
+    ]
+   },
+   {
+    "at": [
+     -5.18,
+     9.37,
+     32.59
+    ],
+    "yaw": 264.5,
+    "left": [
+     -4.96,
+     9.37,
+     30.3
+    ],
+    "right": [
+     -5.4,
+     9.37,
+     34.88
+    ]
+   },
+   {
+    "at": [
+     -7.96,
+     9.72,
+     32.58
+    ],
+    "yaw": 277.8,
+    "left": [
+     -8.27,
+     9.72,
+     30.3
+    ],
+    "right": [
+     -7.65,
+     9.72,
+     34.86
+    ]
+   }
+  ],
+  "springs": [
+   [
+    11.4,
+    8.6,
+    36.4
+   ],
+   [
+    -10.0,
+    10.04,
+    34.6
+   ],
+   [
+    -24.6,
+    10.93,
+    37.0
+   ],
+   [
+    -58.4,
+    11.24,
+    38.4
+   ],
+   [
+    -60.4,
+    14.05,
+    58.4
+   ],
+   [
+    -42.6,
+    14.72,
+    58.1
+   ],
+   [
+    -13.4,
+    17.3,
+    54.2
+   ]
+  ],
+  "hurdles": [
+   {
+    "at": [
+     -54.8,
+     11.41,
+     36.1
+    ],
+    "yaw": 280,
+    "tall": 0.7,
+    "long": 4.8
+   },
+   {
+    "at": [
+     -1.0,
+     17.8,
+     53.2
+    ],
+    "yaw": 88,
+    "tall": 0.7,
+    "long": 4.6
+   }
+  ],
+  "gaps": [
+   {
+    "name": "A",
+    "from": [
+     10.05,
+     8.6,
+     34.5
+    ],
+    "to": [
+     3.85,
+     8.62,
+     34.4
+    ],
+    "width": 6.1,
+    "rise": 0,
+    "push": "quicker",
+    "else": "over the stone A1 north of it"
+   },
+   {
+    "name": "R1 R2",
+    "from": [
+     -11.35,
+     10.16,
+     33.4
+    ],
+    "to": [
+     -14.45,
+     10.22,
+     34.4
+    ],
+    "width": 3.2,
+    "rise": 0,
+    "push": "no need"
+   },
+   {
+    "name": "M1",
+    "from": [
+     -25.45,
+     10.98,
+     35.4
+    ],
+    "to": [
+     -37.15,
+     11.12,
+     34.8
+    ],
+    "width": 11.6,
+    "rise": 0.1,
+    "push": "quicker",
+    "else": "ride the moving piece M1"
+   },
+   {
+    "name": "R3 R4",
+    "from": [
+     -46.55,
+     11.59,
+     34.2
+    ],
+    "to": [
+     -49.65,
+     11.59,
+     34.8
+    ],
+    "width": 3.1,
+    "rise": 0,
+    "push": "no need"
+   },
+   {
+    "name": "short 1",
+    "from": [
+     -62.4,
+     11.19,
+     39.05
+    ],
+    "to": [
+     -62.4,
+     12.6,
+     44.85
+    ],
+    "width": 5.6,
+    "rise": 1,
+    "push": "only"
+   },
+   {
+    "name": "short 2",
+    "from": [
+     -62.4,
+     12.6,
+     48.15
+    ],
+    "to": [
+     -62.4,
+     13.99,
+     53.95
+    ],
+    "width": 5.6,
+    "rise": 1,
+    "push": "only"
+   },
+   {
+    "name": "B",
+    "from": [
+     -51.05,
+     14.41,
+     57.0
+    ],
+    "to": [
+     -44.85,
+     14.53,
+     57.0
+    ],
+    "width": 6.1,
+    "rise": 0.1,
+    "push": "quicker",
+    "else": "over the great root W1 north of it"
+   },
+   {
+    "name": "M2 M3",
+    "from": [
+     -34.65,
+     15.48,
+     55.2
+    ],
+    "to": [
+     -21.55,
+     16.92,
+     54.0
+    ],
+    "width": 13.0,
+    "rise": 1.4,
+    "push": "quicker",
+    "else": "over the two rising pieces M2 and M3"
+   },
+   {
+    "name": "R8 R9",
+    "from": [
+     -9.45,
+     17.48,
+     52.4
+    ],
+    "to": [
+     -6.35,
+     17.52,
+     52.6
+    ],
+    "width": 3.0,
+    "rise": 0,
+    "push": "no need"
+   },
+   {
+    "name": "headland",
+    "from": [
+     4.55,
+     18.08,
+     52.8
+    ],
+    "to": [
+     7.85,
+     18.26,
+     52.4
+    ],
+    "width": 3.3,
+    "rise": 0.2,
+    "push": "no need"
+   }
+  ],
+  "fork": {
+   "at": [
+    -62.2,
+    11.19,
+    36.4
+   ],
+   "short": "over Q1, two pushes in a row, each 5.6 m wide and 1.4 m up",
+   "long": "round by the old post tower"
+  },
+  "bell": {
+   "at": [
+    21.0,
+    18.6,
+    51.6
+   ],
+   "ring_from": {
+    "at": [
+     19.6,
+     18.6,
+     51.4
+    ],
+    "radius": 2.2
+   },
+   "swings": "TM_Bell under TM_BellPost"
+  },
+  "slide": {
+   "path": [
+    [
+     22.4,
+     18.65,
+     47.4
+    ],
+    [
+     24.2,
+     17.2,
+     45.4
+    ],
+    [
+     25.0,
+     14.6,
+     43.2
+    ],
+    [
+     24.6,
+     11.8,
+     41.2
+    ],
+    [
+     23.0,
+     9.6,
+     39.2
+    ],
+    [
+     21.4,
+     8.65,
+     37.2
+    ]
+   ],
+   "seconds": 3,
+   "on": {
+    "at": [
+     22.0,
+     18.6,
+     47.6
+    ],
+    "radius": 1.5
+   },
+   "light": {
+    "at": [
+     21.4,
+     9.15,
+     37.0
+    ],
+    "yaw": 0
+   }
+  },
+  "length": {
+   "short": 184.4,
+   "long": 200.9
+  }
+ },
+ "exit": {
+  "gate": {
+   "at": [
+    18.6,
+    18.73,
+    59.4
+   ],
+   "yaw": 0,
+   "wide": 4.2,
+   "tall": 3.4,
+   "sinks": 3.6
+  },
+  "seals": [
+   {
+    "name": "bronze",
+    "at": [
+     16.9,
+     24.55,
+     58.35
+    ],
+    "yaw": 0,
+    "fbx": "TM_SealBronze"
+   },
+   {
+    "name": "silver",
+    "at": [
+     18.6,
+     24.55,
+     58.35
+    ],
+    "yaw": 0,
+    "fbx": "TM_SealSilver"
+   },
+   {
+    "name": "gold",
+    "at": [
+     20.3,
+     24.55,
+     58.35
+    ],
+    "yaw": 0,
+    "fbx": "TM_SealGold"
+   }
+  ],
+  "arch": {
+   "at": [
+    26.3,
+    19.3,
+    70.8
+   ],
+   "yaw": 32
+  },
+  "trigger": {
+   "at": [
+    28.0,
+    19.24,
+    73.4
+   ],
+   "size": [
+    5,
+    3,
+    3
+   ],
+   "yaw": 32
+  },
+  "leads_to": "Ashforge"
+ },
+ "signs": {
+  "note": "Middle of the picture; they look south. Same places as in the lessons above.",
+  "move_6": [
+   -14.2,
+   2.6,
+   4.3
+  ],
+  "move_7": [
+   1.6,
+   4.23,
+   6.4
+  ],
+  "move_8": [
+   16.4,
+   7.1,
+   20.2
+  ],
+  "move_9": [
+   34.0,
+   9.7,
+   14.4
+  ]
+ },
+ "camera": {
+  "looks": "north (yaw 0), 29 degrees down, 20.5 m away, as on every stage",
+  "views": [
+   {
+    "name": "Arrival",
+    "at": [
+     -50.0,
+     6.65,
+     -6.6
+    ],
+    "pitch": 9,
+    "distance": 24,
+    "below": 0.56,
+    "inner": 2.5,
+    "outer": 7.5,
+    "why": "the whole course hangs over the basin, the three arches behind it"
+   },
+   {
+    "name": "Hollow",
+    "at": [
+     -22.0,
+     0.0,
+     1.0
+    ],
+    "pitch": 20,
+    "distance": 23,
+    "below": 0.5,
+    "inner": 3.5,
+    "outer": 9,
+    "why": "the courier's run and the gap in one picture"
+   },
+   {
+    "name": "Hammers",
+    "at": [
+     34.0,
+     7.0,
+     11.2
+    ],
+    "pitch": 31,
+    "distance": 21,
+    "below": 0.3,
+    "inner": 4,
+    "outer": 8,
+    "why": "both hammers and the gate"
+   },
+   {
+    "name": "Court",
+    "at": [
+     37.0,
+     8.0,
+     31.0
+    ],
+    "pitch": 36,
+    "distance": 27,
+    "below": 0.15,
+    "inner": 8,
+    "outer": 13,
+    "why": "room for the fight"
+   },
+   {
+    "name": "Start",
+    "at": [
+     17.0,
+     8.6,
+     34.5
+    ],
+    "pitch": 16,
+    "distance": 25,
+    "below": 0.55,
+    "inner": 3.5,
+    "outer": 7,
+    "why": "lamps, clock, and the bell right above"
+   },
+   {
+    "name": "Fork",
+    "at": [
+     -62.2,
+     11.19,
+     37.0
+    ],
+    "pitch": 33,
+    "distance": 27,
+    "below": 0.45,
+    "inner": 4,
+    "outer": 11,
+    "why": "both ways at once"
+   },
+   {
+    "name": "Bell",
+    "at": [
+     18.5,
+     18.6,
+     52.0
+    ],
+    "pitch": 15,
+    "distance": 23,
+    "below": 0.5,
+    "inner": 4,
+    "outer": 8,
+    "why": "the gate with its seals and the three arches"
+   }
+  ],
+  "pull_back": [
+   {
+    "min": [
+     -82,
+     28
+    ],
+    "max": [
+     12,
+     62
+    ],
+    "distance": 25,
+    "why": "the whole course: a runner sees one piece further"
+   }
+  ]
+ },
+ "falls": {
+  "note": "Whoever is inside a box and under its y has fallen. Boxes are tested in this order, the first that holds the place counts.",
+  "boxes": [
+   {
+    "min": [
+     -100,
+     27
+    ],
+    "max": [
+     11,
+     63
+    ],
+    "y": 4.0
+   },
+   {
+    "min": [
+     10.5,
+     41
+    ],
+    "max": [
+     30,
+     47.5
+    ],
+    "y": 5.0
+   },
+   {
+    "min": [
+     -20,
+     5.5
+    ],
+    "max": [
+     -5.6,
+     20
+    ],
+    "y": -4.5
+   },
+   {
+    "min": [
+     -100,
+     -40
+    ],
+    "max": [
+     70,
+     90
+    ],
+    "y": -5.0
+   }
+  ]
+ },
+ "seals_to_find": [
+  {
+   "name": "beside the gap",
+   "at": [
+    -11.4,
+    0.25,
+    13.8
+   ],
+   "needs": "a push over 6 m"
+  },
+  {
+   "name": "behind the snatchers",
+   "at": [
+    1.1,
+    4.55,
+    19.9
+   ],
+   "needs": "to turn round once through"
+  },
+  {
+   "name": "on the court's wall",
+   "at": [
+    42.9,
+    10.85,
+    40.1
+   ],
+   "needs": "up over the crates and along the wall"
+  },
+  {
+   "name": "behind the tower's wall",
+   "at": [
+    -82.3,
+    13.35,
+    47.5
+   ],
+   "needs": "a jump off the long way"
+  },
+  {
+   "name": "the lost stone",
+   "at": [
+    -74.3,
+    14.75,
+    60.4
+   ],
+   "needs": "a jump off the long way"
+  }
+ ],
+ "lamps": {
+  "warm": [
+   [
+    -42.08,
+    5.48,
+    -11.2
+   ],
+   [
+    18.24,
+    6.54,
+    14.86
+   ],
+   [
+    26.43,
+    7.93,
+    7.57
+   ],
+   [
+    38.29,
+    8.47,
+    7.9
+   ],
+   [
+    -2.67,
+    2.97,
+    -2.61
+   ],
+   [
+    45.27,
+    9.47,
+    22.7
+   ],
+   [
+    48.68,
+    9.47,
+    31.97
+   ],
+   [
+    30.26,
+    9.47,
+    21.41
+   ],
+   [
+    17.81,
+    10.07,
+    28.94
+   ],
+   [
+    -51.0,
+    8.27,
+    -3.5
+   ],
+   [
+    -31.8,
+    2.07,
+    5.7
+   ],
+   [
+    14.0,
+    19.94,
+    47.4
+   ],
+   [
+    21.5,
+    20.05,
+    57.3
+   ],
+   [
+    -74.0,
+    14.13,
+    48.4
+   ]
+  ],
+  "violet": [
+   [
+    -9.3,
+    -3.0,
+    6.0
+   ],
+   [
+    5,
+    3.4,
+    11.0
+   ],
+   [
+    20.4,
+    6.4,
+    18.4
+   ],
+   [
+    -4,
+    6.5,
+    36.0
+   ],
+   [
+    -20.2,
+    11.8,
+    37.4
+   ],
+   [
+    -31,
+    6,
+    37
+   ],
+   [
+    -52,
+    7.5,
+    38
+   ],
+   [
+    -62.4,
+    9.5,
+    46.5
+   ],
+   [
+    -76,
+    9.5,
+    47
+   ],
+   [
+    -48,
+    11.5,
+    60
+   ],
+   [
+    -28,
+    11.5,
+    55
+   ],
+   [
+    -8,
+    13,
+    54
+   ],
+   [
+    16,
+    13.6,
+    45
+   ],
+   [
+    27.5,
+    23,
+    73
+   ]
+  ]
+ },
+ "modules": {
+  "TM_Land": {
+   "what": "the ground: what one sees and stands on (MeshCollider)",
+   "pivot": "0, 0, 0: lay it at the origin"
+  },
+  "TM_Land_Road": {
+   "what": "the road in the air, with its undersides (MeshCollider; named so that PlaceModules gives it one)",
+   "pivot": "0, 0, 0: lay it at the origin"
+  },
+  "TM_Cliff": {
+   "what": "rock broken from the ground",
+   "pivot": "0, 0, 0: lay it at the origin"
+  },
+  "TM_Stone": {
+   "what": "paving, walls, post house, arches, tower",
+   "pivot": "0, 0, 0: lay it at the origin"
+  },
+  "TM_Root": {
+   "what": "the great roots and wires that carry the road",
+   "pivot": "0, 0, 0: lay it at the origin"
+  },
+  "TM_Plants": {
+   "what": "grass, dead trees, cloth",
+   "pivot": "0, 0, 0: lay it at the origin"
+  },
+  "TM_Light": {
+   "what": "lanterns",
+   "pivot": "0, 0, 0: lay it at the origin"
+  },
+  "TM_Glow": {
+   "what": "the network's light: veins, pools in the basin",
+   "pivot": "0, 0, 0: lay it at the origin"
+  },
+  "TM_Far": {
+   "what": "mountains beyond, Ashforge's smoke",
+   "pivot": "0, 0, 0: lay it at the origin"
+  },
+  "TM_Sky": {
+   "what": "the sky",
+   "pivot": "0, 0, 0: lay it at the origin"
+  },
+  "TM_Cloud": {
+   "what": "mist in the basin",
+   "pivot": "0, 0, 0: lay it at the origin"
+  },
+  "TM_Rail": {
+   "what": "never shown: the edge of the ground as collision, for CliffEdgeBuilder; left open at every gap and along the course",
+   "pivot": "0, 0, 0: lay it at the origin"
+  },
+  "TM_SnatcherBase": {
+   "what": "the stump of a snatcher, stays",
+   "pivot": "on the floor; +z along the lane, +x towards the lane's middle"
+  },
+  "TM_SnatcherArm": {
+   "what": "its lower half",
+   "pivot": "the hinge, 0.35 over the floor; +x towards the lane's middle, +y up. Turn it round z: +22 open (leans away), -38 shut"
+  },
+  "TM_SnatcherTip": {
+   "what": "its upper half with the claw, a child of the arm",
+   "pivot": "the second hinge, at (0, 1.45, 0) of the arm. Turn it round z: +30 open, -62 shut"
+  },
+  "TM_Knot": {
+   "what": "the knot over the way, whole",
+   "pivot": "on the floor in its middle; +z the way one goes, x across"
+  },
+  "TM_KnotBent": {
+   "what": "the same, bent by a blow (1.1 m along +z)",
+   "pivot": "as TM_Knot"
+  },
+  "TM_KnotBroken": {
+   "what": "what stays at both sides once it is broken; the way is free",
+   "pivot": "as TM_Knot"
+  },
+  "TM_KnotPiece": {
+   "what": "one torn piece with a small green core, to throw about (five of them, turned)",
+   "pivot": "its middle"
+  },
+  "TM_KnotCore": {
+   "what": "its green core; own glowing material",
+   "pivot": "its middle; sits at (0, 1.35, -0.15) of the knot, at (0, 1.15, 0.9) of the bent one"
+  },
+  "TM_HammerPost": {
+   "what": "the trestle a hammer hangs in, stays",
+   "pivot": "on the floor under its axle; +z towards the plate"
+  },
+  "TM_Hammer": {
+   "what": "the hammer: shaft and head",
+   "pivot": "its axle, 1.05 over the floor of the post; stands along +y, falls towards +z: turn it round x, -14 raised, +76 struck"
+  },
+  "TM_Plate": {
+   "what": "the plate one stands on",
+   "pivot": "on the floor, its middle; sinks 0.08"
+  },
+  "TM_HammerGate": {
+   "what": "the leaf of the gate behind the hammers",
+   "pivot": "on the floor, its middle; x across; sinks"
+  },
+  "TM_StartGate": {
+   "what": "the bar the runners wait behind",
+   "pivot": "on the floor, its middle; x across; drops"
+  },
+  "TM_StartLamp": {
+   "what": "one of the three start lamps, glass only",
+   "pivot": "its middle"
+  },
+  "TM_ExitGate": {
+   "what": "the leaf of the gate to Ashforge",
+   "pivot": "on the floor, its middle; x across; sinks"
+  },
+  "TM_SealBronze": {
+   "what": "seal over the exit gate",
+   "pivot": "its middle, its face to -z, 1.3 m wide"
+  },
+  "TM_SealSilver": {
+   "what": "the same in silver",
+   "pivot": "as TM_SealBronze"
+  },
+  "TM_SealGold": {
+   "what": "the same in gold",
+   "pivot": "as TM_SealBronze"
+  },
+  "TM_Moving": {
+   "what": "a moving piece of road, 3.6 by 3.4 (BoxCollider: size 3.6, 0.9, 3.4, centre y -0.45)",
+   "pivot": "the middle of its top"
+  },
+  "TM_BellPost": {
+   "what": "the post the bell hangs in, stays",
+   "pivot": "on the floor, its middle"
+  },
+  "TM_Bell": {
+   "what": "the couriers' bell",
+   "pivot": "its yoke, at (0, 2.55, 0) of the post; swings round z"
+  },
+  "TM_MarkPost": {
+   "what": "the post for the runners' marks: three rows of pegs, one row for each medal",
+   "pivot": "on the floor, its middle; its face to -z"
+  },
+  "TM_Milestone": {
+   "what": "a couriers' milestone",
+   "pivot": "on the floor"
+  },
+  "TM_ClockBoard": {
+   "what": "the frame the clock hangs in, 5.4 by 1.9",
+   "pivot": "the middle of the board; its face to -z"
+  },
+  "TM_RootBridge": {
+   "what": "roots grown side by side into a bridge: 6.7 long, 2.6 wide, flat on top, at most 0.6 below; made to be grown by scaling z from 0 to 1",
+   "pivot": "the near end, middle of the top; +z along the way"
+  },
+  "TM_Hurdle": {
+   "what": "one thick root across the road: 4.8 along x, 0.7 high and deep, both ends in the ground",
+   "pivot": "on the floor, its middle; +z the way one runs"
+  },
+  "TM_SlideLight": {
+   "what": "three green leaves above each other that point up: 1.2 high, 0.5 wide, all TM_core",
+   "pivot": "the lower end; its face to -z"
+  },
+  "TM_CourierSeal": {
+   "what": "what is to be found: a lead stamp on a ribbon, 0.5 high",
+   "pivot": "its middle"
+  },
+  "TM_PostHorn": {
+   "what": "a post horn, 0.6 wide",
+   "pivot": "its middle"
+  }
+ }
+}

@@ -53,23 +53,35 @@ namespace Echo.Tests.EditMode
             Assert.That(pages[breaks + 1], Is.EqualTo(new[] { "scatter", "loose", "reaches" }));
         }
 
-        [TestCase("WarFront", "memory")]
-        [TestCase("SaltPans", "memory")]
-        [TestCase("Greenwood", "memory")]
-        [TestCase("Highmarch", "memory")]
-        [TestCase("MusterGround", "won")]
-        [TestCase("BuriedPass", "won")]
-        [TestCase("Ashforge", "memory")]
-        [TestCase("LastSpan", "memory")]
-        [TestCase("Fenlight", "won")]
-        [TestCase("FenFerry", "memory")]
-        [TestCase("LostValley", "won")]
-        [TestCase("OldCapital", "memory")]
-        public void EveryWay_ShowsWhatWas_ThenTheMap_TheLand_AndWhoWaits(string stage, string past)
+        /// <summary>After every guard three pages: he comes to himself, what he remembers, and you two go on. Nobody falls in front of the Muster Ground and Ashforge, so there are two. The last picture is the land ahead; who waits there is seen only in the fight.</summary>
+        [TestCase("WarFront", "rests gives turns | king caught back | found echo map land")]
+        [TestCase("SaltPans", "lowers knows gives | king teaches pointed | sees map land")]
+        [TestCase("Greenwood", "sinks carries gives | king lights flies | echo map land")]
+        [TestCase("Highmarch", "stills gives grows | king rings runs pleads | listen map land")]
+        [TestCase("MusterGround", "leave king | table pieces land")]
+        [TestCase("BuriedPass", "won bows gives | king retreat letter | quiet map land")]
+        [TestCase("TangledMile", "runs_down opens gives | king bars leap | hands map land")]
+        [TestCase("Ashforge", "delivers reads | fire echo map land")]
+        [TestCase("LastSpan", "uncurls gives bread | king swords taken | fits map land")]
+        [TestCase("Fenlight", "lets_down looks gives | king crowd cuts far | edge echo friend land")]
+        [TestCase("FenFerry", "folds gives follows | king thousand takes | cold map land")]
+        [TestCase("LostValley", "sits gives | king seat back passenger | over echo map land")]
+        [TestCase("OldCapital", "lie_down gives | king wag worn | scent up map land")]
+        public void EveryWay_GoesInItsOrder_AndGivesNobodyAway(string stage, string order)
         {
+            bool somebodyFell = stage != "MusterGround" && stage != "Ashforge";
             StoryPageConfig story = Story(stage);
-            string[] order = { past, "map", "land", "waits" };
-            Assert.That(Names(story).Where(order.Contains), Is.EqualTo(order));
+            string[] pages = story.Pages.Select(page => string.Join(" ", page.Panels.Select(panel => panel.Name))).ToArray();
+            Assert.That(pages, Has.Length.EqualTo(somebodyFell ? 3 : 2), "Built from page.json by StoryPageBuilder.");
+            Assert.That(Names(story).Last(), Is.EqualTo("land"), "the way on comes last");
+            Assert.That(Names(story), Has.None.EqualTo("waits"), "the next guard is a surprise");
+            float seconds = story.Pages.SelectMany(page => page.Panels).Sum(panel => panel.Seconds);
+            Assert.That(seconds, somebodyFell ? Is.InRange(24f, 33f) : Is.InRange(15f, 23f), "long enough to see it, short enough to go on");
+            if (order != null)
+            {
+                Assert.That(string.Join(" | ", pages), Is.EqualTo(order));
+            }
+
             EveryPictureIsThere(story);
         }
 

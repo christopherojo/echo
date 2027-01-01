@@ -199,7 +199,7 @@ namespace Echo.Bosses
             Position = _leapTo;
             _fromOutside = false;
             Say(KeeperEventKind.Lands, Position, which);
-            Crushes(KeeperBlow.Leap, which, Position, _config.Leap.Reach, _config.Ring.Reach, _config.LeapHeight);
+            Crushes(KeeperBlow.Leap, which, Position, _config.Leap.Reach, _config.LeapHeight);
             if (which + 1 < Leaps && Pair)
             {
                 TargetId = OtherThan(TargetId).Id;
@@ -207,18 +207,16 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Something great comes down there: whoever is under it is crushed, and a ring runs out for all the others.</summary>
+        /// <summary>Something great comes down there, and whoever is under it is crushed.</summary>
         /// <param name="over">Whoever is this high at that moment has jumped over it (m).</param>
-        void Crushes(KeeperBlow blow, int which, Vector2 at, float wide, float ringReach, float over = float.MaxValue)
+        void Crushes(KeeperBlow blow, int which, Vector2 at, float wide, float over = float.MaxValue)
         {
-            KeeperRing ring = SendRing(at, ringReach);
             foreach (BossTarget player in _players)
             {
                 Vector2 off = Flat(player) - at;
                 if (player.Alive && player.Position.y < over && off.magnitude <= wide + BodyReach)
                 {
                     Catch(player, blow, which, off);
-                    ring.Caught.Add(player.Id);
                 }
             }
         }
@@ -382,6 +380,21 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>An echo of theirs has struck the echo of a beaten boss: it breaks, and hurts nobody any more. That alone doesn't open the great one.</summary>
+        /// <returns>False: there was nothing left to break.</returns>
+        public bool BreakPast(int number)
+        {
+            KeeperPast past = _pasts.Find(one => one.Number == number);
+            if (past == null || past.IsSpent || Stage != KeeperStage.Fight)
+            {
+                return false;
+            }
+
+            past.Break();
+            Say(KeeperEventKind.PastBreaks, past.At, past.Number);
+            return true;
+        }
+
         void BreakPasts()
         {
             foreach (KeeperPast past in _pasts)
@@ -473,7 +486,7 @@ namespace Echo.Bosses
             if (since >= KeeperMoves.StrikeInAt && since - dt < KeeperMoves.StrikeInAt)
             {
                 Say(KeeperEventKind.Came, _leapTo, 2);
-                Crushes(KeeperBlow.StrikeIn, 0, _leapTo, _config.StrikeIn.Reach, _config.StrikeInRing);
+                Crushes(KeeperBlow.StrikeIn, 0, _leapTo, _config.StrikeIn.Reach);
             }
         }
     }

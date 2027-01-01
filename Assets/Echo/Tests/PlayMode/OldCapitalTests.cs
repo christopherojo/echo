@@ -748,7 +748,7 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest, Timeout(120000)]
-        public IEnumerator WhoeverFallsIntoTheLake_LiesAtTheCheckpoint_UntilHelpedUp()
+        public IEnumerator WhoeverFallsIntoTheLake_LiesWhereTheyLastStood_UntilHelpedUp()
         {
             yield return Arrive();
             NobodyElse();
@@ -757,7 +757,7 @@ namespace Echo.Tests.PlayMode
             yield return For(1f);
             Put(One, new Vector3(-48.4f, 14f, 62f));
             yield return Until(() => One.Life.Health.Current < 100f, 6f, "Down between the pans");
-            yield return Until(() => One.IsDead && One.LiesAtCheckpoint, 4f, "Out of the water, and down");
+            yield return Until(() => One.IsDead && One.LiesAfterFall, 4f, "Out of the water, and down");
             Put(Two, One.transform.position + Vector3.right * 1.2f + Vector3.up * 0.1f);
             yield return Until(() => !One.IsDead, 8f, "Helped up");
         }

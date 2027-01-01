@@ -12,7 +12,7 @@ namespace Echo.Audio
     public sealed class AudioLibrary : ScriptableObject
     {
         public const string ResourcePath = "AudioLibrary";
-        public const int ExpectedClipCount = 375;
+        public const int ExpectedClipCount = 453;
 
         static AudioLibrary _cached;
         static bool _triedLoad;
@@ -543,6 +543,128 @@ namespace Echo.Audio
         [Tooltip("Stereo loop: the tense layer over MusicWright, half as long as a part of it, same key and beat.")]
         public AudioClip MusicTenseWright;
 
+        [Header("The reworked bosses")]
+        [Tooltip("Belfry Stag: thorns shoot out of the ground.")]
+        public AudioClip ThornBurst;
+        [Tooltip("Belfry Stag: the ground heaves, thorns are on their way.")]
+        public AudioClip ThornCreep;
+        [Tooltip("Belfry Stag: it tears itself loose.")]
+        public AudioClip StagTearLoose;
+        [Tooltip("Clockhorn Ram: it stamps on its perch, and the mountain answers. Three, each deeper and louder; after the third the snow comes.")]
+        public AudioClip RamPerchStomp1;
+        public AudioClip RamPerchStomp2;
+        public AudioClip RamPerchStomp3;
+        [Tooltip("Clockhorn Ram: it draws the wind in, for 2.6 s, until it lets go.")]
+        public AudioClip RamGale;
+        [Tooltip("Clockhorn Ram: the gale bursts.")]
+        public AudioClip RamBlast;
+        [Tooltip("Clockhorn Ram: a stroke with its horns, which ring like bells.")]
+        public AudioClip RamToll;
+        [Tooltip("Clockhorn Ram: its echo charges.")]
+        public AudioClip RamEchoRun;
+        [Tooltip("Ferry Warden: the echo's foot comes down on the deck.")]
+        public AudioClip FerryEchoStamp;
+        [Tooltip("Ferry Warden: the echo runs along the boat.")]
+        public AudioClip FerryEchoRun;
+        [Tooltip("Ferry Warden: the oar stays up; this blow comes late.")]
+        public AudioClip FerryOarHold;
+        [Tooltip("Lantern Heron: it tears its bill out of the floor.")]
+        public AudioClip HeronTear;
+        [Tooltip("Lantern Heron: its legs give way.")]
+        public AudioClip HeronBuckle;
+        [Tooltip("Mirror Ray: a straight wave rushes over the water.")]
+        public AudioClip RayFront;
+        [Tooltip("Guard-lord: the guard is broken.")]
+        public AudioClip LordStagger;
+        [Tooltip("Every boss: it has noticed the players.")]
+        public AudioClip BossSeesYou;
+        [Tooltip("The Double: two echoes' blades meet.")]
+        public AudioClip DoubleEchoClash;
+        [Tooltip("The Double: a sword goes up before the face, and something remembered comes.")]
+        public AudioClip DoubleSwordUp;
+        [Tooltip("The Double: the two change places.")]
+        public AudioClip DoubleSwap;
+        [Tooltip("Cablewright: a pin is down, but the plate still gives.")]
+        public AudioClip WrightPinHalf;
+        [Tooltip("Cablewright: an end of the cable slips.")]
+        public AudioClip WrightEndSlips;
+        [Tooltip("Cablewright: an end of the cable grips.")]
+        public AudioClip WrightEndGrips;
+        [Tooltip("Cablewright: up into the cables.")]
+        public AudioClip WrightHoist;
+        [Tooltip("Cablewright: a swing on the long line.")]
+        public AudioClip WrightSwing;
+        [Tooltip("Cablewright: down out of the cables. The ground is another sound.")]
+        public AudioClip WrightComesDown;
+        [Tooltip("Cablewright: the echo catches the pin.")]
+        public AudioClip WrightEchoCatch;
+        [Tooltip("Kiln Pangolin: a violet body steps out of it.")]
+        public AudioClip PangolinEchoOut;
+        [Tooltip("Kiln Pangolin: the echo rolls itself up, and will come.")]
+        public AudioClip PangolinEchoGathers;
+        [Tooltip("Kiln Pangolin: the echo rolls. A circle of one second, silent at its seam.")]
+        public AudioClip PangolinEchoRoll;
+        [Tooltip("Kiln Pangolin: an echo's pieces strike it.")]
+        public AudioClip PangolinPieces;
+        [Tooltip("Kiln Pangolin: it draws breath and holds its paw; this blow comes late.")]
+        public AudioClip PangolinPaw;
+        [Tooltip("Kiln Pangolin: it tears itself loose.")]
+        public AudioClip PangolinLoose;
+        [Tooltip("Lantern Keeper: the lantern goes round and flies, 1.15 s from his first move to the floor.")]
+        public AudioClip KeeperCast;
+        [Tooltip("Lantern Keeper: the lantern crashes down.")]
+        public AudioClip KeeperCastLands;
+        [Tooltip("Lantern Keeper: he hauls the chain in over the floor (1.25 s).")]
+        public AudioClip KeeperChainDrag;
+        [Tooltip("Lantern Keeper: one hook alone goes round and flies, 1.05 s from his first move to where it lands.")]
+        public AudioClip KeeperHook;
+        [Tooltip("Lantern Keeper: his violet echo steps out.")]
+        public AudioClip KeeperEchoOut;
+        [Tooltip("Lantern Keeper: a lamp is struck down to a glimmer.")]
+        public AudioClip KeeperLampDims;
+        [Tooltip("Lantern Keeper: a lamp burns again.")]
+        public AudioClip KeeperLampWakes;
+
+        [Header("The Tangled Mile")]
+        [Tooltip("Tangled Mile: the first lamp over the start burns. Three notes that climb; also a medal's light at the sealed gate.")]
+        public AudioClip MileLamp1;
+        public AudioClip MileLamp2;
+        public AudioClip MileLamp3;
+        [Tooltip("Tangled Mile: the gate drops. The fourth note, higher and longer, with a horn.")]
+        public AudioClip MileGo;
+        [Tooltip("Tangled Mile: the post house's bell at the end of the course.")]
+        public AudioClip MileBell;
+        [Tooltip("Tangled Mile: what the run was worth, three short fanfares that grow.")]
+        public AudioClip MileMedalBronze;
+        public AudioClip MileMedalSilver;
+        public AudioClip MileMedalGold;
+        [Tooltip("Tangled Mile: too slow for a medal. Kind and short.")]
+        public AudioClip MileMissed;
+        [Tooltip("Tangled Mile: two big roots snap shut.")]
+        public AudioClip SnatcherSnap;
+        [Tooltip("Tangled Mile: they draw themselves tight, somebody comes near.")]
+        public AudioClip SnatcherCreak;
+        [Tooltip("Tangled Mile: a knot of roots bursts.")]
+        public AudioClip KnotBreaks;
+        [Tooltip("Tangled Mile: a blade bounces off a knot of roots.")]
+        public AudioClip KnotHolds;
+        [Tooltip("Tangled Mile: both post hammers strike the iron plate.")]
+        public AudioClip HammerFalls;
+        [Tooltip("Tangled Mile: they swing back. 1.2 s, then they hang still until they fall.")]
+        public AudioClip HammerCreak;
+        [Tooltip("Tangled Mile: an echo's shove on a back, with wind in it.")]
+        public AudioClip MilePush;
+        [Tooltip("Stereo loop: the beat of a race. It and the next three have one length and run together, half a part of MusicSnow long and twice as fast.")]
+        public AudioClip MusicMileBeat;
+        [Tooltip("Stereo loop: comes in with bronze's pace.")]
+        public AudioClip MusicMileBronze;
+        [Tooltip("Stereo loop: comes in with silver's pace.")]
+        public AudioClip MusicMileSilver;
+        [Tooltip("Stereo loop: comes in with gold's pace.")]
+        public AudioClip MusicMileGold;
+        [Tooltip("The Tangled Mile: wind in slack wires, and now and then a far horn that is answered.")]
+        public AudioClip AmbienceMile;
+
         [Header("Takes")]
         [Tooltip("Sounds that exist more than once (Light1, Light1_2 ...). Filled by the builder from the names of the files.")]
         public ClipTakes[] Takes = System.Array.Empty<ClipTakes>();
@@ -597,6 +719,40 @@ namespace Echo.Audio
             _ => Stone3,
         };
 
+        /// <summary>The Clockhorn Ram on its perch: 0, 1, and 2 before the snow comes.</summary>
+        public AudioClip PerchStomp(int index) => index switch
+        {
+            0 => RamPerchStomp1,
+            1 => RamPerchStomp2,
+            _ => RamPerchStomp3,
+        };
+
+        /// <summary>The lamps over the Tangled Mile's start: 1 to 3, each higher.</summary>
+        public AudioClip MileLamp(int lamp) => lamp switch
+        {
+            <= 1 => MileLamp1,
+            2 => MileLamp2,
+            _ => MileLamp3,
+        };
+
+        /// <summary>What a run on the Tangled Mile was worth: 0 none, 1 bronze, 2 silver, 3 gold.</summary>
+        public AudioClip MileMedal(int medal) => medal switch
+        {
+            <= 0 => MileMissed,
+            1 => MileMedalBronze,
+            2 => MileMedalSilver,
+            _ => MileMedalGold,
+        };
+
+        /// <summary>The voices of a race's beat: 0 from the start, 1 to 3 with the pace of bronze, silver and gold.</summary>
+        public AudioClip MileVoice(int voice) => voice switch
+        {
+            0 => MusicMileBeat,
+            1 => MusicMileBronze,
+            2 => MusicMileSilver,
+            _ => MusicMileGold,
+        };
+
         public AudioClip DeckStep(int index) => index switch
         {
             0 => Deck1,
@@ -630,6 +786,7 @@ namespace Echo.Audio
             BiomeAmbienceKind.ForgeEmbers => AmbienceForgeEmbers,
             BiomeAmbienceKind.MarshNight => AmbienceMarshNight,
             BiomeAmbienceKind.Gorge => AmbienceGorge,
+            BiomeAmbienceKind.PostRoad => AmbienceMile,
             _ => null,
         };
 
@@ -923,6 +1080,70 @@ namespace Echo.Audio
             yield return (nameof(AmbienceGorge), AmbienceGorge);
             yield return (nameof(MusicWright), MusicWright);
             yield return (nameof(MusicTenseWright), MusicTenseWright);
+
+            // The reworked bosses
+            yield return (nameof(ThornBurst), ThornBurst);
+            yield return (nameof(ThornCreep), ThornCreep);
+            yield return (nameof(StagTearLoose), StagTearLoose);
+            yield return (nameof(RamPerchStomp1), RamPerchStomp1);
+            yield return (nameof(RamPerchStomp2), RamPerchStomp2);
+            yield return (nameof(RamPerchStomp3), RamPerchStomp3);
+            yield return (nameof(RamGale), RamGale);
+            yield return (nameof(RamBlast), RamBlast);
+            yield return (nameof(RamToll), RamToll);
+            yield return (nameof(RamEchoRun), RamEchoRun);
+            yield return (nameof(FerryEchoStamp), FerryEchoStamp);
+            yield return (nameof(FerryEchoRun), FerryEchoRun);
+            yield return (nameof(FerryOarHold), FerryOarHold);
+            yield return (nameof(HeronTear), HeronTear);
+            yield return (nameof(HeronBuckle), HeronBuckle);
+            yield return (nameof(RayFront), RayFront);
+            yield return (nameof(LordStagger), LordStagger);
+            yield return (nameof(BossSeesYou), BossSeesYou);
+            yield return (nameof(DoubleEchoClash), DoubleEchoClash);
+            yield return (nameof(DoubleSwordUp), DoubleSwordUp);
+            yield return (nameof(DoubleSwap), DoubleSwap);
+            yield return (nameof(WrightPinHalf), WrightPinHalf);
+            yield return (nameof(WrightEndSlips), WrightEndSlips);
+            yield return (nameof(WrightEndGrips), WrightEndGrips);
+            yield return (nameof(WrightHoist), WrightHoist);
+            yield return (nameof(WrightSwing), WrightSwing);
+            yield return (nameof(WrightComesDown), WrightComesDown);
+            yield return (nameof(WrightEchoCatch), WrightEchoCatch);
+            yield return (nameof(PangolinEchoOut), PangolinEchoOut);
+            yield return (nameof(PangolinEchoGathers), PangolinEchoGathers);
+            yield return (nameof(PangolinEchoRoll), PangolinEchoRoll);
+            yield return (nameof(PangolinPieces), PangolinPieces);
+            yield return (nameof(PangolinPaw), PangolinPaw);
+            yield return (nameof(PangolinLoose), PangolinLoose);
+            yield return (nameof(KeeperCast), KeeperCast);
+            yield return (nameof(KeeperCastLands), KeeperCastLands);
+            yield return (nameof(KeeperChainDrag), KeeperChainDrag);
+            yield return (nameof(KeeperHook), KeeperHook);
+            yield return (nameof(KeeperEchoOut), KeeperEchoOut);
+            yield return (nameof(KeeperLampDims), KeeperLampDims);
+            yield return (nameof(KeeperLampWakes), KeeperLampWakes);
+            yield return (nameof(MileLamp1), MileLamp1);
+            yield return (nameof(MileLamp2), MileLamp2);
+            yield return (nameof(MileLamp3), MileLamp3);
+            yield return (nameof(MileGo), MileGo);
+            yield return (nameof(MileBell), MileBell);
+            yield return (nameof(MileMedalBronze), MileMedalBronze);
+            yield return (nameof(MileMedalSilver), MileMedalSilver);
+            yield return (nameof(MileMedalGold), MileMedalGold);
+            yield return (nameof(MileMissed), MileMissed);
+            yield return (nameof(SnatcherSnap), SnatcherSnap);
+            yield return (nameof(SnatcherCreak), SnatcherCreak);
+            yield return (nameof(KnotBreaks), KnotBreaks);
+            yield return (nameof(KnotHolds), KnotHolds);
+            yield return (nameof(HammerFalls), HammerFalls);
+            yield return (nameof(HammerCreak), HammerCreak);
+            yield return (nameof(MilePush), MilePush);
+            yield return (nameof(MusicMileBeat), MusicMileBeat);
+            yield return (nameof(MusicMileBronze), MusicMileBronze);
+            yield return (nameof(MusicMileSilver), MusicMileSilver);
+            yield return (nameof(MusicMileGold), MusicMileGold);
+            yield return (nameof(AmbienceMile), AmbienceMile);
 
             // The further takes of all of them, under the names of their files
             foreach (ClipTakes takes in Takes)

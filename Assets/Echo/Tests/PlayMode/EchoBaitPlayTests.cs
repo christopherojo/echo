@@ -23,6 +23,10 @@ namespace Echo.Tests.PlayMode
     {
         EchoGhost Ghost => Echoes(One).Ghost;
 
+        /// <summary>The one it fell for, of all that are out.</summary>
+        EchoGhost Bait(Vector2 at) =>
+            Echoes(One).Ghosts.Where(ghost => ghost.IsVisible).OrderBy(ghost => (PlantedEchoes.Flat(ghost) - at).sqrMagnitude).FirstOrDefault();
+
         void Heal()
         {
             foreach (PlayerController player in Party.Players)
@@ -90,14 +94,18 @@ namespace Echo.Tests.PlayMode
             Put(One, At(stag.Court.Middle));
             yield return Until(() => arena.State == CourtState.Fighting && stag.Brain.Phase == StagPhase.Stalk, 14f, "It gets up");
 
+            Vector2 rang = default;
+            stag.Happened += one => rang = one.Kind == StagEventKind.Lured ? one.At : rang;
             Vector2 Opposite() => (stag.Court.Middle - stag.Brain.Position).normalized;
             yield return Lure(() => stag.Brain.Phase == StagPhase.Stalk || stag.Brain.Phase == StagPhase.Brake,
                 () => At(stag.Court.Middle + Opposite() * 8f),
                 () => At(stag.Court.Middle + Vector2.Perpendicular(Opposite()) * 10f),
                 () => stag.Brain.Lures > 0, 90f);
-            Assert.That(Ghost.IsVisible, Is.True, "It stays until it is run through.");
+            EchoGhost bait = Bait(rang);
+            Assert.That(bait, Is.Not.Null, "It stays until it is run through.");
+            Assert.That((PlantedEchoes.Flat(bait) - rang).magnitude, Is.LessThan(2f), "Where its sword rang.");
             yield return Until(() => { Heal(); return stag.Brain.Phase == StagPhase.Run; }, 4f, "It scrapes and runs");
-            Vector2 way = PlantedEchoes.Flat(Ghost) - stag.Brain.Position;
+            Vector2 way = PlantedEchoes.Flat(bait) - stag.Brain.Position;
             Assert.That(Vector2.Angle(way, stag.Brain.Forward), Is.LessThan(25f), "At the echo.");
             yield return Until(() => { Heal(); return stag.Brain.IsOpen; }, 4f, "It stands there, or a post holds it");
             Assert.That(stag.Brain.OpenFor, Is.InRange(1.5f, 2.6f));
@@ -148,9 +156,10 @@ namespace Echo.Tests.PlayMode
             heron.Happened += one => fooled = one.Kind == HeronEventKind.Fooled ? one : fooled;
             yield return Lure(Dark, () => On(heron.Middle + new Vector2(7f, -3f)), () => On(heron.Middle + new Vector2(-9f, 3f)),
                 () => fooled.Kind == HeronEventKind.Fooled, 120f);
-            Assert.That((fooled.At - PlantedEchoes.Flat(Ghost)).magnitude, Is.LessThan(1f), "Its bill is where the echo stands.");
+            EchoGhost bait = Bait(fooled.At);
+            Assert.That((fooled.At - PlantedEchoes.Flat(bait)).magnitude, Is.LessThan(1f), "Its bill is where the echo stands.");
             yield return Until(() => heron.Brain.IsOpen, 1f, "And sticks");
-            Assert.That(Ghost.IsHeld, Is.True);
+            Assert.That(bait.IsHeld, Is.True);
             yield return For(0.3f);
             Assert.That(heron.Seen, Is.GreaterThan(0.5f), "Its body shows.");
         }

@@ -1,8 +1,22 @@
+using System.Collections.Generic;
 using Echo.Combat;
 using UnityEngine;
 
 namespace Echo.Bosses
 {
+    /// <summary>How its light combo ends. One sees which by its body, after the second cut.</summary>
+    public enum DoubleEnding
+    {
+        /// <summary>A quick cut all round it. Whoever parries that opens it.</summary>
+        Round,
+
+        /// <summary>Drawn back over its shoulder, straight down: no blade holds it. Out of its way.</summary>
+        Heavy,
+
+        /// <summary>The cut all round isn't the last: a fourth follows, and only that one opens it.</summary>
+        Fourth,
+    }
+
     /// <summary>One blow of a <see cref="DoubleStroke"/>.</summary>
     public readonly struct DoubleBlow
     {
@@ -90,8 +104,11 @@ namespace Echo.Bosses
         /// <param name="scale">Of the damage; less for an echo's.</param>
         /// <param name="haste">Of the wind-up; the second of two in a row comes sooner.</param>
         /// <param name="rolled">It has just rolled past somebody: there is always a moment to turn round in (N316), but not a long one (N350).</param>
-        /// <param name="late">Out of a roll it holds its blow back for longer.</param>
-        public DoubleStroke(DoubleConfig config, GuardMove move, DoubleRhythm rhythm, int style, int target, float scale = 1f, float haste = 1f, bool rolled = false, bool late = false)
+        /// <param name="late">It holds its blow back for longer.</param>
+        /// <param name="ending">Of a light combo.</param>
+        /// <param name="help">What an echo has just done for it: its own wind-up is over then.</param>
+        public DoubleStroke(DoubleConfig config, GuardMove move, DoubleRhythm rhythm, int style, int target, float scale = 1f, float haste = 1f, bool rolled = false, bool late = false,
+            DoubleEnding ending = DoubleEnding.Round, DoubleHelp help = DoubleHelp.None)
         {
             _config = config;
             _attack = config.For(move);
@@ -103,7 +120,11 @@ namespace Echo.Bosses
             // The dash slash rolls past them itself.
             ComesFromBehind = rolled || move == GuardMove.DashSlash;
             float least = (!ComesFromBehind ? 0f : late ? config.AfterRollLate : config.AfterRoll) + (move == GuardMove.DashSlash ? config.DashRollTime : 0f);
-            _windup = Mathf.Max(least, _attack.Windup * haste * (rhythm == DoubleRhythm.Held ? config.HeldWindup : 1f));
+            Ending = move == GuardMove.LightCombo ? ending : DoubleEnding.Round;
+            Help = help;
+            float held = _attack.Windup * haste * (rhythm == DoubleRhythm.Held ? config.HeldWindup : 1f) + (late && !ComesFromBehind ? config.HeldBack : 0f);
+            _windup = help == DoubleHelp.Struck ? config.StruckWindup : help == DoubleHelp.Thrown ? config.ThrownWindup : Mathf.Max(least, held);
+            Travel = help == DoubleHelp.Struck ? config.StruckTravel : help == DoubleHelp.Thrown ? config.ThrownTravel : _attack.Travel;
             _blows = Blows();
             _to = new Vector2[_blows.Length];
             _headings = new float[_blows.Length];
@@ -112,7 +133,8 @@ namespace Echo.Bosses
 
         /// <summary>The same once more, from the same spot in the same way.</summary>
         public DoubleStroke(DoubleStroke of, int style, float scale)
-            : this(of._config, of.Move, of.Rhythm, style, of.Target, scale, of._windup / (of._attack.Windup * (of.Rhythm == DoubleRhythm.Held ? of._config.HeldWindup : 1f)))
+            : this(of._config, of.Move, of.Rhythm, style, of.Target, scale, of._windup / (of._attack.Windup * (of.Rhythm == DoubleRhythm.Held ? of._config.HeldWindup : 1f)),
+                ending: of.Ending, help: of.Help)
         {
             _repeats = true;
             ComesFromBehind = of.ComesFromBehind;
@@ -127,6 +149,15 @@ namespace Echo.Bosses
         public int Style { get; }
         public int Target { get; }
         public float Scale { get; }
+
+        public DoubleEnding Ending { get; }
+        public DoubleHelp Help { get; }
+
+        /// <summary>The furthest it carries itself while winding up (m).</summary>
+        public float Travel { get; }
+
+        /// <summary>Blades stand in front of this charge: whoever strikes it from there is answered.</summary>
+        public bool IsGuarded { get; internal set; }
 
         /// <summary>It rolls past somebody before its first blow, or has just done so.</summary>
         public bool ComesFromBehind { get; }
@@ -161,7 +192,7 @@ namespace Echo.Bosses
         }
 
         /// <summary>A charge can be broken until its second flash.</summary>
-        public bool CanBeBroken => Move == GuardMove.ChargedHeavy && Time < Flash(1);
+        public bool CanBeBroken => Move == GuardMove.ChargedHeavy && Help == DoubleHelp.None && Time < Flash(1);
 
         /// <summary>When its blade flashes for the first or the second time.</summary>
         public float Flash(int which) => (which == 0 ? _config.FirstFlash : _config.SecondFlash) * _windup / _attack.Windup;
@@ -171,12 +202,25 @@ namespace Echo.Bosses
             switch (Move)
             {
                 case GuardMove.LightCombo:
-                    return new[]
+                    float second = _windup + _config.SecondCut, third = second + _config.ThirdCut;
+                    var cuts = new List<DoubleBlow>
                     {
                         new DoubleBlow(_windup, _attack.Damage, _attack.Reach, _attack.Half),
-                        new DoubleBlow(_windup + _config.SecondCut, _attack.Damage, _attack.Reach, _attack.Half),
-                        new DoubleBlow(_windup + _config.SecondCut + _config.ThirdCut, _config.ThirdDamage, _config.ThirdReach, 180f, opens: true),
+                        new DoubleBlow(second, _attack.Damage, _attack.Reach, _attack.Half),
                     };
+                    if (Ending == DoubleEnding.Heavy)
+                    {
+                        cuts.Add(new DoubleBlow(second + _config.HeavyEnd, _config.HeavyEndDamage, _config.HeavyEndReach, _config.HeavyEndHalf, straight: true, parryable: false));
+                        return cuts.ToArray();
+                    }
+
+                    cuts.Add(new DoubleBlow(third, _config.ThirdDamage, _config.ThirdReach, 180f, opens: Ending == DoubleEnding.Round));
+                    if (Ending == DoubleEnding.Fourth)
+                    {
+                        cuts.Add(new DoubleBlow(third + _config.FourthCut, _attack.Damage, _attack.Reach, _attack.Half, opens: true));
+                    }
+
+                    return cuts.ToArray();
                 case GuardMove.JumpingHeavy:
                     return new[] { new DoubleBlow(_windup + _config.DiveTime, _attack.Damage, _attack.Reach, 180f, parryable: false) };
                 case GuardMove.ChargedHeavy:
@@ -201,10 +245,14 @@ namespace Echo.Bosses
                 case GuardMove.LightCombo:
                     sets = blow == 0 ? at * 0.35f : _blows[blow - 1].At + 0.1f;
                     there = at - 0.05f;
-                    locks = at - (blow == 2 ? 0.16f : 0.12f);
+                    locks = at - (blow == 2 ? Ending == DoubleEnding.Heavy ? 0.2f : 0.16f : 0.12f);
                     break;
                 case GuardMove.Heavy:
                     (sets, there, locks) = (at * 0.4f, at - 0.1f, at - 0.18f);
+                    break;
+                case GuardMove.ChargedHeavy when Help == DoubleHelp.Struck:
+                    // Its way is fixed as soon as the echo has struck the blade, and then it comes in one go.
+                    (sets, there, locks) = (0.03f, at - 0.04f, 0.1f);
                     break;
                 case GuardMove.ChargedHeavy:
                     (sets, there, locks) = (0.12f, at - 0.12f, at - 0.2f);
@@ -235,7 +283,7 @@ namespace Echo.Bosses
             switch (Move)
             {
                 case GuardMove.JumpingHeavy:
-                    return from + way * Mathf.Min(distance, _attack.Travel);
+                    return from + way * Mathf.Min(distance, Travel);
                 case GuardMove.DashSlash:
                     // Past them, close by their side, and round behind.
                     return from + Vector2.ClampMagnitude(off + way * 1.35f + new Vector2(way.y, -way.x) * (0.45f * _side), _attack.Travel);
@@ -243,7 +291,7 @@ namespace Echo.Bosses
                     // To where the thrust begins, and that is backwards from somebody who stands close.
                     return from + way * Mathf.Clamp(distance - 2.8f, -2f, _attack.Travel);
                 default:
-                    return from + way * Mathf.Clamp(distance - 1.25f, 0f, _attack.Travel);
+                    return from + way * Mathf.Clamp(distance - 1.25f, 0f, Travel);
             }
         }
 

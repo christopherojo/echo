@@ -13,14 +13,17 @@ namespace Echo.Bosses
     {
         [SerializeField] BelfryStag _stag;
 
-        [Tooltip("What comes down while two play, and where; so many the first time, one more the next.")]
+        [Tooltip("What comes down while two play, and where; so many after each peal. Its echoes are on the floor by then, and it should stay open.")]
         [SerializeField] Enemy _wing;
         [SerializeField] Vector3[] _places = new Vector3[0];
-        [Min(0)] [SerializeField] int _first = 2;
+        [Min(0)] [SerializeField] int _wings = 1;
 
         [Tooltip("What its rack does to one of them.")]
         [Min(0f)] [SerializeField] float _trample = 60f;
         [SerializeField] Material _shards;
+
+        /// <summary>So many extra bodies at once, wings and echoes together; one echo there always is.</summary>
+        const int MostOthers = 2;
 
         BossHerd _herd;
 
@@ -60,7 +63,7 @@ namespace Echo.Bosses
             }
             else if (one.Kind == StagEventKind.Pealed && Difficulty.Together(Party.Players.Count))
             {
-                _herd.Call(_first + one.Index - 1, Party.Players, BossHerd.OneMore(Party.Players.Count));
+                _herd.Call(_wings, Party.Players, BossHerd.OneMore(Party.Players.Count));
             }
         }
 
@@ -73,9 +76,10 @@ namespace Echo.Bosses
 
             _herd.ForgetDead();
             StagBrain brain = _stag.Brain;
+            brain.Wood.Room = Mathf.Max(1, MostOthers - _herd.Living.Count);
             if (brain.Phase == StagPhase.Run)
             {
-                _herd.Trample(brain.Position, brain.Forward, _stag.Config.RackReach, _stag.Config.RunHalfWidth, _trample);
+                _herd.Trample(brain.Position, brain.Forward, _stag.Config.RunReach, _stag.Config.RunHalfWidth, _trample);
             }
         }
     }

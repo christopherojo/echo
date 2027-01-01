@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2210dd0dc7fb3e4dbd8e0782d856da6, type: 3}
   m_Name: MirrorRay
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.MirrorRayConfig
-  MaxCharge: 320
-  PartnerCharge: 560
-  RelayRoom: 105
-  RelayRoomTogether: 85
+  MaxCharge: 430
+  PartnerCharge: 780
+  RelayRoom: 147
+  RelayRoomTogether: 119
   RakeRoomMany: 0.6
   Stages:
   - 0.6
@@ -23,11 +23,14 @@ MonoBehaviour:
   GlideSpeed: 9
   GlideHeight: 2.7
   TurnSpeed: 115
-  GlideTime: 1.2
-  GlideTimeLate: 0.5
-  GlideMost: 3.2
+  GlideTime: 1
+  GlideTimeLate: 0.4
+  GlideMost: 2.8
+  DrinkAnswer: 0.5
   RakeTell: 0.9
   SecondTell: 0.95
+  RakeHeld: 0.25
+  RakeHold: 0.4
   AimLock: 0.28
   RakeSpeed: 18
   RakeBeyond: 4.5
@@ -40,6 +43,7 @@ MonoBehaviour:
   RakeOpen: 2.5
   ParriesToCrash: 2
   CrashOpen: 4
+  StrainRoomAlone: 0.5
   DiveTime: 0.55
   UnderSpeed: 7.4
   UnderLead: 0.32
@@ -82,14 +86,18 @@ MonoBehaviour:
   ThroughRoom: 11
   LashTell: 0.5
   LashTime: 0.34
-  LashRest: 0.45
-  LashInner: 1.4
-  LashReach: 8.6
-  LashAngle: 95
+  LashRest: 0.3
+  LashWide: 0.65
+  LashAngle: 115
   LashHeight: 0.6
   LashDamage: 18
   LashKnockback: 11
   SweepAfter: 0.8
+  SweepAngle: 150
+  SlapTell: 0.55
+  SlapRest: 0.2
+  SlapHalf: 3
+  SlapBack: 1
   RowRoom: 6.5
   RowMost: 1
   RowRake: 0.4
@@ -105,6 +113,7 @@ MonoBehaviour:
   DipRise: 0.45
   DipSpeed: 6.5
   DipReach: 15
+  DipHalf: 2.9
   WaveDamage: 12
   WaveKnockback: 8
   EchoFrom: 0.5

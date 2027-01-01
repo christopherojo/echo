@@ -28,6 +28,9 @@ namespace Echo.World
         /// <summary>It stops this far before the middle of a press, and needs a clear run of the second (m).</summary>
         const float StopsBefore = 4f, ClearRun = 7f;
 
+        /// <summary>From the middle of a press to its edge, along the rail (m).</summary>
+        const float PressReach = 2.2f;
+
         /// <summary>The bars sink once it is this near them, so far, at this speed (m, m, m/s).</summary>
         const float BarsReach = 9f, BarsDepth = 3.7f, BarsSpeed = 4f;
 
@@ -107,7 +110,7 @@ namespace Echo.World
 
             _bathStop = stops.Count;
             stops.Add(Nearest(_bath));
-            Run = new GearRun(_along[_way.Length - 1], _config.GearSpeed, stops);
+            Run = new GearRun(_along[_way.Length - 1], _config.GearSpeed, stops, _presses.Count, StopsBefore + PressReach + Radius);
             _renderers = _model.GetComponentsInChildren<Renderer>(true);
             _block = new MaterialPropertyBlock();
             _steam = new DustCloud(transform, _debrisMaterial, Steam, SteamShade, 500);

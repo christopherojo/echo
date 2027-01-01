@@ -43,6 +43,18 @@ namespace Echo.Bosses
 
         /// <summary>Between two stages: she stamps the new beat.</summary>
         Gather,
+
+        /// <summary>Her sign to the stands, and the crowd throws snowballs.</summary>
+        Throw,
+        Gale,
+
+        /// <summary>With the gale behind her.</summary>
+        Rush,
+        Feint,
+        Leap,
+
+        /// <summary>She and her echo, from two sides.</summary>
+        Duet,
     }
 
     /// <summary>What her body does for one part of a move.</summary>
@@ -59,6 +71,28 @@ namespace Echo.Bosses
         Find,
         Rise,
         Stamp,
+
+        /// <summary>Her beaters knock together over her head.</summary>
+        Sign,
+
+        /// <summary>A beater goes round over her head, and then points where the wind will blow.</summary>
+        Whirl,
+        Gale,
+
+        /// <summary>One beat bent low, one beat on her way.</summary>
+        Rush,
+
+        /// <summary>The beaters go round behind her back, and then she only stands there.</summary>
+        Twirl,
+
+        /// <summary>The roll has broken off: both arms up, and nothing.</summary>
+        Hush,
+
+        /// <summary>Onto her drum, on it, off it, and without it until it is there again.</summary>
+        Mount,
+        Perch,
+        Leap,
+        Catch,
     }
 
     /// <summary>One part of a move: from which beat on it is seen, and on which it lands.</summary>
@@ -80,6 +114,9 @@ namespace Echo.Bosses
 
         /// <summary>A beater that a blade can meet.</summary>
         public bool CanBeParried => Take == DrumTake.Stroke || Take == DrumTake.Downbeat || Take == DrumTake.AboutTurn;
+
+        /// <summary>A stroke held back over a beat that passes in silence.</summary>
+        public bool IsHeld => Take == DrumTake.Stroke && Land - Start > 1.2d;
     }
 
     /// <summary>What has just hit somebody.</summary>
@@ -93,6 +130,16 @@ namespace Echo.Bosses
         Turn,
         Company,
         Accent,
+
+        /// <summary>A snowball from the stands. A blade held against it sends it back.</summary>
+        Snowball,
+        Rush,
+
+        /// <summary>She comes down out of her leap.</summary>
+        Landing,
+
+        /// <summary>Her drum rolls over them.</summary>
+        Drum,
     }
 
     public readonly struct DrumStrike
@@ -104,12 +151,20 @@ namespace Echo.Bosses
         public readonly Vector2 Way;
         public readonly Vector2 From;
 
-        public DrumStrike(int id, DrumBlow blow, Vector2 way, Vector2 from)
+        /// <summary>Her echo struck it, not she.</summary>
+        public readonly bool ByEcho;
+
+        /// <summary>Which snowball it was; null for anything else.</summary>
+        public readonly DrumSnowball Ball;
+
+        public DrumStrike(int id, DrumBlow blow, Vector2 way, Vector2 from, bool byEcho = false, DrumSnowball ball = null)
         {
             Id = id;
             Blow = blow;
             Way = way;
             From = from;
+            ByEcho = byEcho;
+            Ball = ball;
         }
     }
 
@@ -128,6 +183,48 @@ namespace Echo.Bosses
         LostBeat,
         FoundBeat,
         NewStage,
+
+        /// <summary>She plays to the crowd, because she caught somebody or shrugged off a blow.</summary>
+        Taunt,
+
+        /// <summary>Snowballs leave the stands.</summary>
+        CrowdThrows,
+
+        /// <summary>Her gale begins.</summary>
+        Gust,
+
+        /// <summary>A blade has held up one of her blows.</summary>
+        Parried,
+
+        /// <summary>One of her blows has really hurt somebody.</summary>
+        PlayerHit,
+        Beaten,
+
+        /// <summary>At the end of a long row she bows to the crowd.</summary>
+        Bow,
+
+        /// <summary>She has the beat again, and stamps because she had lost it.</summary>
+        Rage,
+
+        /// <summary>Before the first bar: a beater goes up for the stands.</summary>
+        Greet,
+
+        /// <summary>A snowball that somebody sent back has struck her.</summary>
+        SnowballBack,
+
+        /// <summary>Her echo steps out of her.</summary>
+        EchoComes,
+
+        /// <summary>A stroke of her echo falls.</summary>
+        EchoStrikes,
+        EchoBroken,
+
+        /// <summary>She springs onto her own drum, and off it over the court.</summary>
+        Mounts,
+        Leaps,
+
+        /// <summary>She has had enough while she stood open, and tears herself loose.</summary>
+        TornLoose,
     }
 
     /// <summary>Which beater strikes.</summary>
@@ -167,6 +264,7 @@ namespace Echo.Bosses
     /// The Drum Captain's fight. She does nothing between two beats but stand: steps, turns and blows all come on them, and every blow falls
     /// on a stroke of her drum. Players take the beat away from her: they strike a skin between two strokes, first one, then the other. When
     /// she has lost it she is wide open until she finds it again. Engine-free for tests; the scene side is <see cref="DrumCaptain"/>.
+    /// Her other parts: rows (.Rows), wind and snowballs (.Storm), the leap (.Leap), her echo (.Echo), what she does for the crowd (.Show).
     /// </summary>
     public sealed partial class DrumCaptainBrain
     {
@@ -187,6 +285,9 @@ namespace Echo.Bosses
         readonly System.Random _dice;
         readonly List<DrumStrike> _strikes = new List<DrumStrike>();
         readonly List<DrumEvent> _events = new List<DrumEvent>();
+
+        /// <summary>What blows have brought about since the last tick; told with the next.</summary>
+        readonly List<DrumEvent> _between = new List<DrumEvent>();
         readonly List<DrumHand> _drummed = new List<DrumHand>();
         readonly List<DrumCue> _cues = new List<DrumCue>();
         readonly List<DrumRank> _ranks = new List<DrumRank>();
@@ -201,7 +302,6 @@ namespace Echo.Bosses
         float _activeLeft, _stride, _toStep, _stepAll, _beside, _behind, _airLeft;
         DrumMove _wish = DrumMove.None, _last = DrumMove.None;
         DrumCue _active;
-        bool _tellLost;
         Vector2 _calls;
         HashSet<int> _waveStruck = new HashSet<int>();
 
@@ -224,6 +324,9 @@ namespace Echo.Bosses
 
         /// <summary>How long she is in it (s).</summary>
         public float PhaseTime { get; private set; }
+
+        /// <summary>Which beat it is, counted from the first stroke; below 0 while she counts up to it. How far into it: <see cref="BeatClock.InBeat"/>.</summary>
+        public int BeatIndex => (int)Math.Floor(Clock.Beats);
         public DrumMove Move { get; private set; }
 
         /// <summary>What her body does just now. Only while <see cref="Phase"/> is Moving.</summary>
@@ -245,8 +348,17 @@ namespace Echo.Bosses
         /// <summary>The beat on which the move that runs is over.</summary>
         public double MoveEnds => _end;
 
+        /// <summary>The part of a move that landed last (<see cref="DrumEvent.Landed"/>). By then <see cref="Cue"/> may be the next one.</summary>
+        public DrumCue Landed => _active;
+
         /// <summary>What is left of her health (0 to 1). The scene keeps it.</summary>
         public float HealthLeft { get; set; } = 1f;
+
+        /// <summary>For tests of one of her old moves: no wind, no snowballs, no leap, no echo of hers and no show for the crowd.</summary>
+        public bool Plain { get; set; }
+
+        /// <summary>There are stands round her ground, and people on them who can throw something.</summary>
+        public bool Crowd { get; set; } = true;
 
         /// <summary>Two stand against her: it takes more wrong notes.</summary>
         public bool Together { get; set; }
@@ -271,14 +383,14 @@ namespace Echo.Bosses
         public float OpenLength { get; private set; }
 
         /// <summary>A wrong note could be struck on it at the right moment.</summary>
-        public bool IsLoose(bool left) => Fighting && !IsOpen && !IsRolling && Clock.Beats >= _slackUntil[left ? Left : Right];
+        public bool IsLoose(bool left) => Fighting && !IsOpen && !IsRolling && !IsBare && Clock.Beats >= _slackUntil[left ? Left : Right];
 
         /// <summary>Right now it would throw a blade back.</summary>
         public bool IsTight
         {
             get
             {
-                if (!Fighting || IsOpen || !Clock.Runs)
+                if (!Fighting || IsOpen || IsBare || !Clock.Runs)
                 {
                     return false;
                 }
@@ -309,6 +421,7 @@ namespace Echo.Bosses
             _target = -1;
             Chain.End();
             ForgetWhom();
+            ForgetTricks();
             Clear();
             Clock.Start(new[] { 0f, 1f, 2f, 3f }, _config.TiredBeat);
         }
@@ -321,8 +434,9 @@ namespace Echo.Bosses
             _toCome.Clear();
             _strikes.Clear();
             _events.Clear();
+            _between.Clear();
             _drummed.Clear();
-            _tellLost = false;
+            StopTricks();
             _breathFrom = _breathUntil = 0d;
             _stopped = -1d;
         }
@@ -333,6 +447,7 @@ namespace Echo.Bosses
             Stage = StageByHealth;
             Chain.End();
             ForgetWhom();
+            ForgetTricks();
             Clear();
             Clock.Stop();
             To(DrumPhase.Halting);
@@ -344,6 +459,7 @@ namespace Echo.Bosses
             Clear();
             Clock.Stop();
             To(DrumPhase.Beaten);
+            _between.Add(DrumEvent.Beaten);
         }
 
         /// <summary>
@@ -351,7 +467,9 @@ namespace Echo.Bosses
         /// </summary>
         /// <param name="from">Where the blade comes from.</param>
         /// <param name="left">Which skin it was, if it was one.</param>
-        public DrumAnswer Struck(Vector2 from, out bool left)
+        /// <param name="echo">An echo of a player holds it. No iron stops that and no skin throws it back, and in the roll, where no blade
+        /// finds a gap, it still is a wrong note.</param>
+        public DrumAnswer Struck(Vector2 from, out bool left, bool echo = false)
         {
             left = false;
             if (!Fighting)
@@ -373,19 +491,32 @@ namespace Echo.Bosses
 
             float angle = Side(from);
             left = angle < 0f;
-            if (Mathf.Abs(Mathf.Abs(angle) - 90f) > _config.SkinAngle)
+            if (IsBare)
             {
-                return DrumAnswer.Iron;
+                _sinceStruck = 0d;
+                return DrumAnswer.Open;
             }
 
-            if (IsTight)
+            if (Show == DrumShow.Taunt || Show == DrumShow.Bow)
             {
+                // In the middle of it, and all of them have seen it.
+                _showUntil = Never;
+                _sinceStruck = 0d;
+                _lastNote = Clock.Beats;
+                Trip(left);
+                return DrumAnswer.WrongNote;
+            }
+
+            bool atSkin = Mathf.Abs(Mathf.Abs(angle) - 90f) <= _config.SkinAngle;
+            if (atSkin && IsTight && !echo)
+            {
+                _gloats = true;
                 return DrumAnswer.Tight;
             }
 
-            if (!IsLoose(left))
+            if (!atSkin || !(IsLoose(left) && !IsTight || echo && IsRolling && Clock.Beats >= _slackUntil[left ? Left : Right]))
             {
-                return DrumAnswer.Iron;
+                return echo ? DrumAnswer.Open : DrumAnswer.Iron;
             }
 
             // It hangs slack until she has forgotten it, or until the other one has been struck too. That one is as it was, or soon free again.
@@ -401,6 +532,12 @@ namespace Echo.Bosses
         /// <summary>One wrong note more in her feet; enough of them, and she loses the beat.</summary>
         void Trip(bool left)
         {
+            if (IsBare)
+            {
+                // There is no drum to trip over.
+                return;
+            }
+
             Notes++;
             TrippedLeft = left;
             SinceTrip = 0f;
@@ -422,6 +559,7 @@ namespace Echo.Bosses
         /// <summary>A blade has met one of her blows. Only the great one, with both beaters, throws her out of the beat.</summary>
         public bool Parried(DrumBlow blow)
         {
+            _between.Add(DrumEvent.Parried);
             if (blow == DrumBlow.Stroke && Phase == DrumPhase.Moving && _landed > 0)
             {
                 _stopped = _cues[_landed - 1].Land;
@@ -435,6 +573,24 @@ namespace Echo.Bosses
             LoseBeat(DrumPhase.OnKnee, _config.KneeTime);
             return true;
         }
+
+        /// <summary>
+        /// The players' echoes have left so much on her that she can't hold herself (<see cref="BossStrain"/>): she goes down on a knee as
+        /// if her great blow had been parried. False while she can't: up on her drum or in the air, between two stages, open already.
+        /// </summary>
+        public bool GiveWay()
+        {
+            bool minds = Phase == DrumPhase.Marching || Phase == DrumPhase.Moving && !IsBare && MindsNotes(Cue.Take);
+            if (minds)
+            {
+                LoseBeat(DrumPhase.OnKnee, _config.KneeTime);
+            }
+
+            return minds;
+        }
+
+        /// <summary>Not while she only has ears for the new beat, or gets up.</summary>
+        static bool MindsNotes(DrumTake take) => take != DrumTake.Stamp && take != DrumTake.Face && take != DrumTake.Find && take != DrumTake.Rise;
 
         /// <summary>One of the company is struck.</summary>
         public bool BreakOne(DrumRank rank, int index)
@@ -460,13 +616,15 @@ namespace Echo.Bosses
             _ranks.Clear();
             _waves.Clear();
             _toCome.Clear();
+            StopTricks();
             Clock.Stop();
             Notes = 0;
             _activeLeft = _airLeft = _stepAll = 0f;
             OpenLength = seconds;
+            _openedAt = HealthLeft;
             Move = _wish = DrumMove.None;
             To(phase);
-            _tellLost = true;
+            _between.Add(DrumEvent.LostBeat);
         }
 
         void To(DrumPhase phase)
@@ -482,14 +640,10 @@ namespace Echo.Bosses
             _strikes.Clear();
             _events.Clear();
             _drummed.Clear();
-            if (_tellLost)
-            {
-                // A blow has done it since the last tick.
-                _tellLost = false;
-                _events.Add(DrumEvent.LostBeat);
-            }
-
+            _events.AddRange(_between);
+            _between.Clear();
             _targets = targets;
+            Follow(deltaTime);
             PhaseTime += deltaTime;
             SinceTrip += deltaTime;
             _time += deltaTime;
@@ -501,23 +655,23 @@ namespace Echo.Bosses
                     Tell(before);
                     break;
                 case DrumPhase.Halting:
+                    LookRound(deltaTime);
                     if (PhaseTime >= _config.HaltTime)
                     {
-                        Facing = -_front;
                         TakeUp(DrumMove.Face, DrumTake.Face, 2);
                         _rest = Mathf.Max(1, _config.MarchFirst);
                     }
 
                     break;
                 case DrumPhase.OutOfStep:
-                    if (PhaseTime >= OpenLength)
+                    if (PhaseTime >= OpenLength || TearsLoose())
                     {
                         TakeUp(DrumMove.Find, DrumTake.Find, 2);
                     }
 
                     break;
                 case DrumPhase.OnKnee:
-                    if (PhaseTime >= OpenLength)
+                    if (PhaseTime >= OpenLength || TearsLoose())
                     {
                         TakeUp(DrumMove.Rise, DrumTake.Rise, 1);
                     }
@@ -552,6 +706,7 @@ namespace Echo.Bosses
             _breathFrom = _breathUntil = 0d;
             _stopped = -1d;
             Notes = 0;
+            StopTricks();
         }
 
         int Pause => Mathf.Max(1, Mathf.RoundToInt(BossNumbers.Rest(At(_config.Pauses))));
@@ -574,6 +729,7 @@ namespace Echo.Bosses
             _sinceStruck += passed;
             _sinceGround += passed;
             _sinceCall += passed;
+            CountTricks(passed);
             if (Notes > 0 && now - _lastNote > _config.NotesKept)
             {
                 Notes = 0;
@@ -603,6 +759,13 @@ namespace Echo.Bosses
             Linger(deltaTime);
             RunWaves(deltaTime);
             March(now);
+            BendLeap(deltaTime);
+            RollDrum();
+            RunEcho(now, deltaTime);
+            ThrowBalls(before, now);
+
+            // Last: one that comes back may take the beat from her.
+            RunBalls(deltaTime);
         }
 
         /// <summary>
@@ -613,13 +776,12 @@ namespace Echo.Bosses
         {
             if (Phase != DrumPhase.Moving)
             {
-                return !InBreath(stroke) || stroke % BeatClock.BeatsInBar < 0.01d;
+                return !InShow(stroke) && Math.Abs(stroke - _missed) > 0.01d && (!InBreath(stroke) || stroke % BeatClock.BeatsInBar < 0.01d);
             }
 
             foreach (DrumCue cue in _cues)
             {
-                bool lifts = cue.Take == DrumTake.Downbeat || cue.Take == DrumTake.Broadside || cue.Take == DrumTake.Slam || cue.Take == DrumTake.AboutTurn || cue.Take == DrumTake.Call;
-                if (lifts && stroke > cue.Start + 0.01d && stroke < cue.Land - 0.01d)
+                if (stroke > cue.Start + 0.01d && (Lifts(cue) && stroke < cue.Land - 0.01d || Silences(cue.Take) && stroke < cue.Land + 0.01d))
                 {
                     return false;
                 }
@@ -627,6 +789,16 @@ namespace Echo.Bosses
 
             return true;
         }
+
+        /// <summary>Until it lands nobody strikes the drum.</summary>
+        static bool Lifts(DrumCue cue) => cue.IsHeld || cue.Take == DrumTake.Downbeat || cue.Take == DrumTake.Broadside || cue.Take == DrumTake.Slam || cue.Take == DrumTake.AboutTurn
+            || cue.Take == DrumTake.Call || cue.Take == DrumTake.Gale || cue.Take == DrumTake.Mount || cue.Take == DrumTake.Catch;
+
+        /// <summary>And here not even when it is over: it ends in silence, or without a drum.</summary>
+        static bool Silences(DrumTake take) => take == DrumTake.Whirl || take == DrumTake.Twirl || take == DrumTake.Hush || take == DrumTake.Sign || take == DrumTake.Perch || take == DrumTake.Leap;
+
+        /// <summary>Only on the way to a blow, or none at all.</summary>
+        static bool IsNoBlow(DrumTake take) => take == DrumTake.Roll || take == DrumTake.Rise || take == DrumTake.Stamp || take == DrumTake.Whirl || take == DrumTake.Twirl || take == DrumTake.Hush;
 
         DrumHand HandOf(double stroke)
         {
@@ -687,6 +859,7 @@ namespace Echo.Bosses
 
         void OnBeat(int beat)
         {
+            bool changes = StageByHealth > Stage;
             if (Phase == DrumPhase.Moving)
             {
                 if (beat < _end)
@@ -698,6 +871,10 @@ namespace Echo.Bosses
                 Move = DrumMove.None;
                 To(DrumPhase.Marching);
                 AfterMove(beat);
+                if (_last == DrumMove.Find && !changes && !Plain)
+                {
+                    BeAngry(beat);
+                }
             }
 
             if (Phase != DrumPhase.Marching)
@@ -706,13 +883,24 @@ namespace Echo.Bosses
             }
 
             _target = Whom();
-            if (StageByHealth > Stage)
+            if (changes)
             {
                 Gather();
                 return;
             }
 
             _rest--;
+            if (beat < _showUntil)
+            {
+                _stride = 0f;
+                return;
+            }
+
+            if (AnswersDrink(beat))
+            {
+                return;
+            }
+
             if (_rest <= 0 && _target >= 0)
             {
                 if (_wish == DrumMove.None || !Suits(_wish) || Pressing != DrumMove.None)
@@ -720,7 +908,7 @@ namespace Echo.Bosses
                     _wish = Choose(beat);
                 }
 
-                if (_wish != DrumMove.None && StartsOn(_wish, beat))
+                if (_wish != DrumMove.None && StartsOn(_wish, beat) && !MeetsEcho(_wish, beat))
                 {
                     Do(_wish, beat);
                     return;
@@ -784,6 +972,7 @@ namespace Echo.Bosses
             Stage++;
             _ranks.Clear();
             _toCome.Clear();
+            _waves.Clear();
 
             // This beat is the first of the new ones: its step has just been told, and its stroke too unless it fell into a hole.
             Clock.Start(_config.Bar(Stage), At(_config.BeatLengths), 0.001d);
@@ -801,18 +990,22 @@ namespace Echo.Bosses
             _rest = Mathf.Max(1, _config.MarchFirst / 2);
             _sinceCall = 99d;
             _events.Add(DrumEvent.NewStage);
+            BringEcho();
         }
 
         /// <summary>What can't wait: somebody has stayed too long where she can't have them.</summary>
         DrumMove Pressing => _behind >= _config.BehindBeats ? DrumMove.AboutTurn
-            : _beside >= _config.BesideBeats && _ranks.Count == 0 ? DrumMove.Broadside
+            : _beside >= _config.BesideBeats && _ranks.Count == 0 && _last != DrumMove.Broadside ? DrumMove.Broadside
             : _sinceStruck >= _config.IdleBeats && Suits(DrumMove.EverybodyUp) ? DrumMove.EverybodyUp
             : DrumMove.None;
+
+        /// <summary>The lost company is there, or on its way.</summary>
+        bool CompanyIsOut => _ranks.Count > 0 || _toCome.Count > 0;
 
         bool Suits(DrumMove move)
         {
             float far = Vector2.Distance(TargetAt, Position);
-            bool company = _ranks.Count > 0 || _toCome.Count > 0;
+            bool company = CompanyIsOut;
             return move switch
             {
                 DrumMove.Strokes => far <= _config.StrokeRange,
@@ -820,8 +1013,8 @@ namespace Echo.Bosses
                 DrumMove.Broadside => !company,
                 DrumMove.EverybodyUp => !company && _sinceGround >= _config.GroundEvery * 0.5f,
                 DrumMove.AboutTurn => _behind > 0f,
-                DrumMove.Call => !company && Rows > 0 && _sinceCall >= CallEvery,
-                _ => false,
+                DrumMove.Call => !company && !EchoIsBusy && !EchoIsOwed && Rows > 0 && _sinceCall >= CallEvery,
+                _ => !Plain && SuitsTrick(move, far),
             };
         }
 
@@ -839,9 +1032,15 @@ namespace Echo.Bosses
                 (DrumMove.Downbeat, far > _config.StrokeRange ? _config.DownbeatOften.y : _config.DownbeatOften.x),
                 (DrumMove.Broadside, far > _config.DownbeatRange ? _config.BroadsideOften.y : _config.BroadsideOften.x),
                 (DrumMove.EverybodyUp, _sinceGround >= _config.GroundEvery ? _config.GroundOften : 0f),
-                (DrumMove.Call, _config.CallOften * Tricks),
+                (DrumMove.Call, _config.CallOften * Tricks * (CallIsDue ? 10f : 1f)),
+                (DrumMove.Throw, far > _config.StrokeRange ? _config.ThrowOften.y : _config.ThrowOften.x),
+                (DrumMove.Gale, _config.GaleOften),
+                (DrumMove.Rush, _config.RushOften),
+                (DrumMove.Feint, _config.FeintOften),
+                (DrumMove.Leap, far > _config.StrokeRange ? _config.LeapOften.y : _config.LeapOften.x),
+                (DrumMove.Duet, _config.DuetOften * (DuetIsNext ? 6f : 1f)),
             };
-            float all = 0f;
+            float all = 0f, again = 0f;
             for (int i = 0; i < weights.Length; i++)
             {
                 if (weights[i].move == _last || !Suits(weights[i].move))
@@ -849,8 +1048,19 @@ namespace Echo.Bosses
                     weights[i].weight = 0f;
                 }
 
-                weights[i].weight *= InRow(weights[i].move, beat);
+                weights[i].weight *= InRow(weights[i].move, beat) * Fresh(weights[i].move);
                 all += weights[i].weight;
+                again += CanBeRecalled(weights[i].move) ? weights[i].weight : 0f;
+            }
+
+            if (_echoDue && again > 0f)
+            {
+                // Something her echo can strike once more.
+                all = again;
+                for (int i = 0; i < weights.Length; i++)
+                {
+                    weights[i].weight = CanBeRecalled(weights[i].move) ? weights[i].weight : 0f;
+                }
             }
 
             float roll = (float)_dice.NextDouble() * all;
@@ -877,6 +1087,10 @@ namespace Echo.Bosses
                 DrumMove.Downbeat => at == 2,
                 DrumMove.Broadside => at == 1 || at == 3,
                 DrumMove.EverybodyUp => at == (2 * BeatClock.BeatsInBar - _config.RollBeats - 1) % BeatClock.BeatsInBar,
+                DrumMove.Gale => Clock.IsStroke(beat + 2),
+                DrumMove.Rush => Clock.IsStroke(beat + 1) && Clock.IsStroke(beat + 2),
+                DrumMove.Feint or DrumMove.Duet => at == 0,
+                DrumMove.Leap => at == 3,
                 _ => Clock.IsStroke(beat + 1),
             };
         }
@@ -887,7 +1101,11 @@ namespace Echo.Bosses
         void Do(DrumMove move, int beat)
         {
             Begin(move);
-            Chain.Attack((float)_rowDice.NextDouble());
+
+            // In her anger she plays the longest row there is.
+            Chain.Attack(_angry ? 1f : (float)_rowDice.NextDouble());
+            _angry = false;
+            Remember(move);
             _stride = 0f;
             _rest = Pause;
             switch (move)
@@ -906,6 +1124,7 @@ namespace Echo.Bosses
                         left = !left;
                     }
 
+                    before = HoldBack(before);
                     _end = Math.Ceiling(before + 0.7d);
                     break;
                 case DrumMove.Downbeat:
@@ -919,7 +1138,17 @@ namespace Echo.Bosses
                     break;
                 case DrumMove.EverybodyUp:
                     int up = beat + _config.RollBeats;
-                    _cues.Add(new DrumCue(DrumTake.Roll, beat, up));
+                    if (BreaksRoll())
+                    {
+                        // Half a beat too soon it is quiet, and nothing comes on the beat where everybody jumps.
+                        _cues.Add(new DrumCue(DrumTake.Roll, beat, up - 0.5d));
+                        _cues.Add(new DrumCue(DrumTake.Hush, up - 0.5d, ++up));
+                    }
+                    else
+                    {
+                        _cues.Add(new DrumCue(DrumTake.Roll, beat, up));
+                    }
+
                     for (int i = 0; i < At(_config.Slams); i++)
                     {
                         _cues.Add(new DrumCue(DrumTake.Slam, up + i, up + i + 1, i % 2 == 1));
@@ -948,12 +1177,16 @@ namespace Echo.Bosses
                     }
 
                     _sinceCall = 0d;
+                    _echoOwed = true;
+                    break;
+                default:
+                    DoTrick(move, beat);
                     break;
             }
 
             Cue = _cues[0];
             Aim();
-            if (move != DrumMove.EverybodyUp && move != DrumMove.Call)
+            if (move != DrumMove.EverybodyUp && move != DrumMove.Call && move != DrumMove.Throw)
             {
                 Mind();
             }
@@ -1005,7 +1238,7 @@ namespace Echo.Bosses
             if (Cue.Take == DrumTake.Stroke)
             {
                 // The doubled one is the same blow once more, for the same player: half a beat is too short to be news to another.
-                int other = Cue.Start > _cues[0].Start && !IsDouble(Cue) ? Next(_target) : -1;
+                int other = Cue.Start > _cues[0].Start && !IsDouble(Cue) && Move != DrumMove.Duet ? Next(_target) : -1;
                 if (other >= 0 && Vector2.Distance(Flat(_targets[other]), Position) <= _config.StrokeRange)
                 {
                     _target = other;
@@ -1039,7 +1272,7 @@ namespace Echo.Bosses
             if (Phase == DrumPhase.Marching)
             {
                 want = MarchWay();
-                speed = inBeat >= _config.Stands && !IsBreathless ? _config.TurnSpeed : 0f;
+                speed = inBeat >= _config.Stands && !IsBreathless && Show == DrumShow.None ? _config.TurnSpeed : 0f;
             }
             else
             {
@@ -1067,7 +1300,13 @@ namespace Echo.Bosses
                         speed = left > 0d && left < 0.35d ? 200f / (0.35f * Clock.BeatLength) : 0f;
                         break;
                     default:
-                        return;
+                        if (!TurnsTo(left, ref want))
+                        {
+                            return;
+                        }
+
+                        speed = _config.StrokeTurnSpeed;
+                        break;
                 }
             }
 
@@ -1087,6 +1326,18 @@ namespace Echo.Bosses
                 return;
             }
 
+            if (Cue.Take == DrumTake.Rush)
+            {
+                RushOn(before, now);
+                return;
+            }
+
+            if (Move == DrumMove.Leap)
+            {
+                Fly(now);
+                return;
+            }
+
             bool strides = Cue.Take == DrumTake.Stroke || Cue.Take == DrumTake.Downbeat;
             double from = Cue.Land - StepsIn;
             if (!strides || now < from || before >= Cue.Land)
@@ -1096,7 +1347,7 @@ namespace Echo.Bosses
 
             if (before < from || _stepAll <= 0f)
             {
-                float most = Cue.Take == DrumTake.Stroke ? _config.StrokeStep : _config.DownbeatStep;
+                float most = Cue.Take == DrumTake.Stroke ? _config.StrokeStep : _config.DownbeatStep * Carry(Facing);
                 _stepAll = _target >= 0 ? Mathf.Clamp(Vector2.Distance(TargetAt, Position) - _config.StopShort, 0.05f, most) : 0.05f;
             }
 
@@ -1121,7 +1372,7 @@ namespace Echo.Bosses
             while (Phase == DrumPhase.Moving && _landed < _cues.Count && now >= _cues[_landed].Land)
             {
                 DrumCue cue = _cues[_landed++];
-                if (cue.Take == DrumTake.Roll || cue.Take == DrumTake.Rise || cue.Take == DrumTake.Stamp || IsStopped(cue))
+                if (IsNoBlow(cue.Take) || IsStopped(cue))
                 {
                     continue;
                 }
@@ -1130,6 +1381,7 @@ namespace Echo.Bosses
                 _active = cue;
                 _activeLeft = _config.Active;
                 _events.Add(DrumEvent.Landed);
+                Recall(cue);
                 switch (cue.Take)
                 {
                     case DrumTake.Broadside:
@@ -1144,6 +1396,18 @@ namespace Echo.Bosses
                         break;
                     case DrumTake.Call:
                         _events.Add(DrumEvent.CompanyCalled);
+                        break;
+                    case DrumTake.Sign:
+                        CallForSnow(cue.Land);
+                        break;
+                    case DrumTake.Gale:
+                        _events.Add(DrumEvent.Gust);
+                        break;
+                    case DrumTake.Mount:
+                        _events.Add(DrumEvent.Mounts);
+                        break;
+                    case DrumTake.Perch:
+                        _events.Add(DrumEvent.Leaps);
                         break;
                 }
 
@@ -1182,31 +1446,47 @@ namespace Echo.Bosses
         {
             foreach (BossTarget target in _targets)
             {
-                Vector2 at = Flat(target), off = at - Position;
-                if (!target.Alive || target.Position.y > _config.BodyHeight * 0.6f)
+                if (Reaches(_active, Position, Facing, target, out DrumBlow blow, out Vector2 way))
                 {
-                    continue;
+                    Strike(target, blow, way, Position);
                 }
+            }
+        }
 
-                float far = off.magnitude, side = Side(at) * (_active.Left ? -1f : 1f);
-                switch (_active.Take)
-                {
-                    case DrumTake.Stroke when far <= _config.StrokeReach && side <= _config.StrokeAngles.x && side >= -_config.StrokeAngles.y:
-                        Strike(target, DrumBlow.Stroke, Out(at), Position);
-                        break;
-                    case DrumTake.Downbeat when Vector2.Distance(at, Position + Facing * _config.DownbeatAhead) <= _config.DownbeatRadius:
-                        Strike(target, DrumBlow.Downbeat, Out(at), Position);
-                        break;
-                    case DrumTake.AboutTurn when far <= _config.TurnReach && Mathf.Abs(side) <= _config.TurnAngle:
-                        Strike(target, DrumBlow.Turn, Out(at), Position);
-                        break;
-                    case DrumTake.Broadside when InBlast(at, out Vector2 way):
-                        Strike(target, DrumBlow.Blast, way, Position);
-                        break;
-                    case DrumTake.Find when far <= _config.AccentReach:
-                        Strike(target, DrumBlow.Accent, Out(at), Position);
-                        break;
-                }
+        /// <summary>Whether such a blow, struck from there, catches somebody where they are now. For her and for her echo.</summary>
+        bool Reaches(DrumCue cue, Vector2 from, Vector2 facing, BossTarget target, out DrumBlow blow, out Vector2 way)
+        {
+            Vector2 at = Flat(target), off = at - from;
+            float far = off.magnitude, side = -Vector2.SignedAngle(facing, off) * (cue.Left ? -1f : 1f);
+            way = far > 0.01f ? off / far : facing;
+            blow = DrumBlow.Stroke;
+            if (!target.Alive || target.Position.y > _config.BodyHeight * 0.6f)
+            {
+                return false;
+            }
+
+            switch (cue.Take)
+            {
+                case DrumTake.Stroke:
+                    return far <= _config.StrokeReach && side <= _config.StrokeAngles.x && side >= -_config.StrokeAngles.y;
+                case DrumTake.Downbeat:
+                    blow = DrumBlow.Downbeat;
+                    return Vector2.Distance(at, from + facing * _config.DownbeatAhead) <= _config.DownbeatRadius;
+                case DrumTake.AboutTurn:
+                    // The beater leads the way round: where it has been is on the other side of where she looks now.
+                    blow = DrumBlow.Turn;
+                    return far <= _config.TurnReach && side >= -_config.TurnAngle && side <= _config.TurnOver;
+                case DrumTake.Broadside:
+                    blow = DrumBlow.Blast;
+                    return InBlast(at, from, facing, out way);
+                case DrumTake.Find:
+                    blow = DrumBlow.Accent;
+                    return far <= _config.AccentReach;
+                case DrumTake.Leap:
+                    blow = DrumBlow.Landing;
+                    return far <= _config.LeapRadius;
+                default:
+                    return false;
             }
         }
 
@@ -1223,10 +1503,10 @@ namespace Echo.Bosses
             }
         }
 
-        bool InBlast(Vector2 at, out Vector2 way)
+        bool InBlast(Vector2 at, Vector2 from, Vector2 facing, out Vector2 way)
         {
-            Vector2 off = at - Position, right = RightOf(Facing);
-            float aside = Vector2.Dot(off, right), ahead = Mathf.Abs(Vector2.Dot(off, Facing));
+            Vector2 off = at - from, right = RightOf(facing);
+            float aside = Vector2.Dot(off, right), ahead = Mathf.Abs(Vector2.Dot(off, facing));
             way = right * Mathf.Sign(aside);
             aside = Mathf.Abs(aside);
             return aside > 0.3f && aside <= _config.BlastReach && ahead <= _config.BlastHalfWidth + aside * _config.BlastSpread;
@@ -1258,7 +1538,7 @@ namespace Echo.Bosses
             {
                 DrumWave wave = _waves[i];
                 float before = wave.Gone;
-                wave.Gone += _config.WaveSpeed * deltaTime;
+                wave.Gone += SpeedOf(wave) * deltaTime;
                 foreach (BossTarget target in _targets)
                 {
                     float along = Vector2.Dot(Flat(target) - wave.From, wave.Way);
@@ -1275,6 +1555,9 @@ namespace Echo.Bosses
                 }
             }
         }
+
+        /// <summary>Her gale carries it, or stands against it (m/s).</summary>
+        float SpeedOf(DrumWave wave) => _config.WaveSpeed * Carry(wave.Way);
 
         bool InLane(DrumWave wave, Vector2 at) => Mathf.Abs(Vector2.Dot(at - wave.From, new Vector2(wave.Way.y, -wave.Way.x))) <= _config.WaveHalfWidth;
 
@@ -1350,7 +1633,7 @@ namespace Echo.Bosses
             float soonest = -1f;
             foreach (DrumWave one in _waves)
             {
-                float left = (Vector2.Dot(at - one.From, one.Way) - one.Gone) / _config.WaveSpeed;
+                float left = (Vector2.Dot(at - one.From, one.Way) - one.Gone) / SpeedOf(one);
                 if (left > 0f && InLane(one, at) && !one.Struck.Contains(player.Id) && (soonest < 0f || left < soonest))
                 {
                     soonest = left;
@@ -1386,6 +1669,13 @@ namespace Echo.Bosses
                 }
             }
 
+            float rolls = TimeToDrum(player);
+            if (rolls >= 0f && (soonest < 0f || rolls < soonest))
+            {
+                soonest = rolls;
+                comes = DrumPlace;
+            }
+
             if (Phase != DrumPhase.Moving || soonest >= 0f)
             {
                 return soonest;
@@ -1403,16 +1693,20 @@ namespace Echo.Bosses
                 {
                     case DrumTake.Slam:
                         return left;
+                    case DrumTake.Leap when IsFlying && Vector2.Distance(at, LeapsTo) <= _config.LeapRadius:
+                        return left;
+                    case DrumTake.Rush when IsBeforeRush(at, out float along):
+                        return Mathf.Max(0.01f, Mathf.Max(0f, left - Clock.BeatLength) + Mathf.Max(0f, along - _config.RushAhead) / _config.RushLength * Clock.BeatLength);
                     case DrumTake.Find when Vector2.Distance(at, Position) <= _config.AccentReach:
                         return left;
                     case DrumTake.Broadside:
-                        if (InBlast(at, out _))
+                        if (InBlast(at, Position, Facing, out Vector2 aside))
                         {
                             return left;
                         }
 
                         Vector2 off = at - Position;
-                        return Mathf.Abs(Vector2.Dot(off, Facing)) <= _config.WaveHalfWidth ? left + Mathf.Max(0f, Mathf.Abs(Vector2.Dot(off, RightOf(Facing))) - WaveStart) / _config.WaveSpeed : -1f;
+                        return Mathf.Abs(Vector2.Dot(off, Facing)) <= _config.WaveHalfWidth ? left + Mathf.Max(0f, Mathf.Abs(Vector2.Dot(off, RightOf(Facing))) - WaveStart) / (_config.WaveSpeed * Carry(aside)) : -1f;
                 }
             }
 

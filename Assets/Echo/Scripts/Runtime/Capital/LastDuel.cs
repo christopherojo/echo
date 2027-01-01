@@ -759,9 +759,9 @@ namespace Echo.Capital
             down.Life.CountHelpsAnew();
             down.Life.BeginAutoRespawn();
             down.enabled = false;
-            if (down.TryGetComponent(out EchoCaster caster) && caster.Ghost != null)
+            if (down.TryGetComponent(out EchoCaster caster))
             {
-                caster.Ghost.Dismiss();
+                caster.DismissAll();
                 caster.enabled = false;
             }
         }

@@ -282,8 +282,8 @@ namespace Echo.Tests.EditMode
         public void AnEndNobodyWroteDown_IsBothOfThem()
         {
             JourneySaveData old = JourneySaveData.FromJson("{\"Version\":3,\"CurrentStageScene\":\"OldCapital\",\"Finished\":true}");
-            Assert.That(ToldStories.Of(old, SceneNames.Awakening, false), Is.EqualTo(ToldStories.All().Except(new[] { Endings.Stone, Endings.Town, SceneNames.MusterGround, SceneNames.LastSpan, SceneNames.FenFerry })),
-                "Neither the third end was there yet nor the three guards between the kingdoms.");
+            Assert.That(ToldStories.Of(old, SceneNames.Awakening, false), Is.EqualTo(ToldStories.All().Except(new[] { Endings.Stone, Endings.Town, SceneNames.MusterGround, SceneNames.TangledMile, SceneNames.LastSpan, SceneNames.FenFerry })),
+                "Neither the third end was there yet nor the couriers' road and the three guards between the kingdoms.");
         }
 
         [TestCase(Endings.HoldOn, null)]

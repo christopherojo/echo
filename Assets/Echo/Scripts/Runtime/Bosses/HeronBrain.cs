@@ -119,6 +119,9 @@ namespace Echo.Bosses
         Dives,
         Alighted,
         Called,
+
+        /// <summary>It has lost enough for one opening, and tears its bill out of the floor.</summary>
+        Tears,
     }
 
     public readonly struct HeronEvent
@@ -176,6 +179,7 @@ namespace Echo.Bosses
     /// on both feet. What it does in the dark stands alone.
     /// With three or four who stand nobody looks on: later its echo goes for another of them while its bill goes for one, and for whoever
     /// is at its head while that sits fast. Whoever brings the party's lantern there guards them.
+    /// With enough of the players' echoes on it its legs give way: its bill falls into the floor by itself and sits fast (N427).
     /// </summary>
     public sealed class HeronBrain
     {
@@ -191,6 +195,16 @@ namespace Echo.Bosses
 
         /// <summary>The bill is still on its way out for this long at the end (s).</summary>
         const float Freeing = 0.45f;
+
+        /// <summary>The ring its wings beat out of the water runs outward for so long (s) and bites so far behind its crest (m), and a player is so wide from their middle (m).</summary>
+        public const float GustTime = 0.3f;
+        const float GustDeep = 0.4f, BodyHalf = 0.3f;
+
+        /// <summary>When its legs give way its bill is in the floor after so long, so far inside the court (s, m). Once it is up again it stands at least so long (s).</summary>
+        const float FallsFor = 0.4f, FallsInside = 2f, Recovers = 1.2f;
+
+        /// <summary>A blow leaves it so little over the mark where its next part begins that it has passed it (share).</summary>
+        const float Hair = 0.001f;
 
         static readonly HeronAttack[] Order = { HeronAttack.Spear, HeronAttack.Skim, HeronAttack.Spear, HeronAttack.Spear, HeronAttack.Skim };
 
@@ -257,6 +271,14 @@ namespace Echo.Bosses
         float _lampReach;
         readonly EchoBait _bait = new EchoBait();
         bool _fooled;
+
+        /// <summary>Echoes have brought it down: this strike is only its fall. It tears itself loose. What was left of its health as it opened, and how long ago it was open last (s).</summary>
+        bool _falls, _torn;
+        float _openedAt = 1f, _sinceOpen;
+
+        /// <summary>Who has a flask at their lips and has been thought about, and whom it wants for it (-1: nobody).</summary>
+        readonly HashSet<int> _drinks = new HashSet<int>();
+        int _drinker = -1;
 
         /// <summary>No circling, and no show once it is down. And so many lanterns still have to go out for it.</summary>
         bool _brief;
@@ -342,7 +364,7 @@ namespace Echo.Bosses
         public float SinceStrike => _since;
 
         /// <summary>How long the wind-up it is in now takes at its usual speed (s); 0 while it winds up for nothing.</summary>
-        public float Tell => Phase == HeronPhase.Spear && _since < 0f ? _tell : Phase == HeronPhase.Buffet && PhaseTime < BuffetAt ? BuffetAt : 0f;
+        public float Tell => Phase == HeronPhase.Spear && _since < 0f && !_falls ? _tell : Phase == HeronPhase.Buffet && PhaseTime < BuffetAt ? BuffetAt : 0f;
 
         /// <summary>The last strike was parried: its head flies up.</summary>
         public bool Recoils { get; private set; }
@@ -371,7 +393,21 @@ namespace Echo.Bosses
         public float Banks { get; private set; }
 
         /// <summary>Its bill sits fast: every blow counts.</summary>
-        public bool IsOpen => Phase == HeronPhase.Stuck && PhaseTime < StuckFor - Freeing;
+        public bool IsOpen => Phase == HeronPhase.Stuck && !_torn && PhaseTime < StuckFor - Freeing;
+
+        /// <summary>
+        /// So much of a blow its health takes now, in shares of the whole: no part of the fight is skipped, and one opening costs only so much.
+        /// </summary>
+        public float Bears(float share)
+        {
+            float least = _stage < _config.Stages.Length ? _config.Stages[_stage] - Hair : 0f;
+            if (Phase == HeronPhase.Stuck)
+            {
+                least = Mathf.Max(least, _openedAt - _config.OpenMost);
+            }
+
+            return Mathf.Clamp(HealthLeft - least, 0f, share);
+        }
 
         /// <summary>It is on its way down, or has just landed: nothing strikes it, and it strikes nobody.</summary>
         public bool Arrives { get; private set; }
@@ -452,7 +488,11 @@ namespace Echo.Bosses
             _since = -1f;
             _passWay = Vector2.zero;
             _bait.Reset();
-            _fooled = false;
+            _fooled = _falls = _torn = false;
+            _openedAt = 1f;
+            _sinceOpen = Recovers;
+            _drinks.Clear();
+            _drinker = -1;
             EchoLight = null;
             ReelFor = _config.ReelTime;
             _stage = _alike = 0;
@@ -510,10 +550,50 @@ namespace Echo.Bosses
             _repeats.Clear();
             _speed = Height = Banks = 0f;
             Position = _court.Inside(Position, _config.EdgeKeep + 3f);
-            Arrives = false;
+            Arrives = _falls = _torn = false;
             Chain.End();
             Enter(HeronPhase.Folded);
         }
+
+        /// <summary>
+        /// The players' echoes have worn it down: whatever it was at on its feet, its legs give way and its bill falls into the floor, where
+        /// it sits fast. False if that can't be now: in the air, while its bill is stuck or on its way out, and just after it was.
+        /// </summary>
+        public bool StrainOpens()
+        {
+            bool beats = Phase == HeronPhase.Buffet && (PhaseTime < BuffetAt || PhaseTime > BuffetAt + GustTime);
+            if (Arrives || _falls || _sinceOpen < Recovers || Phase != HeronPhase.Stalk && Phase != HeronPhase.Spear && !beats)
+            {
+                return false;
+            }
+
+            Chain.End();
+            _falls = true;
+            if (Phase == HeronPhase.Spear)
+            {
+                // The strike it is in is its last: the bill comes down at once, or is down already.
+                _marks.RemoveRange(_since < 0f ? 1 : 0, _marks.Count - (_since < 0f ? 1 : 0));
+                foreach (HeronMark mark in _marks)
+                {
+                    mark.Locked = true;
+                    mark.Left = Mathf.Min(mark.Left, FallsFor);
+                }
+
+                return true;
+            }
+
+            _marks.Clear();
+            _marks.Add(new HeronMark { Target = -1, At = _court.Inside(Position + Forward * _config.Reach, FallsInside), Left = FallsFor, Whole = FallsFor, Locked = true });
+            Answers = Strike = 0;
+            StrikeTime = _speed = 0f;
+            _since = -1f;
+            Recoils = _fooled = false;
+            Enter(HeronPhase.Spear);
+            return true;
+        }
+
+        /// <summary>One of the players' echoes has broken its echo: that strike never comes.</summary>
+        public void Broken(HeronRepeat echo) => _repeats.Remove(echo);
 
         /// <summary>Whether that lantern burns: players light them again.</summary>
         public void Lit(int lantern, bool burns) => _burning[lantern] = burns;
@@ -585,13 +665,29 @@ namespace Echo.Bosses
             return left > 0f && UnderWing(Vector2.Dot(off, Right(_passWay)) * LowWing) ? left : -1f;
         }
 
-        /// <summary>How soon both its wings come down on a player near its feet; -1 for not at all.</summary>
-        public float TimeToBuffet(Vector3 player) =>
-            Phase == HeronPhase.Buffet && PhaseTime < BuffetAt && (Flat(player) - Position).magnitude < _config.BuffetReach + 0.8f ? BuffetAt - PhaseTime : -1f;
+        /// <summary>How soon what both its wings beat out of the water is at a player near its feet; -1 for not at all.</summary>
+        public float TimeToBuffet(Vector3 player)
+        {
+            float far = (Flat(player) - Position).magnitude - BodyHalf;
+            if (Phase != HeronPhase.Buffet || far > _config.BuffetReach + 0.5f)
+            {
+                return -1f;
+            }
+
+            float left = BuffetAt + GustTime * (1f - Mathf.Sqrt(1f - Mathf.InverseLerp(1f, _config.BuffetReach, far))) - PhaseTime;
+            return left > 0f ? left : -1f;
+        }
+
+        /// <summary>How far out that ring is so long after they came down (m).</summary>
+        public float GustReach(float since)
+        {
+            float left = 1f - Mathf.Clamp01(since / GustTime);
+            return Mathf.Lerp(1f, _config.BuffetReach, 1f - left * left);
+        }
 
         /// <summary>How soon its bill reaches a player there; -1 for not at all.</summary>
         public float TimeToBlow(Vector3 player) =>
-            Phase == HeronPhase.Spear && _marks.Count > 0 && _marks[0].Left > 0f && (Flat(player) - _marks[0].At).magnitude < _config.SpearRadius + 0.3f ? _marks[0].Left : -1f;
+            Phase == HeronPhase.Spear && !_falls && _marks.Count > 0 && _marks[0].Left > 0f && (Flat(player) - _marks[0].At).magnitude < _config.SpearRadius + 0.3f ? _marks[0].Left : -1f;
 
         // ---- Time -----------------------------------------------------------------------------------------------------------
 
@@ -610,7 +706,8 @@ namespace Echo.Bosses
                 return _hits;
             }
 
-            if (Stage != _stage)
+            _sinceOpen = Phase == HeronPhase.Stuck ? 0f : _sinceOpen + dt;
+            if (Stage != _stage && Phase != HeronPhase.Stuck)
             {
                 // A new part of the fight: the row it was in is over, and if it was between two attacks of it, it rests now.
                 _stage = Stage;
@@ -623,6 +720,7 @@ namespace Echo.Bosses
             }
 
             Watch(dt, players);
+            MindTheFlasks(players);
             TickDark(dt);
             MindTheEcho(dt, players);
             TickRepeats(dt, players);
@@ -663,6 +761,14 @@ namespace Echo.Bosses
 
                     break;
                 case HeronPhase.Stuck:
+                    if (!_torn && PhaseTime < StuckFor - _config.FreedWarning && (Stage != _stage || HealthLeft < _openedAt - _config.OpenMost + Hair))
+                    {
+                        // Enough for one opening.
+                        _torn = true;
+                        StuckFor = PhaseTime + _config.FreedWarning;
+                        _events.Add(new HeronEvent(HeronEventKind.Tears, Position + Forward * _config.Reach));
+                    }
+
                     if (Stage >= 1 && Passed(StuckFor - _config.FreedWarning, dt))
                     {
                         // As it comes free, its echo strikes there once more.
@@ -794,6 +900,23 @@ namespace Echo.Bosses
             }
 
             _under.Tick(dt, Phase == HeronPhase.Stalk);
+        }
+
+        /// <summary>Whoever puts a flask to their lips may have its bill come for them, as soon as it is free to. Once they are done it is forgotten.</summary>
+        void MindTheFlasks(IReadOnlyList<BossTarget> players)
+        {
+            foreach (BossTarget player in players)
+            {
+                if (!player.Alive || !player.Drinking)
+                {
+                    _drinks.Remove(player.Id);
+                    _drinker = _drinker == player.Id ? -1 : _drinker;
+                }
+                else if (_drinks.Add(player.Id) && _dice.NextDouble() < _config.DrinkAnswer)
+                {
+                    _drinker = player.Id;
+                }
+            }
         }
 
         /// <summary>
@@ -1114,6 +1237,17 @@ namespace Echo.Bosses
                 return;
             }
 
+            if (_drinker >= 0)
+            {
+                _targetId = _drinker;
+                _drinker = -1;
+                _buffeted = false;
+                Attack = Attack == HeronAttack.Dark ? HeronAttack.Dark : HeronAttack.Spear;
+                Commence(Attack);
+                Spear(players);
+                return;
+            }
+
             // Whoever stays under it meets its wings, but not twice running: then its next attack comes first.
             bool follows = Chain.IsRunning;
             if (!follows && (_under.IsOver(_config.UnderTime) && !_buffeted || _temper.IsOver(_config.Temper)))
@@ -1189,17 +1323,26 @@ namespace Echo.Bosses
             if (Passed(BuffetAt, dt))
             {
                 _events.Add(new HeronEvent(HeronEventKind.Buffeted, Position));
+                _struck.Clear();
+            }
+
+            float since = PhaseTime - BuffetAt, was = since - dt;
+            if (since >= 0f && was < GustTime)
+            {
+                // The ring catches each of them as it comes by, and nobody it has left behind.
+                float outer = GustReach(since) + BodyHalf, inner = was < 0f ? 0f : GustReach(was) - GustDeep;
                 foreach (BossTarget player in players)
                 {
                     Vector2 off = Flat(player.Position) - Position;
-                    if (player.Alive && off.magnitude < _config.BuffetReach && player.Position.y - Floor < _config.BuffetHeight)
+                    float far = off.magnitude;
+                    if (player.Alive && far < outer && far >= inner && player.Position.y - Floor < _config.BuffetHeight && _struck.Add(player.Id))
                     {
                         _hits.Add(new HeronHit(player.Id, HeronBlow.Buffet, off.sqrMagnitude > 0.01f ? off.normalized : Forward));
                     }
                 }
             }
 
-            if (PhaseTime >= (GoesOn ? BuffetAt + Hurries : BuffetTime))
+            if (PhaseTime >= (GoesOn ? BuffetAt + Mathf.Max(Hurries, GustTime) : BuffetTime))
             {
                 Stalk(players);
             }
@@ -1230,10 +1373,17 @@ namespace Echo.Bosses
             float quicker = Mathf.Pow(_config.SpearQuicker, Stage);
             float windup = (dark ? _config.DarkWindup + 0.3f : _config.SpearWindup) * quicker, next = (dark ? _config.DarkWindup : _config.SpearNext) * quicker;
             _marks.Clear();
+            float late = 0f;
             for (int i = 0; i < count; i++)
             {
+                if (Stage >= 1 && !dark && late <= 0f && _dice.NextDouble() < _config.SpearHeld)
+                {
+                    // For this one it hangs back with its neck drawn: whoever answers out of habit answers too soon.
+                    late = _config.SpearHeldFor;
+                }
+
                 BossTarget who = living[(first + i) % living.Count];
-                float left = windup + (_config.SpearHold + next) * i;
+                float left = windup + (_config.SpearHold + next) * i + late;
                 _marks.Add(new HeronMark { Target = who.Id, At = InCourt(Flat(who.Position)), Left = left, Whole = left });
             }
 
@@ -1254,7 +1404,7 @@ namespace Echo.Bosses
             _speed = 0f;
             _since = -1f;
             Recoils = _fooled = false;
-            _tell = windup;
+            _tell = _marks[0].Left;
             Enter(HeronPhase.Spear);
             _events.Add(new HeronEvent(HeronEventKind.Draws, _marks[0].At, Strike));
             StirBeside(players);
@@ -1372,6 +1522,12 @@ namespace Echo.Bosses
             // The bill is as long as it is: it stands where that takes it to its mark.
             Position = _court.Inside(mark.At - Forward * _config.Reach, 0f);
             _events.Add(new HeronEvent(HeronEventKind.Struck, mark.At, Strike));
+            if (_falls)
+            {
+                // It didn't mean anybody.
+                return;
+            }
+
             bool caught = false;
             foreach (BossTarget player in players)
             {
@@ -1401,8 +1557,8 @@ namespace Echo.Bosses
 
         void EndRound()
         {
-            // It is the last strike that holds it, on top of all the others; in the dark any of them will do.
-            bool enough = Answers >= AnswersNeeded, held = enough && (_answered || Attack == HeronAttack.Dark);
+            // It is the last strike that holds it, on top of all the others; in the dark any of them will do. Or the weight of the players' echoes.
+            bool enough = Answers >= AnswersNeeded, held = _falls || enough && (_answered || Attack == HeronAttack.Dark);
             if (GoesOn && !_fooled && !(held && Recoils))
             {
                 // In the middle of a row only a parry holds it: whoever just got out of its way has the next one coming.
@@ -1416,10 +1572,12 @@ namespace Echo.Bosses
                 Rekindle();
             }
 
-            if (enough || _answered || _fooled)
+            if (held || enough || _answered || _fooled)
             {
                 Catches += held ? 1 : 0;
-                StuckFor = (held ? _config.StuckTime : _fooled ? _config.BaitStuck : _config.StuckBriefly) * Chain.OpenShare;
+                StuckFor = _falls ? _config.StrainStuck : (held ? _config.StuckTime : _fooled ? _config.BaitStuck : _config.StuckBriefly) * Chain.OpenShare;
+                _falls = _torn = false;
+                _openedAt = HealthLeft;
                 _events.Add(new HeronEvent(HeronEventKind.Stuck, Position + Forward * _config.Reach, held || _fooled ? 1 : 0));
                 Enter(HeronPhase.Stuck);
             }

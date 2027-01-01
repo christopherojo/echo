@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Echo.Bosses;
 using Echo.Player;
+using Echo.Progression;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -15,6 +16,12 @@ namespace Echo.Tests.PlayMode
     /// </summary>
     public class KeeperMeasured : KeeperHands
     {
+        /// <summary>
+        /// What somebody has usually chosen by then, in the order of <see cref="UpgradeKind"/>: pairs come to him at level 13 to 15, every level
+        /// gives one of three, so it is a little of everything. With it a sword does 1.3 times its damage, 1.24 times as fast.
+        /// </summary>
+        static readonly int[] Usual = { 2, 2, 2, 1, 2, 2, 1, 1, 1 };
+
         static bool Wanted => Array.IndexOf(Environment.GetCommandLineArgs(), "-keeperFights") >= 0;
 
         IEnumerator Measure(string name, bool two, float slips, float off, float late, KeeperBot.Way way, int seed, float longest, KeeperPart? from = null)
@@ -25,6 +32,16 @@ namespace Echo.Tests.PlayMode
             }
 
             yield return Enter(two);
+
+            // Every test starts with attacks that come one by one. A fight is only as long and as hard as it is with his rows, his tricks and his own echo.
+            BossChain.Singly = false;
+            var chosen = new PlayerUpgrades();
+            chosen.SetPicks(Usual, JourneyProgression.Current.Config);
+            foreach (PlayerController player in Party.Players)
+            {
+                player.ApplyUpgrades(chosen, grantNew: true);
+            }
+
             if (from != null)
             {
                 yield return Into(from.Value, two: two);
@@ -46,7 +63,7 @@ namespace Echo.Tests.PlayMode
                 bots.Add(new KeeperBot(Fight, Pad, Two, One, 1, slips, off, late, way, seed));
             }
 
-            int players = Party.Players.Count, downs = 0, wipes = 0;
+            int players = Party.Players.Count, downs = 0, wipes = 0, his = 0, broken = 0;
             var lost = new float[players];
             var before = Party.Players.Select(Health).ToArray();
             var dead = new bool[players];
@@ -65,6 +82,9 @@ namespace Echo.Tests.PlayMode
                 {
                     acts[(KeeperAct)one.Index] = acts.TryGetValue((KeeperAct)one.Index, out int times) ? times + 1 : 1;
                 }
+
+                his += one.Kind == KeeperEventKind.SelfCame ? 1 : 0;
+                broken += one.Kind == KeeperEventKind.SelfBreaks ? 1 : 0;
             };
             float time = 0f;
             for (; time < longest && Brain.Stage != KeeperStage.Over && wipes == 0; time += Time.deltaTime)
@@ -97,7 +117,7 @@ namespace Echo.Tests.PlayMode
             string blows = string.Join(" ", Enum.GetValues(typeof(KeeperBlow)).Cast<KeeperBlow>().Where(blow => Fight.HitsBy[(int)blow] > 0).Select(blow => $"{blow} {Fight.HitsBy[(int)blow]}"));
             string opened = string.Join(" ", Enum.GetValues(typeof(KeeperOpening)).Cast<KeeperOpening>().Where(one => openings[(int)one] > 0).Select(one => $"{one} {openings[(int)one]}"));
             string line = $"[Keeper] {name} #{seed}: {end} after {time:F0} s, pieces fell at {string.Join(" ", parts)}, health lost {string.Join("+", lost.Select(one => one.ToString("F0")))}, downs {downs}, share left {Brain.Share:F2}, " +
-                $"parries {string.Join("+", Party.Players.Select(player => player.ParriesLanded))} | opened: {opened} | hit by: {blows} | did: {string.Join(" ", acts.Select(one => $"{one.Key} {one.Value}"))}";
+                $"parries {string.Join("+", Party.Players.Select(player => player.ParriesLanded))}, echoes {string.Join("+", Party.Players.Select(player => Echoes(player).Ghosts.Sum(ghost => ghost.Swings)))} blows, his came {his} and broke {broken} | opened: {opened} | reached by, parried ones too: {blows} | did: {string.Join(" ", acts.Select(one => $"{one.Key} {one.Value}"))}";
             Debug.Log(line);
             TestContext.WriteLine(line);
             if (way != KeeperBot.Way.Plays)

@@ -11,8 +11,8 @@ namespace Echo.Bosses
     /// </summary>
     public sealed partial class DoubleBrain
     {
-        /// <summary>So many echoes at once can be shown, whether they wait, play or hunt.</summary>
-        const int EchoesAtOnce = 3;
+        /// <summary>Never more of them at once, whether they wait, play, hunt, help or fight beside it: with more there is no room to move.</summary>
+        const int EchoesAtOnce = 2;
 
         /// <summary>It sets off for its next blow from no further than this (m), and comes no nearer than the second while it gathers itself.</summary>
         const float HuntFrom = 3.4f, HuntNear = 1.7f;
@@ -28,7 +28,7 @@ namespace Echo.Bosses
         /// <summary>So much longer it hunts (s).</summary>
         public float HuntLeft => IsHunting && Hunter.Act != DoubleAct.Home ? Mathf.Max(0f, _hunted) : 0f;
 
-        int Room => EchoesAtOnce - _planted.Count - _playing.Count - (IsHunting ? 1 : 0);
+        int Room => EchoesAtOnce - _planted.Count - _playing.Count - (IsHunting ? 1 : 0) - (Twin.Act != DoubleAct.Away ? 1 : 0);
 
         /// <summary>From the second part on, for whoever plays it hard from the first. Never while its other self fights, or while one of them has to help the other up.</summary>
         bool MaySend => Tricks > 0f && _hunts <= 0f && !IsHunting && Room > 0 && (Part >= 2 || Tricks > 1f) && !Twins && Twin.Act == DoubleAct.Away && (!Pair || Several);
@@ -49,7 +49,7 @@ namespace Echo.Bosses
             _caught = false;
             Gather(0.15f);
             Tell(DoubleEventKind.Hunts, Hunter);
-            Go(Body, _config.Breath);
+            Go(Body, Breath);
         }
 
         /// <summary>Between two of its blows.</summary>
@@ -128,6 +128,11 @@ namespace Echo.Bosses
             }
 
             if (Hunter.Breath > 0f || distance > from || Vector2.Angle(off, Hunter.Forward) > 35f)
+            {
+                return;
+            }
+
+            if (Yields(Hunter, dt))
             {
                 return;
             }

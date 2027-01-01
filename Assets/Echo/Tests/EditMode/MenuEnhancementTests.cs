@@ -28,6 +28,7 @@ namespace Echo.Tests.EditMode
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Highmarch's Road"), Is.EqualTo("Stages/Highmarch"));
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("The Buried Pass"), Is.EqualTo("Stages/BuriedPass"));
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Buried Pass"), Is.EqualTo("Stages/BuriedPass"));
+            Assert.That(MenuBackdrop.StagePreviewKeyForLabel("The Tangled Mile"), Is.EqualTo("Stages/TangledMile"));
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Ashforge"), Is.EqualTo("Stages/Ashforge"));
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Fenlight"), Is.EqualTo("Stages/Fenlight"));
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Greenwood"), Is.EqualTo("Stages/Greenwood"));

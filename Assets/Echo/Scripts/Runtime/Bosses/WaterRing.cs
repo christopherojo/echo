@@ -80,7 +80,8 @@ namespace Echo.Bosses
         public void Hide() => _object.SetActive(false);
 
         /// <param name="strength">1 full height, 0 flat.</param>
-        public void Show(Vector2 centre, float radius, float strength)
+        /// <param name="stops">How far it gets from there, that way, before something stands in its way (m); null for open ground.</param>
+        public void Show(Vector2 centre, float radius, float strength, System.Func<Vector2, Vector2, float> stops = null)
         {
             int across = Profile.Length;
             for (int s = 0; s <= Segments; s++)
@@ -91,6 +92,11 @@ namespace Echo.Bosses
                 // The lip runs a little ahead here and behind there, so it reads as water.
                 float ragged = (0.09f * Mathf.Sin(angle * 9f + radius * 2f) + 0.06f * Mathf.Sin(angle * 17f - radius * 3f)) * _width;
                 float edge = Edge(centre, way);
+                if (stops != null)
+                {
+                    edge = Mathf.Min(edge, stops(centre, way));
+                }
+
                 if (_spill > 0f)
                 {
                     Pour(s * across, centre, way, radius + ragged, edge, strength * (0.9f + ragged));

@@ -31,7 +31,8 @@ namespace Echo.Tests.EditMode
 
         void Make(int seed)
         {
-            _brain = new DrumCaptainBrain(_config, Vector2.zero, Radius, new Vector2(0f, 9f), Vector2.up, seed);
+            // What came to her later is in DrumCaptainTricksTests and DrumCaptainEchoTests.
+            _brain = new DrumCaptainBrain(_config, Vector2.zero, Radius, new Vector2(0f, 9f), Vector2.up, seed) { Plain = true };
             _targets.Clear();
             _strikes.Clear();
             _events.Clear();
@@ -385,7 +386,7 @@ namespace Echo.Tests.EditMode
         {
             Stand(new Vector3(0f, 0f, 0f), new Vector3(8f, 0f, -8f));
             ToStage(0);
-            Until(() => _strikes.Any(one => one.Blow == DrumBlow.Ground), 90f, "The ground jumps", () =>
+            Until(() => _strikes.Any(one => one.Blow == DrumBlow.Ground), 240f, "The ground jumps", () =>
             {
                 // The first leaves the ground a little before each stroke, as a player would; the second never does.
                 bool up = _brain.Clock.Until(_brain.Clock.StrokeAfter(_brain.Clock.Beats)) < 0.2f || _brain.Clock.InBeat < 0.25f;

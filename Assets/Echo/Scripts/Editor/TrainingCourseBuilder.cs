@@ -160,6 +160,7 @@ namespace Echo.Editor
             Barrier(kit, "Wall", wall, 25f, new Vector3(4.2f, 3f, 0.9f), new[] { GuardMove.ChargedHeavy }, "stone", "cream", "TL_Block", "TL_BlockRest");
             Sign(kit, wall, 3.5f, SignAct.ChargedHeavy);
             Board(kit, PlayerAbility.ChargedHeavy, On(kit, -14.9f, 3.1f, 1f));
+            Board(kit, PlayerAbility.EchoStrike, On(kit, -13.3f, 2.5f, 1f));
 
             ShieldDummy(kit, On(kit, -30.6f, -1.6f, 1f));
         }
@@ -243,6 +244,7 @@ namespace Echo.Editor
 
             MoveSign(kit, On(kit, -23.4f, 27.6f, 2.2f), PlayerAbility.AerialSlash, 5f);
             Board(kit, PlayerAbility.AerialSlash, On(kit, -28.2f, 25.2f, 2.2f));
+            Board(kit, PlayerAbility.EchoPush, On(kit, -29.8f, 24.4f, 2.2f));
 
             Vector3 stake = On(kit, -15.8f, 27.2f, 2.2f);
             Transform root = Child("Stake", kit.Live, stake).transform;
@@ -430,12 +432,14 @@ namespace Echo.Editor
             Set(partner.gameObject.AddComponent<ParrySparring>(), ("_joinManager", kit.Party), ("_config", kit.Config), ("_lessons", kit.Lessons), ("_attackers", Attackers(partner)),
                 ("_posts", posts), ("_rack", Rack(kit, On(kit, 16.6f, 28.6f, 0.6f))), ("_glint", kit.Glint));
             Sign(kit, parry, 3.2f, SignAct.Parry);
+            Board(kit, PlayerAbility.EchoGuard, On(kit, 13.2f, 27.4f, 0.6f));
 
             Mat(kit, dodge, "ochre");
             Transform thruster = Child("Dodge Partner", kit.Live, dodge).transform;
             Set(thruster.gameObject.AddComponent<DodgeSparring>(), ("_joinManager", kit.Party), ("_config", kit.Config), ("_lessons", kit.Lessons), ("_attackers", Attackers(thruster)),
                 ("_rack", Rack(kit, On(kit, 26.2f, 28.2f, 0.6f))), ("_glint", kit.Glint));
             Sign(kit, dodge, 3.2f, SignAct.Roll);
+            Board(kit, PlayerAbility.EchoDodge, On(kit, 24.7f, 29.6f, 0.6f));
         }
 
         static void Mat(Kit kit, Vector3 at, string color)
@@ -872,20 +876,26 @@ namespace Echo.Editor
             Set(Child($"Sign {move}", kit.Live, at + Vector3.up).AddComponent<PracticeSign>(), ("_isMove", true), ("_move", (int)move), ("_reach", reach));
         }
 
+        static void Board(Kit kit, PlayerAbility move, Vector3 at) => Board(kit.Still, move, at);
+
+        /// <summary>How far a board leans back to the camera (degrees), and how high the middle of one is (m).</summary>
+        internal const float BoardLean = 28f, BoardHigh = 1.35f;
+
         /// <summary>A small board with the picture of the move that belongs here, to be seen from afar.</summary>
-        static void Board(Kit kit, PlayerAbility move, Vector3 at)
+        internal static Transform Board(Transform parent, PlayerAbility move, Vector3 at, float high = BoardHigh)
         {
-            const float lean = 28f;
-            Transform root = Child($"Board {move}", kit.Still, at).transform;
-            Part(root, "Post", Post("BoardPost", 0.08f, 1f), Paint("oak"), Vector3.zero);
-            Part(root, "Board", Block("Board", new Vector3(1.25f, 1.05f, 0.09f), 0.04f), Paint("wood"), Vector3.up * 1.35f, new Vector3(lean, 0f, 0f));
+            const float lean = BoardLean;
+            Transform root = Child($"Board {move}", parent, at).transform;
+            Part(root, "Post", Post(high == BoardHigh ? "BoardPost" : $"BoardPost{Mathf.RoundToInt(high * 100f)}", 0.08f, high - 0.35f), Paint("oak"), Vector3.zero);
+            Part(root, "Board", Block("Board", new Vector3(1.25f, 1.05f, 0.09f), 0.04f), Paint("wood"), Vector3.up * high, new Vector3(lean, 0f, 0f));
             Quaternion faces = Quaternion.Euler(lean, 0f, 0f);
-            Vector3 front = at + Vector3.up * 1.35f - faces * Vector3.forward * 0.07f;
+            Vector3 front = at + Vector3.up * high - faces * Vector3.forward * 0.07f;
             Part(root, "Paper", Block("BoardPaper", new Vector3(1.07f, 0.88f, 0.03f), 0.01f), Paint("cream"), front - at, new Vector3(lean, 0f, 0f));
             var picture = Child("Picture", root, front - faces * Vector3.forward * 0.03f, faces).AddComponent<SpriteRenderer>();
             Fit(picture, EchoGlyphs.Load().Moves.ElementAtOrDefault((int)move), 0.98f, 0.8f);
             picture.color = new Color(0.2f, 0.15f, 0.2f);
-            Solid(root, "Board", new Vector3(0.9f, 1.7f, 0.3f), Vector3.up * 0.85f);
+            Solid(root, "Board", new Vector3(high == BoardHigh ? 0.9f : 0.3f, high + 0.35f, 0.3f), Vector3.up * (high * 0.5f + 0.175f));
+            return root;
         }
 
         /// <summary>A picture so large that it fits in there.</summary>

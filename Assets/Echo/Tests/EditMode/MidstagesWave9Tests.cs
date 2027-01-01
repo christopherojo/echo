@@ -64,6 +64,7 @@ namespace Echo.Tests.EditMode
         [TestCase(SceneNames.SaltPans)]
         [TestCase(SceneNames.Highmarch)]
         [TestCase(SceneNames.BuriedPass)]
+        [TestCase(SceneNames.TangledMile)]
         [TestCase(SceneNames.Ashforge)]
         [TestCase(SceneNames.LastSpan)]
         [TestCase(SceneNames.Fenlight)]

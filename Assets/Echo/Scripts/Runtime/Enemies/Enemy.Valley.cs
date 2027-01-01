@@ -29,6 +29,9 @@ namespace Echo.Enemies
         /// <summary>It draws its prisoner into its middle this quickly (per second), and its light swells this long before it flares (s).</summary>
         const float DrawsIn = 14f, Swells = 0.4f;
 
+        /// <summary>So high above the ground the Snarebloom's petals meet (m): there the sign to parry is seen.</summary>
+        const float PetalsMeet = 0.6f;
+
         /// <summary>Two flowers this near each other don't stir at the same time (m), and one looks for a new place only while somebody is this near.</summary>
         const float OneAtATime = 5f, Abroad = 16f;
 
@@ -68,6 +71,7 @@ namespace Echo.Enemies
         SnarebloomBrain _snare;
         PipbackBrain _pip;
         StarFlash _flare;
+        StrikeGlow _strike;
         DustCloud _grit;
         float _flinchUntil = float.NegativeInfinity;
 
@@ -150,6 +154,7 @@ namespace Echo.Enemies
                 _deep = config.SunkShut;
                 _snare.Patience = config.Patience * Random.Range(0.6f, 1.4f);
                 _mound = new SnareMound(transform, _debrisMaterial);
+                _strike = new StrikeGlow(transform, Array.Empty<Renderer>(), _debrisMaterial);
             }
         }
 
@@ -214,6 +219,7 @@ namespace Echo.Enemies
 
             if (_snare != null && _snare.Cut(hit.IsHeavy))
             {
+                _strike.Burst(LightAt, null);
                 LetGoOfPrisoner();
             }
 
@@ -235,6 +241,7 @@ namespace Echo.Enemies
             _snare?.Kill();
             _pip?.Kill();
             _flare?.Hide();
+            _strike?.Tick(1f, false, LightAt, 0f, false); // Out at once: nobody shows it any more.
             _mound?.Dispose();
             if (_slab != null)
             {
@@ -823,7 +830,7 @@ namespace Echo.Enemies
             _tug = 1f;
             if (_snare.Struggle())
             {
-                StarFlash.Spawn(_glintMaterial, LightAt, 1.1f, 0.25f, StarHue.Gold);
+                _strike.Burst(LightAt, null);
                 GreenCore.Spill(_debrisMaterial, LightAt, Vector3.up, 4, 4.5f, 0.11f);
                 LetGoOfPrisoner();
                 return;
@@ -868,7 +875,10 @@ namespace Echo.Enemies
             }
         }
 
-        /// <summary>Its light swells, and flares when pulling helps. A flare its prisoner has lost stays small.</summary>
+        /// <summary>
+        /// The sign to parry as it is about to snap. While it holds somebody its light swells, and flares when pulling helps; a flare its
+        /// prisoner has lost stays small. Yellow means strike: all the time while a partner can, and for its prisoner alone in the flare.
+        /// </summary>
         void ShowSnare()
         {
             if (_healthBarFill != null)
@@ -900,6 +910,7 @@ namespace Echo.Enemies
             if (lit && !_flared)
             {
                 SoundPlayer.PlayCue(lib => lib.GateLatch, volume: 0.6f, pitchJitter: 0f, cooldown: 0.05f, worldPos: transform.position);
+                _strike.Flare();
             }
 
             _flared = lit;
@@ -909,20 +920,14 @@ namespace Echo.Enemies
                 _weakSpot.localScale *= 1f + swell;
             }
 
-            if (_flare == null)
-            {
-                return;
-            }
-
-            if (!lit)
-            {
-                _flare.Hide();
-                return;
-            }
-
             Camera view = Camera.main;
             Vector3 toView = view != null ? (view.transform.position - LightAt).normalized * 0.5f : Vector3.up * 0.4f;
-            _flare.Show(LightAt + toView, 0.7f - 0.25f * _snare.FlareProgress, 0f, 1f);
+            bool strikes = _snare.IsHolding && (_snare.Together || lit || !_snare.FlareLost && _snare.ToFlare < Swells);
+            _strike.Tick(Time.deltaTime, strikes, LightAt + toView, 0f, hurry: lit);
+            if (_flare != null)
+            {
+                ParryCue.Show(_flare, transform.position + transform.up * PetalsMeet, _snare.ToSnap);
+            }
         }
 
         // ---- the Pipback -------------------------------------------------------------------------------------------------

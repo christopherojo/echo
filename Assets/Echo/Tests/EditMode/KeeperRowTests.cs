@@ -23,6 +23,9 @@ namespace Echo.Tests.EditMode
         sealed class Row
         {
             public readonly List<KeeperAct> Acts = new List<KeeperAct>();
+
+            /// <summary>And also what some of them turned into at the end.</summary>
+            public readonly List<KeeperAct> All = new List<KeeperAct>();
             public float Rested;
         }
 
@@ -82,6 +85,9 @@ namespace Echo.Tests.EditMode
             {
                 bool goesOn = _brain.Chain.IsRunning;
                 float stood = _brain.Act == KeeperAct.Stalk ? _brain.Time : 0f;
+
+                // From one act straight into another: that is still the same attack, which ends in another way. Only back from outside it leaps by itself.
+                bool turnsInto = _brain.Act != KeeperAct.Stalk && _brain.Act != KeeperAct.Away;
                 _hits.Clear();
                 Tick();
                 winds += Step;
@@ -91,6 +97,12 @@ namespace Echo.Tests.EditMode
                     var act = (KeeperAct)one.Index;
                     if (act == KeeperAct.SwingBack || act == KeeperAct.Hop)
                     {
+                        continue;
+                    }
+
+                    if (turnsInto)
+                    {
+                        rows[rows.Count - 1].All.Add(act);
                         continue;
                     }
 
@@ -104,6 +116,7 @@ namespace Echo.Tests.EditMode
                     }
 
                     rows[rows.Count - 1].Acts.Add(act);
+                    rows[rows.Count - 1].All.Add(act);
                 }
 
                 if (_brain.Act != KeeperAct.SwingBack && _hits.Any(hit => IsItsOwn(hit.Blow)))
@@ -145,6 +158,12 @@ namespace Echo.Tests.EditMode
             float pause = 1f + (players == 1 ? _config.AlonePause : 0f);
             for (int i = 1; i < rows.Count; i++)
             {
+                if (rows[i - 1].Acts.Last() == KeeperAct.Bind)
+                {
+                    // Tied together they have him at them at once.
+                    continue;
+                }
+
                 Assert.That(rows[i].Rested, Is.GreaterThan(pause * (1f + OpenMore * (rows[i - 1].Acts.Count - 1)) - 3f * Step), $"After {string.Join(" ", rows[i - 1].Acts)}");
             }
         }
@@ -157,22 +176,23 @@ namespace Echo.Tests.EditMode
         [TestCase(KeeperPart.Echo, 1)]
         public void WhatHasAWayOfItsOwn_OnlyEndsARow(KeeperPart part, int fewer)
         {
-            var alone = new[] { KeeperAct.Shut, KeeperAct.Bind, KeeperAct.BeamStart, KeeperAct.LightLamp, KeeperAct.Grasp, KeeperAct.Stamp, KeeperAct.Mirror, KeeperAct.Call, KeeperAct.Away };
+            var alone = new[] { KeeperAct.Shut, KeeperAct.Bind, KeeperAct.Rake, KeeperAct.BeamStart, KeeperAct.LightLamp, KeeperAct.Grasp, KeeperAct.Stamp, KeeperAct.Mirror, KeeperAct.Call, KeeperAct.Away };
             var twice = new[] { KeeperAct.Palm, KeeperAct.Stomp, KeeperAct.Leap };
             int longest = 0;
             foreach (int seed in new[] { 3, 8 })
             {
                 Begin(part, 5, fewer, seed, Near(2));
-                foreach (List<KeeperAct> acts in Watch(120f).Select(row => row.Acts))
+                foreach (Row one in Watch(120f))
                 {
-                    string row = string.Join(" ", acts);
+                    List<KeeperAct> acts = one.Acts, all = one.All;
+                    string row = string.Join(" ", all);
                     Assert.That(acts.Take(acts.Count - 1).Intersect(alone), Is.Empty, row);
                     int strikes = acts.Sum(act => fewer == 1 && twice.Contains(act) ? 2 : 1);
                     longest = Mathf.Max(longest, strikes);
                     Assert.That(strikes, Is.LessThanOrEqualTo(BossChain.Longest), row);
-                    for (int i = 2; i < acts.Count; i++)
+                    for (int i = 2; i < all.Count; i++)
                     {
-                        Assert.That(acts[i] == acts[i - 1] && acts[i] == acts[i - 2], Is.False, row);
+                        Assert.That(all[i] == all[i - 1] && all[i] == all[i - 2], Is.False, row);
                     }
                 }
             }

@@ -12,6 +12,9 @@ namespace Echo.Bosses
         [SerializeField] int _side;
 
         public bool IsFoe => _ray.Brain.IsOpen(_side);
+
+        /// <summary>While its lid is shut an echo meets the <see cref="RayMark"/> instead.</summary>
+        public bool IsHitBy(in HitInfo hit) => !hit.IsEcho || _ray.Brain.IsOpen(_side);
         public bool ReceiveHit(in HitInfo hit) => _ray.StrikeRelay(_side, hit);
     }
 }

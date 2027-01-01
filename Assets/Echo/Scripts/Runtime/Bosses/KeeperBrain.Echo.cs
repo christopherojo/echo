@@ -90,7 +90,10 @@ namespace Echo.Bosses
 
         /// <summary>The lantern sticks in the floor and can be struck out there.</summary>
         public bool IsStuck => Act == KeeperAct.Stamp && Time >= KeeperMoves.StampAt && Time < KeeperMoves.StampAt + _config.StuckTime;
-        public Vector2 StuckAt => Position + Forward * _config.Crush.Reach;
+        public Vector2 StuckAt => Position + Forward * _stampFar;
+
+        /// <summary>So far ahead it brings the lantern down this time (m): where somebody stands, as far as its arm lets it.</summary>
+        float _stampFar;
 
         /// <summary>The way the hand points while it crosses the floor (degrees, 0 toward +z), and how bright the light before it is (0 to 1).</summary>
         public float PalmHeading => Heading + PalmOff(Time);
@@ -114,6 +117,7 @@ namespace Echo.Bosses
             _mirrorRest = 8f;
             _leapRest = 3f;
             _callRest = 6f;
+            _stampFar = _config.Crush.Reach;
         }
 
         // ---- How it comes out of him ----------------------------------------------------------------------------------------
@@ -209,9 +213,11 @@ namespace Echo.Bosses
             // Whoever stands at the rim behind its reach needn't fear the lantern on its chain: then something else comes.
             bool comesNear = (Flat(target) - EchoMiddle).magnitude - _config.EchoRoams < _config.Reap.Reach - 1.5f;
             _planned = _planned == KeeperAct.Reap && !comesNear ? null : _planned;
+            // Nor does it leap at somebody it can't come down on.
+            bool gets = (Flat(target) - EchoMiddle).magnitude < _config.LeapFar + _config.Leap.Reach;
             if (_pause <= 0f && _planned == null)
             {
-                _planned = Pick((KeeperAct.Stamp, Last(1.4f)), (KeeperAct.Palm, far < _config.Palm.Reach - 1f ? Twice(1.4f) : 0f), (KeeperAct.Stomp, Twice(1f)), (KeeperAct.Leap, _leapRest <= 0f ? Twice(2.2f) : 0f),
+                _planned = Pick((KeeperAct.Stamp, Last(1.4f)), (KeeperAct.Palm, far < _config.Palm.Reach - 1f ? Twice(1.4f) : 0f), (KeeperAct.Stomp, Wanted == KeeperAct.Stomp ? 1f : 0f), (KeeperAct.Leap, _leapRest <= 0f && (gets || Wanted == KeeperAct.Leap) ? Twice(2.2f) : 0f),
                     (KeeperAct.Reap, _reapRest <= 0f && comesNear && (Wanted == KeeperAct.Reap || _last != KeeperAct.Reap) ? Mathf.Lerp(2f, 3.2f, Spent) : 0f), (KeeperAct.Mirror, _mirrorRest <= 0f && !OneIsDown ? Last(3f) : 0f), (KeeperAct.Call, _callRest <= 0f && _pasts.Count == 0 ? Last(3f) : 0f),
                     (KeeperAct.Away, IsLast && _awayRest <= 0f && _pasts.Count == 0 && !OneIsDown ? Last(6f) : 0f));
             }
@@ -219,18 +225,7 @@ namespace Echo.Bosses
             bool looks = Vector2.Angle(Forward, off) < 20f || _planned == KeeperAct.Mirror || _planned == KeeperAct.Leap || _planned == KeeperAct.Call || _planned == KeeperAct.Away;
             if (_planned != null && (_planned == KeeperAct.Reap ? far < _config.Reap.Reach - 1.5f : looks))
             {
-                KeeperAct act = _planned.Value;
-                _planned = null;
-                _sweepWay = Roll() < 0.5f ? 1f : -1f;
-                Kindle(act == KeeperAct.Stamp ? _config.StuckFlames : 0, act == KeeperAct.Stamp ? _config.StuckFlamesAlone : 0);
-                _reapRest = act == KeeperAct.Reap ? Mathf.Lerp(_config.ReapRest, _config.ReapRestLeast, Spent) : _reapRest;
-                _mirrorRest = act == KeeperAct.Mirror ? _config.MirrorRest : _mirrorRest;
-                _leapRest = act == KeeperAct.Leap || act == KeeperAct.Away ? _config.LeapRest : _leapRest;
-                _callRest = act == KeeperAct.Call ? _config.CallRest : _callRest;
-                _calls = act == KeeperAct.Call ? _config.Calls(Share, Pair, Beyond) : _calls;
-                _awayRest = act == KeeperAct.Away ? _config.AwayRest : _awayRest;
-                _foesGone = _onlyOnce = false;
-                Attack(act);
+                BeginAsEcho(_planned.Value);
                 return;
             }
 
@@ -254,6 +249,21 @@ namespace Echo.Bosses
             Walk(way.normalized * _config.EchoSpeed, dt);
         }
 
+        void BeginAsEcho(KeeperAct act)
+        {
+            _planned = null;
+            _sweepWay = Roll() < 0.5f ? 1f : -1f;
+            Kindle(act == KeeperAct.Stamp ? _config.StuckFlames : 0, act == KeeperAct.Stamp ? _config.StuckFlamesAlone : 0);
+            _reapRest = act == KeeperAct.Reap ? Mathf.Lerp(_config.ReapRest, _config.ReapRestLeast, Spent) : _reapRest;
+            _mirrorRest = act == KeeperAct.Mirror ? _config.MirrorRest : _mirrorRest;
+            _leapRest = act == KeeperAct.Leap || act == KeeperAct.Away ? _config.LeapRest : _leapRest;
+            _callRest = act == KeeperAct.Call ? _config.CallRest : _callRest;
+            _calls = act == KeeperAct.Call ? _config.Calls(Share, Pair, Beyond) : _calls;
+            _awayRest = act == KeeperAct.Away ? _config.AwayRest : _awayRest;
+            _foesGone = _onlyOnce = false;
+            Attack(act);
+        }
+
         void TickEcho(float dt)
         {
             bool found = TryFind(TargetId, out BossTarget target) && target.Alive;
@@ -268,13 +278,11 @@ namespace Echo.Bosses
                     }
 
                     break;
-                case KeeperAct.Ward:
-                    TickWard();
-                    break;
                 case KeeperAct.Stamp:
                     if (found && Time < KeeperMoves.StampAt - 0.4f)
                     {
                         Face(Flat(target), _config.EchoTurn, dt);
+                        _stampFar = Mathf.Clamp((Flat(target) - Position).magnitude, _config.CrushNear, _config.Crush.Reach);
                     }
 
                     TickStamp();
@@ -282,7 +290,10 @@ namespace Echo.Bosses
                 case KeeperAct.Palm:
                     if (Time < KeeperMoves.PalmFrom - 0.35f)
                     {
-                        Face(OneIsDown && found ? Flat(target) : BeforeMost(KeeperMoves.PalmTurn * 0.5f), _config.EchoTurn, dt);
+                        // Before all of them if the hand gets to them from there; else before whoever it is after.
+                        Vector2 most = BeforeMost(KeeperMoves.PalmTurn * 0.5f);
+                        bool all = !found || Vector2.Angle(most - Position, Flat(target) - Position) < KeeperMoves.PalmTurn * 0.5f - 10f;
+                        Face(all && !OneIsDown || !found ? most : Flat(target), _config.EchoTurn, dt);
                     }
 
                     TickPalm();
@@ -395,11 +406,11 @@ namespace Echo.Bosses
                 SendRing(StuckAt, _config.Ring.Reach);
                 foreach (BossTarget player in _players)
                 {
-                    Vector2 off = Flat(player) - Position;
-                    float along = Vector2.Dot(off, Forward);
-                    if (player.Alive && along > 0.35f * Size && along < _config.Crush.Reach + _config.CrushHalf + BodyReach && Mathf.Abs(Cross(Forward, off)) < _config.CrushHalf + BodyReach)
+                    // The lantern, and the end of its chain that comes down with it.
+                    Vector2 at = Flat(player);
+                    if (player.Alive && ((at - StuckAt).magnitude <= _config.CrushHalf + BodyReach || OffLine(at, StuckAt - Forward * _config.CrushLong, StuckAt) <= _config.CrushLane + BodyReach))
                     {
-                        Catch(player, KeeperBlow.Crush, 0, Right * (Vector2.Dot(off, Right) < 0f ? -1f : 1f));
+                        Catch(player, KeeperBlow.Crush, 0, Right * (Vector2.Dot(at - Position, Right) < 0f ? -1f : 1f));
                     }
                 }
             }
@@ -477,6 +488,13 @@ namespace Echo.Bosses
         /// <summary>Half as wide the lantern is that goes round (m).</summary>
         const float ReapHalf = 0.2f;
 
+        /// <summary>How far out it flies: the last round it draws the chain in, against whoever has stepped inside.</summary>
+        public float ReapWide(float time) => Mathf.Lerp(_config.Reap.Reach, _config.ReapNear, Mathf.SmoothStep(0f, 1f, (time - KeeperMoves.ReapFrom - KeeperMoves.ReapTakes * (KeeperMoves.ReapRounds - 1) + 0.12f) / 0.24f));
+
+        /// <summary>The chain rises from the lantern to its hand: nearer than this they stand under it.</summary>
+        float ReapInner(float time) => 1f + (ReapWide(time) - 1f) * ReapLow;
+        const float ReapLow = 0.72f;
+
         int ReapRound(float time) => time < KeeperMoves.ReapFrom + KeeperMoves.ReapTakes * (KeeperMoves.ReapRounds - 1) ? 0 : 1;
 
         void TickReap()
@@ -488,20 +506,20 @@ namespace Echo.Bosses
 
             if (Time >= KeeperMoves.ReapFrom && _before <= ReapEnds)
             {
-                Sweep(KeeperBlow.Reap, ReapRound(Time), Heading + ReapOff(_before), Heading + ReapOff(Time), _config.Reap.Reach, ReapHalf, _config.ReapHeight);
+                Sweep(KeeperBlow.Reap, ReapRound(Time), Heading + ReapOff(_before), Heading + ReapOff(Time), ReapWide(Time), ReapHalf, _config.ReapHeight, ReapInner(Time));
             }
 
             EndsAfter(ReapEnds, _config.Reap.After);
         }
 
         /// <summary>Something long and low goes round it from one heading to another.</summary>
-        void Sweep(KeeperBlow blow, int which, float from, float to, float reach, float half, float height)
+        void Sweep(KeeperBlow blow, int which, float from, float to, float reach, float half, float height, float inner = 0f)
         {
             foreach (BossTarget player in _players)
             {
                 Vector2 off = Flat(player) - Position;
                 float along = off.magnitude;
-                if (!player.Alive || player.Position.y >= height || along > reach + BodyReach || along < 0.01f)
+                if (!player.Alive || player.Position.y >= height || along > reach + BodyReach || along < Mathf.Max(0.01f, inner - BodyReach))
                 {
                     continue;
                 }
@@ -529,7 +547,7 @@ namespace Echo.Bosses
             for (float t = Mathf.Max(Time, KeeperMoves.ReapFrom); t < Mathf.Min(Time + 1.4f, ReapEnds); t += step)
             {
                 float from = ReapOff(t), to = ReapOff(t + step);
-                if (Mathf.Abs(Mathf.DeltaAngle(bearing, (from + to) * 0.5f)) <= Mathf.Abs(to - from) * 0.5f + wide && !_caught.Contains(CaughtAs(id, ReapRound(t))))
+                if (along <= ReapWide(t) + BodyReach + nearer && along >= ReapInner(t) - BodyReach && Mathf.Abs(Mathf.DeltaAngle(bearing, (from + to) * 0.5f)) <= Mathf.Abs(to - from) * 0.5f + wide && !_caught.Contains(CaughtAs(id, ReapRound(t))))
                 {
                     return t - Time;
                 }
@@ -589,7 +607,9 @@ namespace Echo.Bosses
                 {
                     List<KeeperMirror> own = _mirrors.FindAll(one => one.Player == player.Id);
                     int parried = own.FindAll(one => one.Parried).Count;
-                    held += parried > 0 ? 1 : 0;
+
+                    // One that their own echo has met counts for something; only a parry counts for all of it.
+                    held += own.Exists(one => one.Parried || one.Broken) ? 1 : 0;
                     all &= own.Count == 0 || parried >= (Pair ? 1 : own.Count);
                 }
 
@@ -658,12 +678,27 @@ namespace Echo.Bosses
         void ParriedMirror(int player)
         {
             // Always the one that has just struck.
-            KeeperMirror mirror = _mirrors.FindLast(one => one.Player == player && one.Struck && !one.Parried);
+            KeeperMirror mirror = _mirrors.FindLast(one => one.Player == player && one.Struck && !one.Parried && !one.Broken);
             if (mirror != null)
             {
                 mirror.Parried = true;
                 Say(KeeperEventKind.MirrorBreaks, mirror.At, mirror.Number);
             }
+        }
+
+        /// <summary>An echo of theirs has struck one of them: it strikes nobody any more.</summary>
+        /// <returns>False: there was nothing left to break.</returns>
+        public bool BreakMirror(int number)
+        {
+            KeeperMirror mirror = Act == KeeperAct.Mirror ? _mirrors.Find(one => one.Number == number) : null;
+            if (mirror == null || mirror.Struck)
+            {
+                return false;
+            }
+
+            mirror.Struck = mirror.Broken = true;
+            Say(KeeperEventKind.MirrorBreaks, mirror.At, mirror.Number);
+            return true;
         }
 
         float TimeToMirror(int id)

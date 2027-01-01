@@ -36,6 +36,9 @@ namespace Echo.Menus
         /// <summary>The pass behind Highmarch's keep, and the Clockhorn Ram; her company marched into it from the Muster Ground.</summary>
         public const string BuriedPass = "BuriedPass";
 
+        /// <summary>The couriers' road that the past has swallowed: lessons, a fight and a race, halfway through the journey. The pass leads there.</summary>
+        public const string TangledMile = "TangledMile";
+
         /// <summary>Ashforge's cold works, from the customs terrace up to the Kiln Pangolin's court; the pass leads there.</summary>
         public const string Ashforge = "Ashforge";
 

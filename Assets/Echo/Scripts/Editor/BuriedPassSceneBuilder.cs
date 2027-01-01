@@ -95,7 +95,7 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), ++order);
             }
 
-            CaveWay.WalkOn(WarFrontSceneBuilder.CreateExit(null, joinManager, hud, CaveWay.Leave(WayOut, 4.2f, 14f), Echo.Menus.SceneNames.Ashforge, null));
+            CaveWay.WalkOn(WarFrontSceneBuilder.CreateExit(null, joinManager, hud, CaveWay.Leave(WayOut, 4.2f, 14f), Echo.Menus.SceneNames.TangledMile, null));
 
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Pass Message", 1f, -225f);
             Transform guards = new GameObject("Buried Pass Guards").transform;

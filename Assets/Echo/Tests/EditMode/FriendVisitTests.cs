@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Echo.World;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Echo.Tests.EditMode
 {
@@ -68,6 +69,18 @@ namespace Echo.Tests.EditMode
             Assert.That(visit.HasHelped, Is.False);
             Tick(visit, 1f, isDone: true);
             Assert.That(visit.HasHelped, Is.True);
+        }
+
+        [TestCase(new[] { -3f }, 3f, TestName = "InTheSnow_OneIsTheLast")]
+        [TestCase(new[] { -3f, -12f, -7f }, 12f, TestName = "InTheSnow_HeLooksAtTheLastOfThem")]
+        [TestCase(new[] { -3f, -30f }, 3f, TestName = "InTheSnow_NotAtOneWhoHasGoneTheirOwnWay")]
+        [TestCase(new[] { -3f, 11f }, 3f, TestName = "InTheSnow_NotAtOneWhoRunsAhead")]
+        [TestCase(new float[0], 0f, TestName = "InTheSnow_AtNobody")]
+        public void InTheSnow_HeWaitsForTheLast(float[] party, float expected)
+        {
+            // He is at 0 and has 15 m to go; one of them stands a little higher, which counts for nothing.
+            Vector3[] at = party.Select((along, i) => new Vector3(along, i, 0f)).ToArray();
+            Assert.That(LeadHelp.LastBehind(Vector3.zero, new Vector3(15f, 2f, 0f), at, 22f), Is.EqualTo(expected).Within(0.001f));
         }
 
         [Test]

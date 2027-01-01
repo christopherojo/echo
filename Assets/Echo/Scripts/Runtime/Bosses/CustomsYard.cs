@@ -62,20 +62,31 @@ namespace Echo.Bosses
 
             if (_machine.Brain.Phase == MachinePhase.Asleep)
             {
-                if (PartyFight.Anyone(_joinManager.Players, IsInside))
+                // While it is still being told how it notices them it sleeps on, and must not begin twice.
+                if ((_entrance == null || !_entrance.IsPlaying) && PartyFight.Anyone(_joinManager.Players, IsInside))
                 {
-                    _machine.Begin();
+                    bool notices = _entrance != null && _entrance.IsToldInFull;
+                    if (!notices)
+                    {
+                        _machine.Begin();
+                    }
+
                     _fightActive = true;
                     BossGround.NotifyFightStarted();
                     if (_entrance != null)
                     {
-                        _entrance.Play("CUSTOMS MACHINE", _machine != null ? _machine.transform : transform);
+                        _entrance.Play("CUSTOMS MACHINE", _machine.transform, notices ? _machine.Begin : (System.Action)null);
                     }
                 }
             }
             else if (PartyFight.EveryoneDown(_joinManager.Players))
             {
                 Wipes++;
+                if (_entrance != null)
+                {
+                    _entrance.Stop();
+                }
+
                 _machine.ResetFight();
                 BreakableCrate.MendAll(IsInside);
                 if (_fightActive)

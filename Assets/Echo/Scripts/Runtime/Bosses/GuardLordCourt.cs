@@ -236,12 +236,16 @@ namespace Echo.Bosses
                         Enter(CourtState.Fighting);
                         _barrier.SetActive(true);
                         PartyFight.BringEveryoneIn(_joinManager.Players, IsInside, _middle);
-                        _lord.Begin();
-                        RingIn();
+                        bool notices = _entrance != null && _entrance.IsToldInFull && _lord.Brain.Hidden;
+                        if (!notices)
+                        {
+                            Come();
+                        }
+
                         BossGround.NotifyFightStarted();
                         if (_entrance != null)
                         {
-                            _entrance.Play("GUARD-LORD", _lord != null ? _lord.transform : transform);
+                            _entrance.Play("GUARD-LORD", _lord.transform, notices ? Come : (System.Action)null);
                         }
                     }
                     else
@@ -270,6 +274,11 @@ namespace Echo.Bosses
                     else if (PartyFight.EveryoneDown(_joinManager.Players))
                     {
                         Wipes++;
+                        if (_entrance != null)
+                        {
+                            _entrance.Stop();
+                        }
+
                         _lord.ResetFight();
                         BreakableCrate.MendAll(IsInside);
                         _crownDrop?.ResetDrop();
@@ -294,6 +303,12 @@ namespace Echo.Bosses
 
                     break;
             }
+        }
+
+        void Come()
+        {
+            _lord.Begin();
+            RingIn();
         }
 
         /// <summary>The way back is shut and both bells ring her out.</summary>

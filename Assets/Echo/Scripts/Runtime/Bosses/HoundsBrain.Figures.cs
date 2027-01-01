@@ -249,7 +249,7 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Round the party, opposite the other one. Whoever comes too near gets it at them.</summary>
+        /// <summary>Round the party, opposite the other one. Whoever comes too near gets it at them, and now and then whoever drinks.</summary>
         void Circle(Hound dog, float dt, bool nips = true)
         {
             if (dog.Act != HoundAct.Go)
@@ -275,7 +275,18 @@ namespace Echo.Bosses
 
             float far = (Flat(near) - dog.Position).magnitude;
             _near[dog.Index] = far < _config.NipReach ? _near[dog.Index] + dt : 0f;
-            if (nips && _near[dog.Index] > NipDelay && _nipRest <= 0f)
+            if (!nips || _nipRest > 0f)
+            {
+                return;
+            }
+
+            if (Find(_thirsty, out BossTarget drinks) && (Flat(drinks) - dog.Position).magnitude < _config.LeapFar + dog.PounceAhead)
+            {
+                _nipRest = NipRest;
+                _thirsty = -1;
+                Pounce(dog, drinks.Id, _config.LeapFar);
+            }
+            else if (_near[dog.Index] > NipDelay)
             {
                 _nipRest = NipRest;
                 Pounce(dog, near.Id);

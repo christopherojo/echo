@@ -49,8 +49,11 @@ namespace Echo.Combat
         /// <summary>How many combo finishers have hit a foe; each swing counts once.</summary>
         public int FinishersLanded { get; private set; }
 
-        /// <summary>How many swings have hit a foe; each swing counts once.</summary>
+        /// <summary>How many swings have hit a foe and not only its shield; each swing counts once.</summary>
         public int BlowsLanded { get; private set; }
+
+        /// <summary>How many swings have met something that isn't fought: a bell, a disc.</summary>
+        public int ThingsStruck { get; private set; }
 
         /// <summary>How many presses came before the swing could take them (<see cref="ComboState.TooSoonThisTick"/>).</summary>
         public int TooSoon { get; private set; }
@@ -188,13 +191,18 @@ namespace Echo.Combat
             Vector3 direction = transform.forward;
             direction.y = 0f;
             var hit = new HitInfo(step.Damage * _combo.HitboxDamageScale * Mathf.Max(0.1f, DamageMultiplier) * Echo.Menus.TestingCheats.For(PlayerIndex).EffectiveDamageDealt,
-                kind, _combo.HitboxStepIndex, direction.normalized, hitStop, finisher, PlayerIndex, _combo.HitboxChargeLevel);
+                kind, _combo.HitboxStepIndex, direction.normalized, hitStop, finisher, PlayerIndex, _combo.HitboxChargeLevel, struckByEcho: _combo.HitboxStruckByEcho);
             _liveHitbox = new SwingHitbox(_combo.HitboxSwingId, transform.TransformPoint(step.HitboxCenter), transform.rotation, step.HitboxSize, hit);
             _lastHitInfo = hit;
             _liveHitboxFrame = Time.frameCount;
             _onTargetHit ??= OnTargetHit;
-            bool landed = _liveHitbox.Apply(_overlaps, _hitThisSwing, out bool hitFoe, out bool stoppedAttack, _onTargetHit);
-            if (hitFoe && !_swingLanded)
+            bool landed = _liveHitbox.Apply(_overlaps, _hitThisSwing, out bool hitFoe, out bool gotThrough, out bool stoppedAttack, _onTargetHit);
+            if (landed && !hitFoe)
+            {
+                ThingsStruck++;
+            }
+
+            if (gotThrough && !_swingLanded)
             {
                 _swingLanded = true;
                 BlowsLanded++;
@@ -217,6 +225,7 @@ namespace Echo.Combat
         void OnTargetHit(IHittable target, Vector3 targetPos)
         {
             CombatImpactVfx.SpawnHit(targetPos, _lastHitInfo.Direction, _lastHitInfo);
+            StruckTogether.Note(target, Time.time);
             if (PlayerIndex >= 0)
             {
                 EchoSynergyVfx.NotifyHit(target, targetPos, PlayerIndex, isEcho: false, transform.position + Vector3.up * 1.05f);

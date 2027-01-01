@@ -71,6 +71,20 @@ def bell():
     s.brush([(38, 36), (34, 50), (33, 60)], 4, ink=False)
     s.save("bell")
 
+def seal():
+    """The couriers' seal: a stamp of lead with a notched rim on its ribbon, and their post horn in it."""
+    s = Sheet()
+    for m in (-1, 1):
+        s.shape([(50 + m * 2, 26), (50 + m * 17, 1), (50 + m * 34, 1), (50 + m * 24, 30)], smooth=False)
+        s.shape([(50 + m * 8, 70), (50 + m * 27, 64), (50 + m * 35, 95), (50 + m * 24, 90), (50 + m * 16, 99)], smooth=False)
+    rim = [(50 + cos(a) * r, 49 + sin(a) * r) for a, r in ((2 * pi * k / 160, 35.5 + 1.7 * cos(2 * pi * k / 10)) for k in range(160))]
+    s.under(Sheet().shape(rim, smooth=False), 2.8)
+    # The horn as on the stamp itself: one turn, and its wide mouth to the left.
+    s.dot(58, 44, 14.5, ink=False).dot(58, 44, 7.9)
+    s.brush([(77, 55.4), (42, 55.4)], 6.4, ink=False, press=(1, 1), smooth=False)
+    s.shape([(46, 52.2), (46, 58.6), (37, 61), (25.5, 68), (25.5, 42.5), (37, 49.5)], ink=False, smooth=False)
+    s.save("seal")
+
 def salamander():
     s = Sheet()
     s.brush([(69, 20), (56, 36), (49, 52), (55, 68), (60, 80), (47, 91), (31, 86)], 21, press=(.8, .1))
@@ -181,5 +195,5 @@ def crowned():
     s.save("wreath")
 
 if __name__ == "__main__":
-    for draw in (whirligig, boat, float_, owl, parcel, bell, salamander, jar, kite, knight, pulley, star_, star_open, last, heavy, found, streak, crowned):
+    for draw in (whirligig, boat, float_, owl, parcel, bell, seal, salamander, jar, kite, knight, pulley, star_, star_open, last, heavy, found, streak, crowned):
         draw()

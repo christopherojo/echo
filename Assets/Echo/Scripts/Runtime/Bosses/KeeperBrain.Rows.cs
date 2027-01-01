@@ -21,8 +21,8 @@ namespace Echo.Bosses
         /// <summary>The beat between two attacks of a row, or his rest after one: nothing hurries him then.</summary>
         bool TakesHisTime => _pause > 0f && (Chain.IsRunning || Chain.OpenShare > 1f);
 
-        /// <summary>The light, the lamps, his hands, the chain between them, the arcs, the lantern in the floor, everything that comes when it calls, and the way out.</summary>
-        static bool EndsARow(KeeperAct act) => act == KeeperAct.Shut || act == KeeperAct.Bind || act == KeeperAct.BeamStart || act == KeeperAct.LightLamp || act == KeeperAct.Grasp
+        /// <summary>The light, the lamps, his hands, the chain between them or across the hall, the arcs, the lantern in the floor, everything that comes when it calls, and the way out.</summary>
+        static bool EndsARow(KeeperAct act) => act == KeeperAct.Shut || act == KeeperAct.Bind || act == KeeperAct.Rake || act == KeeperAct.BeamStart || act == KeeperAct.LightLamp || act == KeeperAct.Grasp
             || act == KeeperAct.Stamp || act == KeeperAct.Mirror || act == KeeperAct.Call || act == KeeperAct.Away;
 
         /// <summary>The weight of something that can only end a row: none while more are to come after it.</summary>
@@ -88,6 +88,12 @@ namespace Echo.Bosses
             if (Pair && !called && Wanted == null && Roll() < _config.TurnsOnOther)
             {
                 TargetId = OtherThan(before).Id;
+            }
+
+            if (Pair && _self != null && !_self.Struck && TargetId == _self.TargetId)
+            {
+                // His echo is at that one already: he comes from the other side.
+                TargetId = OtherThan(_self.TargetId).Id;
             }
 
             _pause = Chain.Beat;

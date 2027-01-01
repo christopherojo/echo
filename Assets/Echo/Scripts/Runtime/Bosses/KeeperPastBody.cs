@@ -37,11 +37,15 @@ namespace Echo.Bosses
         /// <summary>The Heron's bill, from where its bone begins to its end (m, as its file is drawn).</summary>
         const float BillLong = 2.55f;
 
+        /// <summary>An echo of a player meets it so far round its middle, and so high (m).</summary>
+        const float StruckWide = 1.1f, StruckHigh = 2.6f;
+
         readonly Dictionary<string, AnimationClip> _byName = new Dictionary<string, AnimationClip>();
         ClipPoser _poser;
         RayBody _ray;
         Material _skin;
         StarFlash _glint, _heavy;
+        MemoryBody _struck;
         Transform _bill;
         Vector2 _was;
         float _wasHigh;
@@ -51,8 +55,10 @@ namespace Echo.Bosses
         public KeeperPastKind Kind => _kind;
 
         /// <param name="skin">Echo/KeeperEcho.</param>
-        public void Wake(Material skin, Material glint)
+        /// <param name="struck">Told when an echo of a player has struck it. Swords go through.</param>
+        public void Wake(Material skin, Material glint, Action struck)
         {
+            _struck = MemoryBody.On(transform, StruckWide, StruckHigh, struck);
             _skin = new Material(skin) { hideFlags = HideFlags.DontSave };
             _skin.SetFloat(ShareId, 1f);
             // Deeper and more solid than the great one: on the pale floor they have to see at once what comes.
@@ -129,6 +135,10 @@ namespace Echo.Bosses
             {
                 transform.SetPositionAndRotation(at, looks);
             }
+
+            // The Ray's bones are placed one by one: what can be struck of it goes with them.
+            _struck.transform.position = at;
+            _struck.IsThere = past.Shown > 0.4f && !past.IsSpent;
 
             // It flares as it comes, and as it goes to pieces.
             _skin.SetFloat(FadeId, past.Shown);
@@ -307,10 +317,13 @@ namespace Echo.Bosses
         readonly Transform _middle;
         readonly KeeperPastBody[] _prefabs;
         readonly Material _skin, _glint;
+        readonly Action<int> _struck;
 
-        public KeeperPasts(Transform middle, KeeperPastBody[] prefabs, Material skin, Material glint)
+        /// <param name="struck">Told which of them an echo of a player has struck (its number).</param>
+        public KeeperPasts(Transform middle, KeeperPastBody[] prefabs, Material skin, Material glint, Action<int> struck)
         {
             _middle = middle;
+            _struck = struck;
             _prefabs = prefabs;
             _skin = skin;
             _glint = glint;
@@ -346,7 +359,8 @@ namespace Echo.Bosses
 
                     body = UnityEngine.Object.Instantiate(prefab, _middle);
                     body.name = "Echo Of The " + past.Kind;
-                    body.Wake(_skin, _glint);
+                    int number = past.Number;
+                    body.Wake(_skin, _glint, () => _struck(number));
                     _there.Add(past.Number, body);
                 }
 
@@ -354,17 +368,17 @@ namespace Echo.Bosses
                 foreach (BossTarget player in players)
                 {
                     var at = new Vector2(player.Position.x, player.Position.z);
-                    float left = !player.Alive ? 0f : past.CanBeParried ? past.TimeToBlow(at) : past.TimeToMeet(player.Id, at);
+                    float left = !player.Alive ? 0f : past.CanBeParried ? past.TimeToBlow(at, player.Id) : past.TimeToMeet(player.Id, at);
                     soonest = left > 0f && (soonest <= 0f || left < soonest) ? left : soonest;
                 }
 
                 body.Show(past, _middle.position, soonest > 0f ? real(soonest) : 0f, dt);
             }
 
-            foreach (int number in _over)
+            foreach (int gone in _over)
             {
-                UnityEngine.Object.Destroy(_there[number].gameObject);
-                _there.Remove(number);
+                UnityEngine.Object.Destroy(_there[gone].gameObject);
+                _there.Remove(gone);
             }
         }
     }

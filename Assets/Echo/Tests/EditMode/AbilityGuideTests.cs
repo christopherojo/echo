@@ -29,6 +29,29 @@ namespace Echo.Tests.EditMode
             Assert.That(guide.Tick(0.1f, stage, leadZ: 10f, hasEchoCharge: true), Is.Null, "One new move in a stage.");
         }
 
+        /// <summary>N431: they are learned on the Tangled Mile; after it whatever they haven't used comes back once as a reminder.</summary>
+        [Test]
+        public void WhatWasNotUsedOfTheEchosHelp_IsShownOnceMore_AfterTheLessons()
+        {
+            var before = new AbilityGuideState(shareSession: false, displayDuration: 1f, cooldownDuration: 0f);
+            Assert.That(before.Tick(0.5f, "BuriedPass", leadZ: 10f, hasEchoCharge: true), Is.Null, "Locked until then.");
+            Assert.That(before.Tick(0.5f, "Ashforge", leadZ: 10f, hasEchoCharge: false), Is.Null, "Nobody has an echo to call.");
+
+            var guide = new AbilityGuideState(shareSession: false, displayDuration: 1f, cooldownDuration: 0f);
+            guide.MarkLearned(PlayerAbility.EchoDodge);
+            var seen = new System.Collections.Generic.HashSet<PlayerAbility>();
+            for (float t = 0f; t < 20f; t += 0.5f)
+            {
+                PlayerAbility? now = guide.Tick(0.5f, "Ashforge", leadZ: 10f, hasEchoCharge: true);
+                if (now.HasValue)
+                {
+                    seen.Add(now.Value);
+                }
+            }
+
+            Assert.That(seen, Is.EquivalentTo(new[] { PlayerAbility.EchoPush, PlayerAbility.EchoStrike, PlayerAbility.EchoGuard }));
+        }
+
         [Test]
         public void WarFront_RemindsOfTheEchoAndTheChargedBlow_WhereItAsksForThem()
         {

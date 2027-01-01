@@ -16,6 +16,9 @@ namespace Echo.Bosses
 
         /// <summary>On its way home over the ground.</summary>
         Dragged,
+
+        /// <summary>In somebody else's hand, who holds the other end of the line.</summary>
+        Caught,
     }
 
     /// <summary>One of the Cablewright's bridge pins, the other end of its line. Engine-free for tests.</summary>
@@ -104,6 +107,12 @@ namespace Echo.Bosses
         }
 
         public void Tear() => State = PinState.Dragged;
+
+        /// <summary>Somebody at the other end has it.</summary>
+        public void Catch() => State = PinState.Caught;
+
+        /// <summary>Whoever has caught it goes there with it.</summary>
+        public void Carry(Vector2 at) => Position = at;
 
         /// <returns>True once it is home.</returns>
         public bool Drag(Vector2 home, float step)

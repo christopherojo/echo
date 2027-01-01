@@ -29,8 +29,20 @@ namespace Echo.Echoes
         public float FirstHit => _hitTimes.Count > 0 ? _hitTimes[0] : -1f;
         public float Duration => _times.Count > 0 ? _times[_times.Count - 1] : 0f;
 
+        /// <summary>One of its blows met something that isn't fought (a bell, a disc): it has to be repeated just there.</summary>
+        public bool StruckThing { get; set; }
+
+        /// <summary>The next blow after a time, or the last one there is. False without any.</summary>
+        public bool TryGetNextHit(float after, out SwingHitbox hitbox)
+        {
+            int at = _hitTimes.FindIndex(time => time > after);
+            hitbox = _hits.Count == 0 ? default : _hits[at >= 0 ? at : _hits.Count - 1];
+            return _hits.Count > 0;
+        }
+
         public void Clear()
         {
+            StruckThing = false;
             _times.Clear();
             _positions.Clear();
             _rotations.Clear();
@@ -48,6 +60,30 @@ namespace Echo.Echoes
                 _rotations.Add(rotations[i]);
             }
         }
+
+        /// <summary>The same movement as in <paramref name="from"/>, but from another place, without its blows.</summary>
+        /// <param name="at">Where its first moment is now.</param>
+        /// <param name="turn">How it is turned round that place.</param>
+        /// <param name="speed">So many times as fast.</param>
+        public void Move(EchoRecording from, Vector3 at, Quaternion turn, float speed)
+        {
+            Clear();
+            for (int frame = 0; frame < from._times.Count; frame++)
+            {
+                _times.Add(from._times[frame] / speed);
+                int first = frame * _partCount;
+                _positions.Add(at + turn * (from._positions[first] - from._positions[0]));
+                _rotations.Add(turn * from._rotations[first]);
+                for (int i = 1; i < _partCount; i++)
+                {
+                    _positions.Add(from._positions[first + i]);
+                    _rotations.Add(from._rotations[first + i]);
+                }
+            }
+        }
+
+        /// <summary>Which way it faced at its first moment.</summary>
+        public Quaternion FirstFacing => _rotations.Count > 0 ? _rotations[0] : Quaternion.identity;
 
         public void AddHit(float time, in SwingHitbox hitbox)
         {

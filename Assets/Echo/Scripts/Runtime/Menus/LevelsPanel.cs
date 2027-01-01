@@ -44,6 +44,7 @@ namespace Echo.Menus
             new LevelEntry("Highmarch's Road", "Up the mountain to the shut gate", SceneNames.Highmarch),
             new LevelEntry("The Muster Ground", "The snow field and the Drum Captain", SceneNames.MusterGround),
             new LevelEntry("The Buried Pass", "The gale and the Clockhorn Ram", SceneNames.BuriedPass),
+            new LevelEntry("The Tangled Mile", "The couriers' road that remembers itself", SceneNames.TangledMile),
             new LevelEntry("Ashforge", "The cold works and the Kiln Pangolin", SceneNames.Ashforge),
             new LevelEntry("The Last Span", "A gorge and the Cablewright", SceneNames.LastSpan),
             new LevelEntry("Fenlight", "A dark town and the Lantern Heron", SceneNames.Fenlight),

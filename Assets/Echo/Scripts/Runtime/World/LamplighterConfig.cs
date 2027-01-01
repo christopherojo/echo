@@ -45,6 +45,9 @@ namespace Echo.World
         [Min(0f)] public float LeadAhead = 8f;
         [Min(0f)] public float LeadFoes = 5f;
 
+        [Tooltip("Whoever is farther behind him than this has gone their own way: for them he no longer waits (m).")]
+        [Min(0f)] public float LeadLast = 22f;
+
         [Tooltip("Snow before his lamp melts from this near (m), in so long (s).")]
         [Min(0f)] public float MeltReach = 2.8f;
         [Min(0.1f)] public float MeltTime = 0.9f;

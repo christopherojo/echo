@@ -54,6 +54,7 @@ namespace Echo.Combat
         float _dashWindowTimer;
         bool _wasRolling;
         bool _charging;
+        float _strikeLunge;
 
         public ComboState(ComboConfig config)
         {
@@ -183,6 +184,23 @@ namespace Echo.Combat
         /// <summary>True while the heavy button is held before a ground heavy swings (rooted, can aim).</summary>
         public bool IsCharging => _charging;
 
+        /// <summary>A heavy from the ground that hasn't swung yet: an echo could still strike its blade.</summary>
+        public bool IsWindingHeavy => Kind == AttackKind.Heavy && (_charging || Elapsed < _step.Startup);
+
+        /// <summary>Somebody struck the blade: the heavy is fully charged at once, swings, and goes this much further (m).</summary>
+        public void StrikeBlade(float lunge)
+        {
+            if (!IsWindingHeavy)
+            {
+                return;
+            }
+
+            _strikeLunge = lunge;
+            _charging = true;
+            Elapsed = 0f;
+            ChargeTime = Mathf.Max(ChargeTime, _config.ChargeMaxTime);
+        }
+
         /// <summary>How long the current heavy has been charging, or was charged before it swung (s).</summary>
         public float ChargeTime { get; private set; }
 
@@ -200,6 +218,9 @@ namespace Echo.Combat
 
         /// <summary>Charge level of the swing whose hitbox was live in the last tick (0 for non-heavy or tap).</summary>
         public int HitboxChargeLevel { get; private set; }
+
+        /// <summary>An echo had struck the blade for the blow of <see cref="HitboxLiveThisTick"/>.</summary>
+        public bool HitboxStruckByEcho { get; private set; }
 
         /// <summary>Upward speed to set when an aerial attack starts (m/s).</summary>
         public float AerialLaunchSpeed => _config.AerialLaunchSpeed;
@@ -257,7 +278,7 @@ namespace Echo.Combat
                     return 0f;
                 }
 
-                return _step.LungeDistance / _step.ActiveEnd;
+                return (_step.LungeDistance + _strikeLunge) / _step.ActiveEnd;
             }
         }
 
@@ -399,6 +420,7 @@ namespace Echo.Combat
                 HitboxSwingId = SwingId;
                 HitboxDamageScale = Kind == AttackKind.Heavy ? ChargeDamageScale(ChargeLevel) : 1f;
                 HitboxChargeLevel = Kind == AttackKind.Heavy ? ChargeLevel : 0;
+                HitboxStruckByEcho = Kind == AttackKind.Heavy && _strikeLunge > 0f;
             }
 
             if (NoWait && Elapsed >= _step.ActiveEnd && (_queued != AttackKind.None || input.IsGrounded && input.Move.magnitude >= _config.AttackInputDeadzone))
@@ -490,6 +512,13 @@ namespace Echo.Combat
                 }
 
                 return false;
+            }
+
+            // A blade that was struck is full without having been held.
+            if (_strikeLunge > 0f && ChargeLevel < LevelFor(ChargeTime))
+            {
+                ChargeLevel = LevelFor(ChargeTime);
+                ChargeLevelUpThisTick = true;
             }
 
             _charging = false;
@@ -663,6 +692,7 @@ namespace Echo.Combat
             _plungeLanded = false;
             _plungeTime = 0f;
             _charging = kind == AttackKind.Heavy;
+            _strikeLunge = 0f;
             ChargeTime = 0f;
             ChargeLevel = 0;
             Kind = kind;
@@ -692,6 +722,7 @@ namespace Echo.Combat
             _plungeLanded = false;
             _plungeTime = 0f;
             _charging = false;
+            _strikeLunge = 0f;
         }
     }
 }

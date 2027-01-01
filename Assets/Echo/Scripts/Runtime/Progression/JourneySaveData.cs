@@ -20,7 +20,7 @@ namespace Echo.Progression
     [Serializable]
     public sealed class JourneySaveData
     {
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
 
         /// <summary>Campaign stages in journey order, matching <see cref="LevelsPanel.Stages"/>.</summary>
         public static readonly string[] CampaignStages =
@@ -32,6 +32,7 @@ namespace Echo.Progression
             SceneNames.Highmarch,
             SceneNames.MusterGround,
             SceneNames.BuriedPass,
+            SceneNames.TangledMile,
             SceneNames.Ashforge,
             SceneNames.LastSpan,
             SceneNames.Fenlight,
@@ -40,8 +41,12 @@ namespace Echo.Progression
             SceneNames.OldCapital,
         };
 
-        /// <summary>Where the ten stages from before version 6 stand now that three guards wait between them.</summary>
-        static readonly int[] BeforeTheGuards = { 0, 1, 2, 3, 4, 6, 7, 9, 11, 12 };
+        /// <summary>The ten stages from before version 6, when no guards waited between them.</summary>
+        static readonly string[] BeforeTheGuards =
+        {
+            SceneNames.Awakening, SceneNames.WarFront, SceneNames.SaltPans, SceneNames.Greenwood, SceneNames.Highmarch, SceneNames.BuriedPass,
+            SceneNames.Ashforge, SceneNames.Fenlight, SceneNames.LostValley, SceneNames.OldCapital,
+        };
 
         public int Version = CurrentVersion;
         public string CurrentStageScene = SceneNames.Awakening;
@@ -141,7 +146,12 @@ namespace Echo.Progression
             bool fromLevelOne = Version < 5;
             if (Version < 6)
             {
-                FurthestStageIndex = BeforeTheGuards[Math.Max(0, Math.Min(BeforeTheGuards.Length - 1, FurthestStageIndex))];
+                FurthestStageIndex = StageIndexFor(BeforeTheGuards[Math.Max(0, Math.Min(BeforeTheGuards.Length - 1, FurthestStageIndex))]);
+            }
+            else if (Version < 7 && FurthestStageIndex >= StageIndexFor(SceneNames.TangledMile))
+            {
+                // The Tangled Mile has come between the pass and Ashforge: everything from there on stands one further.
+                FurthestStageIndex = Math.Min(FurthestStageIndex, CampaignStages.Length - 2) + 1;
             }
 
             Version = CurrentVersion;
@@ -168,7 +178,7 @@ namespace Echo.Progression
                 // From before version 4: the journey goes from stage to stage, so it has been to all of them that there were.
                 for (int i = 0; i <= currentIndex; i++)
                 {
-                    if (Array.IndexOf(BeforeTheGuards, i) >= 0)
+                    if (Array.IndexOf(BeforeTheGuards, CampaignStages[i]) >= 0)
                     {
                         StagesMet.Add(CampaignStages[i]);
                     }

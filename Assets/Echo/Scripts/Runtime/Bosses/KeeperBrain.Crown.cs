@@ -208,19 +208,6 @@ namespace Echo.Bosses
 
             way = Flat(target) - Position;
             Face(Flat(target), _config.CrownTurn, dt);
-            if (_next == KeeperAct.Spin)
-            {
-                if (way.magnitude < SpinComes)
-                {
-                    Attack(KeeperAct.Spin);
-                    return;
-                }
-
-                StepTo(target, _config.DriftFast, 1.4f * Size, dt);
-                _next = _chase > 4f ? KeeperAct.Flail : _next;
-                return;
-            }
-
             if (way.magnitude < 2.9f + Size && (way.magnitude < 0.8f * Size || Vector2.Angle(Forward, way) < 45f))
             {
                 Attack(KeeperAct.Flail);
@@ -261,8 +248,8 @@ namespace Echo.Bosses
             float drifts = _config.DriftFast;
             bool within = !Chain.IsRunning || EnoughWithin(_config.PullReach - 1f);
             return Pick((KeeperAct.Flail, Gets(far, 2.9f + Size, drifts) ? 1.6f : 0f), (KeeperAct.Pounce, Gets(far, _config.PounceFar, drifts) ? 1.5f : 0f), (KeeperAct.Stomp, Gets(far, _config.Stomp.Reach - 2f, drifts) ? 1.1f : 0f),
-                (KeeperAct.Spin, Gets(far, SpinComes, drifts) ? SpinOften(0f) : 0f), (KeeperAct.BeamStart, !Chain.IsRunning && _beamRest <= 0f && _lamps.Count == 0 && LongestAlone < LeavesForTheLight ? 4f : 0f),
-                (KeeperAct.LightLamp, !OneIsDown && _lampRest <= 0f && _lamps.Count == 0 ? Last(4f) : 0f), (KeeperAct.Grasp, !OneIsDown && within && _graspRest <= 0f && _lamps.Count == 0 ? Last(3f) : 0f));
+                (KeeperAct.BeamStart, !Chain.IsRunning && _beamRest <= 0f && _lamps.Count == 0 && LongestAlone < LeavesForTheLight ? 4f : 0f),
+                (KeeperAct.LightLamp, !OneIsDown && !OwesOne && _lampRest <= 0f && _lamps.Count == 0 ? Last(4f) : 0f), (KeeperAct.Grasp, !OneIsDown && !OwesOne && within && _graspRest <= 0f && _lamps.Count == 0 ? Last(3f) : 0f));
         }
 
         /// <summary>How long the one he has left alone longest has been untouched (s).</summary>
@@ -348,9 +335,6 @@ namespace Echo.Bosses
                     break;
                 case KeeperAct.Flail:
                     TickFlail(target, found, dt);
-                    break;
-                case KeeperAct.Spin:
-                    TickSpin(target, found, dt);
                     break;
                 case KeeperAct.Stomp:
                     TickStomp(target, found, dt);
@@ -499,7 +483,11 @@ namespace Echo.Bosses
 
             // However many burn, together they never give him more than two of them would.
             _lampFeeds = Mathf.Min(1f, 2f / Mathf.Max(1, _lamps.Count));
+            _lampsHoldTogether = _lamps.Count == 2 && Beyond == 0;
         }
+
+        /// <summary>Two of them, in two corners of the hall, burn for each other: one alone can't be put out for good.</summary>
+        bool _lampsHoldTogether;
 
         /// <summary>It hangs far from whoever it burns for, and from the other lamp.</summary>
         void LightFor(in BossTarget player)
@@ -546,6 +534,20 @@ namespace Echo.Bosses
                     continue;
                 }
 
+                if (lamp.Dark > 0f)
+                {
+                    lamp.Dark -= dt;
+                    if (lamp.Dark <= 0f)
+                    {
+                        // Nobody has put out the other one in time.
+                        lamp.Dark = 0f;
+                        lamp.Flames = Mathf.Max(1, _config.LampFlames - 1);
+                        Say(KeeperEventKind.LampBurnsAgain, lamp.At, lamp.Number);
+                    }
+
+                    continue;
+                }
+
                 // Struck, it chokes for a moment and drinks nothing.
                 if (lamp.Chokes > 0f)
                 {
@@ -574,7 +576,7 @@ namespace Echo.Bosses
         public bool StrikeLamp(int number, bool heavy)
         {
             KeeperLampFor lamp = _lamps.Find(one => one.Number == number);
-            if (lamp == null || Stage != KeeperStage.Fight)
+            if (lamp == null || Stage != KeeperStage.Fight || lamp.Dark > 0f)
             {
                 return false;
             }
@@ -585,6 +587,20 @@ namespace Echo.Bosses
             {
                 Say(KeeperEventKind.LampStruck, lamp.At, number);
                 return true;
+            }
+
+            KeeperLampFor other = _lampsHoldTogether ? _lamps.Find(one => one != lamp) : null;
+            if (other != null && other.Dark <= 0f)
+            {
+                lamp.Dark = _config.LampGlimmers;
+                Say(KeeperEventKind.LampDims, lamp.At, number);
+                return true;
+            }
+
+            if (other != null)
+            {
+                _lamps.Remove(other);
+                Say(KeeperEventKind.LampOut, other.At, other.Number);
             }
 
             _lamps.Remove(lamp);
@@ -721,10 +737,19 @@ namespace Echo.Bosses
                 }
             }
 
+            if (_breaksAfter >= 0 && Time >= strokes[_breaksAfter] + 0.14f)
+            {
+                // The same strokes, and suddenly they are something else: his foot, or he is in the air.
+                KeeperAct instead = _breaksAfter == 1 ? KeeperAct.Stomp : KeeperAct.Pounce;
+                _breaksAfter = -1;
+                LinksTo(instead);
+                return;
+            }
+
             EndsAfter(strokes[strokes.Length - 1], _config.Flail.After);
         }
 
-        const float FlailWaits = 0.35f;
+        const float FlailWaits = 0.3f;
         float FlailTurn => _config.CrownTurn * 0.7f;
         float FlailSpeed => Together ? _config.FlailSpeed : _config.FlailSpeedAlone;
 
@@ -754,12 +779,21 @@ namespace Echo.Bosses
             return Kept(from + way.normalized * Mathf.Clamp(way.magnitude - 1.2f * Size, 0f, _config.PounceFar));
         }
 
+        /// <summary>Where they will be soon if they only go on.</summary>
+        Vector2 PounceAim(in BossTarget target) => Flat(target) + Vector2.ClampMagnitude(_going.TryGetValue(target.Id, out Vector2 going) ? going * _config.PounceLeads : Vector2.zero, 3f);
+
+        /// <summary>Where the lantern strikes when he lands there: as far before his feet as it swings out.</summary>
+        Vector2 PounceStrikes(Vector2 from, Vector2 aim) => PounceTo(from, aim) + (aim - from).normalized * (PounceAhead * Size);
+
+        /// <summary>For a man of his size of the first part (m).</summary>
+        const float PounceAhead = 1.19f;
+
         void TickPounce(in BossTarget target, bool found, float dt)
         {
             if (found && Time < KeeperMoves.PounceAims)
             {
-                Face(Flat(target), _config.CrownTurn, dt);
-                _aim = Flat(target);
+                _aim = PounceAim(target);
+                Face(_aim, _config.CrownTurn, dt);
             }
 
             if (Time < KeeperMoves.PounceUp)
@@ -779,10 +813,11 @@ namespace Echo.Bosses
             if (Passed(KeeperMoves.PounceAt))
             {
                 Position = PounceTo(_leapFrom, _aim);
-                Say(KeeperEventKind.Lands, Position, 0);
+                Vector2 strikes = PounceStrikes(_leapFrom, _aim);
+                Say(KeeperEventKind.Lands, strikes, 0);
                 foreach (BossTarget player in _players)
                 {
-                    if (Reaches(player, _config.Pounce.Reach / Size, 75f))
+                    if (player.Alive && (Flat(player) - strikes).magnitude <= _config.Pounce.Reach + BodyReach)
                     {
                         Catch(player, KeeperBlow.Pounce, 0, Flat(player) - Position);
                     }
@@ -802,9 +837,8 @@ namespace Echo.Bosses
         float TimeToPounce(Vector2 place)
         {
             float left = KeeperMoves.PounceAt - Time;
-            Vector2 aim = Time < KeeperMoves.PounceAims && TryFind(TargetId, out BossTarget target) ? Flat(target) : _aim, from = Time < KeeperMoves.PounceUp ? Position : _leapFrom;
-            Vector2 off = place - PounceTo(from, aim);
-            return left > 0f && off.magnitude <= _config.Pounce.Reach + BodyReach && Vector2.Angle(aim - from, off) <= 75f ? left : -1f;
+            Vector2 aim = Time < KeeperMoves.PounceAims && TryFind(TargetId, out BossTarget target) ? PounceAim(target) : _aim, from = Time < KeeperMoves.PounceUp ? Position : _leapFrom;
+            return left > 0f && (place - PounceStrikes(from, aim)).magnitude <= _config.Pounce.Reach + BodyReach ? left : -1f;
         }
 
         // ---- It looks like the end ------------------------------------------------------------------------------------------
@@ -813,6 +847,7 @@ namespace Echo.Bosses
         void SeemsOver()
         {
             Chain.End();
+            BreakSelf();
             ClearCrown();
             ClearEcho();
             _givesWay = Vector2.zero;
@@ -861,18 +896,19 @@ namespace Echo.Bosses
             float soonest = OwnBlow(id, place);
             foreach (KeeperPast past in _pasts)
             {
-                float left = past.TimeToBlow(place);
+                float left = past.TimeToBlow(place, id);
                 soonest = left > 0f && (soonest < 0f || left < soonest) ? left : soonest;
             }
 
-            return soonest;
+            float own = TimeToSelf(id, place, heavy: false);
+            return own > 0f && (soonest < 0f || own < soonest) ? own : soonest;
         }
 
-        /// <summary>And of his own weapons only, without the echoes of beaten bosses.</summary>
+        /// <summary>And of his own weapons only, without any echoes.</summary>
         public float OwnBlow(int id, Vector2 place)
         {
             // In the attack's own time, which may run faster than theirs.
-            float left = NextBlow(id, place);
+            float left = Held(NextBlow(id, place));
             return left > 0f ? left / Pace : left;
         }
 
@@ -914,8 +950,11 @@ namespace Echo.Bosses
 
                     return -1f;
                 case KeeperAct.Prod:
-                    return WillReach(place, _config.Prod.Reach * Size, 32f, 0f, 0f, 60f) ? KeeperMoves.ProdFrom - Time : -1f;
+                    return WillReach(place, _config.Prod.Reach * Size, _config.ProdWide + 6f, 0f, 0f, 60f) ? KeeperMoves.ProdFrom - Time : -1f;
+                case KeeperAct.Cast:
+                    return (place - _aim).magnitude <= _config.CastHalf + BodyReach + 0.15f ? KeeperMoves.CastLands - Time : -1f;
                 case KeeperAct.Both:
+                case KeeperAct.Fetch:
                     float soonest = -1f;
                     foreach (Hook hook in _hooks)
                     {
@@ -928,9 +967,13 @@ namespace Echo.Bosses
 
                     return soonest;
                 case KeeperAct.Dance:
-                    float cut = NextOf(KeeperMoves.Dance), steps = Mathf.Min(cut, 0.168f) / 0.24f * _config.DanceStep;
-                    return cut > 0f && WillReach(place, _config.Dance.Reach * Size, 80f, steps, 1.2f * Size, _config.HooksTurn * 0.55f * cut / Pace) ? cut : -1f;
+                    return TimeToCut(id, place);
                 case KeeperAct.Flail:
+                    if (_breaksAfter >= 0 && Time >= KeeperMoves.Flail[_breaksAfter])
+                    {
+                        return -1f;
+                    }
+
                     float stroke = NextStroke, runs = Mathf.Max(0f, stroke - KeeperMoves.FlailPlants - Mathf.Max(0f, FlailWaits - Time));
                     return stroke > 0f && WillReach(place, _config.Flail.Reach * Size, 85f, FlailSpeed * runs / Pace, 1.3f * Size, FlailTurn * Mathf.Max(0f, stroke - KeeperMoves.FlailSets) / Pace) ? stroke : -1f;
                 case KeeperAct.Reap:
@@ -940,19 +983,6 @@ namespace Echo.Bosses
                 default:
                     return -1f;
             }
-        }
-
-        float NextOf(Vector2[] blows)
-        {
-            foreach (Vector2 blow in blows)
-            {
-                if (blow.x > Time)
-                {
-                    return blow.x - Time;
-                }
-            }
-
-            return -1f;
         }
     }
 }

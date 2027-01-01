@@ -190,6 +190,32 @@ namespace Echo.Tests.EditMode
             }
         }
 
+        /// <summary>Its sign is for whoever walks as well: the blow comes to everybody who saw it just before, and to nobody else.</summary>
+        [Test]
+        public void TheSign_TellsTheTruth_ToWhoeverWalks([Values(KeeperPastKind.GuardLord, KeeperPastKind.Heron, KeeperPastKind.Hound)] KeeperPastKind kind, [Values(1.5f, 3f)] float speed)
+        {
+            int caught = 0;
+            for (int i = 0; i < 160; i++)
+            {
+                float goes = i / 10 * 22.5f * Mathf.Deg2Rad;
+                var past = new KeeperPast(1, kind, 0, Vector2.zero, i % 10 * 0.1f, Radius);
+                Vector2 at = Vector2.zero;
+                bool told = false, came = false;
+                while (!past.IsOver)
+                {
+                    at += new Vector2(Mathf.Sin(goes), Mathf.Cos(goes)) * (speed * Step);
+                    float left = past.TimeToBlow(at, 0);
+                    told |= left > 0.02f && left < 0.2f;
+                    past.Tick(Step, new[] { new BossTarget(0, new Vector3(at.x, 0f, at.y), true) }, (_, __) => came = true);
+                }
+
+                Assert.That(came, Is.EqualTo(told), $"They go {i / 10 * 22.5f:F0} degrees, it comes from {i % 10 * 0.1f:F1}");
+                caught += came ? 1 : 0;
+            }
+
+            Assert.That(caught, Is.GreaterThan(40), "Only walking on gets nobody out of its way for good");
+        }
+
         [Test]
         public void EachShowsItselfLongEnough_BeforeItsBlow([Values] KeeperPastKind kind)
         {

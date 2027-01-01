@@ -77,6 +77,12 @@ namespace Echo.World
                 new FindSpot(15.5f, 1.46f, 47f, FindKind.Boxed),
                 new FindSpot(5f, 4f, 57.8f),                            // behind the rock in the bend
                 new FindSpot(31f, 11.4f, 98f)),
+            new StageCollectibleInfo(SceneNames.TangledMile, "The Tangled Mile", "Courier seals",
+                new FindSpot(-11.4f, -0.3f, 13.8f),                     // the ledge beside the gap: a second push
+                new FindSpot(1.1f, 4f, 19.9f),                          // behind the snatchers, for whoever turns round
+                new FindSpot(42.9f, 10.3f, 40.1f),                      // on the court's wall, over the crates
+                new FindSpot(-82.3f, 12.8f, 47.5f),                     // behind the tower's wall on the long way
+                new FindSpot(-74.3f, 14.2f, 60.4f)),                    // the lost stone beside the long way
             new StageCollectibleInfo(SceneNames.Ashforge, "Ashforge", "Bronze salamanders",
                 new FindSpot(-16.2f, -3.2f, 13f),
                 new FindSpot(-17.5f, 3f, 47f, FindKind.Boxed),
@@ -92,7 +98,7 @@ namespace Echo.World
             new StageCollectibleInfo(SceneNames.Fenlight, "Fenlight", "Firefly jars",
                 new FindSpot(-9.2f, 1f, 39.5f),                         // the end of the broken jetty
                 new FindSpot(-22.5f, 1f, 13f),
-                new FindSpot(-34f, -2.1f, 85.5f),                       // up the dry river
+                new FindSpot(-42.3f, 1f, 48.3f),                        // behind the nets of the net yard: dry at any water
                 new FindSpot(20.5f, 1.05f, 92f, FindKind.Boxed),
                 new FindSpot(37f, 1f, 96.5f)),
             new StageCollectibleInfo(SceneNames.FenFerry, "The Fen Ferry", null),             // only a fight: nothing to look for

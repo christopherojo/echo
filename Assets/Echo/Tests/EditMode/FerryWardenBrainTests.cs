@@ -134,6 +134,38 @@ namespace Echo.Tests.EditMode
             Assert.That(_strikes.Select(one => one.Blow), Is.EqualTo(new[] { blow }));
         }
 
+        /// <summary>The oar as it is drawn (measured on the model), and a player's own half width.</summary>
+        [TestCase(FerryPhase.Chop, 3.9f, 0f, true)]
+        [TestCase(FerryPhase.Chop, 4.3f, 0f, false)]
+        [TestCase(FerryPhase.Chop, 2.5f, 0.55f, true)]
+        [TestCase(FerryPhase.Chop, 2.5f, -0.85f, false)]
+        [TestCase(FerryPhase.Butt, 2.6f, 0f, true)]
+        [TestCase(FerryPhase.Butt, 3f, 0f, false)]
+        [TestCase(FerryPhase.Butt, 1.8f, 0.9f, false)]
+        [TestCase(FerryPhase.Scoop, 3.8f, 0.33f, true)]
+        [TestCase(FerryPhase.Scoop, 2.5f, 1.05f, true)]
+        [TestCase(FerryPhase.Scoop, 2.5f, -0.7f, false)]
+        [TestCase(FerryPhase.Stamp, 0f, -2.8f, true)]
+        [TestCase(FerryPhase.Stamp, 0f, 3.1f, false)]
+        [TestCase(FerryPhase.Shove, 3.6f, 0f, true)]
+        [TestCase(FerryPhase.Shove, 3f, 1.1f, false)]
+        public void A_blow_reaches_as_far_as_the_oar_does_and_no_further(FerryPhase phase, float ahead, float right, bool caught)
+        {
+            Warden.Force(FerryPhase.Rise);
+            Warden.Place(new Vector2(-4f, -3f), Vector2.right);
+            Warden.Force(phase);
+            float tell = Warden.Move.Tell;
+            Until(() => Warden.Phase != phase, 4f, "over", () =>
+            {
+                // The first keeps her where she is; the second steps in just before it lands.
+                Vector2 late = Warden.Position + Warden.Facing * ahead + FerryWardenBrainRight(Warden.Facing) * right;
+                Stand(new Vector2(-2.5f, -3f), Warden.PhaseTime > tell - 0.05f ? late : new Vector2(9f, 8f));
+                _boat.Lean.Reset();
+            });
+
+            Assert.That(_strikes.Count(one => one.Id == 1), Is.EqualTo(caught ? 1 : 0));
+        }
+
         [Test]
         public void The_scoop_throws_over_her_shoulder_and_passes_under_a_jump()
         {
@@ -447,6 +479,7 @@ namespace Echo.Tests.EditMode
             Assert.That(Warden.Floor, Is.EqualTo(_config.Stages[0]).Within(0.02f));
 
             // Wide open, and struck down to where the lashings are due.
+            Warden.HealthLeft = 0.8f;
             Warden.Force(FerryPhase.Chop);
             Warden.Place(new Vector2(5f, 3f), Vector2.left);
             Run(0.3f);
@@ -495,10 +528,11 @@ namespace Echo.Tests.EditMode
             Until(() => Warden.Swing == 1, 3f, "the second swing");
             _strikes.Clear();
             Vector2 down = FerryWardenBrainRight(Warden.Facing) * (Warden.SwingsRight ? 1f : -1f);
-            Stand(Warden.Position + down * 2f, Warden.Position - down * 2f, Warden.Position + down * 6f);
+            Stand(Warden.Position + down * 2f, Warden.Position - down * 2f, Warden.Position + down * 6f, Warden.Position + down * 1.5f + Warden.Facing * 1.6f);
             Assert.That(Warden.TimeToHeavy(_targets[0]), Is.GreaterThan(0.5f), "the red sign has time");
             Assert.That(Warden.TimeToHeavy(_targets[1]), Is.Negative, "not behind it");
             Assert.That(Warden.TimeToHeavy(_targets[2]), Is.Negative, "nor further out, where one weighs most");
+            Assert.That(Warden.TimeToHeavy(_targets[3]), Is.Negative, "nor before her");
             Until(() => Warden.Swing == 2, 3f, "the third swing");
             Assert.That(_strikes.Count(one => one.Blow == FerryBlow.Ballast), Is.EqualTo(1));
             Assert.That(_strikes.Single(one => one.Blow == FerryBlow.Ballast).Id, Is.Zero);
@@ -563,9 +597,10 @@ namespace Echo.Tests.EditMode
 
         /// <summary>Minutes of play against somebody who runs about: nothing goes overboard that shouldn't, and she never stops.</summary>
         [Test]
-        public void Through_a_long_fight_she_stays_on_board_uses_every_move_and_never_gets_stuck([Values(1, 2)] int players, [Values(1, 2, 3)] int seed)
+        public void Through_a_long_fight_she_stays_on_board_uses_every_move_and_never_gets_stuck([Values(1, 2)] int players, [Values(1, 2, 3)] int seed, [Values(false, true)] bool cunning)
         {
             Make(seed, Loads);
+            Warden.Cunning = cunning;
             var dice = new Random(seed * 77);
             var at = new Vector2[players];
             var to = new Vector2[players];
@@ -610,6 +645,11 @@ namespace Echo.Tests.EditMode
                 Assert.That(_boat.Deck.ToEdge(Warden.Position), Is.GreaterThan(0.8f), $"on board in {phase} at {time:F0} s");
                 Assert.That(Warden.Position.magnitude, Is.GreaterThan(_config.MastRadius), $"not in the mast, in {phase}");
                 Assert.That(Warden.Facing.magnitude, Is.EqualTo(1f).Within(0.01f));
+                foreach (FerryEcho echo in new[] { Warden.Stamper, Warden.Runner })
+                {
+                    Assert.That(!echo.IsThere || cunning && _boat.Deck.ToEdge(echo.At) > 0.8f, $"echo {echo.Id} at {echo.At}");
+                }
+
                 foreach (FerryLoad load in _boat.Loads)
                 {
                     Assert.That(load.State == FerryLoadState.Gone || _boat.Deck.ToEdge(load.Position) > -0.8f, $"load {load.Id} at {load.Position}");
@@ -619,7 +659,8 @@ namespace Echo.Tests.EditMode
 
             FerryPhase[] all = { FerryPhase.Chop, FerryPhase.Butt, FerryPhase.ButtAgain, FerryPhase.Scoop, FerryPhase.Stamp, FerryPhase.Leap, FerryPhase.Lance, FerryPhase.Burst, FerryPhase.TakeYoke, FerryPhase.Rock, FerryPhase.Slide };
             TestContext.WriteLine($"open {open / length:P0}; {shoves} shoves; {string.Join(", ", _events.GroupBy(one => one.What).Select(one => $"{one.Key} {one.Count()}"))}; strikes {string.Join(", ", _strikes.GroupBy(one => one.Blow).Select(one => $"{one.Key} {one.Count()}"))}");
-            Assert.That(all.Where(one => !seen.Contains(one)), Is.Empty, "never seen");
+            // The second thrust is for who stays before her after the first, and nobody here does that on purpose.
+            Assert.That(all.Where(one => !seen.Contains(one) && !(cunning && one == FerryPhase.ButtAgain)), Is.Empty, "never seen");
             Assert.That(open / length, Is.InRange(0.05f, 0.5f), "share of the time she is wide open");
         }
     }

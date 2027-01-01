@@ -47,7 +47,8 @@ namespace Echo.Bosses
         /// <summary>Set by the fight.</summary>
         public Blow Struck { get; set; }
 
-        public bool IsHitBy(in HitInfo hit) => _is != null && Struck != null;
+        /// <summary>One that only waits for its turn no sword can touch, but an echo of theirs can (N427).</summary>
+        public bool IsHitBy(in HitInfo hit) => _is != null && Struck != null && _is.Act != DoubleAct.Met && (_is.Act != DoubleAct.Waits || hit.IsEcho);
 
         public bool ReceiveHit(in HitInfo hit)
         {

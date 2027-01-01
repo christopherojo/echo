@@ -252,8 +252,6 @@ def the_map():
         cone(into, x, y, .023, .042, "ffffff", .050, 6)
         cone(into, x + .055, y - .012, .036, .060, "8d90a8", 0, 6)
         cone(into, x + .055, y - .012, .016, .028, "ffffff", .034, 6)
-        for q in (1, -1):                                   # the ram's horns, as on the pass' stones
-            tube([V((x - .010 + q * (.004 + .013 * sin(t * 4.4)), y - .056, high(x, y) + .022 + .013 * cos(t * 4.4) - .002 * t)) for t in steps(0, 1.2, 7)], [.0045 - .0004 * k for k in range(8)], lin("c08a3c"), None, n=5, into=into, bevel=0)
     def forge_(into, x, y):
         cone(into, x + .02, y + .045, .080, .085, "a65a40", 0, 7, .040)
         cone(into, x + .02, y + .045, .036, .006, "ff9a3c", .084, 7, .034)
@@ -347,13 +345,13 @@ def the_map():
 
 
 # ---- the small places on the way -----------------------------------------------------------------------------------------
-STOPS = {"Muster": (.040, .325), "Span": (.545, .055), "Ferry": (.360, -.245)}
+STOPS = {"Muster": (.040, .325), "Mile": (.303, .332), "Span": (.545, .055), "Ferry": (.360, -.245)}
 
 
 def stops():
     start("ST", "a86bff", 9)
 
-    def muster(into, x, y):                                 # a round place in the snow, lances round it, a red drum in the middle
+    def muster(into, x, y):                                 # a round place in the snow, lances round it, and nobody in the middle
         cone(into, x, y, .062, .010, "8d90a8", 0, 14, .058)
         cone(into, x, y, .056, .003, "ffffff", .010, 14, .054)
         for k in range(9):
@@ -361,10 +359,6 @@ def stops():
             px, py = x + cos(a_) * .050, y + sin(a_) * .046
             cone(into, px, py, .0024, .050, "6b4030", .010, 5, .0014)
             box_(into, px + .009, py, .016, .0025, .011, "c0303c", .046)
-        d = V((x, y - .012, high(x, y) + .030))
-        tube([d - X * .019, d + X * .019], (.017, .017), lin("c0303c"), None, n=12, into=into, bevel=0)
-        for q in (-1, 1):
-            tube([d + X * q * .0185, d + X * q * .0225], (.0185, .0185), lin("e8b64c"), None, n=12, into=into, bevel=0)
 
     def span(into, x, y):                                   # two gate towers over a gorge, and what hangs between them
         cone(into, x, y - .004, .040, .0025, "4a3226", 0, 12, .036)
@@ -392,7 +386,21 @@ def stops():
             a_ = .5 + q * .42
             cone(into, x + cos(a_) * .066, y + sin(a_) * .056, .0030, .030 + .006 * (q % 3), "d9b45c", 0, 5)
 
-    for name, draw in dict(Muster=muster, Span=span, Ferry=ferry).items():
+    def mile(into, x, y):                                   # a thicket of roots, and the couriers' path that goes through it all the same
+        violet, rnd = lin("a67cff"), random.Random(5)
+        cone(into, x, y, .084, .004, "c3a9e4", 0, 15, .080)
+        way = [(p.x, p.y) for p in spline([(x + a_, y + b_, 0) for a_, b_ in ((-.020, -.082), (-.034, -.052), (-.010, -.026), (.016, -.004), (.008, .026), (.0, .070))], 5)]
+        for q, (a_, b_) in enumerate(zip(way, way[1:])):
+            n_ = V((b_[1] - a_[1], a_[0] - b_[0], 0)).normalized() * (.0165 - .0060 * q / len(way))
+            hull([V((c_[0], c_[1], high(x, y) + h)) + n_ * k for c_ in (a_, b_) for k in (-1, 1) for h in (.003, .0085)], lin("ffe9b8"), None, into=into, **WASH)
+        # (from, to, as seen from the middle; how high, how thick): two bushes of them beside the path, and two right over it
+        for a_, b_, up, thick in (((-.076, -.014), (-.036, .012), .050, .0092), ((-.066, .026), (-.022, .044), .060, .0088), ((.040, -.040), (.078, -.012), .046, .0092), ((.036, .008), (.074, .034), .058, .0088),
+                                  ((-.044, .020), (.048, .030), .076, .0094), ((-.030, .052), (.034, .056), .088, .0084)):
+            a_, b_ = V((x + a_[0], y + a_[1], high(x, y))), V((x + b_[0], y + b_[1], high(x, y)))
+            path = spline([a_.lerp(b_, t) + V((rnd.uniform(-.004, .004), rnd.uniform(-.004, .004), up * (4 * t * (1 - t)) ** .6)) for t in steps(0, 1, 7)], 2)
+            tube(path, [thick * (1.1 - .35 * i / len(path)) for i in range(len(path))], lambda p: violet * (1 + .3 * noise.noise(p * 40)), None, n=7, into=into, bevel=0, tone=(.62, 1.25))
+
+    for name, draw in dict(Muster=muster, Mile=mile, Span=span, Ferry=ferry).items():
         into = []
         draw(into, *STOPS[name])
         keep(f"Stop_{name}", into)

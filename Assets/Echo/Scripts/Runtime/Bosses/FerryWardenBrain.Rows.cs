@@ -60,7 +60,7 @@ namespace Echo.Bosses
             Rest(_config.Pause(Stage));
             if (several && !due)
             {
-                _winded = _config.WindedTime * Chain.OpenShare;
+                _winded = _config.Winded(Stage) * Chain.OpenShare;
             }
         }
 

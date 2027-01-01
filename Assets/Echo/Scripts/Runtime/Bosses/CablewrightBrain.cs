@@ -31,6 +31,24 @@ namespace Echo.Bosses
         /// <summary>Tied to a pin it can't pull out, wide open.</summary>
         Nailed,
         Beaten,
+
+        /// <summary>Hauls itself up between its cables.</summary>
+        Hoist,
+
+        /// <summary>Hangs up there between two moves, where no blade reaches it.</summary>
+        Hang,
+        Swing,
+        Drop,
+        Low,
+
+        /// <summary>Nothing holds it any more, or it comes down by itself.</summary>
+        Fall,
+
+        /// <summary>Brought down, wide open.</summary>
+        Fallen,
+
+        /// <summary>Its echo holds the other end of its line, and both run round.</summary>
+        Span,
     }
 
     /// <summary>What has just hit somebody.</summary>
@@ -43,6 +61,9 @@ namespace Echo.Bosses
         Dragged,
         Cuff,
         Shove,
+
+        /// <summary>The hook, thrown down from above.</summary>
+        Hook,
     }
 
     public readonly struct WrightStrike
@@ -57,8 +78,12 @@ namespace Echo.Bosses
         /// <summary>The pin that did it, or -1.</summary>
         public readonly int Pin;
 
-        public WrightStrike(int id, WrightBlow blow, Vector2 way, Vector2 from, int pin = -1)
+        /// <summary>It was its echo's.</summary>
+        public readonly bool ByEcho;
+
+        public WrightStrike(int id, WrightBlow blow, Vector2 way, Vector2 from, int pin = -1, bool byEcho = false)
         {
+            ByEcho = byEcho;
             Id = id;
             Blow = blow;
             Way = way;
@@ -80,6 +105,30 @@ namespace Echo.Bosses
         RippleBurst,
         TurnedBack,
         Struck,
+
+        /// <summary>It is up.</summary>
+        Hoisted,
+
+        /// <summary>One of its cables' ends has a grip again.</summary>
+        Gripped,
+
+        /// <summary>It begins to swing.</summary>
+        Swung,
+
+        /// <summary>The cables come down to knee height.</summary>
+        Lowered,
+
+        /// <summary>It hits the ground.</summary>
+        Landed,
+
+        /// <summary>Its echo has the pin.</summary>
+        Caught,
+
+        /// <summary>Its echo throws.</summary>
+        EchoThrown,
+
+        /// <summary>That pin is there, and gone.</summary>
+        EchoLanded,
     }
 
     /// <summary>A hump on its way along a line.</summary>
@@ -94,12 +143,19 @@ namespace Echo.Bosses
     /// <summary>
     /// The Cablewright's fight. It throws a pin on a cable that sticks in the ground, and from then on the fight has two ends:
     /// players hammer the pin until it is nailed fast, while the boss mows with the line, sends humps along it, and in the end
-    /// flies to the pin or hauls it home. Nailed, it is tied and wide open. Engine-free for tests; the scene side is <see cref="Cablewright"/>.
+    /// flies to the pin or hauls it home. Nailed, it is tied and wide open. Each new stage begins with it up between its cables, out of
+    /// reach until their ends are struck loose, and from the second one on its echo holds the other end of its line. Engine-free for tests; the scene side is <see cref="Cablewright"/>.
     /// </summary>
     public sealed partial class CablewrightBrain
     {
         // Line and body strike the same player again only after this long (s).
         const float Again = 0.75f;
+
+        // Two different blows never strike the same player within this long (s).
+        const float SameMoment = 0.4f;
+
+        // However fast it has become, it shows this long what is coming: first of a row, and later in it (s).
+        const float FirstTell = 0.6f, RowTell = 0.45f;
 
         // The run round the pin gathers speed over this long (s).
         const float RoundEase = 0.35f;
@@ -125,19 +181,20 @@ namespace Echo.Bosses
         readonly List<WrightStrike> _strikes = new List<WrightStrike>();
         readonly List<WrightEvent> _events = new List<WrightEvent>();
         readonly List<WrightPhase> _plan = new List<WrightPhase>();
-        readonly Dictionary<int, float> _spared = new Dictionary<int, float>();
+        readonly Dictionary<int, float> _spared = new Dictionary<int, float>(), _struckAt = new Dictionary<int, float>();
         readonly Vector2[] _linesBefore = new Vector2[2];
 
         IReadOnlyList<BossTarget> _targets = Array.Empty<BossTarget>();
         Vector2 _aim;
-        float _pause, _behind, _sinceShove = 99f, _side = 1f, _sideLeft;
+        readonly HashSet<int> _reached = new HashSet<int>();
+        float _pause, _behind, _sinceShove = 99f, _side = 1f, _sideLeft, _before, _held, _stepped, _openFrom = 1f;
         int _target = -1, _cuffs, _stageShown, _zipTo, _zipsLeft, _sameEnd;
         WrightPhase _lastEnd = WrightPhase.Stalk;
-        bool _released, _wantsGather;
+        bool _released, _wantsGather, _turnedAway;
 
         // The run round a pin.
         int _hub;
-        float _turned, _toTurn, _turnBackAt, _wait, _roundWay, _runFor, _ranUntil, _length;
+        float _turned, _toTurn, _turnBackAt, _wait, _waits, _roundWay, _runFor, _ranUntil, _length;
 
         /// <param name="middle">Of its round ground, and that ground's radius. How high targets are counts from its floor.</param>
         /// <param name="post">Where it stands with the bridge's cable, looking <paramref name="front"/>.</param>
@@ -163,6 +220,9 @@ namespace Echo.Bosses
         public IReadOnlyList<WrightPin> Pins => _pins;
         public IReadOnlyList<WrightHump> Humps => _humps;
 
+        /// <summary>Where the last hump has burst: at its pin.</summary>
+        public Vector2 LastBurst { get; private set; }
+
         /// <summary>What happened in the last tick.</summary>
         public IReadOnlyList<WrightEvent> Events => _events;
 
@@ -177,13 +237,16 @@ namespace Echo.Bosses
         public bool Fighting => Phase != WrightPhase.Waiting && Phase != WrightPhase.Entrance && Phase != WrightPhase.Beaten;
 
         /// <summary>It can do nothing.</summary>
-        public bool IsOpen => Phase == WrightPhase.Nailed || Phase == WrightPhase.Reel;
+        public bool IsOpen => Phase == WrightPhase.Nailed || Phase == WrightPhase.Reel || Phase == WrightPhase.Fallen;
 
         /// <summary>The line is out: the wheel is bare.</summary>
-        public bool IsBare => _pins[0].IsOut || _pins[1].IsOut || Phase == WrightPhase.Gather || IsOpen || IsWinded;
+        public bool IsBare => !IsUp && (_pins[0].IsOut || _pins[1].IsOut || Phase == WrightPhase.Gather || IsOpen || IsWinded);
 
-        /// <summary>How much of a blow gets through just now.</summary>
-        public float Share => IsOpen ? _config.OpenShare : IsBare ? 1f : _config.ArmouredShare;
+        /// <summary>How much of a sword's blow gets through just now.</summary>
+        public float Share => ShareOf(echo: false);
+
+        /// <summary>How much of a blow gets through just now. The wound cable stops blades, not what the network remembers; up between its cables nothing reaches it.</summary>
+        public float ShareOf(bool echo) => IsUp ? 0f : IsOpen ? _config.OpenShare : IsBare || echo ? 1f : _config.ArmouredShare;
 
         /// <summary>How long it stands open this time (s).</summary>
         public float OpenLength { get; private set; }
@@ -207,8 +270,8 @@ namespace Echo.Bosses
         /// <summary>Which hand's pin it throws, or threw last.</summary>
         public int Throwing => Phase == WrightPhase.CastAgain ? 1 : 0;
 
-        /// <summary>How long the wind-up takes that is running now (s), 0 when none is.</summary>
-        public float Tell => TryMove(out WrightMove move) && PhaseTime < move.Tell ? move.Tell : 0f;
+        /// <summary>How long the wind-up takes that is running now (s), 0 when none is. Standing before it comes back counts as one.</summary>
+        public float Tell => TryMove(out WrightMove move) && PhaseTime < move.Tell ? move.Tell / Pace : _wait > 0f ? _waits : 0f;
 
         /// <summary>How long until the blow that can be parried now lands (s); very long when there is none.</summary>
         public float TimeToParry
@@ -217,11 +280,16 @@ namespace Echo.Bosses
             {
                 if (Phase == WrightPhase.Cuff || Phase == WrightPhase.CuffBack)
                 {
-                    float left = Move.Tell - PhaseTime;
-                    return left >= 0f ? left : float.MaxValue;
+                    float left = CuffLands - PhaseTime;
+                    return left >= 0f ? Mathf.Max(0f, _held) + left / Pace : float.MaxValue;
                 }
 
-                if (Phase != WrightPhase.Cast && Phase != WrightPhase.CastAgain)
+                if (Phase == WrightPhase.Drop)
+                {
+                    return HookLands;
+                }
+
+                if (Phase != WrightPhase.Cast && Phase != WrightPhase.CastAgain && Phase != WrightPhase.Span)
                 {
                     return float.MaxValue;
                 }
@@ -234,7 +302,7 @@ namespace Echo.Bosses
                     return float.MaxValue;
                 }
 
-                return Mathf.Max(0f, Move.Tell - PhaseTime) + gap / _config.PinSpeed;
+                return Starts + gap / _config.PinSpeed;
             }
         }
 
@@ -242,7 +310,7 @@ namespace Echo.Bosses
         /// How soon its whole body or its line reaches a player where they stand now, which no blade holds (s). -1 for not at all, or
         /// not soon enough to be told.
         /// </summary>
-        /// <param name="line">The pin whose line it is; -1 for the body.</param>
+        /// <param name="line">The pin whose line it is, or <see cref="EndLines"/> and more for that end's; -1 for the body.</param>
         public float TimeToHeavy(BossTarget player, out int line)
         {
             line = -1;
@@ -252,11 +320,17 @@ namespace Echo.Bosses
             }
 
             Vector2 at = Flat(player);
-            float starts = Mathf.Max(0f, Move.Tell - PhaseTime);
+            float starts = Starts;
             switch (Phase)
             {
                 case WrightPhase.Shove:
-                    return !_released && Vector2.Distance(at, Position) <= _config.ShoveReach ? starts : -1f;
+                    return Vector2.Distance(at, Position) <= _config.ShoveReach ? WheelComes(at) : -1f;
+                case WrightPhase.Swing:
+                    return SwingsInto(player);
+                case WrightPhase.Low:
+                    return LinesCome(at, starts, out line);
+                case WrightPhase.Span:
+                    return SpanComes(at, out line);
                 case WrightPhase.Zip when !_arrived:
                     return FliesInto(at, starts);
                 case WrightPhase.Round when Mathf.Abs(_turned) < _toTurn:
@@ -265,6 +339,9 @@ namespace Echo.Bosses
                     return -1f;
             }
         }
+
+        /// <summary>What is left of the wind-up (s).</summary>
+        float Starts => Mathf.Max(0f, Move.Tell - PhaseTime) / Pace;
 
         float FliesInto(Vector2 at, float starts)
         {
@@ -324,6 +401,10 @@ namespace Echo.Bosses
                 case WrightPhase.Cuff: move = _config.Cuff; return true;
                 case WrightPhase.CuffBack: move = _config.CuffBack; return true;
                 case WrightPhase.Shove: move = _config.Shove; return true;
+                case WrightPhase.Swing: move = _config.Swing; return true;
+                case WrightPhase.Drop: move = _config.Drop; return true;
+                case WrightPhase.Low: move = _config.Low; return true;
+                case WrightPhase.Span: move = _config.Span; return true;
                 default: move = default; return false;
             }
         }
@@ -340,6 +421,7 @@ namespace Echo.Bosses
             _humps.Clear();
             _plan.Clear();
             _spared.Clear();
+            _struckAt.Clear();
             _events.Clear();
             _strikes.Clear();
             _behind = _time = 0f;
@@ -350,11 +432,10 @@ namespace Echo.Bosses
             _cuffs = 0;
             _target = -1;
             _wantsGather = false;
-            foreach (WrightPin pin in _pins)
-            {
-                pin.TakeUp(Position);
-            }
-
+            TakeUpPins();
+            ForgetPlayers();
+            GetDown();
+            LoseEcho();
             Enter(WrightPhase.Waiting);
         }
 
@@ -362,6 +443,7 @@ namespace Echo.Bosses
         {
             Chain.End();
             _stageShown = StageOf(HealthLeft);
+            _spanDue = _stageShown > 0;
             Enter(WrightPhase.Entrance);
         }
 
@@ -370,6 +452,8 @@ namespace Echo.Bosses
         {
             Chain.End();
             _humps.Clear();
+            GetDown();
+            LoseEcho();
             Enter(WrightPhase.Beaten);
         }
 
@@ -377,7 +461,7 @@ namespace Echo.Bosses
         /// <param name="by">Who it was; -1 if nobody knows.</param>
         public void Hurt(float damage, int by = -1)
         {
-            if (!IsOpen && !IsWinded && Phase != WrightPhase.Gather)
+            if (!IsOpen && !IsWinded && !IsUp && Phase != WrightPhase.Gather)
             {
                 _temper.Add(by, damage);
             }
@@ -388,7 +472,7 @@ namespace Echo.Bosses
         public bool Hammer(int pin, bool heavy)
         {
             WrightPin one = _pins[pin];
-            if (!Fighting || one.State != PinState.Stuck || TornSoon(pin))
+            if (!Fighting || IsUp || one.State != PinState.Stuck || TornSoon(pin))
             {
                 return false;
             }
@@ -404,22 +488,45 @@ namespace Echo.Bosses
             return true;
         }
 
-        /// <summary>A throw or a cuff was turned. The great throw opens it; a quick cuff is only stopped, and it goes on.</summary>
+        /// <summary>A throw or a cuff was turned. The great throw opens it; a quick cuff is only stopped, and it goes on. Up there it only dangles.</summary>
         /// <returns>True when that opened it.</returns>
         public bool Parried()
         {
-            if (!Fighting || IsOpen || Phase == WrightPhase.Cuff || Phase == WrightPhase.CuffBack)
+            if (!Fighting || IsOpen)
             {
                 return false;
             }
 
+            if (Phase == WrightPhase.Cuff || Phase == WrightPhase.CuffBack)
+            {
+                // Whoever turned the first has to turn the second as well.
+                _turnedAway = true;
+                return false;
+            }
+
+            if (IsUp)
+            {
+                Dangle();
+                return false;
+            }
+
+            Reel();
+            return true;
+        }
+
+        /// <summary>Nothing holds its line any more: it reels, wide open.</summary>
+        void Reel()
+        {
+            TakeUpPins();
+            Open(WrightPhase.Reel, _config.ParryOpenTime);
+        }
+
+        void TakeUpPins()
+        {
             foreach (WrightPin pin in _pins)
             {
                 pin.TakeUp(Position);
             }
-
-            Open(WrightPhase.Reel, _config.ParryOpenTime);
-            return true;
         }
 
         /// <summary>It has the pin by the eye already.</summary>
@@ -441,12 +548,16 @@ namespace Echo.Bosses
             }
         }
 
-        void Open(WrightPhase phase, float length)
+        /// <param name="afterRow">The longer the row before it, the longer it stands open.</param>
+        void Open(WrightPhase phase, float length, bool afterRow = true)
         {
             _humps.Clear();
             _plan.Clear();
             _temper.Clear();
-            OpenLength = length * Chain.OpenShare;
+            LoseEcho();
+            _hunts = false;
+            OpenLength = Due ? _config.TearTime * 2f : length * (afterRow ? Chain.OpenShare : 1f);
+            _openFrom = HealthLeft;
             Chain.End();
             Enter(phase);
         }
@@ -459,7 +570,8 @@ namespace Echo.Bosses
             _time += deltaTime;
             _strikes.Clear();
             _events.Clear();
-            PhaseTime += deltaTime;
+            _before = PhaseTime;
+            PhaseTime += Passes(deltaTime);
             Walking = Vector2.zero;
             if (Phase == WrightPhase.Waiting || Phase == WrightPhase.Beaten)
             {
@@ -479,6 +591,9 @@ namespace Echo.Bosses
 
             _linesBefore[0] = _linesBefore[1] = Position;
             WatchBack(deltaTime);
+            WatchPlayers(deltaTime);
+            TickEcho(deltaTime);
+            LookRound(deltaTime);
             switch (Phase)
             {
                 case WrightPhase.Entrance:
@@ -501,10 +616,18 @@ namespace Echo.Bosses
                 case WrightPhase.Gather:
                     if (PhaseTime >= _config.GatherTime)
                     {
-                        Rest(0.1f);
+                        StartHoist();
                     }
 
                     break;
+                case WrightPhase.Hoist: TickHoist(deltaTime); break;
+                case WrightPhase.Hang: TickHang(deltaTime); break;
+                case WrightPhase.Swing: TickSwing(deltaTime); break;
+                case WrightPhase.Drop: TickDrop(deltaTime); break;
+                case WrightPhase.Low: TickLow(deltaTime); break;
+                case WrightPhase.Fall: TickFall(deltaTime); break;
+                case WrightPhase.Span: TickSpan(deltaTime); break;
+                case WrightPhase.Fallen:
                 case WrightPhase.Reel:
                     if (PhaseTime >= OpenLength)
                     {
@@ -542,13 +665,14 @@ namespace Echo.Bosses
             _released = false;
             _arrived = false;
             _winded = 0f;
-            if (phase == WrightPhase.Round)
+            _wait = 0f;
+            switch (phase)
             {
-                StartRound();
-            }
-            else if (phase == WrightPhase.Zip)
-            {
-                StartZip();
+                case WrightPhase.Cuff:
+                case WrightPhase.CuffBack: StartCuff(); break;
+                case WrightPhase.Round: StartRound(); break;
+                case WrightPhase.Zip: StartZip(); break;
+                case WrightPhase.Span: StartSpan(); break;
             }
         }
 
@@ -616,10 +740,16 @@ namespace Echo.Bosses
             {
                 _wantsGather = false;
                 _stageShown = StageOf(HealthLeft);
+                _spanDue = true;
                 _temper.Clear();
                 _plan.Clear();
                 Chain.End();
                 Enter(WrightPhase.Gather);
+                return;
+            }
+
+            if (Answers(gap))
+            {
                 return;
             }
 
@@ -638,7 +768,7 @@ namespace Echo.Bosses
             {
                 NextOnTheLine();
             }
-            else if (gap <= _config.CuffRange && _cuffs < _config.CuffsInARow)
+            else if (gap <= _config.CuffRange && _cuffs < _config.CuffsInARow && !MustThrow)
             {
                 _cuffs++;
                 Start(WrightPhase.Cuff);
@@ -647,13 +777,22 @@ namespace Echo.Bosses
             {
                 _cuffs = 0;
                 ChooseTarget();
-                Start(WrightPhase.Cast);
+                Start(Spans ? WrightPhase.Span : WrightPhase.Cast);
             }
         }
 
         /// <summary>The line is out: what is still planned, then an end of it.</summary>
         void NextOnTheLine()
         {
+            if (FliesOn)
+            {
+                // In the middle of a row it follows its pin, strikes whoever is there, and throws again.
+                _plan.Clear();
+                Start(WrightPhase.Zip);
+                _flew = true;
+                return;
+            }
+
             if (_plan.Count > 0)
             {
                 WrightPhase next = _plan[0];
@@ -681,13 +820,14 @@ namespace Echo.Bosses
             Start(end);
         }
 
-        bool SomebodyOnTheLine()
+        /// <param name="only">Asks for this one alone.</param>
+        bool SomebodyOnTheLine(int only = -1)
         {
             foreach (BossTarget target in _targets)
             {
                 foreach (WrightPin pin in _pins)
                 {
-                    if (target.Alive && pin.Holds && OffLine(Flat(target), Position, pin.Position) < 3f)
+                    if (target.Alive && (only < 0 || only == target.Id) && pin.Holds && OffLine(Flat(target), Position, pin.Position) < 3f)
                     {
                         return true;
                     }
@@ -722,7 +862,8 @@ namespace Echo.Bosses
             {
                 if (PhaseTime < move.Lock && TryTarget(out Vector2 at))
                 {
-                    _aim = at;
+                    // Where they will be if they run on like that.
+                    _aim = at + Lead(_target, Starts + Vector2.Distance(at, Position) / _config.PinSpeed);
                 }
 
                 Turn(_aim - Position, move.TurnSpeed, deltaTime);
@@ -739,6 +880,7 @@ namespace Echo.Bosses
                 Facing = way;
                 pin.Throw(Position, way, far, NotchesFor());
                 _spared.Clear();
+                Remember(way, far);
                 _events.Add(WrightEvent.Thrown);
             }
 
@@ -746,15 +888,7 @@ namespace Echo.Bosses
             {
                 Vector2 before = pin.Position;
                 bool stuck = pin.Fly(_config.PinSpeed * deltaTime);
-                foreach (BossTarget target in _targets)
-                {
-                    // Its last bit it goes into the ground, and may be jumped nowhere.
-                    if (target.Alive && target.Position.y < 1.6f && OffLine(Flat(target), before, pin.Position) < _config.PinRadius + 0.25f)
-                    {
-                        Strike(target, WrightBlow.Pin, pin.Way, before, Throwing);
-                    }
-                }
-
+                FlyAt(pin, before, byEcho: false);
                 if (stuck)
                 {
                     _events.Add(WrightEvent.Stuck);
@@ -766,6 +900,15 @@ namespace Echo.Bosses
 
             if (PhaseTime < move.Tell + move.Rest)
             {
+                return;
+            }
+
+            if (_hunts)
+            {
+                // After whoever ran: it is there as soon as its pin.
+                _hunts = false;
+                _flew = true;
+                Follow(WrightPhase.Zip);
                 return;
             }
 
@@ -864,10 +1007,12 @@ namespace Echo.Bosses
                 _turnsLeft--;
                 _turnBackAt = _turnsLeft > 0 && TurnsBack ? _toTurn * _config.TurnBackAt : float.MaxValue;
                 _roundWay = -_roundWay;
-                _wait = _config.TurnBackWait;
+                Wait(_config.TurnBackWait);
                 _events.Add(WrightEvent.TurnedBack);
             }
         }
+
+        void Wait(float seconds) => _wait = _waits = seconds;
 
         /// <summary>One step of the run about its hub. Returns the way from the hub to it.</summary>
         Vector2 RunOn(ref Vector2 position, ref float length, ref float turned, ref float runFor, float deltaTime)
@@ -992,6 +1137,7 @@ namespace Echo.Bosses
 
                 if (there)
                 {
+                    LastBurst = pin.Position;
                     _events.Add(WrightEvent.RippleBurst);
                     _humps.RemoveAt(i);
                 }
@@ -1075,7 +1221,7 @@ namespace Echo.Bosses
                 Enter(WrightPhase.Zip);
                 _zipTo = other;
                 _zipsLeft = 1;
-                PhaseTime = move.Tell * 0.35f; // already low and turning
+                PhaseTime = Mathf.Min(move.Tell * 0.35f, move.Tell - RowTell * Pace); // already low and turning
                 return;
             }
 
@@ -1107,7 +1253,7 @@ namespace Echo.Bosses
                 _spared.Clear();
                 foreach (WrightPin pin in _pins)
                 {
-                    if (pin.Holds)
+                    if (pin.Holds || pin.State == PinState.Caught)
                     {
                         pin.Tear();
                     }
@@ -1158,23 +1304,46 @@ namespace Echo.Bosses
 
         // ---- close by -------------------------------------------------------------------------------------------------------
 
+        void StartCuff()
+        {
+            _reached.Clear();
+            _stepped = 0f;
+            _held = Phase == WrightPhase.Cuff && Sly && _stageShown > 0 && Chance(_config.HoldShare)
+                ? Mathf.Lerp(_config.HoldTime.x, _config.HoldTime.y, (float)_dice.NextDouble())
+                : 0f;
+            if (Phase == WrightPhase.CuffBack && _turnedAway)
+            {
+                _spared.Clear();
+            }
+
+            _turnedAway = false;
+        }
+
         void TickCuff(float deltaTime)
         {
             WrightMove move = Move;
-            if (PhaseTime < move.Lock && Nearest(Position) is BossTarget near)
+            BossTarget? near = Nearest(Position);
+            if ((PhaseTime < move.Lock || HoldsBack) && near is BossTarget one)
             {
-                Turn(Flat(near) - Position, move.TurnSpeed, deltaTime);
+                Turn(Flat(one) - Position, HoldsBack ? move.TurnSpeed * 0.4f : move.TurnSpeed, deltaTime);
             }
 
-            if (!_released && PhaseTime >= move.Tell)
+            StepIn(near, move);
+            float from = Mathf.Max(_before, CuffFrom), to = Mathf.Min(PhaseTime, CuffFrom + (CuffAngles.Length - 1) / CablewrightConfig.Rate);
+            if (to >= from)
             {
-                _released = true;
-                _events.Add(WrightEvent.Struck);
+                if (!_released)
+                {
+                    _released = true;
+                    _events.Add(WrightEvent.Struck);
+                }
+
+                float start = PinAngle(from), end = PinAngle(to);
                 foreach (BossTarget target in _targets)
                 {
-                    Vector2 off = Flat(target) - Position;
-                    if (target.Alive && target.Position.y < 1.6f && off.magnitude <= _config.CuffReach && Vector2.Angle(Facing, off) <= _config.CuffAngle)
+                    if (target.Alive && InCuff(target.Position, start, end) && _reached.Add(target.Id))
                     {
+                        Vector2 off = Flat(target) - Position;
                         Strike(target, WrightBlow.Cuff, off.sqrMagnitude > 0.01f ? off.normalized : Facing, Position);
                     }
                 }
@@ -1188,11 +1357,103 @@ namespace Echo.Bosses
 
             if (back)
             {
-                Follow(WrightPhase.CuffBack);
+                // Whoever has got round it gets the wheel, whoever still stands there the pin once more.
+                Follow(GotRound(near) ? WrightPhase.Shove : WrightPhase.CuffBack);
                 return;
             }
 
             Over();
+        }
+
+        /// <summary>It steps into the blow, body and pin alike, but not into whoever stands there.</summary>
+        void StepIn(BossTarget? near, WrightMove move)
+        {
+            float gone = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(CuffFrom - 0.1f, CuffLands + 0.03f, PhaseTime)) * _config.CuffStep, step = gone - _stepped;
+            _stepped = gone;
+            float room = near is BossTarget one ? Vector2.Distance(Flat(one), Position) - _config.BodyRadius - BodyWide - 0.1f : step;
+            Position = Inside(Position + Facing * Mathf.Clamp(step, 0f, Mathf.Max(0f, room)));
+        }
+
+        bool GotRound(BossTarget? near) => near is BossTarget one && Vector2.Distance(Flat(one), Position) < _config.ShoveReach && Vector2.Angle(Facing, Flat(one) - Position) > 85f;
+
+        float CuffFrom => Phase == WrightPhase.CuffBack ? _config.CuffBackFrom : _config.CuffFrom;
+        float[] CuffAngles => Phase == WrightPhase.CuffBack ? _config.CuffBackAngles : _config.CuffAngles;
+
+        /// <summary>When the pin comes past whoever is before it (take, s).</summary>
+        float CuffLands
+        {
+            get
+            {
+                float[] angles = CuffAngles;
+                float at = Nearest(Position) is BossTarget near ? Mathf.Clamp(AngleOf(Flat(near)), -45f, 45f) : 0f;
+                for (int i = 1; i < angles.Length; i++)
+                {
+                    if ((angles[i - 1] - at) * (angles[i] - at) <= 0f)
+                    {
+                        return CuffFrom + (i - 1 + Mathf.InverseLerp(angles[i - 1], angles[i], at)) / CablewrightConfig.Rate;
+                    }
+                }
+
+                return CuffFrom;
+            }
+        }
+
+        /// <summary>Where the pin is in its cuff, in degrees from straight ahead (right is positive).</summary>
+        float PinAngle(float time) => Read(CuffAngles, (time - CuffFrom) * CablewrightConfig.Rate);
+
+        /// <summary>How far the wheel has gone round in a shove (degrees): from its back over its left.</summary>
+        float WheelTurn(float time) => Read(_config.WheelAngles, (time - _config.WheelFrom) * CablewrightConfig.Rate);
+
+        static float Read(float[] each, float frame)
+        {
+            frame = Mathf.Clamp(frame, 0f, each.Length - 1);
+            int i = Mathf.Min((int)frame, each.Length - 2);
+            return Mathf.Lerp(each[i], each[i + 1], frame - i);
+        }
+
+        /// <summary>In degrees from straight ahead, right is positive.</summary>
+        float AngleOf(Vector2 at) => -Vector2.SignedAngle(Facing, at - Position);
+
+        /// <summary>Whether the pin passes somebody here on its way between two angles.</summary>
+        public bool InCuff(Vector3 position, float fromAngle, float toAngle)
+        {
+            var at = new Vector2(position.x, position.z);
+            if (position.y >= 1.6f || Vector2.Distance(at, Position) > _config.CuffReach)
+            {
+                return false;
+            }
+
+            float angle = AngleOf(at);
+            return angle <= Mathf.Max(fromAngle, toAngle) && angle >= Mathf.Min(fromAngle, toAngle);
+        }
+
+        /// <summary>Whether the wheel passes somebody here while it goes round from there to there (degrees).</summary>
+        public bool InShove(Vector3 position, float fromTurn, float toTurn)
+        {
+            var at = new Vector2(position.x, position.z);
+            float turn = TurnTo(at);
+            return position.y < 1.8f && Vector2.Distance(at, Position) <= _config.ShoveReach
+                && (turn <= toTurn + _config.WheelHalf && turn >= fromTurn - _config.WheelHalf || turn - 360f >= fromTurn - _config.WheelHalf);
+        }
+
+        /// <summary>How far round the wheel has to go to be there (0 to 360 degrees).</summary>
+        float TurnTo(Vector2 at) => Mathf.Repeat(AngleOf(at) - 180f, 360f);
+
+        /// <summary>How soon the wheel is there (s); -1 if it has gone by.</summary>
+        float WheelComes(Vector2 at)
+        {
+            float turn = TurnTo(at) > 360f - _config.WheelHalf ? 0f : Mathf.Max(0f, TurnTo(at) - _config.WheelHalf);
+            float[] angles = _config.WheelAngles;
+            for (int i = 1; i < angles.Length; i++)
+            {
+                if (angles[i] >= turn)
+                {
+                    float left = Mathf.Max(_config.WheelFrom + (i - 1 + Mathf.InverseLerp(angles[i - 1], angles[i], turn)) / CablewrightConfig.Rate, _config.Shove.Tell) - PhaseTime;
+                    return left >= 0f ? left / Pace : -1f;
+                }
+            }
+
+            return -1f;
         }
 
         void TickShove()
@@ -1201,20 +1462,23 @@ namespace Echo.Bosses
             _temper.Clear();
             _behind = 0f;
             _sinceShove = 0f;
+            float from = _before;
             if (PhaseTime >= move.Tell && !_released)
             {
                 _released = true;
+                from = 0f; // whoever the wheel has met by now
                 _spared.Clear();
                 _events.Add(WrightEvent.Struck);
             }
 
-            if (_released && PhaseTime <= move.Tell + _config.ShoveTime)
+            if (_released && from <= move.Tell + _config.ShoveTime)
             {
+                float start = WheelTurn(from), end = WheelTurn(PhaseTime);
                 foreach (BossTarget target in _targets)
                 {
-                    Vector2 off = Flat(target) - Position;
-                    if (target.Alive && !Spared(target.Id) && target.Position.y < 1.8f && off.magnitude <= _config.ShoveReach)
+                    if (target.Alive && !Spared(target.Id) && InShove(target.Position, start, end))
                     {
+                        Vector2 off = Flat(target) - Position;
                         Strike(target, WrightBlow.Shove, off.sqrMagnitude > 0.01f ? off.normalized : Facing, Position);
                     }
                 }
@@ -1235,27 +1499,31 @@ namespace Echo.Bosses
                 somebody |= target.Alive && off.magnitude < _config.ShoveReach && Vector2.Angle(Facing, off) > 110f;
             }
 
-            _behind = somebody && !IsOpen && !IsWinded ? _behind + deltaTime : 0f;
+            _behind = somebody && !IsOpen && !IsWinded && !IsUp ? _behind + deltaTime : 0f;
         }
 
         // ---- small things ---------------------------------------------------------------------------------------------------
 
-        void Strike(BossTarget target, WrightBlow blow, Vector2 way, Vector2 from, int pin = -1)
+        void Strike(BossTarget target, WrightBlow blow, Vector2 way, Vector2 from, int pin = -1, bool byEcho = false)
         {
-            if (blow != WrightBlow.Ripple)
+            // A hump may come soon after something else, but nothing in the same moment, its echo's blows included.
+            bool hump = blow == WrightBlow.Ripple;
+            if (hump ? JustStruck(target.Id) : Spared(target.Id))
             {
-                if (Spared(target.Id))
-                {
-                    return;
-                }
+                return;
+            }
 
+            _struckAt[target.Id] = _time;
+            if (!hump)
+            {
                 _spared[target.Id] = Again;
             }
 
-            _strikes.Add(new WrightStrike(target.Id, blow, way, from, pin));
+            _strikes.Add(new WrightStrike(target.Id, blow, way, from, pin, byEcho));
         }
 
-        bool Spared(int id) => _spared.TryGetValue(id, out float left) && left > 0f;
+        bool Spared(int id) => _spared.TryGetValue(id, out float left) && left > 0f || JustStruck(id);
+        bool JustStruck(int id) => _struckAt.TryGetValue(id, out float at) && _time - at < SameMoment;
 
         /// <summary>Turns are taken: the one it did not go for last time, if there is another.</summary>
         void ChooseTarget()
@@ -1362,6 +1630,9 @@ namespace Echo.Bosses
             Vector2 gone = deltaTime > 0f ? (Position - before) / deltaTime : Vector2.zero;
             Walking = new Vector2(Vector2.Dot(gone, new Vector2(Facing.y, -Facing.x)), Vector2.Dot(gone, Facing));
         }
+
+        /// <summary>The nearest place to that on its ground.</summary>
+        Vector2 Inside(Vector2 at) => _middle + Vector2.ClampMagnitude(at - _middle, _radius - _config.EdgeSelf);
 
         /// <summary>How far it is from a place inside to a circle round the middle.</summary>
         float ToEdge(Vector2 from, Vector2 way, float radius)

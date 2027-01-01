@@ -3,8 +3,8 @@ using UnityEngine;
 namespace Echo.Bosses
 {
     /// <summary>
-    /// What no blade holds: his foot, his leap, both hands, the lantern when all his weight is behind it, and everything he sweeps the floor
-    /// with. For those they see the other sign, on whatever comes: get out of its way.
+    /// What no blade holds: his foot, his leap, both hands, the lantern when all his weight is behind it, and everything he sweeps or drags over
+    /// the floor. For those they see the other sign, on whatever comes: get out of its way.
     /// </summary>
     public sealed partial class KeeperBrain
     {
@@ -18,12 +18,18 @@ namespace Echo.Bosses
             {
                 _caught.Remove(CaughtAs(player, 0));
             }
+
+            for (int i = 0; i < _hooks.Length && (blow == KeeperBlow.Hook || blow == KeeperBlow.Fetch); i++)
+            {
+                // It has gone past them, or a blade has met it: nobody hangs on it.
+                _hooks[i].Caught &= _hooks[i].Id != player;
+            }
         }
 
         /// <summary>Seconds until such a blow comes down on somebody there, or -1. Never at the same time as <see cref="OwnBlow"/>.</summary>
         public float TimeToHeavy(int id, Vector2 place)
         {
-            float left = NextHeavy(id, place);
+            float left = Held(NextHeavy(id, place));
             return left > 0f ? left / Pace : -1f;
         }
 
@@ -52,10 +58,14 @@ namespace Echo.Bosses
                     return since >= 0f ? KeeperMoves.StrikeInAt - since : -1f;
                 case KeeperAct.Stamp:
                     return KeeperMoves.StampAt - Time;
+                case KeeperAct.Cast:
+                    return TimeToHaul(id, place);
+                case KeeperAct.Rake:
+                    return TimeToRake(id, place);
                 case KeeperAct.Grasp:
                     return far <= _config.Hands.Reach * Size + WarnsBeyond ? KeeperMoves.HandsClose - Time : -1f;
                 case KeeperAct.Ward:
-                    return far <= (Part == KeeperPart.Echo ? _config.Shove : _config.Ward).Reach + WarnsBeyond ? WardAt - Time : -1f;
+                    return far <= _config.Ward.Reach + WarnsBeyond ? KeeperMoves.WardAt - Time : -1f;
                 case KeeperAct.Drop:
                     return WillReach(place, _config.Drop.Reach, 30f, 0f, 0f, 60f) ? KeeperMoves.DropFrom - Time : -1f;
                 case KeeperAct.Palm:
@@ -65,6 +75,22 @@ namespace Echo.Bosses
                 default:
                     return -1f;
             }
+        }
+
+        /// <summary>When the lantern comes past somebody there on its way home, or -1 (s).</summary>
+        float TimeToHaul(int id, Vector2 place)
+        {
+            const float step = 1f / 60f;
+            Vector2 to = Position + Forward * 1.1f;
+            for (float t = Mathf.Max(Time, KeeperMoves.CastHauls); Time >= KeeperMoves.CastLands && t < KeeperMoves.CastHome && !_caught.Contains(CaughtAs(id, 1)); t += step)
+            {
+                if ((Vector2.Lerp(_aim, to, KeeperMoves.CastComes(t)) - place).magnitude <= _config.Haul.Reach + BodyReach)
+                {
+                    return Mathf.Max(0.001f, t - Time);
+                }
+            }
+
+            return -1f;
         }
 
         /// <summary>When the hand, or his weapon on its way round him, comes past somebody there next.</summary>

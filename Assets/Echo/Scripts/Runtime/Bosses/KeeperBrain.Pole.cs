@@ -51,7 +51,7 @@ namespace Echo.Bosses
             if (_pause <= 0f && Vector2.Angle(Forward, off) < 40f)
             {
                 KeeperAct? next = Pick((KeeperAct.Swing, far < 4.2f ? far > _config.Inside ? 3f : 2f : 0f), (KeeperAct.Drop, far > 1f && far < 3.8f ? 2f : 0f),
-                    (KeeperAct.Prod, far < _config.Prod.Reach ? far < 1.4f ? 4f : 1f : 0f), (KeeperAct.Spin, SpinOften(far)));
+                    (KeeperAct.Prod, far < _config.Prod.Reach ? far < 1.4f ? 4f : 1f : 0f), (KeeperAct.Cast, IsForCasting(far) && (Wanted == KeeperAct.Cast || Runs(target)) ? Wile(KeeperAct.Cast, 3f) : 0f));
                 if (next != null)
                 {
                     _leftArc = false;
@@ -93,7 +93,7 @@ namespace Echo.Bosses
                         Face(Flat(target), _config.PoleTurn * 0.8f, dt);
                     }
 
-                    if (found && Time > 0.45f && Time < 0.95f)
+                    if (found && Time > 0.45f && Time < 0.95f && !IsHolding)
                     {
                         StepTo(target, 1.8f, 1.9f, dt);
                     }
@@ -115,17 +115,25 @@ namespace Echo.Bosses
                     {
                         foreach (BossTarget player in _players)
                         {
-                            if (Reaches(player, _config.Prod.Reach, 32f))
+                            if (Reaches(player, _config.Prod.Reach, ProdWide(player)))
                             {
                                 Catch(player, KeeperBlow.Prod, 0, Flat(player) - Position);
                             }
                         }
                     }
 
+                    if (HasWiles && found && Time >= KeeperMoves.ProdTo + 0.12f && _arcs.Count < _config.ArcsForShut && Reaches(target, 3.6f, 80f))
+                    {
+                        // That only made room for the real one.
+                        _leftArc = false;
+                        LinksTo(Luck() < 0.55f ? KeeperAct.Swing : KeeperAct.Drop);
+                        return;
+                    }
+
                     EndsAfter(KeeperMoves.ProdTo, _config.Prod.After);
                     break;
-                case KeeperAct.Spin:
-                    TickSpin(target, found, dt);
+                case KeeperAct.Cast:
+                    TickCast(target, found, dt);
                     break;
                 case KeeperAct.Shut:
                     TickShut();
@@ -136,29 +144,117 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>The end of the pole is as wide as it is, however near they stand (degrees to each side).</summary>
+        float ProdWide(in BossTarget player) => Mathf.Max(_config.ProdWide, Mathf.Atan2(0.15f + BodyReach, (Flat(player) - Position).magnitude) * Mathf.Rad2Deg);
+
         /// <summary>All round him, and nothing to parry: get away while the points of his crown stand up.</summary>
         void TickWard()
         {
-            bool echo = Part == KeeperPart.Echo;
-            LanternKeeperConfig.Blow blow = echo ? _config.Shove : _config.Ward;
-            if (Passed(WardAt))
+            if (Passed(KeeperMoves.WardAt))
             {
                 Say(KeeperEventKind.Warded);
                 foreach (BossTarget player in _players)
                 {
-                    // The great echo's is not as wide as it is tall.
-                    if (Reaches(player, blow.Reach / Size, 180f))
+                    if (Reaches(player, _config.Ward.Reach, 180f))
                     {
                         Catch(player, KeeperBlow.Ward, 0, Flat(player) - Position);
                     }
                 }
             }
 
-            EndsAfter(WardAt, blow.After);
+            EndsAfter(KeeperMoves.WardAt, _config.Ward.After);
         }
 
-        /// <summary>When it comes. The great echo takes longer to draw itself up.</summary>
-        public float WardAt => Part == KeeperPart.Echo ? KeeperMoves.ShoveAt : KeeperMoves.WardAt;
+        // ---- The lantern thrown ---------------------------------------------------------------------------------------------
+
+        bool IsForCasting(float far) => far >= _config.CastNear && far <= _config.Cast.Reach;
+
+        /// <summary>Where the thrown lantern lands, and where it is on its way home (from the middle of the floor).</summary>
+        public Vector2 CastTo => _aim;
+        public Vector2 CastAt => Vector2.Lerp(_aim, Position + Forward * 1.1f, KeeperMoves.CastComes(Time));
+
+        /// <summary>Where they are going to be when it lands: whoever only runs on runs into it.</summary>
+        Vector2 CastAim(in BossTarget target)
+        {
+            float lands = Mathf.Min(KeeperMoves.CastLands - KeeperMoves.CastLeaves, KeeperMoves.CastLands - Time);
+            Vector2 way = Flat(target) + Vector2.ClampMagnitude(_going[target.Id], 7f) * lands - Position;
+            return Kept(Position + way.normalized * Mathf.Clamp(way.magnitude, _config.CastNear - 1f, _config.Cast.Reach));
+        }
+
+        void TickCast(in BossTarget target, bool found, float dt)
+        {
+            if (Time < KeeperMoves.CastLeaves || _before <= 0f)
+            {
+                if (found)
+                {
+                    Face(Flat(target), _config.PoleTurn, dt);
+                    _aim = CastAim(target);
+                }
+                else if (_before <= 0f)
+                {
+                    _aim = Position + Forward * _config.CastNear;
+                }
+            }
+
+            if (Passed(KeeperMoves.CastLands))
+            {
+                Say(KeeperEventKind.Came, _aim, 3);
+                foreach (BossTarget player in _players)
+                {
+                    Vector2 off = Flat(player) - _aim;
+                    if (player.Alive && off.magnitude <= _config.CastHalf + BodyReach)
+                    {
+                        Catch(player, KeeperBlow.Cast, 0, Flat(player) - Position);
+                    }
+                }
+            }
+
+            if (Passed(KeeperMoves.CastHauls))
+            {
+                Say(KeeperEventKind.Hauls, _aim, 0);
+            }
+
+            if (Time >= KeeperMoves.CastHauls && _before < KeeperMoves.CastHome)
+            {
+                foreach (BossTarget player in _players)
+                {
+                    if (player.Alive && player.Position.y < _config.HaulHeight && OffLine(Flat(player), Vector2.Lerp(_aim, Position + Forward * 1.1f, KeeperMoves.CastComes(_before)), CastAt) <= _config.Haul.Reach + BodyReach)
+                    {
+                        Catch(player, KeeperBlow.Haul, 1, Position - _aim);
+                    }
+                }
+            }
+
+            if (!_leftArc && Time >= KeeperMoves.CastHome)
+            {
+                LeaveLine();
+            }
+
+            EndsAfter(KeeperMoves.CastHome, _config.Cast.After);
+        }
+
+        /// <summary>The way it came home stays in the air as well, at the height of a chest.</summary>
+        void LeaveLine()
+        {
+            Vector2 from = _aim, to = Position + Forward * 1.1f;
+            var points = new Vector3[ArcPoints];
+            for (int i = 0; i < ArcPoints; i++)
+            {
+                float share = i / (ArcPoints - 1f);
+                Vector2 at = Vector2.Lerp(from, to, share);
+                points[i] = new Vector3(at.x, 0.95f + 0.25f * Mathf.Sin(share * Mathf.PI), at.y);
+            }
+
+            Leave(points, upright: false);
+        }
+
+        /// <summary>How far somebody stands from the line between two places.</summary>
+        static float OffLine(Vector2 place, Vector2 a, Vector2 b)
+        {
+            Vector2 way = b - a;
+            float share = way.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(place - a, way) / way.sqrMagnitude) : 0f;
+            return (place - a - way * share).magnitude;
+        }
 
         /// <summary>He can act again so long after a blow, and almost at once if it isn't the last of a row.</summary>
         /// <param name="least">What he has thrown needs so long in any case until he has it back (s).</param>
@@ -182,7 +278,7 @@ namespace Echo.Bosses
             if (found && Time < poleAt - 0.1f)
             {
                 Face(Flat(target), _config.PoleTurn * 0.7f, dt);
-                if (Time > poleAt - 0.45f)
+                if (Time > poleAt - 0.45f && !IsHolding)
                 {
                     // Only the lantern reaches whoever stands their ground; who comes nearer than that gets the pole as well.
                     StepTo(target, 3.4f, _config.Pole.Reach + 0.4f, dt);
@@ -208,6 +304,7 @@ namespace Echo.Bosses
             if (before < span.x && at >= span.x)
             {
                 Say(KeeperEventKind.LanternSwept);
+                Remembers(KeeperSelfKind.Swing);
             }
 
             if (at >= span.x && before <= span.y)
@@ -224,6 +321,13 @@ namespace Echo.Bosses
             if (Act == KeeperAct.Swing && Passed(KeeperMoves.ActTime(Act, KeeperMoves.SwingGoesBack, pace)) && (_checked || _arcs.Count < _config.ArcsForShut && Wanted == null && SomebodyBefore(3.7f, 110f)))
             {
                 _leftArc = false;
+                if (!_checked && HasWiles && Luck() < _config.SwingDrops)
+                {
+                    // The same string, and it ends otherwise: whoever waits for the way back stands under it.
+                    LinksTo(KeeperAct.Drop);
+                    return;
+                }
+
                 Attack(KeeperAct.SwingBack);
                 return;
             }
@@ -244,6 +348,9 @@ namespace Echo.Bosses
 
             return false;
         }
+
+        /// <summary>The pole has come across them in this swing, before the lantern.</summary>
+        public bool PoleMet(int player) => KeeperMoves.IsSwing(Act) && _caught.Contains(CaughtAs(player, 0));
 
         /// <summary>Everybody between two ways he sweeps over (degrees, to his right).</summary>
         void Sweep(KeeperBlow blow, int which, float reach, float from, float to)
@@ -272,6 +379,7 @@ namespace Echo.Bosses
             if (Passed(KeeperMoves.DropFrom))
             {
                 Say(KeeperEventKind.Came, Position + Forward * 2.4f, 0);
+                Remembers(KeeperSelfKind.Drop);
             }
 
             if (During(new Vector2(KeeperMoves.DropFrom, KeeperMoves.DropTo)))
@@ -298,7 +406,6 @@ namespace Echo.Bosses
         /// <summary>The way the lantern went stays in the air.</summary>
         void LeaveArc()
         {
-            _leftArc = true;
             Vector2 span = KeeperMoves.ArcFrames(Act), ahead = Forward, right = Right;
             bool upright = Act == KeeperAct.Drop;
             var points = new Vector3[ArcPoints];
@@ -310,6 +417,12 @@ namespace Echo.Bosses
                 points[i] = new Vector3(at.x, upright ? Below(Mathf.Max(local.y, 0.35f)) : Mathf.Lerp(local.y, 1.15f, 0.65f), at.y);
             }
 
+            Leave(points, upright);
+        }
+
+        void Leave(Vector3[] points, bool upright)
+        {
+            _leftArc = true;
             if (_arcs.Count == 0)
             {
                 _arcsAge = 0f;

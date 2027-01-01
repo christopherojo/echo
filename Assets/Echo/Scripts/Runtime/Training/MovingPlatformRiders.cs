@@ -1,9 +1,6 @@
-using System.Collections.Generic;
 using Echo.Audio;
 using Echo.Combat;
-using Echo.Player;
 using Echo.Session;
-using Echo.World;
 using UnityEngine;
 
 namespace Echo.Training
@@ -14,8 +11,7 @@ namespace Echo.Training
     /// </summary>
     public sealed class MovingPlatformRiders : MonoBehaviour
     {
-        /// <summary>Whoever is so far over a raft still goes along with it (m).</summary>
-        const float Above = 2.4f, Below = 0.45f, SwayAngle = 24f, SwayTime = 0.9f;
+        const float SwayAngle = 24f, SwayTime = 0.9f;
 
         static readonly int ColorId = Shader.PropertyToID("_BaseColor"), AlphaId = Shader.PropertyToID("_Alpha");
         static readonly Color Violet = new Color(0.66f, 0.38f, 1f);
@@ -36,7 +32,7 @@ namespace Echo.Training
         [SerializeField] Renderer _face;
 
         readonly RaftState[] _states = new RaftState[2];
-        readonly List<(PlayerController Player, float Depth)> _settle = new List<(PlayerController, float)>();
+        DeckCarrier _carrier;
         MaterialPropertyBlock _block;
         float _sinceStruck = float.PositiveInfinity;
 
@@ -47,6 +43,7 @@ namespace Echo.Training
         void Awake()
         {
             _block = new MaterialPropertyBlock();
+            _carrier = new DeckCarrier(_joinManager, Vector2.one * _half);
             _states[0] = new RaftState(isCalled: true, _config.RaftWaits, _config.RaftCrosses, _config.RaftRests);
             _states[1] = new RaftState(isCalled: false, _config.ShuttleRests, _config.ShuttleCrosses, _config.ShuttleRests);
             for (int i = 0; i < _rafts.Length; i++)
@@ -98,67 +95,10 @@ namespace Echo.Training
                     SoundPlayer.PlayCue(lib => lib.Winch, volume: 0.5f, worldPos: _rafts[i].position);
                 }
 
-                Move(_rafts[i], Vector3.Lerp(_from[i], _to[i], _states[i].Share));
+                _carrier.Move(_rafts[i], Vector3.Lerp(_from[i], _to[i], _states[i].Share));
             }
 
             Present(dt);
-        }
-
-        bool IsAboard(Vector3 at, Vector3 deck)
-        {
-            Vector3 offset = at - deck;
-            return Mathf.Abs(offset.x) <= _half + 0.2f && Mathf.Abs(offset.z) <= _half + 0.2f && offset.y >= -Below && offset.y <= Above;
-        }
-
-        /// <summary>A deck that rises takes them up before it moves, so that it never cuts through their feet; otherwise it goes first.</summary>
-        void Move(Transform raft, Vector3 to)
-        {
-            Vector3 from = raft.position, by = to - from;
-            if (by.sqrMagnitude < 1e-10f)
-            {
-                return;
-            }
-
-            _settle.Clear();
-            MovingPlatformPhysics.CarryLying(_joinManager.Players, at => IsAboard(at, from), by);
-            if (by.y > 0f)
-            {
-                Carry(from, by);
-            }
-
-            raft.position = to;
-            Physics.SyncTransforms();
-            if (by.y <= 0f)
-            {
-                Carry(from, by);
-            }
-
-            foreach ((PlayerController player, float depth) in _settle)
-            {
-                player.SettleOnPlatform(depth);
-            }
-        }
-
-        void Carry(Vector3 deck, Vector3 by)
-        {
-            foreach (PlayerController player in _joinManager.Players)
-            {
-                if (player == null || player.IsDead || !IsAboard(player.transform.position, deck))
-                {
-                    continue;
-                }
-
-                Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(player, by, deck.y, deck.y + by.y, carryHorizontalWhileAirborne: true, out bool settles);
-                if (carry.sqrMagnitude > 1e-10f)
-                {
-                    player.Ride(carry);
-                }
-
-                if (settles)
-                {
-                    _settle.Add((player, MovingPlatformPhysics.SettleDepthFor(by.y)));
-                }
-            }
         }
 
         void Present(float dt)

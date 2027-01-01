@@ -17,6 +17,9 @@ namespace Echo.CameraRig
         [SerializeField] SharedCameraRig _rig;
         [SerializeField] OverlookConfig _config;
 
+        [Tooltip("Half of the ground round it that is all inside, along x and z (m): for a whole stretch of the way. 0: only the place itself.")]
+        [SerializeField] Vector2 _half;
+
         OverlookMixer _mixer;
         OverlookMix.View _view;
         float _speed;
@@ -86,11 +89,14 @@ namespace Echo.CameraRig
 
                 anyone = true;
                 Vector3 away = player.transform.position - transform.position;
-                least = Mathf.Min(least, Share(new Vector2(away.x, away.z).magnitude, _config.Inner, _config.Outer));
+                least = Mathf.Min(least, Share(Beyond(new Vector2(away.x, away.z), _half), _config.Inner, _config.Outer));
             }
 
             return anyone ? least : 0f;
         }
+
+        /// <summary>How far outside a ground of this size somebody is who stands so far from its middle (m).</summary>
+        public static float Beyond(Vector2 away, Vector2 half) => new Vector2(Mathf.Max(0f, Mathf.Abs(away.x) - half.x), Mathf.Max(0f, Mathf.Abs(away.y) - half.y)).magnitude;
 
         /// <summary>1 up to the inner distance, 0 from the outer one on, and evenly eased between.</summary>
         public static float Share(float distance, float inner, float outer) =>

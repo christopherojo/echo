@@ -28,6 +28,7 @@ namespace Echo.Menus
         public const string LuckyRow = "Lucky";
         public const string InstantHealRow = "Instant heal";
         public const string EchoRow = "Endless echo";
+        public const string EchoDelayRow = "Echo delay";
         public const string FlasksRow = "Endless flasks";
         public const string CooldownRow = "No attack cooldown";
         public const string MoveRow = "Walking speed";
@@ -82,6 +83,7 @@ namespace Echo.Menus
             Flag(LuckyRow, one => one.Lucky, (one, on) => one.Lucky = on);
             Flag(InstantHealRow, one => one.InstantHeal, (one, on) => one.InstantHeal = on);
             Flag(EchoRow, one => one.EndlessEcho, (one, on) => one.EndlessEcho = on);
+            Number(EchoDelayRow, one => one.EchoDelay, (one, value) => one.EchoDelay = value, (one, direction) => one.StepEchoDelay(direction), Seconds);
             Flag(FlasksRow, one => one.EndlessFlasks, (one, on) => one.EndlessFlasks = on);
             Flag(CooldownRow, one => one.NoCooldown, (one, on) => one.NoCooldown = on);
             Number(MoveRow, one => one.MoveSpeed, (one, value) => one.MoveSpeed = value, (one, direction) => one.StepMoveSpeed(direction));
@@ -182,8 +184,8 @@ namespace Echo.Menus
                     Change(one => set(one, on));
                 });
 
-            void Number(string label, Func<PlayerCheats, float> get, Action<PlayerCheats, float> set, Action<PlayerCheats, int> step) =>
-                panel.AddCycleRow(label, () => Show(one => Times(get(one))), direction =>
+            void Number(string label, Func<PlayerCheats, float> get, Action<PlayerCheats, float> set, Action<PlayerCheats, int> step, Func<float, string> name = null) =>
+                panel.AddCycleRow(label, () => Show(one => (name ?? Times)(get(one))), direction =>
                 {
                     step(First(), direction);
                     float value = get(First());
@@ -212,6 +214,8 @@ namespace Echo.Menus
         }
 
         static string OnOff(bool on) => on ? "On" : "Off";
+
+        static string Seconds(float value) => value < 0f ? "Usual" : $"{value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} s";
 
         static string Times(float value) => $"{value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}x";
 

@@ -7,7 +7,7 @@ namespace Echo.Bosses
 {
     /// <summary>
     /// The round court under the hanging furnace. Against two players Cinderfins climb out of the metal the first time it pours,
-    /// and again once the Kiln Pangolin is nearly beaten; it rolls over them like over anybody else.
+    /// and again once the Kiln Pangolin is nearly beaten, fewer where its echoes are about; it rolls over them like over anybody else.
     /// </summary>
     public sealed class KilnArena : BossGround
     {
@@ -68,7 +68,13 @@ namespace Echo.Bosses
             else if (one.Kind == PangolinEventKind.PourRuns && Difficulty.Together(Party.Players.Count) && _calls < _pangolin.Brain.Stage)
             {
                 _calls = _pangolin.Brain.Stage;
-                _herd.Call(_places.Length, Party.Players);
+
+                // Where its echoes roll they take the place of some of them: never more than two bodies besides it.
+                int count = _pangolin.Brain.Tricks > 0f ? Mathf.Min(_places.Length, PangolinEchoes.Most - _calls) : _places.Length;
+                if (count > 0)
+                {
+                    _herd.Call(count, Party.Players);
+                }
             }
         }
 
@@ -81,6 +87,7 @@ namespace Echo.Bosses
 
             _herd.ForgetDead();
             PangolinBrain brain = _pangolin.Brain;
+            brain.Crowd = _herd.Living.Count;
             if (brain.Phase == PangolinPhase.Roll && !brain.Digs && !brain.IsInAir)
             {
                 _herd.Trample(brain.Position, brain.Forward, _pangolin.Config.BallRadius + 0.5f, _pangolin.Config.BallRadius, _trample);

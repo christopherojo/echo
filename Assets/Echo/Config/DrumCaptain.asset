@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e3fff7230a35bd3479188c8914925786, type: 3}
   m_Name: DrumCaptain
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.DrumCaptainConfig
-  MaxHealth: 520
-  PartnerHealth: 780
+  MaxHealth: 810
+  PartnerHealth: 1290
   Stages:
   - 0.66
   - 0.33
@@ -43,8 +43,8 @@ MonoBehaviour:
   SlackBeats: 0.5
   NotesKept: 8
   GuardBeats: 4
-  LostTime: 3.8
-  KneeTime: 1.9
+  LostTime: 3.4
+  KneeTime: 1.7
   ArmouredShare: 0.4
   TightShare: 0.1
   OpenShare: 1.5
@@ -57,52 +57,52 @@ MonoBehaviour:
   Wheel: 72
   SideReach: 3.6
   TurnSpeed: 230
-  Pauses: 030000000200000001000000
+  Pauses: 020000000100000001000000
   RowWaits: 3
-  BreathBeats: 4
+  BreathBeats: 3.5
   NotesForEach: 1
   CompanyTrips: 3
   LeftAlone: 9
   CallSooner: 0.2
   Lock: 0.28
   Active: 0.08
-  Strokes: 020000000300000004000000
-  StrokeDamage: 15
+  Strokes: 030000000300000005000000
+  StrokeDamage: 17
   StrokeKnockback: 8
-  StrokeReach: 3.3
+  StrokeReach: 2.7
   StrokeAngles: {x: 64, y: 24}
-  StrokeStep: 2.1
+  StrokeStep: 2.6
   StopShort: 1.7
   StrokeRange: 5.2
   StrokeTurnSpeed: 330
-  DownbeatDamage: 28
+  DownbeatDamage: 32
   DownbeatKnockback: 13
   DownbeatAhead: 2.1
   DownbeatRadius: 1.75
   DownbeatStep: 5
   DownbeatRange: 7.5
-  BlastDamage: 20
+  BlastDamage: 22
   BlastKnockback: 15
   BlastReach: 4.2
   BlastHalfWidth: 0.8
   BlastSpread: 0.5
-  WaveDamage: 16
+  WaveDamage: 17
   WaveKnockback: 11
   WaveSpeed: 14
   WaveHalfWidth: 1.5
   WaveHeight: 0.75
-  BesideBeats: 9
-  GroundDamage: 20
+  BesideBeats: 7
+  GroundDamage: 22
   GroundKnockback: 7
   RollBeats: 3
   Slams: 010000000100000002000000
   GroundHeight: 0.12
-  GroundEvery: 20
+  GroundEvery: 18
   RollHides: 1
   IdleBeats: 14
-  TurnDamage: 17
+  TurnDamage: 19
   TurnKnockback: 11
-  TurnReach: 3.7
+  TurnReach: 3
   TurnAngle: 110
   BehindBeats: 2
   CompanyDamage: 14
@@ -116,13 +116,13 @@ MonoBehaviour:
   CompanyRise: 2
   CompanyRows: 000000000100000002000000
   CompanyApart: 3
-  CompanyEvery: 18
+  CompanyEvery: 16
   StrokesOften: 3
   DownbeatOften: {x: 2, y: 3}
   BroadsideOften: {x: 1.2, y: 3}
   GroundOften: 1.6
   CallOften: 5
-  HaltTime: 1.85
+  HaltTime: 3
   MarchFirst: 4
   AccentReach: 3.6
   AccentDamage: 10

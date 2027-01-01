@@ -2358,7 +2358,7 @@ PLACES |= {
     "choice": {"hold_on": three(tx, SHELF, tz), "crown": three(qx, SHELF, qz), "let_go": three(sx, SHELF, sz)},
     "first_look": {"party": three(-.2, LOOK, 11.4), "camera": three(4.8, 28.8, -16.6), "aim": three(4.2, 32.6, 60), "fov": 42},
     # Closed until their job is done: boxes nobody gets through. Each spans its way.
-    "closed": [{"until": "job 1", "at": three(-26.6, SCALES + 1.5, 54.7), "size": three(.6, 11, 8.4), "yaw": 0}, {"until": "job 2", "at": three(42.6, RING + 2, 89.4), "size": three(8., 5, .6), "yaw": -40}, {"until": "job 3", "at": three(-1.2, 2, 133.2), "size": three(8.4, 5, .6), "yaw": -28}],
+    "closed": [{"until": "job 1", "at": three(-26.6, SCALES + 1.5, 54.7), "size": three(.6, 11, 8.4), "yaw": 0}, {"until": "job 2", "at": three(42.6, RING + 2, 89.4), "size": three(8., 5, .6), "yaw": -40}, {"until": "job 3", "at": three(-1.2, 3, 133.2), "size": three(8.4, 7, .6), "yaw": -28}],
     # What the reflecting camera sees that the other doesn't, and the other way round. Everything else both see.
     "mirror": {"only_there": ["OC_Night*"], "never_there": ["OC_City*"]},
     "lake": {"height": 0, "water": "OC_Water", "under_the_isle_until_it_is_down": "OC_WaterIsle", "walkable": "OC_Glass", "kerb": "OC_Kerb"},

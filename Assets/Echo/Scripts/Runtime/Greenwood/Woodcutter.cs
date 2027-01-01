@@ -224,7 +224,7 @@ namespace Echo.Greenwood
             }
 
             bool wasWarning = _brain.Warning, wasSwinging = _brain.Swinging, wasHunting = _brain.Hunting;
-            foreach (int id in _brain.Tick(BossNumbers.Clock(Time.deltaTime), _targets))
+            foreach (int id in _brain.Tick(BossNumbers.Clock(Time.deltaTime, _brain.Warning ? _config.SwingTo : 0f), _targets))
             {
                 Strike(players[id]);
             }

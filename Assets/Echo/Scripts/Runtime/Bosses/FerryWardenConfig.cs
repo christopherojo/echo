@@ -39,16 +39,22 @@ namespace Echo.Bosses
     public sealed class FerryWardenConfig : ScriptableObject
     {
         [Header("Strength")]
-        [Min(1f)] public float MaxHealth = 600f;
+        [Min(1f)] public float MaxHealth = 700f;
 
         [Tooltip("More of it for a partner.")]
-        [Min(0f)] public float PartnerHealth = 760f;
+        [Min(0f)] public float PartnerHealth = 900f;
 
         [Tooltip("The second and the third stage begin at these shares of her health.")]
         public float[] Stages = { 0.66f, 0.33f };
 
         [Tooltip("What a blow does while she stands firm, the reeds shut round her (share).")]
         [Range(0f, 1f)] public float FirmShare = 0.4f;
+
+        [Tooltip("The same for a blow of a player's echo: the reeds keep out blades, not memories (share).")]
+        [Range(0f, 1f)] public float FirmShareEcho = 1f;
+
+        [Tooltip("One opening costs her no more than this share of the whole bar: then she tears herself loose.")]
+        [Range(0.05f, 1f)] public float OpeningCosts = 0.3f;
 
         [Tooltip("What a blow does while she is wide open (times).")]
         [Min(1f)] public float OpenShare = 1.35f;
@@ -139,16 +145,19 @@ namespace Echo.Bosses
         [Tooltip("Her chop parried.")]
         [Min(0f)] public float ReelTime = 1.9f;
 
+        [Tooltip("The players' echoes have left so much on her that she can't hold herself.")]
+        [Min(0f)] public float StrainTime = 2.6f;
+
         [Tooltip("Then she gets up (s).")]
         [Min(0f)] public float RiseTime = 0.76f;
 
         [Header("Between moves")]
         [Tooltip("Shortest time between two moves (s).")]
-        public float[] Pauses = { 0.85f, 0.6f, 0.42f };
+        public float[] Pauses = { 0.8f, 0.5f, 0.32f };
         [Min(0f)] public float WalkSpeed = 2.4f;
 
         [Tooltip("After somebody far away (m/s).")]
-        [Min(0f)] public float HurrySpeed = 4.2f;
+        [Min(0f)] public float HurrySpeed = 4.6f;
         [Min(0f)] public float TurnSpeed = 200f;
 
         [Tooltip("She walks at people until they are this near (m).")]
@@ -156,6 +165,9 @@ namespace Echo.Bosses
 
         [Tooltip("From here on somebody is far away (m).")]
         [Min(0f)] public float Far = 6.5f;
+
+        [Tooltip("When she has walked after somebody for so long without getting near she leaps or runs, by stage (s).")]
+        public float[] ChaseTimes = { 2.2f, 1.6f, 1.2f };
 
         [Header("Her blows in rows (how long they are: BossChains)")]
         [Tooltip("With nothing to go on with for so long the row is over (s).")]
@@ -167,6 +179,9 @@ namespace Echo.Bosses
         [Tooltip("After a row of several she is out of breath for so long, longer after a longer one: every blow counts whole, and her feet aren't set, so that a deck that leans takes her along (s).")]
         [Min(0f)] public float WindedTime = 1.6f;
 
+        [Tooltip("The same by stage: less of it the further the fight has gone (share).")]
+        public float[] WindedShares = { 1f, 0.8f, 0.65f };
+
         [Header("Three and four, and the hardest difficulties")]
         [Tooltip("Of three and four, whoever she hasn't gone for in so long is next (s).")]
         [Min(0f)] public float LeftAlone = 10f;
@@ -174,27 +189,79 @@ namespace Echo.Bosses
         [Tooltip("On the two hardest difficulties she runs across the deck sooner by this share, and by twice as much on the last.")]
         [Range(0f, 0.45f)] public float LanceSooner = 0.2f;
 
+        [Header("Against habits")]
+        [Tooltip("From the second stage on she holds back so many of her chops (share) ...")]
+        [Range(0f, 1f)] public float HeldChops = 0.25f;
+
+        [Tooltip("... for so long, the oar high over her head: from, to (s).")]
+        public Vector2 HoldTime = new Vector2(0.35f, 0.45f);
+
+        [Tooltip("Take of the chop: there she holds it (s).")]
+        [Min(0f)] public float HoldAt = 0.66f;
+
+        [Tooltip("She leaps to where somebody who runs will be after this long (s).")]
+        [Min(0f)] public float LeapAhead = 0.75f;
+
+        [Tooltip("So often she goes for somebody because they drink (share) ...")]
+        [Range(0f, 1f)] public float DrinkAnswer = 0.5f;
+
+        [Tooltip("... if they are no further away than this (m).")]
+        [Min(0f)] public float DrinkReach = 10f;
+
+        [Header("Her echo, from the second stage on")]
+        [Tooltip("What a blow of its does, of the same blow of hers (share).")]
+        [Range(0f, 1f)] public float EchoShare = 0.6f;
+
+        [Tooltip("It runs her lance once more so long after her (s).")]
+        [Min(0.6f)] public float EchoLag = 1.2f;
+
+        [Tooltip("The two of them rock the deck from two ends: at least this long from one time to the next (s).")]
+        [Min(0f)] public float PairEvery = 22f;
+
+        [Tooltip("So often she stamps at the second end after she has come down there, by stage. Her echo answers each time.")]
+        public int[] PairStamps = { 0, 1, 2 };
+
+        [Tooltip("Its stomp comes so long after hers (s): half the time from one of hers to the next.")]
+        [Min(0.6f)] public float PairBeat = 1.1f;
+
+        [Tooltip("How far from the middle the two ends are (m).")]
+        [Min(1f)] public float PairFar = 8f;
+
+        [Tooltip("She only begins where she stands when that is so far out (1 is the edge); from further in she leaps to an end first.")]
+        [Range(0f, 1f)] public float PairOut = 0.4f;
+
+        [Tooltip("So hard each of these stomps drives the deck down (degrees per second).")]
+        [Min(0f)] public float PairKick = 21f;
+
+        [Tooltip("What her echo weighs on the deck, of her own weight (share).")]
+        [Range(0f, 1.5f)] public float PairWeight = 1f;
+
         [Header("Chop: the blade comes down before her. Can be parried, and that opens her; missed, it sticks.")]
-        public FerryMove Chop = new FerryMove { Tell = 0.933f, Lock = 0.76f, TurnSpeed = 220f, UnsetUntil = 1.87f, Ends = 2.4f, Step = 1.1f, Damage = 24f, Knockback = 11f };
-        public Vector2 ChopReach = new Vector2(4.1f, 0.85f);
+        public FerryMove Chop = new FerryMove { Tell = 0.933f, Lock = 0.82f, TurnSpeed = 220f, UnsetUntil = 1.87f, Ends = 2.4f, Step = 1.7f, Damage = 24f, Knockback = 11f };
+
+        [Tooltip("How far ahead of her the oar comes down, and half its width (m). A player's own half width comes on top, here and below.")]
+        public Vector2 ChopReach = new Vector2(3.7f, 0.3f);
 
         [Header("Butt: a short thrust with the other end. Can be parried, but that only stops it.")]
-        public FerryMove Butt = new FerryMove { Tell = 0.667f, Lock = 0.52f, TurnSpeed = 320f, Ends = 1.28f, Step = 0.9f, Damage = 15f, Knockback = 12f };
+        public FerryMove Butt = new FerryMove { Tell = 0.667f, Lock = 0.52f, TurnSpeed = 320f, Ends = 1.28f, Step = 1.2f, Damage = 15f, Knockback = 12f };
 
         [Tooltip("From the second stage on, a second one follows.")]
-        public FerryMove ButtAgain = new FerryMove { Tell = 0.6f, Lock = 0.45f, TurnSpeed = 320f, Ends = 1.28f, Step = 0.9f, Damage = 15f, Knockback = 12f };
-        public Vector2 ButtReach = new Vector2(3f, 0.8f);
+        public FerryMove ButtAgain = new FerryMove { Tell = 0.6f, Lock = 0.45f, TurnSpeed = 320f, Ends = 1.28f, Step = 1.2f, Damage = 15f, Knockback = 12f };
+        public Vector2 ButtReach = new Vector2(2.4f, 0.35f);
 
         [Header("Scoop: the blade along the planks, and up over her shoulder. Jump it, or aside.")]
-        public FerryMove Scoop = new FerryMove { Tell = 0.8f, Lock = 0.6f, TurnSpeed = 240f, UnsetUntil = 1.45f, Ends = 2.15f, Step = 1.8f, Damage = 18f, Knockback = 15f };
-        public Vector2 ScoopReach = new Vector2(3.9f, 1.15f);
+        public FerryMove Scoop = new FerryMove { Tell = 0.8f, Lock = 0.68f, TurnSpeed = 240f, UnsetUntil = 1.45f, Ends = 2.15f, Step = 1.8f, Damage = 18f, Knockback = 15f };
+        public Vector2 ScoopReach = new Vector2(3.6f, 0.5f);
+
+        [Tooltip("The middle of the blade is so far to her right (m).")]
+        public float ScoopAside = 0.33f;
 
         [Header("Stamp: down with both feet. Her side of the deck goes down, and everything loose runs to her.")]
-        public FerryMove Stamp = new FerryMove { Tell = 1.2f, Lock = 0.7f, TurnSpeed = 90f, UnsetUntil = 1.77f, Ends = 2.15f, Damage = 18f, Knockback = 11f };
+        public FerryMove Stamp = new FerryMove { Tell = 1.2f, Lock = 0.7f, TurnSpeed = 90f, UnsetUntil = 1.77f, Ends = 2.15f, Step = 0.8f, Damage = 18f, Knockback = 11f };
 
         [Tooltip("She leaves the deck here (s).")]
         [Min(0f)] public float StampUp = 0.77f;
-        [Min(0f)] public float StampReach = 3.3f;
+        [Min(0f)] public float StampReach = 2.6f;
 
         [Tooltip("So hard it drives the deck down on her side (degrees per second).")]
         [Min(0f)] public float StampKick = 9f;
@@ -235,6 +302,9 @@ namespace Echo.Bosses
         public FerryMove Shove = new FerryMove { Tell = 0.7f, Lock = 0.55f, TurnSpeed = 260f, UnsetUntil = 1f, Ends = 1.4f, Step = 0.8f, Damage = 16f, Knockback = 13f };
         [Min(1f)] public float ShoveSpeed = 10.5f;
 
+        [Tooltip("How far ahead of her the oar itself goes, and half the width of its blade (m).")]
+        public Vector2 ShoveReach = new Vector2(3.4f, 0.55f);
+
         [Tooltip("One that comes at her while she stands firm she stops and sends back, at most this often (s). The next one knocks her down.")]
         [Min(0f)] public float CatchEvery = 7f;
 
@@ -267,8 +337,14 @@ namespace Echo.Bosses
         [Tooltip("So hard each stomp drives that side down (degrees per second).")]
         [Min(0f)] public float RockKick = 8f;
 
-        [Tooltip("The lead on that side comes down on whoever stands so near to her there (m).")]
-        [Min(0f)] public float RockReach = 2.7f;
+        [Tooltip("Where the lead on that side comes down: so far beside her and ahead of her (m) ...")]
+        public Vector2 RockLead = new Vector2(1.55f, -0.3f);
+
+        [Tooltip("... and it catches whoever is so near to it (m), a player's own half width counted in ...")]
+        [Min(0f)] public float RockReach = 1.2f;
+
+        [Tooltip("... and lower than this (m): it hangs at the height of a chest.")]
+        [Min(0f)] public float RockHigh = 1.8f;
         [Min(0f)] public float RockDamage = 14f;
         [Min(0f)] public float RockKnockback = 9f;
 
@@ -334,6 +410,9 @@ namespace Echo.Bosses
 
         static float At(float[] values, int stage) => values.Length == 0 ? 0f : values[Mathf.Clamp(stage, 0, values.Length - 1)];
         public float Pause(int stage) => At(Pauses, stage);
+        public float ChaseTime(int stage) => At(ChaseTimes, stage);
+        public float Winded(int stage) => WindedTime * At(WindedShares, stage);
+        public int Stamps(int stage) => PairStamps.Length == 0 ? 0 : PairStamps[Mathf.Clamp(stage, 0, PairStamps.Length - 1)];
         public float Weight(int stage) => At(OwnWeight, stage);
     }
 }

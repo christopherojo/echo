@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: da5c877b039d7754ab3e37dec38e6eef, type: 3}
   m_Name: ClockhornRam
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.RamConfig
-  MaxHealth: 560
-  PartnerHealth: 700
+  MaxHealth: 920
+  PartnerHealth: 1220
   Stages:
   - 0.66
   - 0.33
@@ -24,9 +24,9 @@ MonoBehaviour:
   TrotSpeed: 6.5
   WalkSpeed: 2.6
   TurnSpeed: 170
-  StalkTime: 1.1
-  StalkTimeLate: 0.45
-  StalkMost: 2.8
+  StalkTime: 0.8
+  StalkTimeLate: 0.25
+  StalkMost: 2
   RunFrom: 9.5
   RunLeast: 5.5
   FirstClick: 1
@@ -36,41 +36,41 @@ MonoBehaviour:
   AimTurn: 250
   Lead: 0.16
   LeadMore: 0.08
-  RunSpeed: 17
+  RunSpeed: 18.5
   RunHalfWidth: 1.5
   RunBeyond: 4.6
   RunShortest: 8
   RunDamage: 26
   RunKnockback: 15
-  WheelTime: 0.78
+  WheelTime: 0.68
   WheelTurn: 520
-  WheelLock: 0.24
+  WheelLock: 0.2
   BrakeTime: 0.38
-  SkidOpen: 2.1
+  SkidOpen: 1.25
   ManyOpen: 1.2
-  RowSpeed: 10
+  RowSpeed: 11
   RowWait: 1.3
-  JamOpen: 3.3
+  JamOpen: 2.6
   WaryTime: 9
   BurstRadius: 2.1
   BurstDamage: 12
-  SweepReach: 4.9
-  SweepAngle: 82
+  SweepReach: 4.4
+  SweepAngle: 65
   SweepDamage: 20
   SweepKnockback: 11
-  ReelOpen: 2.2
+  ReelOpen: 2
   ParryCueTime: 0.5
   StampAhead: 1.4
   StampRadius: 3.4
   StampDamage: 24
   StampKnockback: 12
   CloseRange: 3.6
-  CloseTime: 1.7
-  KickReach: 5
-  KickAngle: 52
+  CloseTime: 1.2
+  KickReach: 3.8
+  KickAngle: 30
   KickDamage: 22
   KickKnockback: 17
-  BehindTime: 0.45
+  BehindTime: 0.35
   RingSpeed: 8
   RingHalfWidth: 0.3
   RingHeight: 0.45
@@ -78,8 +78,7 @@ MonoBehaviour:
   RingDamage: 12
   RingKnockback: 8
   Slides: 0200000003000000
-  SlideWarning: 2.4
-  SlideEvery: 3.1
+  SlideEvery: 2.6
   SlideSpeed: 11
   SlideDepth: 2.6
   SlideDamage: 30

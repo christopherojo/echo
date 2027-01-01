@@ -107,6 +107,11 @@ namespace Echo.Bosses
         {
             _weights.Clear();
             _weights.Add(new FerryWeight(Warden.Position, Warden.Weight));
+            if (Warden.EchoWeight > 0f)
+            {
+                _weights.Add(new FerryWeight(Warden.Stamper.At, Warden.EchoWeight));
+            }
+
             foreach (FerryLoad load in _loads)
             {
                 if (load.State != FerryLoadState.Gone)

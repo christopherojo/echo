@@ -58,7 +58,7 @@ namespace Echo.Tests.EditMode
 
         /// <summary>Until theirs is painted their page is dark: no other land's road is shown for it.</summary>
         [Test]
-        public void ARoadNobodyHasPainted_IsDark([Values(SceneNames.MusterGround, SceneNames.LastSpan, SceneNames.FenFerry)] string stage)
+        public void ARoadNobodyHasPainted_IsDark([Values(SceneNames.MusterGround, SceneNames.TangledMile, SceneNames.LastSpan, SceneNames.FenFerry)] string stage)
         {
             var road = AssetDatabase.LoadAssetAtPath<StageTravelConfig>($"Assets/Echo/Config/{stage}Travel.asset");
             Assert.That(road, Is.Not.Null, "Run the Journey builder.");

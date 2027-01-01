@@ -12,6 +12,12 @@ namespace Echo.Tutorial
         AerialSlash,
         PlungingSmash,
         PlantedEcho,
+
+        // An echo called in the middle of a move (N419).
+        EchoPush,
+        EchoDodge,
+        EchoStrike,
+        EchoGuard,
     }
 
     /// <summary>
@@ -110,7 +116,8 @@ namespace Echo.Tutorial
         /// <summary>
         /// Awakening teaches the single blows and the echo. What joins two moves comes later, one in a stage, where there is
         /// room for it: the leaping light on the war front, the leaping heavy on the salt pans, the rolling light in the
-        /// Greenwood and the rolling heavy on the high march. There a thing in the way asks for it (MoveDoor).
+        /// Greenwood and the rolling heavy on the high march. There a thing in the way asks for it (MoveDoor). The four ways to call
+        /// an echo in the middle of a move have their lessons on the Tangled Mile; the two stages after it show what nobody has used since.
         /// </summary>
         PlayerAbility? PickNext(string sceneName, float leadZ, bool hasEchoCharge)
         {
@@ -134,6 +141,10 @@ namespace Echo.Tutorial
                     return Unsettled(PlayerAbility.DashSlash);
                 case "Highmarch":
                     return Unsettled(PlayerAbility.RollingLunge);
+                case "Ashforge":
+                case "LastSpan":
+                    return WithEcho(PlayerAbility.EchoPush, hasEchoCharge) ?? WithEcho(PlayerAbility.EchoDodge, hasEchoCharge)
+                        ?? WithEcho(PlayerAbility.EchoStrike, hasEchoCharge) ?? WithEcho(PlayerAbility.EchoGuard, hasEchoCharge);
                 case "Training":
                 case "Arena":
                     // Opened directly: any move not yet done or shown. In the places of the menu nothing is: the training ground has
@@ -146,6 +157,8 @@ namespace Echo.Tutorial
 
         PlayerAbility? Unsettled(PlayerAbility ability) => IsSettled(ability) ? (PlayerAbility?)null : ability;
 
+        PlayerAbility? WithEcho(PlayerAbility ability, bool hasEchoCharge) => hasEchoCharge ? Unsettled(ability) : null;
+
         PlayerAbility? FirstUnsettled()
         {
             PlayerAbility[] order =
@@ -156,6 +169,10 @@ namespace Echo.Tutorial
                 PlayerAbility.AerialSlash,
                 PlayerAbility.PlungingSmash,
                 PlayerAbility.PlantedEcho,
+                PlayerAbility.EchoPush,
+                PlayerAbility.EchoDodge,
+                PlayerAbility.EchoStrike,
+                PlayerAbility.EchoGuard,
             };
 
             for (int i = 0; i < order.Length; i++)

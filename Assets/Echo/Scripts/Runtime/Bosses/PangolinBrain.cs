@@ -34,6 +34,9 @@ namespace Echo.Bosses
 
         /// <summary>Braced, away from everybody: its broken blades grow again, one after another.</summary>
         Regrow,
+
+        /// <summary>It rears up, and echoes of it step out of it to its sides.</summary>
+        Split,
         Folded,
     }
 
@@ -59,6 +62,9 @@ namespace Echo.Bosses
 
         /// <summary>It leaps and comes down on somebody, spins there, and comes for the next.</summary>
         Leap,
+
+        /// <summary>It runs round the court along the edge, spins, and comes.</summary>
+        Round,
     }
 
     public enum PangolinBlow
@@ -70,6 +76,10 @@ namespace Echo.Bosses
         Rake,
         Whip,
         Blade,
+
+        /// <summary>An echo of it as a ball; the number of the ball is in <see cref="PangolinHit.Blade"/>.</summary>
+        Echo,
+        EchoBlade,
     }
 
     public readonly struct PangolinHit
@@ -78,7 +88,7 @@ namespace Echo.Bosses
         public readonly PangolinBlow Blow;
         public readonly Vector2 Push;
 
-        /// <summary>The blade, if it was one.</summary>
+        /// <summary>The blade or the echo, if it was one.</summary>
         public readonly int Blade;
 
         public PangolinHit(int id, PangolinBlow blow, Vector2 push, int blade = -1)
@@ -129,6 +139,24 @@ namespace Echo.Bosses
         PourWarns,
         PourRuns,
         PourEnds,
+
+        /// <summary>It has lost so much in one opening that it tears itself loose.</summary>
+        TornLoose,
+
+        /// <summary>Echoes step out of it; the number says how many.</summary>
+        StepsOut,
+
+        /// <summary>A violet ball gathers, sets off, goes to pieces; the number says which.</summary>
+        EchoForms,
+        EchoSetsOff,
+        EchoBroken,
+
+        /// <summary>The pieces of one fly at it, and strike it.</summary>
+        PiecesFly,
+        PiecesStrike,
+
+        /// <summary>Blades it threw before stand there again, violet, and rattle.</summary>
+        EchoBlades,
     }
 
     public readonly struct PangolinEvent
@@ -155,16 +183,42 @@ namespace Echo.Bosses
     /// it gets away for a moment and grows them again; who follows it there and strikes hard enough stops that and fells it.
     /// Later the furnace pours into the middle of the court, and the ball that has rolled through that burns.
     /// Several of its attacks may follow each other in a row, each aimed anew and with its whole warning; the rest comes after the last (N351).
+    /// From its first stage on echoes of it roll with it (PangolinBrain.Echoes.cs), and it answers what players do too often (PangolinBrain.Answers.cs).
     /// </summary>
-    public sealed class PangolinBrain
+    public sealed partial class PangolinBrain
     {
         // From the clips of Art/Blender/Claude/KilnPangolin (30 frames a second).
         public const float RiseTime = 94 / 30f, CurlTime = 21 / 30f, WhipTime = 54 / 30f, ThrowTime = 48 / 30f, RakeTime = 64 / 30f;
         const float ThrowAt = 27 / 30f, LockRake = 0.12f;
         static readonly Vector2[] Swipes = { new Vector2(18 / 30f, 24 / 30f), new Vector2(40 / 30f, 46 / 30f) };
 
-        /// <summary>How far round its tail has gone in the clip (seconds, degrees).</summary>
-        static readonly Vector2[] TailTurn = { new Vector2(20 / 30f, -17f), new Vector2(24 / 30f, 40f), new Vector2(36 / 30f, 300f), new Vector2(42 / 30f, 366f) };
+        /// <summary>
+        /// Either paw as the clip shows it: so long after its blow has begun (s) the edge that leads is so far from straight ahead, on its own side
+        /// (degrees). There it stays: neither of them ever comes over to the other side.
+        /// </summary>
+        static readonly Vector2[] PawComes = { new Vector2(0.07f, 30f), new Vector2(0.1f, 21f), new Vector2(0.133f, 12f), new Vector2(0.167f, 5f) };
+
+        /// <summary>Nearer in than its claws (m), as far as its elbow, its arm is broader by so much (degrees for each metre).</summary>
+        const float PawTip = 3f, PawElbow = 2.2f, PawWidens = 20f;
+
+        /// <summary>While it still turns to its target, whoever is so much beside the way of a paw is warned of it as well (degrees).</summary>
+        const float StillTurns = 17f;
+
+        /// <summary>
+        /// Its tail as the clip shows it, while it moves fast enough to hurt: when (s), how far round its tip is from straight behind it (degrees,
+        /// with the clock), and by how much the rest of it, bent, runs ahead of the tip (degrees for each metre further in).
+        /// </summary>
+        static readonly Vector3[] TailTurn =
+        {
+            new Vector3(22 / 30f, -13f, -9.5f), new Vector3(23 / 30f, -4f, -8f), new Vector3(24 / 30f, 13f, -2f), new Vector3(25 / 30f, 39f, 8f), new Vector3(37 / 30f, 294f, 8.2f),
+            new Vector3(38 / 30f, 324f, 6f), new Vector3(39 / 30f, 345f, 4f), new Vector3(41 / 30f, 364f, 2.6f),
+        };
+
+        /// <summary>It bends from here inwards (m), as far as its root.</summary>
+        const float TailBends = 5f, TailRoot = 2.4f;
+
+        /// <summary>So far out (m) it covers so many degrees to either side of its middle, for each metre further in so many more, and at its very tip this few.</summary>
+        const float TailSlim = 4.7f, SlimHalf = 4f, Widens = 7.8f, TipHalf = 1.5f;
 
         static readonly PangolinAttack[] Order =
         {
@@ -186,6 +240,15 @@ namespace Echo.Bosses
 
         /// <summary>Of its time in the air it rises for this share, and then it falls. It leads a walking target by so much of it.</summary>
         const float LeapRise = 0.6f, LeapLead = 0.8f;
+
+        /// <summary>A paw that is held back stays up this long before it would come down (s of the clip).</summary>
+        const float HeldBefore = 4 / 30f;
+
+        /// <summary>For one more blow the left paw is pulled back to here in the clip (s), so many times as fast as it came.</summary>
+        const float PullsTo = 35 / 30f, PullSpeed = 2f;
+
+        /// <summary>Its claws never push it nearer to its target than this (m).</summary>
+        const float RakeNearest = 2.6f;
 
         readonly PangolinConfig _config;
         readonly RamCourt _court;
@@ -220,7 +283,7 @@ namespace Echo.Bosses
         float _wait;
 
         /// <summary>What is left of its way through the air.</summary>
-        float _air;
+        float _air, _airWhole;
         Vector2 _leapsFrom, _leapsTo;
         PangolinTrick _trick, _lastTrick;
         int _pace, _spinPick;
@@ -270,6 +333,9 @@ namespace Echo.Bosses
             _rowChance = new System.Random(seed ^ 0x2f6e);
             _court = court;
             _blades = new PangolinBlades(config, court);
+            _mix = new System.Random(seed ^ 0x51c3);
+            _echoes = new PangolinEchoes(config.BallRadius + Touch);
+            _echoBlades = new PangolinBlades(config, court);
             Reset();
         }
 
@@ -331,7 +397,7 @@ namespace Echo.Bosses
 
         /// <summary>How high it is (m), and how much of its leap is behind it (0 to 1).</summary>
         public float Height => IsInAir ? _config.LeapHeight * Arc(Leapt) : 0f;
-        public float Leapt => IsInAir ? 1f - _air / _config.LeapTime : 0f;
+        public float Leapt => IsInAir ? 1f - _air / _airWhole : 0f;
 
         /// <summary>What it still has in mind for the roll under way.</summary>
         public PangolinTrick Trick => _trick;
@@ -347,6 +413,9 @@ namespace Echo.Bosses
         public bool Pours { get; private set; }
         public bool PourWarns { get; private set; }
         public Vector2 Middle => _court.Middle;
+
+        /// <summary>Where the metal falls, or is about to.</summary>
+        public Vector2 PourAt { get; private set; }
 
         /// <summary>How many blades its coat lacks.</summary>
         public int Missing => _blades.Broken + _blades.Out;
@@ -364,7 +433,11 @@ namespace Echo.Bosses
         public float SitsFor { get; private set; }
 
         /// <summary>Every blow counts, wherever it lands.</summary>
-        public bool IsOpen => Phase == PangolinPhase.Reel || Phase == PangolinPhase.Uncurl && !Unrolls || Phase == PangolinPhase.Back && PhaseTime < _config.BackOpen - 0.5f;
+        public bool IsOpen => !_torn && (Phase == PangolinPhase.Reel || Phase == PangolinPhase.Uncurl && !Unrolls || Phase == PangolinPhase.Back && PhaseTime < LiesFor - 0.5f);
+
+        /// <summary>How long it lies on its back (s): less with each stage, like every one of its openings.</summary>
+        public float LiesFor => _config.BackOpen * Shorter;
+        float Shorter => Mathf.Max(0.4f, 1f - _config.OpenLess * Stage);
 
         /// <summary>It is up, and can be struck.</summary>
         public bool IsThere => Phase != PangolinPhase.Asleep && Phase != PangolinPhase.Rise && Phase != PangolinPhase.Folded;
@@ -385,11 +458,20 @@ namespace Echo.Bosses
         }
 
         /// <summary>The paw under way: 0 its right, 1 its left, -1 for none.</summary>
-        public int Swipe => Phase != PangolinPhase.Rake ? -1 : Within(Swipes[0]) ? 0 : Within(Swipes[1]) ? 1 : -1;
-        bool Within(Vector2 span) => PhaseTime >= span.x && PhaseTime < span.y;
+        public int Swipe => Phase != PangolinPhase.Rake || _pulls ? -1 : Within(Swipes[0]) ? 0 : Within(Swipes[1]) ? 1 : -1;
+        bool Within(Vector2 span) => _claw >= span.x && _claw < span.y;
+
+        /// <summary>Where the clip of its claws is (s): it stops while a paw is held back, and runs back for one more blow.</summary>
+        public float ClawTime => Phase == PangolinPhase.Rake ? _claw : 0f;
+
+        /// <summary>A paw is up and stays there longer than one is used to.</summary>
+        public bool HoldsBack => Phase == PangolinPhase.Rake && _hold > 0f && _claw >= HeldAt;
 
         /// <summary>The way its tail points while it whips round (degrees).</summary>
-        public float TailHeading => Heading + 180f + TailAt(PhaseTime);
+        public float TailHeading => TailHeadingAt(_config.TailReach * 0.7f);
+
+        /// <summary>The same so far out along it (m): it is bent.</summary>
+        public float TailHeadingAt(float away) => Heading + 180f + TailMiddle(TailAt(PhaseTime), away);
         public bool TailBites => Phase == PangolinPhase.Whip && PhaseTime >= TailTurn[0].x && PhaseTime <= TailTurn[TailTurn.Length - 1].x;
 
         static Vector2 Way(float heading) => new Vector2(Mathf.Sin(heading * Mathf.Deg2Rad), Mathf.Cos(heading * Mathf.Deg2Rad));
@@ -421,6 +503,7 @@ namespace Echo.Bosses
             HealthLeft = 1f;
             Returns = Cracks = 0;
             ToBare = _config.BladesToBare;
+            PourAt = _court.Middle;
             Pours = PourWarns = _settles = _whipped = _retreats = _brakes = _sent = _dipped = false;
             Chain.End();
             Unrolls = _follows = _rolled = false;
@@ -432,6 +515,9 @@ namespace Echo.Bosses
             _speed = _dig = _spin = _wait = _air = _since = _grace = _alight = _sinceTrail = _pourTime = _bare = _grows = _growHurt = 0f;
             _beside.Clear();
             _temper.Clear();
+            ForgetClaws();
+            ForgetEchoes();
+            ForgetAnswers();
             Enter(PangolinPhase.Asleep);
         }
 
@@ -440,6 +526,7 @@ namespace Echo.Bosses
             if (Phase == PangolinPhase.Asleep)
             {
                 _stage = Stage;
+                _splits = Clever && Stage > 0;
                 Enter(PangolinPhase.Rise);
             }
         }
@@ -449,6 +536,9 @@ namespace Echo.Bosses
         {
             Chain.End();
             _blades.Clear();
+            _echoes.Clear();
+            _echoBlades.Clear();
+            _pieces = 0f;
             _speed = _alight = 0f;
             Pours = PourWarns = false;
             Position = _court.Inside(Position, _config.EdgeKeep);
@@ -481,8 +571,7 @@ namespace Echo.Bosses
                 _growHurt += damage;
                 if (_growHurt >= (Together ? _config.RegrowStop * Mathf.Max(1f, _standing * 0.5f) : _config.RegrowStopAlone))
                 {
-                    _bare = _config.BareTime - _config.RegrowAgain;
-                    _between.Add(new PangolinEvent(PangolinEventKind.GrowthStopped, Position, _blades.Broken));
+                    StopGrowing();
                     SitBack(_config.ReelOpen);
                 }
             }
@@ -492,10 +581,16 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Somebody parried its claws. The first is only stopped, and the second comes; that one fells it. Returns whether it did.</summary>
+        void StopGrowing()
+        {
+            _bare = _config.BareTime - _config.RegrowAgain;
+            _between.Add(new PangolinEvent(PangolinEventKind.GrowthStopped, Position, _blades.Broken));
+        }
+
+        /// <summary>Somebody parried its claws. Every one but the last is only stopped, and the next comes; the last one fells it. Returns whether it did.</summary>
         public bool Parried()
         {
-            if (Phase != PangolinPhase.Rake || PhaseTime < Swipes[1].x)
+            if (Phase != PangolinPhase.Rake || _claw < Swipes[1].x || _more > 0 || _pulls)
             {
                 return false;
             }
@@ -505,11 +600,12 @@ namespace Echo.Bosses
             return true;
         }
 
-        /// <summary>On its haunches, open for so long.</summary>
+        /// <summary>On its haunches, open for so long; less with each stage.</summary>
         void SitBack(float seconds)
         {
+            LoseEchoes();
             _speed = 0f;
-            SitsFor = seconds;
+            SitsFor = seconds * Shorter;
             Enter(PangolinPhase.Reel);
         }
 
@@ -542,6 +638,8 @@ namespace Echo.Bosses
                 return true;
             }
 
+            Remember();
+            _leg = new PangolinPath(Position);
             _speed = Mathf.Min(_speed * _config.ReturnFaster, _config.FastestRoll);
             _sent = true;
             _brakes = _dipped = false;
@@ -559,6 +657,8 @@ namespace Echo.Bosses
         {
             Cracks++;
             Chain.End();
+            LoseEchoes();
+            Remember();
             _alight = 0f;
             _speed = 8f;
             events.Add(new PangolinEvent(PangolinEventKind.Cracked, Position, Returns));
@@ -592,16 +692,15 @@ namespace Echo.Bosses
         public float TimeToBlow(Vector3 player)
         {
             Vector2 off = Flat(player) - Position;
-            if (Phase == PangolinPhase.Rake && InRake(off, 0.4f))
+            if (Phase == PangolinPhase.Rake)
             {
-                foreach (Vector2 swipe in Swipes)
-                {
-                    float at = (swipe.x + swipe.y) * 0.5f;
-                    if (at > PhaseTime)
-                    {
-                        return at - PhaseTime;
-                    }
-                }
+                return TimeToClaw(off);
+            }
+
+            if (Phase == PangolinPhase.Roll && _trick == PangolinTrick.Round)
+            {
+                float touches = _runs.Meets(Flat(player), _config.BallRadius + Touch, _along);
+                return touches < 0f || _dig <= 0f && touches <= _along ? -1f : Mathf.Max(0.001f, Mathf.Max(0f, _dig) + (touches - _along) / RunsRound);
             }
 
             bool curls = Phase == PangolinPhase.Curl, waits = curls || Digs;
@@ -616,7 +715,7 @@ namespace Echo.Bosses
                         return (_speed - Mathf.Sqrt(_speed * _speed - 2f * Slows * gap)) / Slows;
                     }
 
-                    float wait = curls ? CurlTime - PhaseTime : Mathf.Max(0f, Mathf.Max(_dig, _spin));
+                    float wait = curls ? CurlTime - PhaseTime + _lingers : Mathf.Max(0f, Mathf.Max(_dig, _spin));
                     return Mathf.Max(0.001f, wait + Mathf.Max(0f, gap) / (waits ? SetsOff : _speed));
                 }
             }
@@ -630,6 +729,12 @@ namespace Echo.Bosses
         /// <summary>How far it rolls before it stops short, leaps or, at the end, is too slow to hurt (m); without end if it does none of it.</summary>
         float Reach(float speed)
         {
+            if (_pounces)
+            {
+                // It doesn't come over the floor at all.
+                return float.NegativeInfinity;
+            }
+
             if (_settles)
             {
                 return (speed * speed - Gentle * Gentle) / (2f * Slows);
@@ -668,12 +773,13 @@ namespace Echo.Bosses
                 return -1f;
             }
 
-            float first = TailTurn[0].y, needs = first + Mathf.Repeat(Toward(off) - Heading - 180f - first, 360f);
+            float away = off.magnitude, needs = OnTailWay(off) - TailHalf(away);
             for (int i = 1; i < TailTurn.Length; i++)
             {
-                if (needs <= TailTurn[i].y)
+                float reaches = TailMiddle(TailTurn[i], away);
+                if (needs <= reaches)
                 {
-                    float comes = Mathf.Lerp(TailTurn[i - 1].x, TailTurn[i].x, Mathf.InverseLerp(TailTurn[i - 1].y, TailTurn[i].y, needs));
+                    float comes = Mathf.Lerp(TailTurn[i - 1].x, TailTurn[i].x, Mathf.InverseLerp(TailMiddle(TailTurn[i - 1], away), reaches, needs));
                     return comes > PhaseTime ? comes - PhaseTime : -1f;
                 }
             }
@@ -701,9 +807,12 @@ namespace Echo.Bosses
                 // Something new begins: its row is over with the attack under way.
                 _stage = Stage;
                 Chain.End();
+                _splits = Clever;
             }
 
+            _party = players;
             Watch(dt, players);
+            Notice(dt, players);
             _grace = Mathf.Max(0f, _grace - dt);
             _alight = Mathf.Max(0f, _alight - dt);
             _bare = _blades.Broken > 0 ? _bare + dt : 0f;
@@ -712,6 +821,7 @@ namespace Echo.Bosses
             switch (Phase)
             {
                 case PangolinPhase.Rise:
+                    TurnToFirst(dt, players);
                     if (PhaseTime >= RiseTime)
                     {
                         Stalk(players);
@@ -754,8 +864,9 @@ namespace Echo.Bosses
                 case PangolinPhase.Back:
                     // It slides a little, spinning.
                     _speed = Mathf.Max(0f, 8f * (1f - PhaseTime / SlideTime));
-                    Position = _court.Inside(Position + Forward * (_speed * dt), _config.EdgeKeep);
-                    if (PhaseTime >= _config.BackOpen)
+                    Vector2 slides = Position + Forward * (_speed * dt);
+                    Position = Vector2.MoveTowards(slides, _court.Inside(slides, _config.EdgeKeep), 9f * dt);
+                    if (PhaseTime >= LiesFor)
                     {
                         Stalk(players);
                     }
@@ -771,8 +882,12 @@ namespace Echo.Bosses
                 case PangolinPhase.Regrow:
                     TickRegrow(dt, players);
                     break;
+                case PangolinPhase.Split:
+                    TickSplit(dt, players);
+                    break;
             }
 
+            TickEchoes(dt, players);
             return _hits;
         }
 
@@ -785,6 +900,8 @@ namespace Echo.Bosses
         {
             Phase = phase;
             PhaseTime = 0f;
+            _torn = false;
+            _opened = 0f;
         }
 
         /// <summary>Where everyone is going, and for how long somebody has stayed at its side or behind it.</summary>
@@ -837,10 +954,11 @@ namespace Echo.Bosses
             foreach (int landed in _blades.Landed)
             {
                 _events.Add(new PangolinEvent(PangolinEventKind.BladeLanded, _blades.At(landed), landed));
+                _landed.Add(_blades.At(landed));
             }
         }
 
-        /// <summary>From its first stage on the furnace pours into the middle, over and over.</summary>
+        /// <summary>From its first stage on the furnace pours into the middle, over and over; from its last on where the party is, and the thread shows where.</summary>
         void TickPour(float dt)
         {
             if (Stage < 1)
@@ -853,20 +971,25 @@ namespace Echo.Bosses
             {
                 Pours = false;
                 _pourTime = -_config.PourRest;
-                _events.Add(new PangolinEvent(PangolinEventKind.PourEnds, _court.Middle));
+                _events.Add(new PangolinEvent(PangolinEventKind.PourEnds, PourAt));
             }
             else if (!Pours && !PourWarns && _pourTime >= 0f)
             {
                 PourWarns = true;
                 _pourTime = 0f;
-                _events.Add(new PangolinEvent(PangolinEventKind.PourWarns, _court.Middle));
+                PourAt = _court.Middle;
+                _events.Add(new PangolinEvent(PangolinEventKind.PourWarns, PourAt));
             }
             else if (PourWarns && _pourTime >= _config.PourWarning)
             {
                 PourWarns = false;
                 Pours = true;
                 _pourTime = 0f;
-                _events.Add(new PangolinEvent(PangolinEventKind.PourRuns, _court.Middle));
+                _events.Add(new PangolinEvent(PangolinEventKind.PourRuns, PourAt));
+            }
+            else if (PourWarns && Clever && Stage > 1 && _pourTime < _config.PourWarning * _config.PourFollows)
+            {
+                FollowWithPour(dt);
             }
         }
 
@@ -893,6 +1016,12 @@ namespace Echo.Bosses
         {
             if (BossPrey.Helps(players, out _targetId))
             {
+                return;
+            }
+
+            if (_thirsty >= 0 && IsUp(players, _thirsty))
+            {
+                _targetId = _thirsty;
                 return;
             }
 
@@ -936,8 +1065,9 @@ namespace Echo.Bosses
             _temper.Clear();
             _follows = false;
             Next(players);
-            _retreats = _blades.Broken > 0 && _bare >= _config.BareTime;
-            Attack = Order[_step++ % Order.Length];
+            bool rages = Rages();
+            _retreats = !rages && _blades.Broken > 0 && _bare >= _config.BareTime;
+            Attack = rages ? PangolinAttack.Rake : Order[_step++ % Order.Length];
             _circling = _step % 2 == 0 ? -_circling : _circling;
             Position = _court.Inside(Position, _config.EdgeKeep);
             Enter(PangolinPhase.Stalk);
@@ -945,6 +1075,24 @@ namespace Echo.Bosses
 
         void TickStalk(float dt, IReadOnlyList<BossTarget> players)
         {
+            if (_splits)
+            {
+                Split();
+                return;
+            }
+
+            if (_angry)
+            {
+                _angry = false;
+                Answer(players);
+                return;
+            }
+
+            if (AnswersDrink(players))
+            {
+                return;
+            }
+
             if (_follows)
             {
                 TickFollow(dt, players);
@@ -972,10 +1120,13 @@ namespace Echo.Bosses
             }
 
             Vector2 at = Flat(target.Position), off = at - Position;
-            if (PhaseTime >= BossNumbers.Rest(Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, _config.Stages.Length > 0 ? (float)Stage / _config.Stages.Length : 0f)))
+            float rest = Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, _config.Stages.Length > 0 ? (float)Stage / _config.Stages.Length : 0f);
+            if (PhaseTime >= BossNumbers.Rest(IsWild ? rest * _config.WildRest : rest))
             {
                 switch (Attack)
                 {
+                    case PangolinAttack.Rake when Clever && off.magnitude > _config.FarFrom && Reaches(off.magnitude):
+                        return;
                     case PangolinAttack.Roll:
                     case PangolinAttack.Rake when PhaseTime >= _config.StalkMost:
                         Curl();
@@ -995,7 +1146,7 @@ namespace Echo.Bosses
 
             if (Attack == PangolinAttack.Rake)
             {
-                Pace(at, _config.ChaseSpeed, dt);
+                Pace(at, _config.ChaseSpeed * Fury, dt);
             }
             else
             {
@@ -1043,7 +1194,7 @@ namespace Echo.Bosses
             Position = _court.Inside(Position, _config.EdgeKeep);
             for (int i = 0; i < Order.Length; i++)
             {
-                Attack = Order[_step++ % Order.Length];
+                Attack = i == 0 && Rages() ? PangolinAttack.Rake : Order[_step++ % Order.Length];
                 if (Fits(Attack))
                 {
                     _follows = true;
@@ -1086,7 +1237,7 @@ namespace Echo.Bosses
             bool claws = Attack == PangolinAttack.Rake, tooFar = claws && !IsBeforeIt(off);
             if (PhaseTime < Chain.Beat || tooFar && PhaseTime < Chain.Beat + _config.RowChase && (_whipped || !AnyBeside(players)))
             {
-                Pace(at, tooFar ? _config.ChaseSpeed : _config.WalkSpeed, dt);
+                Pace(at, tooFar ? _config.ChaseSpeed * Fury : _config.WalkSpeed, dt);
             }
             else if (!_whipped && AnyBeside(players))
             {
@@ -1222,7 +1373,7 @@ namespace Echo.Bosses
             Vector2 way = to - Position;
             if (way.magnitude > 0.3f)
             {
-                Turn(way, _config.TurnSpeed, dt);
+                Turn(way, _config.TurnSpeed * Fury, dt);
             }
 
             float straight = Mathf.Clamp01(Vector2.Dot(way.normalized, Forward));
@@ -1253,87 +1404,207 @@ namespace Echo.Bosses
             Enter(PangolinPhase.Whip);
         }
 
-        /// <summary>Its target stands where its claws reach them from the start.</summary>
-        bool IsBeforeIt(Vector2 off) => off.magnitude < _config.RakeReach - 0.7f && Vector2.Angle(Forward, off) < 45f;
+        /// <summary>Its target stands where its claws reach them once it has come a step nearer.</summary>
+        bool IsBeforeIt(Vector2 off) => off.magnitude < _config.RakeReach + _config.RakeFrom && Vector2.Angle(Forward, off) < 45f;
 
         void Rake()
         {
             Begins(PangolinAttack.Rake);
             _speed = 0f;
             _swipe = -1;
+            ForgetClaws();
+            PlanRake();
             Enter(PangolinPhase.Rake);
         }
 
-        bool InRake(Vector2 off, float more = 0f) => off.magnitude < _config.RakeReach + more && Vector2.Angle(Forward, off) < _config.RakeAngle;
+        /// <summary>When a paw gets to somebody there (s of the clip); -1 if it doesn't. Each comes from its own side, as far as straight ahead.</summary>
+        /// <param name="paw">0 its right, 1 its left.</param>
+        /// <param name="more">It comes so much nearer until then (m).</param>
+        /// <param name="wider">So much beside its way counts too (degrees).</param>
+        float Claws(int paw, Vector2 off, float more = 0f, float wider = 0f)
+        {
+            float away = off.magnitude, side = Mathf.DeltaAngle(Heading, Toward(off)) * (paw == 0 ? 1f : -1f);
+            float near = side + Touch / Mathf.Max(away, 1f) * Mathf.Rad2Deg, round = _config.RakeAngle + PawWidens * (PawTip - Mathf.Clamp(away, PawElbow, PawTip));
+            Vector2 last = PawComes[PawComes.Length - 1];
+            if (away >= _config.RakeReach + more || side >= round + wider || near < last.y - wider)
+            {
+                return -1f;
+            }
+
+            for (int i = 1; i < PawComes.Length; i++)
+            {
+                if (near >= PawComes[i].y)
+                {
+                    return Swipes[paw].x + Mathf.Lerp(PawComes[i - 1].x, PawComes[i].x, Mathf.InverseLerp(PawComes[i - 1].y, PawComes[i].y, near));
+                }
+            }
+
+            return Swipes[paw].x + last.x;
+        }
+
+        /// <summary>Where the clip stops while the paw is held back.</summary>
+        float HeldAt => Swipes[_heldPaw].x - HeldBefore;
+
+        /// <summary>How soon a paw reaches somebody there; -1 for not at all.</summary>
+        float TimeToClaw(Vector2 off)
+        {
+            // Once it has come all the way, the left one may come again.
+            bool again = _pulls || _more > 0 && _claw >= Swipes[1].x + PawComes[PawComes.Length - 1].x;
+            for (int paw = again ? 1 : 0; paw < 2; paw++)
+            {
+                float from = Swipes[paw].x - LockRake, lunges = _config.RakeLunge * (Swipes[paw].y - (again ? from : Mathf.Max(_claw, from)));
+                float comes = Claws(paw, off, 0.4f + lunges, again || _claw < from ? StillTurns : 0f);
+                if (comes < 0f)
+                {
+                    continue;
+                }
+
+                if (again)
+                {
+                    comes += (_pulls ? 0f : Swipes[1].y - _claw) + ((_pulls ? _claw : Swipes[1].y) - PullsTo) / PullSpeed - PullsTo;
+                }
+                else
+                {
+                    comes += (_hold > 0f && _heldPaw <= paw ? _hold : 0f) - _claw;
+                }
+
+                if (comes > 0f)
+                {
+                    return comes;
+                }
+            }
+
+            return -1f;
+        }
+
+        /// <summary>The clip goes on, stops with the paw up, or runs back for one more blow.</summary>
+        void StepClaw(float dt)
+        {
+            if (_pulls)
+            {
+                _claw = Mathf.Max(PullsTo, _claw - PullSpeed * dt);
+                _pulls = _claw > PullsTo;
+            }
+            else if (_hold > 0f && _claw + dt >= HeldAt)
+            {
+                _claw = HeldAt;
+                _hold -= dt;
+            }
+            else
+            {
+                _claw += dt;
+                if (_more > 0 && _claw >= Swipes[1].y)
+                {
+                    _more--;
+                    _pulls = true;
+                }
+            }
+        }
 
         void TickRake(float dt, IReadOnlyList<BossTarget> players)
         {
+            StepClaw(dt);
             int swipe = Swipe;
             if (swipe != _swipe)
             {
                 _swipe = swipe;
                 _struck.Clear();
-            }
-
-            float next = PhaseTime < Swipes[0].x ? Swipes[0].x : Swipes[1].x;
-            if (swipe < 0 && PhaseTime < next - LockRake && Find(players, out BossTarget target))
-            {
-                // It follows a step, so that a step back is not enough.
-                Vector2 off = Flat(target.Position) - Position;
-                Turn(off, 130f, dt);
-                if (off.magnitude > 2.8f)
+                if (swipe >= 0)
                 {
-                    Position = _court.Inside(Position + Forward * (_config.RakeStep * dt), _config.EdgeKeep);
+                    LearnSide();
                 }
             }
 
-            if (swipe >= 0 && PhaseTime >= Mathf.Lerp(Swipes[swipe].x, Swipes[swipe].y, 0.4f))
+            int paw = swipe >= 0 ? swipe : _pulls || _claw >= Swipes[0].x ? 1 : 0;
+            bool found = Find(players, out BossTarget target);
+            if (swipe < 0 && (_pulls || _claw < Swipes[paw].x - LockRake))
+            {
+                if (found)
+                {
+                    // It follows a step, so that a step back is not enough.
+                    Vector2 off = Flat(target.Position) - Position;
+                    Turn(off, 130f * Fury, dt);
+                    if (off.magnitude > _config.RakeReach - 0.4f)
+                    {
+                        Position = _court.Inside(Position + Forward * (_config.RakeStep * Fury * dt), _config.EdgeKeep);
+                    }
+                }
+            }
+            else if (_claw < Swipes[paw].y && (!found || (Flat(target.Position) - Position).magnitude > RakeNearest))
+            {
+                // Its weight goes into the blow, and its whole body with it.
+                Position = _court.Inside(Position + Forward * (_config.RakeLunge * dt), _config.EdgeKeep);
+            }
+
+            if (swipe >= 0)
             {
                 foreach (BossTarget player in players)
                 {
                     Vector2 off = Flat(player.Position) - Position;
-                    if (player.Alive && InRake(off) && _struck.Add(player.Id))
+                    float comes = Claws(swipe, off);
+                    if (player.Alive && comes >= 0f && _claw >= comes && player.Position.y < _blades.Floor + _config.RakeHeight && _struck.Add(player.Id))
                     {
                         _hits.Add(new PangolinHit(player.Id, PangolinBlow.Rake, off.sqrMagnitude > 0.01f ? off.normalized : Forward));
                     }
                 }
             }
 
-            if (PhaseTime >= RakeTime)
+            if (_lashes && !_pulls && _more == 0 && _claw >= LashAt)
+            {
+                Lash();
+            }
+            else if (_claw >= RakeTime)
             {
                 Done(players);
             }
         }
 
-        static float TailAt(float time)
+        static Vector3 TailAt(float time)
         {
             for (int i = 1; i < TailTurn.Length; i++)
             {
                 if (time < TailTurn[i].x)
                 {
-                    return Mathf.Lerp(TailTurn[i - 1].y, TailTurn[i].y, Mathf.InverseLerp(TailTurn[i - 1].x, TailTurn[i].x, time));
+                    return Vector3.Lerp(TailTurn[i - 1], TailTurn[i], Mathf.InverseLerp(TailTurn[i - 1].x, TailTurn[i].x, time));
                 }
             }
 
-            return TailTurn[TailTurn.Length - 1].y;
+            return TailTurn[TailTurn.Length - 1];
+        }
+
+        /// <summary>How far round the middle of its tail is, so far out along it (degrees from straight behind it).</summary>
+        static float TailMiddle(Vector3 tail, float away) => tail.y + tail.z * Mathf.Max(0f, TailBends - Mathf.Max(away, TailRoot));
+
+        /// <summary>From there to either side it is this broad (degrees).</summary>
+        static float TailBroad(float away) => Mathf.Max(TipHalf, SlimHalf + Widens * (TailSlim - Mathf.Max(away, TailRoot)));
+
+        /// <summary>The same with half a player.</summary>
+        static float TailHalf(float away) => TailBroad(away) + Touch / Mathf.Max(away, 1f) * Mathf.Rad2Deg;
+
+        /// <summary>Where somebody stands on its way round: it begins at the front edge of the tail at rest and is once round long, so that it comes past everybody once.</summary>
+        float OnTailWay(Vector2 off)
+        {
+            float edge = TailMiddle(TailTurn[0], off.magnitude) + TailBroad(off.magnitude);
+            return edge + Mathf.Repeat(Toward(off) - Heading - 180f - edge, 360f);
         }
 
         void TickWhip(float dt, IReadOnlyList<BossTarget> players)
         {
-            float from = TailAt(PhaseTime - dt), to = TailAt(PhaseTime);
-            if (to > from)
+            if (PhaseTime > TailTurn[0].x && PhaseTime - dt < TailTurn[TailTurn.Length - 1].x)
             {
+                Vector3 from = TailAt(PhaseTime - dt), to = TailAt(PhaseTime);
                 foreach (BossTarget player in players)
                 {
                     Vector2 off = Flat(player.Position) - Position;
-                    if (!player.Alive || off.magnitude > _config.TailReach || player.Position.y > _blades.Floor + _config.TailHeight)
+                    float away = off.magnitude;
+                    if (!player.Alive || away > _config.TailReach || player.Position.y > _blades.Floor + _config.TailHeight)
                     {
                         continue;
                     }
 
-                    // Where the player is on the way the tail goes.
-                    float at = Mathf.Repeat(Toward(off) - Heading - 180f - from, 360f);
-                    if (at <= to - from && _struck.Add(player.Id))
+                    // Whoever its front edge has reached by now, and its rear edge hadn't left before.
+                    float at = OnTailWay(off), half = TailHalf(away);
+                    if (at <= TailMiddle(to, away) + half && at >= TailMiddle(from, away) - half && _struck.Add(player.Id))
                     {
                         Vector2 along = new Vector2(off.y, -off.x).normalized;
                         _hits.Add(new PangolinHit(player.Id, PangolinBlow.Whip, (off.normalized + along).normalized));
@@ -1352,6 +1623,7 @@ namespace Echo.Bosses
         void Throw()
         {
             Begins(PangolinAttack.Throw);
+            EchoesThrown();
             _throwsLeft = Together && Stage > 0 || Stage > 1 || _standing > 2 && Pressure > 0 ? 2 : 1;
             _speed = 0f;
             Enter(PangolinPhase.Throw);
@@ -1381,6 +1653,11 @@ namespace Echo.Bosses
                     int blades = Together ? _config.Blades : _config.BladesAlone;
                     _blades.Throw(Position + Forward * 1.2f, _aims, _aims.Count > 2 ? Mathf.Max(blades, _config.BladesEach * _aims.Count) : blades);
                     _events.Add(new PangolinEvent(PangolinEventKind.Thrown, Position));
+                    if (_throwsLeft == 0)
+                    {
+                        // Not in between: they would come home into the next throw.
+                        StandEchoBlades();
+                    }
                 }
             }
 
@@ -1402,20 +1679,56 @@ namespace Echo.Bosses
 
         // ---- Rolled up ------------------------------------------------------------------------------------------------------------
 
-        void Curl()
+        /// <param name="pounces">Only to leap at its target from where it is: no roll before that, and one behind it.</param>
+        void Curl(bool pounces = false)
         {
             Begins(PangolinAttack.Roll);
             _settles = false;
+            _pounces = pounces;
             _speed = _dig = _spin = _air = 0f;
             Returns = 0;
             _legs = (Together ? _config.Rolls : _config.RollsAlone) + _config.MoreRolls * Stage;
-            Plan();
+            _lingers = 0f;
+            if (pounces)
+            {
+                _pair = PangolinPair.None;
+                _legs = 1;
+                Plan();
+                _trick = _lastTrick = PangolinTrick.Leap;
+            }
+            else
+            {
+                PickPair();
+                Plan();
+                _lingers = Accompany(CurlTime) - CurlTime;
+            }
+
             Enter(PangolinPhase.Curl);
         }
 
         void Roll(IReadOnlyList<BossTarget> players)
         {
             Enter(PangolinPhase.Roll);
+            _doubles = 0;
+            if (_pounces)
+            {
+                _pounces = false;
+                if (Find(players, out BossTarget target))
+                {
+                    LeapAt(target, _config.PounceReach);
+                    return;
+                }
+
+                _trick = PangolinTrick.None;
+            }
+
+            if (_lingers > 0f)
+            {
+                // Rolled up already, it waits for its echo.
+                _dig = _wait = _lingers;
+                return;
+            }
+
             SetOff(players, PangolinEventKind.Launch);
         }
 
@@ -1430,7 +1743,7 @@ namespace Echo.Bosses
             float all = feint + again + leap;
             // The last one is never a plain roll, once it has any tricks.
             float at = (float)_chance.NextDouble() * (_legs == 0 ? all : Mathf.Max(1f, all));
-            _lastTrick = _trick = at < feint ? PangolinTrick.Feint : at < feint + again ? PangolinTrick.Again : at < all ? PangolinTrick.Leap : PangolinTrick.None;
+            _lastTrick = _trick = WithEchoes(at < feint ? PangolinTrick.Feint : at < feint + again ? PangolinTrick.Again : at < all ? PangolinTrick.Leap : PangolinTrick.None);
         }
 
         /// <summary>None for the trick it did last.</summary>
@@ -1444,6 +1757,15 @@ namespace Echo.Bosses
             _dig = _spin = 0f;
             _speed = SetsOff;
             _struck.Clear();
+            if (_trick == PangolinTrick.Round)
+            {
+                _speed = RunsRound;
+                Heading = Toward(_runs.Way(0f));
+                _events.Add(new PangolinEvent(how, Position));
+                return;
+            }
+
+            _leg = new PangolinPath(Position);
             Vector2 way = Aim(players) - Position;
             if (way.sqrMagnitude > 0.01f)
             {
@@ -1462,6 +1784,7 @@ namespace Echo.Bosses
         /// <summary>It turns on the spot, and then it comes with nothing more in mind.</summary>
         void Spin(float seconds)
         {
+            Remember();
             _trick = PangolinTrick.None;
             _brakes = _sent = _dipped = false;
             _speed = 0f;
@@ -1509,16 +1832,24 @@ namespace Echo.Bosses
 
                     break;
                 case PangolinTrick.Leap when along > 0f && along < _config.LeapFrom:
-                    _going.TryGetValue(target.Id, out Vector2 going);
-                    _leapsFrom = Position;
-                    _leapsTo = _court.Inside(Position + Vector2.ClampMagnitude(Flat(target.Position) + going * (_config.LeapTime * LeapLead) - Position, _config.LeapFrom * 1.5f), _config.BallRadius);
-                    _air = _config.LeapTime;
-                    _trick = PangolinTrick.None;
-                    _events.Add(new PangolinEvent(PangolinEventKind.Leaps, Position));
+                    LeapAt(target, _config.LeapFrom * 1.5f);
                     return true;
             }
 
             return false;
+        }
+
+        /// <summary>From further away than usual it stays in the air a little longer.</summary>
+        void LeapAt(BossTarget target, float farthest)
+        {
+            Remember();
+            _airWhole = _config.LeapTime * Mathf.Lerp(1f, _config.PounceLonger, Mathf.InverseLerp(_config.LeapFrom, _config.PounceReach, (Flat(target.Position) - Position).magnitude));
+            _going.TryGetValue(target.Id, out Vector2 going);
+            _leapsFrom = Position;
+            _leapsTo = _court.Inside(Position + Vector2.ClampMagnitude(Flat(target.Position) + going * (_airWhole * LeapLead) - Position, farthest), _config.BallRadius);
+            _air = _airWhole;
+            _trick = PangolinTrick.None;
+            _events.Add(new PangolinEvent(PangolinEventKind.Leaps, Position));
         }
 
         void Brake()
@@ -1530,7 +1861,7 @@ namespace Echo.Bosses
         void TickLeap(float dt, IReadOnlyList<BossTarget> players)
         {
             _air -= dt;
-            Position = Vector2.Lerp(_leapsFrom, _leapsTo, 1f - Mathf.Max(0f, _air) / _config.LeapTime);
+            Position = Vector2.Lerp(_leapsFrom, _leapsTo, 1f - Mathf.Max(0f, _air) / _airWhole);
             if (_air > 0f)
             {
                 return;
@@ -1547,6 +1878,7 @@ namespace Echo.Bosses
                 }
             }
 
+            Splash();
             Next(players);
             Spin(_config.LeapRest);
         }
@@ -1556,7 +1888,7 @@ namespace Echo.Bosses
             if (_dig > 0f)
             {
                 _dig -= dt;
-                Turn(Aim(players) - Position, SpinTurn, dt);
+                Turn(_trick == PangolinTrick.Round ? _runs.Way(0f) : Aim(players) - Position, SpinTurn, dt);
                 if (_dig <= 0f)
                 {
                     SetOff(players, PangolinEventKind.Launch);
@@ -1583,6 +1915,12 @@ namespace Echo.Bosses
                 return;
             }
 
+            if (_trick == PangolinTrick.Round)
+            {
+                TickRound(dt, players);
+                return;
+            }
+
             if (_settles)
             {
                 _speed = Mathf.Max(0f, _speed - Slows * dt);
@@ -1591,7 +1929,7 @@ namespace Echo.Bosses
                     _speed = _alight = 0f;
                     Position = _court.Inside(Position, _config.EdgeKeep);
                     Unrolls = Chain.GoesOn;
-                    SitsFor = _config.UncurlOpen * Chain.OpenShare * ForMany;
+                    SitsFor = _config.UncurlOpen * Chain.OpenShare * ForMany * Shorter;
                     Enter(PangolinPhase.Uncurl);
                     return;
                 }
@@ -1618,17 +1956,19 @@ namespace Echo.Bosses
             }
 
             Position += Forward * step;
+            _leg?.Add(Position);
             if (Burn(step) || step < room)
             {
                 return;
             }
 
+            Remember();
             _events.Add(new PangolinEvent(PangolinEventKind.Bounce, Position));
             Next(players);
             if (_legs > 0 && !_settles)
             {
                 Plan();
-                _dig = _wait = _legs == 0 ? _config.LastDigTime : _config.DigTime;
+                _dig = _wait = Accompany(_trick == PangolinTrick.Round ? _config.RoundDig : _legs == 0 ? _config.LastDigTime : _config.DigTime);
                 return;
             }
 
@@ -1659,7 +1999,7 @@ namespace Echo.Bosses
         /// <summary>Through the metal it catches fire; burning, it leaves a trail. Struck through it, it comes out on the far side and bursts: then true.</summary>
         bool Burn(float step)
         {
-            bool metal = Pours && (Position - _court.Middle).magnitude < _config.PourRadius;
+            bool metal = Pours && (Position - PourAt).magnitude < _config.PourRadius;
             if (metal)
             {
                 if (_alight <= 0f)

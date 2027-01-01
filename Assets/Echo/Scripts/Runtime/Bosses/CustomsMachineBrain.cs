@@ -370,6 +370,7 @@ namespace Echo.Bosses
             PhaseTime += deltaTime;
             TickWatch(deltaTime, players);
             TickRests(deltaTime);
+            _sinceOpen = IsOpenForDamage ? 0f : _sinceOpen + deltaTime;
             TickShieldHome(deltaTime);
             NoticeWild();
 
@@ -511,8 +512,7 @@ namespace Echo.Bosses
                     _chargeCooldown = Mathf.Max(0f, _chargeCooldown - deltaTime);
                     if (PhaseTime >= _config.SpinWindupTime)
                     {
-                        _struckThisAttack.Clear();
-                        Enter(MachinePhase.Spinning);
+                        BeginSpin(players);
                     }
 
                     break;
@@ -520,16 +520,7 @@ namespace Echo.Bosses
                 case MachinePhase.Spinning:
                     _bellRest = Mathf.Max(0f, _bellRest - deltaTime);
                     _chargeCooldown = Mathf.Max(0f, _chargeCooldown - deltaTime);
-                    foreach (BossTarget player in players)
-                    {
-                        if (player.Alive && !_struckThisAttack.Contains(player.Id) && InSpin(player.Position))
-                        {
-                            _struckThisAttack.Add(player.Id);
-                            _struck.Add(player.Id);
-                            LastHitKind = MachineAttackKind.Spin;
-                        }
-                    }
-
+                    TickSpin(deltaTime, players);
                     if (PhaseTime >= _config.SpinDuration)
                     {
                         ToppleStartedThisTick = true;
@@ -604,7 +595,7 @@ namespace Echo.Bosses
             return (position.y - _floorY) < _config.SlamJumpClearance;
         }
 
-        /// <summary>Whether someone standing here is caught by the 360° shield spin knockback sweep.</summary>
+        /// <summary>Whether the shield reaches as far as this on its way round.</summary>
         public bool InSpin(Vector3 position)
         {
             Vector2 offset = Flat(position) - Position;

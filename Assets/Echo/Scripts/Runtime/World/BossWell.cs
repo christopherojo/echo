@@ -15,7 +15,8 @@ namespace Echo.World
     /// <summary>
     /// A stone bowl a few steps before every boss, with the green light of life over it and flasks circling round (N392). As soon as
     /// somebody comes to it, the whole party is whole again and has its flasks filled up, and that is what a new try gives back.
-    /// Each of them gets it once in a try, and whoever needs nothing keeps it for later. It stands where <see cref="BossStart"/> says
+    /// Each of them gets it once in a try, and whoever needs nothing keeps it for later. Their echoes it fills whenever they come, so
+    /// that every boss fight begins with some to use (N427). It stands where <see cref="BossStart"/> says
     /// the fight begins, beside the way; no stage has to be built again for it. With Impossible, or if the players want it so, it
     /// stands dry and gives nothing (<see cref="Difficulty.WellsHeal"/>, N401).
     /// </summary>
@@ -280,15 +281,20 @@ namespace Echo.World
             bool any = false;
             foreach (PlayerController player in _party.Players)
             {
-                if (player == null || _had.Contains(player.PlayerIndex) || !player.NeedsRefreshing(_config.BossFlasks))
+                if (player == null)
                 {
                     continue;
                 }
 
-                player.Refresh(_config.BossFlasks);
-                _had.Add(player.PlayerIndex);
-                CheckpointRefugeVfx.SpawnFlaskRefill(player.transform.position);
-                any = true;
+                if (!_had.Contains(player.PlayerIndex) && player.NeedsRefreshing(_config.BossFlasks))
+                {
+                    player.Refresh(_config.BossFlasks);
+                    _had.Add(player.PlayerIndex);
+                    CheckpointRefugeVfx.SpawnFlaskRefill(player.transform.position);
+                    any = true;
+                }
+
+                any |= player.FillEchoes();
             }
 
             if (!any)

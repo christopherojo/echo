@@ -84,7 +84,7 @@ namespace Echo.Editor
             glyphs.Flask = Glyph("flask");
             glyphs.FlaskFull = Glyph("flask_full");
             glyphs.Gains = Gains.Select(Glyph).ToArray();
-            glyphs.Moves = new Sprite[6];
+            glyphs.Moves = new Sprite[System.Enum.GetValues(typeof(Echo.Tutorial.PlayerAbility)).Length];
             for (int i = 0; i < glyphs.Moves.Length; i++)
             {
                 glyphs.Moves[i] = Glyph($"move_{i}");

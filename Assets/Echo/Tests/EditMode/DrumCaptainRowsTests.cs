@@ -31,7 +31,8 @@ namespace Echo.Tests.EditMode
 
         void Make(int seed)
         {
-            _brain = new DrumCaptainBrain(_config, Vector2.zero, Radius, new Vector2(0f, 9f), Vector2.up, seed);
+            // What came to her later is in DrumCaptainTricksTests and DrumCaptainEchoTests.
+            _brain = new DrumCaptainBrain(_config, Vector2.zero, Radius, new Vector2(0f, 9f), Vector2.up, seed) { Plain = true };
             _targets.Clear();
             _strikes.Clear();
         }
@@ -131,7 +132,7 @@ namespace Echo.Tests.EditMode
                 if (_brain.IsBreathless != breathless)
                 {
                     breaths += breathless ? 0 : 1;
-                    Assert.That(!breathless || now - breathFrom > _config.BreathBeats, Is.True, "Longer than a bar.");
+                    Assert.That(!breathless || now - breathFrom > (_config.BreathBeats - _config.BreathLess * stage) * 1.2f - 0.6f, Is.True, "Longer than after a single move.");
                     breathFrom = now;
                     breathless = _brain.IsBreathless;
                 }

@@ -3,6 +3,7 @@ using Echo.Audio;
 using Echo.Bosses;
 using Echo.CameraRig;
 using Echo.Combat;
+using Echo.Echoes;
 using Echo.Enemies;
 using Echo.Level;
 using Echo.Player;
@@ -126,6 +127,31 @@ namespace Echo.World
             _pressure.IsNeeded = true;
             _main.Opened += OnMainOpened;
             _pressure.Opened += OnPressure;
+            EchoHelpLock.Hold(IsOverTheLake);
+        }
+
+        /// <summary>Jumps that an echo makes longer would lead from stone to stone and past the wheels: not before the crusts hold.</summary>
+        bool IsOverTheLake(Vector3 at)
+        {
+            if (IsSolved)
+            {
+                return false;
+            }
+
+            const float shore = 4f;
+            foreach (BoxCollider crust in _crusts)
+            {
+                Transform one = crust.transform;
+                Vector3 off = one.InverseTransformPoint(at);
+                Vector3 size = Vector3.Scale(crust.size, one.lossyScale) * 0.5f;
+                off = Vector3.Scale(off - crust.center, one.lossyScale);
+                if (Mathf.Abs(off.x) < size.x + 9f && Mathf.Abs(off.z) < size.z + shore && Mathf.Abs(off.y) < 8f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>1: the water has its pressure. 2: every channel holds for good.</summary>
@@ -174,6 +200,8 @@ namespace Echo.World
             {
                 _pressure.Opened -= OnPressure;
             }
+
+            EchoHelpLock.Free(IsOverTheLake);
         }
 
         /// <summary>The water arrives: every valve blows off steam and every channel turns hard once, while the camera looks this way.</summary>

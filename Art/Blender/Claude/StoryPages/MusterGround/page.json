@@ -4,18 +4,18 @@
   {
    "panels": [
     {
-     "name": "won",
+     "name": "leave",
      "shape": [
       [
        0.0135,
-       0.517
+       0.0241
       ],
       [
-       0.4542,
-       0.5294
+       0.5417,
+       0.0241
       ],
       [
-       0.4229,
+       0.5677,
        0.9759
       ],
       [
@@ -23,12 +23,12 @@
        0.9759
       ]
      ],
-     "enter": "left",
-     "seconds": 2.8,
-     "ink": 0.007,
+     "enter": "fade",
+     "seconds": 5.2,
+     "ink": 0.0,
      "layers": [
       {
-       "file": "won_a.png",
+       "file": "leave_a.png",
        "from": [
         0,
         0,
@@ -46,7 +46,661 @@
        ]
       },
       {
-       "file": "won_b.png",
+       "file": "leave_b.png",
+       "from": [
+        0,
+        0,
+        1.197
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "leave_c.png",
+       "from": [
+        0,
+        0,
+        1.197
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0.6,
+        1
+       ]
+      },
+      {
+       "file": "leave_d.png",
+       "from": [
+        -0.01,
+        0,
+        1.197
+       ],
+       "to": [
+        0.006,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "leave_e.png",
+       "from": [
+        -0.014,
+        0,
+        1.1913
+       ],
+       "to": [
+        0.006,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "leave_f.png",
+       "from": [
+        0.006,
+        0,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "leave_g.png",
+       "from": [
+        -0.004,
+        0,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "leave_h.png",
+       "from": [
+        -0.004,
+        0,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "leave_i.png",
+       "from": [
+        0,
+        0,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "leave_j.png",
+       "from": [
+        -0.01,
+        0.004,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "leave_k.png",
+       "from": [
+        0.03,
+        0.04,
+        1.2312
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "leave_l.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        0.95,
+        0
+       ]
+      },
+      {
+       "file": "leave_m.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      }
+     ],
+     "shake": 0.0,
+     "sound": "WakingGather"
+    },
+    {
+     "name": "king",
+     "shape": [
+      [
+       0.55,
+       0.0241
+      ],
+      [
+       0.9865,
+       0.0241
+      ],
+      [
+       0.9865,
+       0.9759
+      ],
+      [
+       0.576,
+       0.9759
+      ]
+     ],
+     "enter": "fade",
+     "seconds": 4.4,
+     "ink": 0.0,
+     "layers": [
+      {
+       "file": "king_a.png",
+       "from": [
+        0,
+        0,
+        1.197
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "king_b.png",
+       "from": [
+        0,
+        0,
+        1.197
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "king_c.png",
+       "from": [
+        0,
+        0,
+        1.1913
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "king_d.png",
+       "from": [
+        0,
+        0,
+        1.1913
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "king_e.png",
+       "from": [
+        -0.008,
+        0.004,
+        1.1799
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "king_f.png",
+       "from": [
+        -0.008,
+        0.004,
+        1.1799
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "king_g.png",
+       "from": [
+        -0.008,
+        0.004,
+        1.1799
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "king_h.png",
+       "from": [
+        0.03,
+        0.04,
+        1.2312
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "king_i.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        0.95,
+        0
+       ]
+      },
+      {
+       "file": "king_j.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      }
+     ],
+     "shake": 0.0,
+     "sound": "HighWind"
+    }
+   ]
+  },
+  {
+   "panels": [
+    {
+     "name": "table",
+     "shape": [
+      [
+       0.0135,
+       0.4467
+      ],
+      [
+       0.6156,
+       0.4647
+      ],
+      [
+       0.5844,
+       0.9759
+      ],
+      [
+       0.0135,
+       0.9759
+      ]
+     ],
+     "enter": "left",
+     "seconds": 4.6,
+     "ink": 0.007,
+     "layers": [
+      {
+       "file": "table_a.png",
+       "from": [
+        0,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "table_b.png",
+       "from": [
+        0,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.14,
+        0.66
+       ],
+       "drawn": true
+      },
+      {
+       "file": "table_c.png",
+       "from": [
+        0.02,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "table_d.png",
+       "from": [
+        0.02,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "dye": 1,
+       "tail": true
+      },
+      {
+       "file": "table_g.png",
+       "from": [
+        0.02,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "table_e.png",
+       "from": [
+        0.02,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "dye": 2
+      },
+      {
+       "file": "table_f.png",
+       "from": [
+        0.03,
+        -0.07,
+        1.254
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      }
+     ],
+     "shake": 0.0,
+     "sound": "HighWind"
+    },
+    {
+     "name": "pieces",
+     "shape": [
+      [
+       0.624,
+       0.4647
+      ],
+      [
+       0.9865,
+       0.4755
+      ],
+      [
+       0.9865,
+       0.9759
+      ],
+      [
+       0.5927,
+       0.9759
+      ]
+     ],
+     "enter": "right",
+     "seconds": 3.2,
+     "ink": 0.007,
+     "layers": [
+      {
+       "file": "pieces_a.png",
+       "from": [
+        0,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "pieces_b.png",
+       "from": [
+        0,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "pieces_c.png",
        "from": [
         0,
         0,
@@ -59,16 +713,16 @@
        ],
        "blend": "add",
        "alpha": [
-        0.15,
+        0.2,
         1
        ]
       },
       {
-       "file": "won_c.png",
+       "file": "pieces_d.png",
        "from": [
         0,
         0,
-        1.197
+        1.1742
        ],
        "to": [
         0,
@@ -82,11 +736,47 @@
        ]
       },
       {
-       "file": "won_d.png",
+       "file": "pieces_e.png",
        "from": [
+        -0.1,
+        -0.02,
+        1.2084
+       ],
+       "to": [
         0,
         0,
-        1.197
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "pieces_f.png",
+       "from": [
+        -0.1,
+        -0.02,
+        1.2084
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "pieces_g.png",
+       "from": [
+        -0.1,
+        -0.02,
+        1.2084
        ],
        "to": [
         0,
@@ -101,470 +791,54 @@
        "dye": 1
       },
       {
-       "file": "won_e.png",
+       "file": "pieces_h.png",
        "from": [
         0,
         0,
-        1.197
+        1.14
        ],
        "to": [
         0,
         0,
         1.14
        ],
-       "blend": "normal",
+       "blend": "add",
        "alpha": [
         1,
         1
        ],
-       "dye": 2
+       "when": [
+        0.42,
+        0.55
+       ],
+       "drawn": false
+      },
+      {
+       "file": "pieces_i.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.5,
+        0.8
+       ],
+       "drawn": false
       }
      ],
      "shake": 0.0,
      "sound": "Reform"
-    },
-    {
-     "name": "map",
-     "shape": [
-      [
-       0.4625,
-       0.5294
-      ],
-      [
-       0.9865,
-       0.5441
-      ],
-      [
-       0.9865,
-       0.9759
-      ],
-      [
-       0.4313,
-       0.9759
-      ]
-     ],
-     "enter": "right",
-     "seconds": 3.0,
-     "ink": 0.007,
-     "layers": [
-      {
-       "file": "map_a.png",
-       "from": [
-        0,
-        0,
-        1.197
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "map_b.png",
-       "from": [
-        0,
-        0,
-        1.197
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "map_c.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "map_d.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "map_e.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "map_f.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "map_g.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "map_h.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "map_i.png",
-       "from": [
-        0.03,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "map_j.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ],
-       "when": [
-        0.08,
-        0.2
-       ],
-       "drawn": false
-      },
-      {
-       "file": "map_k.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ],
-       "when": [
-        0.18,
-        0.24666666666666665
-       ],
-       "drawn": false
-      },
-      {
-       "file": "map_l.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ],
-       "when": [
-        0.24666666666666665,
-        0.31333333333333335
-       ],
-       "drawn": false
-      },
-      {
-       "file": "map_m.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ],
-       "when": [
-        0.31333333333333335,
-        0.38
-       ],
-       "drawn": false
-      },
-      {
-       "file": "map_n.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ],
-       "when": [
-        0.34,
-        0.4
-       ],
-       "drawn": false
-      },
-      {
-       "file": "map_o.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ],
-       "when": [
-        0.4,
-        0.48
-       ],
-       "drawn": false
-      },
-      {
-       "file": "map_p.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ],
-       "when": [
-        0.48,
-        0.56
-       ],
-       "drawn": false
-      },
-      {
-       "file": "map_q.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ],
-       "when": [
-        0.56,
-        0.64
-       ],
-       "drawn": false
-      },
-      {
-       "file": "map_r.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ],
-       "when": [
-        0.64,
-        0.72
-       ],
-       "drawn": false
-      },
-      {
-       "file": "map_s.png",
-       "from": [
-        0,
-        0,
-        1.14
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        1,
-        1
-       ],
-       "when": [
-        0.7,
-        0.82
-       ],
-       "drawn": false
-      },
-      {
-       "file": "map_t.png",
-       "from": [
-        0,
-        0,
-        1.197
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ],
-       "when": [
-        0.72,
-        0.84
-       ],
-       "drawn": false
-      }
-     ],
-     "shake": 0.0,
-     "sound": ""
     },
     {
      "name": "land",
@@ -574,20 +848,20 @@
        0.0241
       ],
       [
-       0.574,
+       0.9865,
        0.0241
       ],
       [
-       0.6104,
-       0.5189
+       0.9865,
+       0.4607
       ],
       [
        0.0135,
-       0.5022
+       0.4319
       ]
      ],
      "enter": "ink",
-     "seconds": 3.6,
+     "seconds": 3.4,
      "ink": 0.007,
      "layers": [
       {
@@ -629,9 +903,9 @@
       {
        "file": "land_c.png",
        "from": [
-        0,
-        0,
-        1.197
+        0.02,
+        -0.02,
+        1.1856
        ],
        "to": [
         0,
@@ -646,6 +920,26 @@
       },
       {
        "file": "land_d.png",
+       "from": [
+        0.02,
+        -0.02,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "dye": 1,
+       "tail": true
+      },
+      {
+       "file": "land_g.png",
        "from": [
         0.02,
         -0.02,
@@ -679,29 +973,10 @@
         1,
         1
        ],
-       "dye": 1
-      },
-      {
-       "file": "land_f.png",
-       "from": [
-        0.02,
-        -0.02,
-        1.1856
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ],
        "dye": 2
       },
       {
-       "file": "land_g.png",
+       "file": "land_f.png",
        "from": [
         0.1,
         -0.06,
@@ -721,106 +996,6 @@
      ],
      "shake": 0.0,
      "sound": "HighWind"
-    },
-    {
-     "name": "waits",
-     "shape": [
-      [
-       0.5823,
-       0.0241
-      ],
-      [
-       0.9865,
-       0.0241
-      ],
-      [
-       0.9865,
-       0.5293
-      ],
-      [
-       0.6188,
-       0.5189
-      ]
-     ],
-     "enter": "left",
-     "seconds": 3.2,
-     "ink": 0.007,
-     "layers": [
-      {
-       "file": "waits_a.png",
-       "from": [
-        0,
-        0,
-        1.197
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "waits_b.png",
-       "from": [
-        0,
-        -0.02,
-        1.1628
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        0.42
-       ]
-      },
-      {
-       "file": "waits_c.png",
-       "from": [
-        0,
-        0,
-        1.2084
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "waits_d.png",
-       "from": [
-        0.1,
-        -0.06,
-        1.2768
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ]
-      }
-     ],
-     "shake": 0.0,
-     "sound": ""
     }
    ]
   }

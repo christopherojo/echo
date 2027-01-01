@@ -15,7 +15,7 @@ from book import OUT
 from inkkit import HERE
 from stagekit import TEMP
 
-for module in ("opening", "reign", "years", "flight", "journey", "memories", "last", "endings", "statues"):
+for module in ("opening", "reign", "years", "flight", "journey", "memories", "kings_a", "kings_b", "kings_c", "last", "endings", "statues"):
     if (HERE / f"{module}.py").exists():
         __import__(module)
 

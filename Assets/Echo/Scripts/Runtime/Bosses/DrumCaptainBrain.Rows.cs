@@ -66,15 +66,20 @@ namespace Echo.Bosses
 
         void EndRow(int beat)
         {
-            if (Chain.Begun > 1)
+            int begun = Chain.Begun;
+            if (begun > 1)
             {
-                int breath = Mathf.RoundToInt(_config.BreathBeats * Chain.OpenShare);
+                int breath = Mathf.RoundToInt((_config.BreathBeats - _config.BreathLess * Stage) * Chain.OpenShare);
                 _breathFrom = beat;
                 _breathUntil = beat + breath;
                 _rest = Mathf.Max(_rest, breath + 1);
             }
 
             Chain.End();
+            if (!Plain && StageByHealth <= Stage)
+            {
+                ShowOff(beat, begun);
+            }
         }
 
         /// <summary>What becomes of a move's weight within a row: the sooner it can begin the likelier it is, and the whole ground jumps only at the end.</summary>

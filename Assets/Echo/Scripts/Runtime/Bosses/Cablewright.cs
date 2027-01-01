@@ -17,7 +17,7 @@ namespace Echo.Bosses
     /// wheel and the pins, and hits through the players' normal defence. Nothing is drawn on the ground to show where it will strike:
     /// the body, the line and the pins are there to be seen.
     /// </summary>
-    public sealed class Cablewright : MonoBehaviour, IHittable
+    public sealed partial class Cablewright : MonoBehaviour, IHittable, IBossNotice
     {
         [SerializeField] CablewrightConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
@@ -88,7 +88,7 @@ namespace Echo.Bosses
         BossHitZones.Zone _breast, _wheel;
         Vector3 _axle, _down;
         int _step;
-        bool _winded;
+        bool _winded, _tears, _holds;
         float _dropping, _clock, _before, _stride, _spin, _spinning, _tight, _reachBefore, _dustClock, _runSound, _dragSound, _breath;
 
         public CablewrightBrain Brain => _brain;
@@ -117,6 +117,9 @@ namespace Echo.Bosses
         /// <summary>It still has the bridge's cable over its shoulders.</summary>
         public bool HoldsBridge => _brain.Phase == WrightPhase.Waiting || _brain.Phase == WrightPhase.Entrance && _brain.PhaseTime < LayDown;
 
+        /// <summary>Its head: what looks round at whoever comes.</summary>
+        public Transform Eye => _bone["Head"];
+
         public Vector3 Fist(bool right) => _bone[right ? "Hand_r" : "Hand_l"].position;
 
         /// <summary>Players it has caught, for tests and tuning.</summary>
@@ -142,6 +145,7 @@ namespace Echo.Bosses
             }
 
             FindAxes();
+            MakeEcho();
             _poser = new ClipPoser(_animator, "Cablewright");
             _glint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
             _heavy = StarFlash.Create(transform, _glintMaterial, StarHue.Ember);
@@ -157,6 +161,7 @@ namespace Echo.Bosses
                 _cables[i] = new WrightCable(transform.parent, $"Line {i + 1}", _cableMaterial, CableThick);
             }
 
+            MakeEnds();
             _bar.SetMarks(_config.Stages);
             _bar.Hide();
             Present(0f);
@@ -190,6 +195,14 @@ namespace Echo.Bosses
             {
                 cable?.Destroy();
             }
+
+            _memory?.Destroy();
+            foreach (WrightCable cable in _upCables)
+            {
+                cable.Destroy();
+            }
+
+            _echoCable?.Destroy();
         }
 
         public void Begin()
@@ -201,6 +214,7 @@ namespace Echo.Bosses
             _brain.Chain.Set();
             _brain.Pressure = Difficulty.Pressure(_joinManager.Players.Count);
             _brain.Tricks = Difficulty.BossTricks;
+            _brain.Sly = !BossChain.Singly;
             _brain.Begin();
             _bar.Show(_health.Fraction);
         }
@@ -224,6 +238,10 @@ namespace Echo.Bosses
             }
 
             _spinning = _dropping = 0f;
+            _tears = false;
+            ClearEcho();
+            HideEnds();
+            DimPins();
             _bar.Hide();
             Present(0f);
         }
@@ -242,6 +260,9 @@ namespace Echo.Bosses
                 cable.Hide();
             }
 
+            ClearEcho();
+            HideEnds();
+            DimPins();
             if (!pieceTaken)
             {
                 _crownDrop = BossCrownDrop.Left(_middle, _joinManager.Players, "Cablewright", CrownPart);
@@ -259,13 +280,19 @@ namespace Echo.Bosses
                 return false;
             }
 
-            float share = _brain.Share;
-            bool rings = share < 1f;
-            float damage = hit.Damage * share, taken = BossNumbers.Taken(damage), before = _health.Current;
-            bool died = _health.Damage(taken);
+            float share = _brain.ShareOf(hit.IsEcho), before = _health.Current;
+            float damage = hit.Damage * share, taken = _brain.Take(BossNumbers.Taken(damage) / _health.Max) * _health.Max;
+            // Nothing is left but what the counting has lost on the way.
+            taken = _brain.HealthLeft <= 0.0001f ? before : taken;
+            bool rings = share < 1f || taken <= 0f, died = _health.Damage(taken);
             StageStats.Current?.RecordDamageDone(hit.AttackerIndex, before - _health.Current, died, boss: true);
             _brain.HealthLeft = _health.Fraction;
             _brain.Hurt(damage, hit.AttackerIndex);
+            if (share > 0f)
+            {
+                _strain.Strike(hit);
+            }
+
             if (rings)
             {
                 // The coils take most of it.
@@ -279,12 +306,17 @@ namespace Echo.Bosses
                 _reelOnHit.Hit(hit.HitStop);
             }
 
-            FloatingText.Spawn(transform.position + Vector3.up * 3f, Mathf.RoundToInt(taken).ToString(), rings ? Pale : hit.DisplayColor);
+            if (taken > 0f)
+            {
+                FloatingText.Spawn(transform.position + Vector3.up * 3f, Mathf.RoundToInt(taken).ToString(), rings ? Pale : hit.DisplayColor);
+            }
+
             _bar.Show(_health.Fraction);
             if (_health.IsDead)
             {
                 _brain.Beat();
                 _bar.Hide();
+                ClearEcho();
                 _spinning = 900f;
                 BossSounds.Do(lib => lib.WrightFall, transform.position, 1f);
                 SoundPlayer.PlayCue(lib => lib.GuardDisarm, volume: 0.95f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position, duckAmbience: true);
@@ -299,7 +331,7 @@ namespace Echo.Bosses
             return false;
         }
 
-        /// <summary>A pin is struck: it goes a notch deeper, and rings higher and throws more sparks the deeper it is.</summary>
+        /// <summary>A pin is struck: it goes a notch deeper, and rings higher and throws more sparks the deeper it is. Fast it holds for good; one of two only half.</summary>
         bool Hammered(int index, HitInfo hit)
         {
             if (!_brain.Hammer(index, hit.IsHeavy))
@@ -309,11 +341,17 @@ namespace Echo.Bosses
 
             WrightPin pin = _brain.Pins[index];
             Vector3 at = _pins[index].Eye;
-            bool nailed = pin.State == PinState.Nailed;
+            bool nailed = pin.State == PinState.Nailed, half = nailed && _brain.HalfNailed, held = nailed && !half;
             BossSounds.Do(lib => lib.WrightPinBlow, at, 0.9f, 0.85f + 0.4f * pin.Depth);
-            ShardBurst.Spawn(_debrisMaterial, at, Vector3.up - hit.Direction * 0.4f, Gold, Color.white, nailed ? 26 : 6 + Mathf.RoundToInt(9f * pin.Depth), nailed ? 7f : 4f + 1.5f * pin.Depth, nailed ? 0.2f : 0.12f);
-            CameraShake.Add(nailed ? 0.5f : 0.12f);
-            if (nailed)
+            ShardBurst.Spawn(_debrisMaterial, at, Vector3.up - hit.Direction * 0.4f, Gold, Color.white, held ? 26 : 6 + Mathf.RoundToInt(9f * pin.Depth), held ? 7f : 4f + 1.5f * pin.Depth, held ? 0.2f : 0.12f);
+            CameraShake.Add(held ? 0.5f : 0.12f);
+            if (half)
+            {
+                // It gives a dull knock and no more, and a light runs over to the one that is still to do.
+                BossSounds.Do(lib => lib.WrightPinHalf, at);
+                _pinGlows[index].Burst(at, _pins[1 - index].Eye);
+            }
+            else if (held)
             {
                 BossSounds.Do(lib => lib.WrightPinFast, at, 1f);
                 _dust.Ring(Ground(pin.Position), 1.6f, 20, 0.42f);
@@ -337,7 +375,7 @@ namespace Echo.Bosses
             int alive = 0;
             foreach (BossTarget one in _seen)
             {
-                _targets.Add(new BossTarget(one.Id, one.Position - Vector3.up * _middle.y, one.Alive, one.Plunging));
+                _targets.Add(new BossTarget(one.Id, one.Position - Vector3.up * _middle.y, one.Alive, one.Plunging, one.Drinking));
                 alive += one.Alive ? 1 : 0;
             }
 
@@ -347,9 +385,19 @@ namespace Echo.Bosses
             _brain.Fighters = Difficulty.Bodies(alive);
             _before = _brain.PhaseTime;
             WrightPhase was = _brain.Phase;
+            if (_brain.EchoDoes != WrightEchoDoes.Nothing && _memory.IsBroken(0))
+            {
+                _brain.EchoBroke();
+            }
+
             foreach (WrightStrike strike in _brain.Tick(dt, _targets))
             {
                 Strike(players[strike.Id], strike);
+            }
+
+            if (_strain.IsDue && _brain.Strain())
+            {
+                _strain.Spend();
             }
 
             Hear(was);
@@ -365,20 +413,27 @@ namespace Echo.Bosses
             WrightMove move = strike.Blow switch
             {
                 WrightBlow.Pin => _config.Cast,
-                WrightBlow.Line => _config.Round,
-                WrightBlow.Body => _brain.Phase == WrightPhase.Zip ? _config.Zip : _config.Round,
+                WrightBlow.Hook => _config.Drop,
+                WrightBlow.Line => _brain.Phase == WrightPhase.Low ? _config.Low : _brain.Phase == WrightPhase.Span ? _config.Span : _config.Round,
+                WrightBlow.Body => _brain.Phase == WrightPhase.Zip ? _config.Zip : _brain.Phase == WrightPhase.Swing ? _config.Swing : _config.Round,
                 WrightBlow.Ripple => _config.Ripple,
                 WrightBlow.Dragged => _config.Haul,
                 WrightBlow.Cuff => _config.Cuff,
                 _ => _config.Shove,
             };
-            bool turned = strike.Blow == WrightBlow.Pin || strike.Blow == WrightBlow.Cuff;
-            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(move.Damage), way, move.Knockback, parryable: turned, parried: turned ? Parried : (Action)null, throws: !turned, from: Ground(strike.From)));
+            bool turned = strike.Blow == WrightBlow.Pin || strike.Blow == WrightBlow.Cuff || strike.Blow == WrightBlow.Hook;
+            Action answer = !turned ? null : strike.ByEcho ? EchoParried : (Action)Parried;
+            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(move.Damage) * (strike.ByEcho ? _config.EchoShare : 1f), way, move.Knockback, parryable: turned, parried: answer, throws: !turned, from: Ground(strike.From)));
         }
 
         void Parried()
         {
             WrightPinBody pin = _pins[0];
+            if (_brain.EchoDoes == WrightEchoDoes.Runs)
+            {
+                _memory.Break(0); // what it was running to catch comes back at both
+            }
+
             if (!_brain.Parried())
             {
                 // Only the blow is stopped.
@@ -389,7 +444,7 @@ namespace Echo.Bosses
         /// <summary>Nobody stands inside it; whoever it runs or flies into is struck instead.</summary>
         void KeepClear(IReadOnlyList<PlayerController> players)
         {
-            if (_brain.Mowing || _brain.Flying || IsBeaten)
+            if (_brain.Mowing || _brain.Flying || _brain.SpanRuns || _brain.Swings || _brain.Lift > 1.2f || IsBeaten)
             {
                 return;
             }
@@ -418,7 +473,8 @@ namespace Echo.Bosses
         void Hear(WrightPhase was)
         {
             Vector3 here = transform.position;
-            if (_brain.Phase != was)
+            bool oncemore = _brain.PhaseTime <= 0f && _before > 0f; // the same again, straight after itself
+            if (_brain.Phase != was || oncemore)
             {
                 _clock = 0f;
                 float pitch = _brain.Phase switch
@@ -432,6 +488,10 @@ namespace Echo.Bosses
                     WrightPhase.Cuff => 1.22f,
                     WrightPhase.CuffBack => 1.3f,
                     WrightPhase.Shove => 1.16f,
+                    WrightPhase.Swing => 0.8f,
+                    WrightPhase.Drop => 1.04f,
+                    WrightPhase.Low => 0.9f,
+                    WrightPhase.Span => 0.92f,
                     _ => 0f,
                 };
                 if (pitch > 0f)
@@ -448,6 +508,10 @@ namespace Echo.Bosses
                         BossSounds.Do(lib => lib.WrightDrum, here, 1f);
                         BossSounds.Do(lib => lib.WrightBreath, here, 1f);
                         _spinning = 1400f;
+                        break;
+                    case WrightPhase.Hoist:
+                    case WrightPhase.Fall:
+                        HearUp(_brain.Phase);
                         break;
                     case WrightPhase.Reel:
                         BossSounds.Do(lib => lib.ShieldCrack, here, 0.9f);
@@ -469,8 +533,32 @@ namespace Echo.Bosses
                 }
             }
 
+            if (_brain.HoldsBack != _holds)
+            {
+                _holds = _brain.HoldsBack;
+                if (_holds)
+                {
+                    BossSounds.Do(lib => lib.WrightStrain, here, 0.7f, 1.3f);
+                }
+            }
+
+            if (_brain.TearsLoose != _tears)
+            {
+                _tears = _brain.TearsLoose;
+                if (_tears)
+                {
+                    // It has had enough of this, and shakes off whoever cuts at it.
+                    BossSounds.Do(lib => lib.WrightPinTorn, here, 1f, 0.8f);
+                    BossSounds.Do(lib => lib.WrightDrum, here, 1f, 1.2f);
+                    _dust.Ring(here, 2.6f, 24, 0.44f);
+                    _spinning = 1400f;
+                    CameraShake.Add(0.4f);
+                }
+            }
+
             foreach (WrightEvent one in _brain.Events)
             {
+                HearMore(one);
                 switch (one)
                 {
                     case WrightEvent.Thrown:
@@ -502,19 +590,16 @@ namespace Echo.Bosses
                         CameraShake.Add(0.2f);
                         break;
                     case WrightEvent.RippleBurst:
-                        foreach (WrightPin pin in _brain.Pins)
-                        {
-                            if (pin.Holds)
-                            {
-                                _dust.Ring(Ground(pin.Position), _config.RippleBurst, 20, 0.42f);
-                            }
-                        }
-
+                        _dust.Ring(Ground(_brain.LastBurst), _config.RippleBurst, 20, 0.42f);
                         BossSounds.Do(lib => lib.WrightTaut, here, 0.8f, 0.9f);
                         break;
                     case WrightEvent.TurnedBack:
                         BossSounds.Warn(lib => lib.WrightTell, here, 1f, 0.95f);
-                        _dust.Fan(here, Ahead, 50f, 1.8f, 12, 0.4f);
+                        if (!_brain.IsUp)
+                        {
+                            _dust.Fan(here, Ahead, 50f, 1.8f, 12, 0.4f);
+                        }
+
                         break;
                     case WrightEvent.Struck:
                         bool low = _brain.Phase == WrightPhase.Zip;
@@ -561,6 +646,7 @@ namespace Echo.Bosses
 
             _dustClock = 0f;
             Vector3 feet = Ground(_brain.Position);
+            StirMore(feet);
             if (_brain.Mowing)
             {
                 _dust.Throw(feet, feet - Ahead * Random.Range(0.6f, 1.3f) + Vector3.up * 0.15f, 0.42f, 0.55f);
@@ -626,10 +712,14 @@ namespace Echo.Bosses
                 return;
             }
 
-            _clock += dt;
-            transform.SetPositionAndRotation(Ground(_brain.Position), Quaternion.LookRotation(Ahead));
+            _clock += dt * _brain.Pace;
+            transform.SetPositionAndRotation(Ground(_brain.Position) + Vector3.up * _brain.Lift, Quaternion.LookRotation(Ahead) * Sway);
             Pose(dt);
+            Transform head = Eye;
+            head.rotation = Quaternion.AngleAxis(_brain.HeadTurn, Vector3.up) * head.rotation;
+            ShowEcho(dt);
             PlacePins(dt);
+            PlaceEnds(dt);
             float reach = 0f;
             for (int i = 0; i < _pins.Length; i++)
             {
@@ -649,7 +739,7 @@ namespace Echo.Bosses
                 DrawLine(i, dt);
             }
 
-            bool throws = _brain.Phase == WrightPhase.Cast || _brain.Phase == WrightPhase.CastAgain;
+            bool throws = _brain.Phase == WrightPhase.Cast || _brain.Phase == WrightPhase.CastAgain || _brain.Phase == WrightPhase.Drop || _brain.Phase == WrightPhase.Span;
             WrightPinBody mine = _pins[throws ? _brain.Throwing : 0];
             ParryCue.Show(_glint, throws ? mine.Eye : mine.Tip, BossNumbers.RealTime(_brain.TimeToParry, _brain.Tell), _config.ParryCueTime, throws ? transform.position + Vector3.up * 1.8f : mine.Eye);
             WarnOfHeavy();
@@ -673,7 +763,8 @@ namespace Echo.Bosses
                 at = chest;
                 if (line >= 0)
                 {
-                    Vector3 pin = Ground(_brain.Pins[line].Position), way = Ground(_brain.Position) - pin;
+                    bool high = line >= CablewrightBrain.EndLines;
+                    Vector3 pin = Ground(high ? _brain.Ends[line - CablewrightBrain.EndLines].Position : _brain.Pins[line].Position), way = Ground(high ? _brain.Hook : _brain.Position) - pin;
                     float along = Vector3.Distance(new Vector3(target.Position.x, _middle.y, target.Position.z), pin);
                     at = pin + Vector3.ClampMagnitude(way.normalized * along, way.magnitude) + Vector3.up * SignOverLine;
                 }
@@ -685,6 +776,9 @@ namespace Echo.Bosses
         /// <summary>It is gone. Pins that stick stay where they stand, and what it held of the lines drops to the floor.</summary>
         void FallDown(float dt)
         {
+            HideEnds();
+            DimPins();
+            ShowEcho(dt);
             for (int i = 0; i < _pins.Length; i++)
             {
                 bool stays = _brain.Pins[i].Holds;
@@ -725,6 +819,22 @@ namespace Echo.Bosses
                         Transform hand = _bone[i == 0 || _brain.Phase == WrightPhase.CastAgain ? "Pin" : "PinB"];
                         body.Carry(hand.position, hand.TransformDirection(_down));
                         break;
+                    case PinState.Flying when _brain.Phase == WrightPhase.Drop:
+                        Vector3 down = Ground(pin.Position) + Vector3.up * _brain.HookHeight - _bone["Hand_r"].position;
+                        body.Carry(Ground(pin.Position) + Vector3.up * (_brain.HookHeight + 0.95f), down.sqrMagnitude > 0.01f ? (down.normalized + Vector3.down).normalized : Vector3.down);
+                        break;
+                    case PinState.Caught:
+                        if (_brain.EchoDoes == WrightEchoDoes.Holds)
+                        {
+                            Transform held = _memory.Part(0, _bone["Pin"]);
+                            body.Carry(held.position, held.TransformDirection(_down));
+                        }
+                        else
+                        {
+                            body.Carry(Ground(pin.Position) + Vector3.up * 0.24f, -home);
+                        }
+
+                        break;
                     case PinState.Flying:
                         float left = Mathf.Clamp01(pin.Left / 6f);
                         body.Carry(Ground(pin.Position) - new Vector3(pin.Way.x, 0f, pin.Way.y) * 0.6f + Vector3.up * Mathf.Lerp(0.95f, 1.6f, left),
@@ -739,10 +849,18 @@ namespace Echo.Bosses
                             body.Shake(home);
                             BossSounds.Do(lib => lib.WrightStrain, transform.position, 0.8f);
                         }
+                        else if (pin.State == PinState.Nailed && _brain.HalfNailed && Mathf.Repeat(_clock, 0.7f) < dt)
+                        {
+                            // Alone it can hardly hold him.
+                            body.Shake(home * 0.5f);
+                            BossSounds.Do(lib => lib.WrightStrain, body.Eye, 0.35f, 1.35f);
+                        }
 
-                        body.Stand(Ground(pin.Position), home, pin.Depth, pin.State == PinState.Stuck && _brain.Fighting, dt);
+                        body.Stand(Ground(pin.Position), home, pin.Depth, pin.State == PinState.Stuck && _brain.Fighting && !_brain.IsUp, dt);
                         break;
                 }
+
+                _pinGlows[i].Tick(dt, _brain.HalfNailed && pin.State == PinState.Stuck, body.Eye + Vector3.up * 0.25f, 0.35f, false);
             }
         }
 
@@ -770,7 +888,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            bool pulls = _brain.Phase == WrightPhase.Round || _brain.Phase == WrightPhase.Zip || _brain.Phase == WrightPhase.Haul || _brain.Phase == WrightPhase.Nailed || pin.State == PinState.Flying;
+            bool pulls = _brain.Phase == WrightPhase.Round || _brain.Phase == WrightPhase.Zip || _brain.Phase == WrightPhase.Haul || _brain.Phase == WrightPhase.Nailed || pin.State == PinState.Flying || pin.State == PinState.Caught;
             if (index == 0)
             {
                 _tight = Mathf.MoveTowards(_tight, pulls ? 1f : 0f, 4f * dt);
@@ -779,7 +897,7 @@ namespace Echo.Bosses
             Vector3 from = two || pin.State == PinState.Flying ? hand.position : left.position;
             Vector3 way = from - eye;
             float far = new Vector2(way.x, way.z).magnitude;
-            bool mows = _brain.Phase == WrightPhase.Round;
+            bool caught = pin.State == PinState.Caught, mows = _brain.Phase == WrightPhase.Round || caught;
             int steps = Mathf.Clamp(Mathf.CeilToInt(far / 0.3f), 2, 90);
             for (int i = 0; i <= steps; i++)
             {
@@ -791,12 +909,13 @@ namespace Echo.Bosses
                 {
                     // Its own weight pulls it down to the height of a knee, right up to where the arms hold it.
                     height = Mathf.Min(height, Mathf.Lerp(from.y - _middle.y, KneeHigh, Mathf.Clamp01(near / 1.5f)));
+                    height = caught ? Mathf.Min(height, Mathf.Lerp(eye.y - _middle.y, KneeHigh, Mathf.Clamp01((far - near) / 1.5f))) : height;
                     height = Mathf.Max(height, Mathf.Min(KneeHigh, at.y - _middle.y) - 0.04f);
                 }
 
                 foreach (WrightHump hump in _brain.Humps)
                 {
-                    float off = (near - hump.Gone) / 0.62f;
+                    float off = Vector2.Distance(new Vector2(at.x, at.z), hump.At) / 0.62f;
                     height += hump.Pin == index ? 1.05f * Mathf.Exp(-off * off) : 0f;
                 }
 
@@ -930,7 +1049,23 @@ namespace Echo.Bosses
                     }
 
                     break;
+                case WrightPhase.Cuff:
+                    Take("Cuff", t, Fade, dt);
+                    if (_brain.HoldsBack)
+                    {
+                        // Wound up to the last, and it trembles with it.
+                        _bone["Torso"].localRotation *= Quaternion.Euler(0f, 1.6f * Mathf.Sin(Time.time * 60f), 0f);
+                    }
+
+                    break;
                 case WrightPhase.CuffBack: Take("CuffBack", t, 0.06f, dt); break;
+                case WrightPhase.Hoist:
+                case WrightPhase.Hang:
+                case WrightPhase.Swing:
+                case WrightPhase.Drop:
+                case WrightPhase.Low:
+                case WrightPhase.Fall: PoseUp(t, dt); break;
+                case WrightPhase.Span: PoseSpan(t, dt); break;
                 case WrightPhase.Nailed:
                     bool both = _brain.Pins[0].Holds && _brain.Pins[1].Holds;
                     if (t < _take["Nailed"].length)
@@ -944,8 +1079,9 @@ namespace Echo.Bosses
 
                     break;
                 case WrightPhase.Beaten: Take("LetGo", _clock, Fade, dt); break;
+                case WrightPhase.Fallen:
                 case WrightPhase.Reel: Take("Reel", t * _take["Reel"].length / Mathf.Max(0.1f, _brain.OpenLength), 0.05f, dt); break;
-                default: Take(_brain.Phase.ToString(), t, Fade, dt); break; // Entrance, Ripple, Cuff, Shove, Gather
+                default: Take(_brain.Phase.ToString(), t, Fade, dt); break; // Entrance, Ripple, Shove, Gather
             }
         }
 

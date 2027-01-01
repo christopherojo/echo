@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c85265fd51bd68f4bae39bcc6c121231, type: 3}
   m_Name: MillHare
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.MillHareConfig
-  MaxHealth: 280
+  MaxHealth: 420
   GuardedShare: 0.5
   ShedAt: 0.5
   BodyRadius: 0.8
@@ -52,12 +52,12 @@ MonoBehaviour:
   SmallRecover: 0.22
   VaultPast: 2.3
   VaultHeight: 2.8
-  KickRange: 3.5
-  KickHalfAngle: 45
+  KickRange: 3
+  KickHalfAngle: 38
   KickDamage: 16
   KickKnockback: 15
-  BoxRange: 3.2
-  BoxHalfAngle: 45
+  BoxRange: 2.75
+  BoxHalfAngle: 35
   BoxStep: 0.8
   BoxTurn: 140
   JabDamage: 10
@@ -70,12 +70,12 @@ MonoBehaviour:
   HaymakerRush: 14
   HaymakerTurn: 150
   HaymakerStep: 1.8
-  HaymakerRange: 3.3
-  HaymakerHalfAngle: 38
+  HaymakerRange: 2.9
+  HaymakerHalfAngle: 34
   HaymakerDamage: 18
   HaymakerKnockback: 13
   HaymakerReel: 3.2
-  SweepRange: 3
+  SweepRange: 2.9
   SweepClears: 0.6
   SweepDamage: 14
   SweepKnockback: 11
@@ -97,7 +97,7 @@ MonoBehaviour:
   ChargeNear: 6
   ChargeTime: 0.3
   CircleAngle: 130
-  FarDistance: 8
+  FarDistance: 6.5
   FarTime: 2.2
   ReelTime: 2.5
   ShedRadius: 2.8

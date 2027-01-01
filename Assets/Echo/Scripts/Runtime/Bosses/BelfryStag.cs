@@ -15,9 +15,10 @@ namespace Echo.Bosses
     /// The Belfry Stag in the scene: runs the <see cref="StagBrain"/>, poses the model and its echoes from the clips, and hits
     /// through the players' normal defence. What the wood does for it is shown by the <see cref="StagGrove"/>. Nothing is drawn
     /// on the ground but the shade of what is in the air over it (D49). Blows from the front ring on its rack and smashes from
-    /// the air on its bells, until it is open; the star in its flank takes the most.
+    /// the air on its bells, until it is open; the star in its flank takes the most. What an echo of a player strikes counts more: neither
+    /// rack nor bells hold it off, it even meets the stag in a run or a leap, and enough of its blows make it stand open (N427).
     /// </summary>
-    public sealed class BelfryStag : MonoBehaviour, IHittable
+    public sealed class BelfryStag : MonoBehaviour, IHittable, IBossNotice
     {
         [SerializeField] StagConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
@@ -55,8 +56,14 @@ namespace Echo.Bosses
         /// <summary>From its last blow until its fall is over and it bursts, and until the crown's piece lies there in plain sight (s).</summary>
         const float FallTime = 1.65f, CrownTime = 2.3f;
 
-        /// <summary>An echo is there at once when it runs, not a moment before (s).</summary>
-        const float EchoForms = 0.1f;
+        /// <summary>An echo takes shape within this time, long before it runs or swings (s).</summary>
+        const float EchoForms = 0.35f;
+
+        /// <summary>It rears about its fore hooves: they stand this far ahead of its middle (m).</summary>
+        const float ForeHooves = 0.94f;
+
+        /// <summary>The splinters that echoes leave on it circle its body this far out (m).</summary>
+        const float StrainReach = 1.9f;
 
         /// <summary>A parry that only holds its rack off throws its head back this far (degrees), and it swings on after this long (s).</summary>
         const float JoltAngle = 24f, JoltTime = 0.32f;
@@ -73,6 +80,9 @@ namespace Echo.Bosses
             public GameObject Body;
             public ClipPoser Poser;
             public Renderer[] Renderers;
+            public Transform Neck, Head, Lantern;
+            public MemoryBody Struck;
+            public bool Swings;
             public readonly MaterialPropertyBlock Block = new MaterialPropertyBlock();
         }
 
@@ -87,8 +97,13 @@ namespace Echo.Bosses
         ClipPoser _poser;
         HitReel _reel;
         DustCloud _dust;
-        StarFlash _glint, _heavy, _echoHeavy;
-        Transform _neck;
+        StarFlash _glint, _heavy, _echoHeavy, _echoGlint;
+        StagBriars _briars;
+        BossStrain _strain;
+        Transform _neck, _head;
+        Vector3 _modelAt;
+        Quaternion _modelFaces;
+        bool _tore;
         float _jolt;
         FallShade _shade;
         float _floor;
@@ -112,6 +127,9 @@ namespace Echo.Bosses
         public float Floor => _floor;
         public bool IsBeaten => _brain.Phase == StagPhase.Kneel;
         public bool IsGuest => _isGuest;
+
+        /// <summary>What it looks out of: its head.</summary>
+        public Transform Eye => _head;
         public bool HasPendingCrownDrop => _crownDrop != null && !_crownDrop.IsCollected;
 
         /// <summary>Players it has caught, itself or its echoes or the wood, for tests and tuning.</summary>
@@ -131,6 +149,7 @@ namespace Echo.Bosses
             _floor = transform.position.y;
             _court = new StagCourt(_middle, _radius, _posts, _postRadius);
             _brain = new StagBrain(_config, _court);
+            _brain.Thorns.Floor = _floor;
             _health = new Health(_config.MaxHealth);
             _progress = new BossProgress(_config.Stages);
             foreach (AnimationClip clip in _clips)
@@ -145,7 +164,13 @@ namespace Echo.Bosses
             _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
             _heavy = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Ember);
             _echoHeavy = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Ember);
-            _neck = System.Array.Find(_animator.GetComponentsInChildren<Transform>(), bone => bone.name == "neck");
+            _echoGlint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
+            _neck = Bone(_animator.gameObject, "neck");
+            _head = Bone(_animator.gameObject, "head");
+            _modelAt = _animator.transform.localPosition;
+            _modelFaces = _animator.transform.localRotation;
+            _strain = BossStrain.On(Bone(_animator.gameObject, "body"), StrainReach, () => _joinManager.Players.Count);
+            _briars = new StagBriars(_brain.Thorns, _config, transform.parent, _debrisMaterial, _dust, _floor);
             _shade = new FallShade(_shadeMaterial, "Stag's Shade");
             for (int i = 0; i < _echoes.Length; i++)
             {
@@ -163,15 +188,26 @@ namespace Echo.Bosses
             body.name = $"Echo {index + 1}";
             body.SetActive(true);
             var echo = new Echo { Body = body, Poser = new ClipPoser(body.GetComponentInChildren<Animator>(), body.name), Renderers = body.GetComponentsInChildren<Renderer>() };
+            echo.Neck = Bone(body, "neck");
+            echo.Head = Bone(body, "head");
+            echo.Lantern = Bone(body, _lanterns[1].name);
+            echo.Struck = MemoryBody.On(body.transform, 1.3f, 3.6f, () =>
+            {
+                _brain.Wood.Break(index);
+                _strain.StrikeMemory();
+            });
             echo.Poser.Pose(Clip("Scrape"), 0f);
             body.SetActive(false);
             return echo;
         }
 
+        static Transform Bone(GameObject body, string name) => System.Array.Find(body.GetComponentsInChildren<Transform>(true), bone => bone.name == name);
+
         void OnDestroy()
         {
             _poser?.Destroy();
             _shade?.Remove();
+            _briars?.Destroy();
             foreach (Echo echo in _echoes)
             {
                 echo?.Poser.Destroy();
@@ -210,6 +246,7 @@ namespace Echo.Bosses
             _progress.Lost(_health.Fraction);
             _health.Restore();
             _reel.Clear();
+            _strain.Clear();
             _jolt = 0f;
             if (_shatter != null)
             {
@@ -230,17 +267,34 @@ namespace Echo.Bosses
 
         // ---- Swords ---------------------------------------------------------------------------------------------------------
 
+        /// <summary>In a leap it is too high for a sword, but not for an echo that is there already.</summary>
+        public bool IsHitBy(in HitInfo hit) => _brain.IsThere || hit.IsEcho && _brain.IsBeyondSwords;
+
         public bool ReceiveHit(in HitInfo hit)
         {
-            if (!_brain.IsThere)
+            if (!IsHitBy(hit))
             {
                 return false;
             }
 
+            _strain.Strike(hit);
+            if (_brain.IsBeyondSwords)
+            {
+                // Met on its way, it runs right into it.
+                _strain.Strike(hit);
+            }
+
             bool fromAbove = hit.Kind == AttackKind.AerialHeavy;
-            float damage = hit.Damage * _brain.Share(new Vector2(-hit.Direction.x, -hit.Direction.z), fromAbove);
+            float damage = hit.Damage * _brain.Share(new Vector2(-hit.Direction.x, -hit.Direction.z), fromAbove, hit.IsEcho), taken = BossNumbers.Taken(damage);
+            if (taken < _health.Max)
+            {
+                // Only a test strikes harder than that, to have it over with. The last blow takes all there is, or a hair of it would be left for good.
+                float share = _brain.Bears(taken / _health.Max);
+                taken = share < _brain.HealthLeft ? share * _health.Max : _health.Current;
+            }
+
             Vector3 at = transform.position + Vector3.up * (fromAbove ? 3.6f : 2f) - hit.Direction * 1.2f;
-            if (damage <= 0f)
+            if (taken < 0.05f)
             {
                 _rang = true;
                 _rangAt = at;
@@ -250,7 +304,6 @@ namespace Echo.Bosses
 
             _counted = true;
             float beforeHealth = _health.Current;
-            float taken = BossNumbers.Taken(damage);
             bool knelt = _health.Damage(taken);
             global::Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, knelt, boss: true);
             SwordSounds.Hit(hit, at);
@@ -264,6 +317,7 @@ namespace Echo.Bosses
             {
                 SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
                 _brain.Kneel();
+                _strain.Clear();
                 _bar.Hide();
                 CameraShake.Add(0.8f);
                 ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 3f, Vector3.up, Violet, Gold, 44, 9f, 0.28f);
@@ -302,6 +356,11 @@ namespace Echo.Bosses
             IReadOnlyList<PlayerController> players = _joinManager.Players;
             PartyFight.Collect(players, _targets);
             Listen(players);
+            if (_strain.IsDue && _brain.Yield())
+            {
+                _strain.Spend();
+            }
+
             float dt = BossNumbers.Clock(_reel.Tick(Time.deltaTime), _brain.Tell);
             foreach (StagHit hit in _brain.Tick(dt, _targets))
             {
@@ -315,6 +374,7 @@ namespace Echo.Bosses
             }
 
             Hear();
+            TearLoose();
 
             // The wood does not stop because a sword bit.
             foreach (StagHit hit in _brain.TickWood(Time.deltaTime, _targets))
@@ -336,7 +396,11 @@ namespace Echo.Bosses
                 Vector2 at = PlantedEchoes.Flat(echo);
                 if ((at - _middle).magnitude < _radius && echo.transform.position.y < _floor + 2.5f)
                 {
-                    _brain.Heard(at);
+                    if (_brain.Heard(at))
+                    {
+                        // Or it would run at a place where nothing is left.
+                        echo.StandAsBait(_config.BaitHeard);
+                    }
                 }
             }
         }
@@ -356,13 +420,17 @@ namespace Echo.Bosses
                 StagBlow.Landing => (_config.LandDamage, _config.SlamKnockback),
                 StagBlow.Toss => (_config.TossDamage, _config.TossKnockback),
                 StagBlow.Kick => (_config.KickDamage, _config.KickKnockback),
+                StagBlow.Thorn => (_config.ThornDamage, _config.ThornKnockback),
+                StagBlow.EchoRake => (_config.EchoDamage, _config.RakeKnockback),
                 _ => (_config.RunDamage, _config.RunKnockback),
             };
             HitsDealt++;
             HitsBy[(int)hit.Blow]++;
-            bool rack = hit.Blow == StagBlow.Rake;
             damage *= _brain.Together ? 1f : _config.AloneDamage;
-            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(damage), new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, parryable: rack, parried: rack ? _brain.Parried : (System.Action)null, throws: true, from: transform.position));
+            int echo = hit.Echo;
+            Vector3 from = echo >= 0 ? Ground(_brain.Wood.Echo(echo).From) : transform.position;
+            System.Action parried = hit.Blow == StagBlow.Rake ? _brain.Parried : echo >= 0 ? () => _brain.Wood.Break(echo) : (System.Action)null;
+            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(damage), new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, parryable: parried != null, parried: parried, throws: hit.Blow != StagBlow.Thorn, from: from));
         }
 
         /// <summary>Nobody stands inside it while it is on the ground. A run throws people aside by itself, and once it has burst there is nothing left to stand in (N312).</summary>
@@ -446,7 +514,7 @@ namespace Echo.Bosses
                     _bait = _planted.Nearest(one.At, 6f);
                     if (_bait != null)
                     {
-                        _bait.Linger(_config.ScrapeTime + 1f);
+                        _bait.StandAsBait(_config.ScrapeTime + 1f);
                     }
 
                     break;
@@ -464,6 +532,27 @@ namespace Echo.Bosses
                     _jolt = JoltTime;
                     CameraShake.Add(0.2f);
                     ShardBurst.Spawn(_debrisMaterial, _lanterns[1].position, Vector3.up * 0.6f, Gold, Color.white, 10, 5f, 0.12f);
+                    break;
+                case StagEventKind.Sown:
+                    BossSounds.Do(lib => lib.RootTear, at, 0.9f, 1.1f);
+                    CameraShake.Add(0.3f);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.2f, new Vector3(_brain.Forward.x, 0.8f, _brain.Forward.y), Dust, DustShade, 16, 7f, 0.22f);
+                    GreenCore.Spill(_debrisMaterial, at + Vector3.up * 0.2f, new Vector3(_brain.Forward.x, 0.8f, _brain.Forward.y), 2, 6f, 0.18f);
+                    break;
+                case StagEventKind.Dug:
+                    BossSounds.Warn(lib => lib.WoodTell, at, 1f, 0.65f);
+                    CameraShake.Add(0.25f);
+                    _dust.Ring(at, 2f, 20, 0.45f);
+                    break;
+                case StagEventKind.Heaved:
+                    BossSounds.Do(lib => lib.RootTear, at, 1f, 0.9f);
+                    CameraShake.Add(0.55f);
+                    _dust.Fan(at - new Vector3(_brain.Forward.x, 0f, _brain.Forward.y) * 1.6f, new Vector3(_brain.Forward.x, 0f, _brain.Forward.y), 40f, 3.4f, 18, 0.5f);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.3f, Vector3.up, Dust, DustShade, 22, 8f, 0.24f);
+                    break;
+                case StagEventKind.Parted:
+                    BossSounds.Warn(lib => lib.BellHollow, at, 0.9f, 0.75f);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 2f, Vector3.up, Violet, Color.white, 18, 5f, 0.2f);
                     break;
                 case StagEventKind.Rang:
                     BossSounds.Warn(lib => lib.StagPeal, at);
@@ -487,8 +576,9 @@ namespace Echo.Bosses
                 switch (_phaseHeard)
                 {
                     case StagPhase.Rake:
-                        BossSounds.Warn(lib => lib.StagRakeTell, transform.position);
+                        BossSounds.Warn(lib => lib.StagRakeTell, transform.position, 1f, _brain.Attack == StagAttack.Sow ? 0.88f : 1f);
                         break;
+                    case StagPhase.Snare:
                     case StagPhase.Slam:
                     case StagPhase.Stomp:
                         BossSounds.Warn(lib => lib.StagRakeTell, transform.position, 1f, 0.8f);
@@ -511,6 +601,21 @@ namespace Echo.Bosses
                     BossSounds.Do(lib => lib.StagRake, transform.position);
                 }
             }
+        }
+
+        /// <summary>It has had enough of standing there: from now on it thrashes, and everybody sees and hears that it is over.</summary>
+        void TearLoose()
+        {
+            bool tears = _brain.IsTearingLoose;
+            if (tears && !_tore)
+            {
+                BossSounds.Warn(lib => lib.StagTearLoose, transform.position);
+                CameraShake.Add(0.5f);
+                _dust.Ring(Ground(_brain.Position), 4f, 34, 0.55f);
+                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 2.4f, Vector3.up, Moss, Gold, 20, 7f, 0.2f);
+            }
+
+            _tore = tears;
         }
 
         void Stir(float dt)
@@ -580,6 +685,10 @@ namespace Echo.Bosses
                 case StagPhase.Kick when t > 0.5f && t < 0.6f:
                     _dust.Fan(at - ahead * 1.4f, -ahead, _config.KickAngle, _config.KickReach - 1.4f, 18, 0.55f);
                     break;
+                case StagPhase.Snare when t > StagBrain.SnareDown && t < StagBrain.SnareUp:
+                    // Its rack works in the earth.
+                    _dust.Scuff(at + ahead * 3.4f + right * Random.Range(-1.6f, 1.6f), 0.8f, 2, 0.4f);
+                    break;
                 case StagPhase.Toss when t > 0.36f && t < 0.46f:
                     _dust.Fan(at + ahead * 1.6f, ahead, 40f, 3f, 12, 0.45f);
                     break;
@@ -623,7 +732,7 @@ namespace Echo.Bosses
         void Present(float dt)
         {
             transform.SetPositionAndRotation(Ground(_brain.Position) + Vector3.up * _brain.Height, Quaternion.Euler(0f, _brain.Heading, 0f));
-            _touchable.enabled = _brain.IsThere;
+            _touchable.enabled = _brain.IsThere || _brain.IsBeyondSwords;
             float t = _brain.PhaseTime;
             switch (_brain.Phase)
             {
@@ -675,7 +784,12 @@ namespace Echo.Bosses
                     Pose("Snag", t * 4f / _brain.OpenFor, 0.03f, dt);
                     break;
                 case StagPhase.Rake:
-                    Pose(_brain.RakesTwice ? "RakeTwice" : "Rake", t, 0.12f, dt);
+                    // Held back, its rack trembles at its side.
+                    bool held = _brain.Holds > 0f && t > StagSwing.Drawn && _brain.RakeClock <= StagSwing.Drawn;
+                    Pose(_brain.RakesTwice ? "RakeTwice" : "Rake", _brain.RakeClock + (held ? 0.012f * Mathf.Sin(t * 70f) : 0f), 0.12f, dt);
+                    break;
+                case StagPhase.Snare:
+                    Pose("Toss", Dug(t), 0.14f, dt);
                     break;
                 case StagPhase.Slam:
                     Pose("Slam", t, 0.12f, dt);
@@ -720,32 +834,89 @@ namespace Echo.Bosses
                     break;
             }
 
+            Rear();
+            Lower(_neck, _head, _config.RakeBow * Bows());
             Jolt(dt);
             Cue();
             CueHeavy();
             ShowShade();
             ShowEchoes(dt);
+            _briars.Show(dt);
+        }
+
+        /// <summary>The clip of its toss, drawn out: the rack goes down, works in the earth, and comes up as fast as ever.</summary>
+        static float Dug(float t)
+        {
+            const float Down = 9 / 30f, Up = 11 / 30f;
+            return t < StagBrain.SnareDown ? Down * Mathf.SmoothStep(0f, 1f, t / StagBrain.SnareDown)
+                : t < StagBrain.SnareUp ? Mathf.Lerp(Down, Up, (t - StagBrain.SnareDown) / (StagBrain.SnareUp - StagBrain.SnareDown)) + 0.01f * Mathf.Sin(t * 60f)
+                : Up + t - StagBrain.SnareUp;
+        }
+
+        /// <summary>Its hind hooves are drawn higher than anybody's head. It rears about its fore hooves as it kicks, and they come at people.</summary>
+        void Rear()
+        {
+            float t = _brain.PhaseTime, share = _brain.Phase == StagPhase.Kick ? Eased(12 / 30f, 16 / 30f, t) * (1f - Eased(20 / 30f, 27 / 30f, t)) : 0f;
+            Quaternion rears = Quaternion.AngleAxis(-_config.KickRears * share, Vector3.right);
+            var about = new Vector3(0f, 0f, ForeHooves);
+            _animator.transform.SetLocalPositionAndRotation(about + rears * (_modelAt - about), rears * _modelFaces);
+        }
+
+        /// <summary>How far its head is down (0 to 1): while it swings its rack, or that would go over people, and while that is in the earth.</summary>
+        float Bows()
+        {
+            float t = _brain.PhaseTime, rake = _brain.RakeClock;
+            return _brain.Phase switch
+            {
+                StagPhase.Rake => Bow(rake, StagSwing.To(_brain.RakesTwice ? 1 : 0)),
+                StagPhase.Snare => Eased(0f, StagBrain.SnareDown, t) * (1f - Eased(StagBrain.SnareUp, StagBrain.SnareUp + 0.12f, t)),
+                _ => 0f,
+            };
+        }
+
+        static float Bow(float t, float until) => Eased(0.15f, 0.5f, t) * (1f - Eased(until, until + 0.35f, t));
+        static float Eased(float from, float to, float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, t));
+
+        /// <summary>The neck turns down so that the head goes the way of the earth.</summary>
+        static void Lower(Transform neck, Transform head, float angle)
+        {
+            if (angle <= 0f || neck == null || head == null)
+            {
+                return;
+            }
+
+            Vector3 ahead = Vector3.ProjectOnPlane(head.position - neck.position, Vector3.up);
+            neck.Rotate(Vector3.Cross(Vector3.up, ahead).normalized, angle, Space.World);
         }
 
         /// <summary>The first part of a clip as it is, the rest over as long as it takes here.</summary>
         static float Stretched(float t, float asDrawn, float takes, float drawn) => t < asDrawn ? t : Mathf.Lerp(asDrawn, drawn, (t - asDrawn) / Mathf.Max(0.05f, takes - asDrawn));
 
-        /// <summary>A glint on its rack just before it can be parried.</summary>
+        /// <summary>A glint on its rack just before it can be parried, and on that of an echo that swings it once more.</summary>
         void Cue()
         {
-            float soonest = 0f;
+            float soonest = 0f, echoes = 0f;
+            int swings = 0;
             foreach (BossTarget target in _targets)
             {
-                float time = target.Alive ? _brain.TimeToRack(target.Position) : -1f;
-                if (time > 0f && (soonest <= 0f || time < soonest))
+                if (!target.Alive)
                 {
-                    soonest = time;
+                    continue;
+                }
+
+                float time = _brain.TimeToRack(target.Position), again = _brain.Wood.TimeToEchoRack(target.Position, out int which);
+                soonest = time > 0f && (soonest <= 0f || time < soonest) ? time : soonest;
+                if (again > 0f && (echoes <= 0f || again < echoes))
+                {
+                    echoes = again;
+                    swings = which;
                 }
             }
 
             // On the side that leads the swing.
-            bool second = _brain.PhaseTime > 1f;
+            bool second = _brain.RakeClock > 1f;
             ParryCue.Show(_glint, _lanterns[second ? 0 : 1].position, BossNumbers.RealTime(soonest, _brain.Tell), _config.ParryCueTime);
+            ParryCue.Show(_echoGlint, _echoes[swings].Lantern.position, echoes, _config.ParryCueTime);
         }
 
         /// <summary>The splinters that burst apart, on whatever comes at somebody whole: no parry holds that (N306).</summary>
@@ -812,9 +983,8 @@ namespace Echo.Bosses
         }
 
         /// <summary>
-        /// An echo is heard gathering, and the floor stirs where that run began; nothing of it is seen until it runs. It goes out
-        /// where that run ended. One that parts from the stag for somebody else stands there and scrapes from the first moment on, or nobody could
-        /// know whom it means.
+        /// An echo takes shape where the stag stood, is heard, and draws in what lies about while it gets ready: it scrapes before it runs and
+        /// draws its rack back before it swings. It goes out where its run ended, and in pieces if somebody broke it.
         /// </summary>
         void ShowEchoes(float dt)
         {
@@ -822,40 +992,76 @@ namespace Echo.Bosses
             {
                 StagWood.EchoRun run = _brain.Wood.Echo(i);
                 Echo echo = _echoes[i];
-                bool runs = run.Used && run.Age >= 0f, gathers = run.Used && !runs, seen = runs || gathers && run.Hunts >= 0;
-                if (echo.Body.activeSelf != seen)
+                if (echo.Body.activeSelf && !run.Used && run.Broken)
                 {
-                    echo.Body.SetActive(seen);
+                    SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.8f, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: echo.Body.transform.position);
+                    ShardBurst.Spawn(_debrisMaterial, echo.Body.transform.position + Vector3.up * 2f, Vector3.up, Violet, Color.white, 34, 8f, 0.24f);
                 }
 
+                if (echo.Body.activeSelf != run.Used)
+                {
+                    echo.Body.SetActive(run.Used);
+                }
+
+                bool gathers = run.Used && run.Age < 0f && !run.Waits;
                 if (gathers)
                 {
                     Vector3 from = Ground(run.From);
                     if (!_heard[i])
                     {
-                        BossSounds.Warn(lib => lib.StagRun, from, 0.8f, 1.15f);
+                        BossSounds.Warn(lib => run.Rakes ? lib.StagRakeTell : lib.StagRun, from, 0.8f, 1.15f);
                     }
 
                     _dust.DrawIn(from, 2.6f, Mathf.Clamp01(1f + run.Age / _config.EchoDelay), dt);
                 }
 
                 _heard[i] = gathers;
-                if (!seen)
+                if (!run.Used)
                 {
                     continue;
                 }
 
+                float past = run.Rakes ? run.Age - StagSwing.To(0) : run.Age - run.Length / _config.RunSpeed;
+                float fade = Mathf.Clamp01(run.Shown / EchoForms) * (1f - Mathf.Clamp01(past / StagWood.EchoFade));
                 echo.Body.transform.SetPositionAndRotation(Ground(run.Position(_config.RunSpeed)), Quaternion.LookRotation(new Vector3(run.Way.x, 0f, run.Way.y)));
-                float past = run.Age - run.Length / _config.RunSpeed;
-                float stands = run.Age + _config.EchoDelay;
-                float fade = past > 0f ? 1f - Mathf.Clamp01(past / StagWood.EchoFade) : Mathf.Clamp01((run.Hunts >= 0 ? stands : run.Age) / EchoForms);
-                AnimationClip drive = Clip("Drive");
-                echo.Poser.Pose(runs ? drive : Clip("Scrape"), runs ? run.Age % drive.length : stands * 1.2f / _config.EchoDelay, 0.06f, dt);
+                PoseEcho(echo, run, dt);
+                echo.Struck.IsThere = fade > 0.4f;
                 echo.Block.SetFloat(FadeId, Mathf.SmoothStep(0f, 1f, fade));
                 foreach (Renderer renderer in echo.Renderers)
                 {
                     renderer.SetPropertyBlock(echo.Block);
                 }
+            }
+        }
+
+        void PoseEcho(Echo echo, StagWood.EchoRun run, float dt)
+        {
+            if (run.Rakes)
+            {
+                echo.Poser.Pose(Clip("Rake"), Mathf.Max(0f, run.Age), 0f, dt);
+                Lower(echo.Neck, echo.Head, _config.RakeBow * Bow(run.Age, StagSwing.To(0)));
+                bool swings = run.Age >= StagSwing.From(0) && run.Age < StagSwing.To(0);
+                if (swings && !echo.Swings)
+                {
+                    BossSounds.Do(lib => lib.StagRake, echo.Body.transform.position, 0.8f, 1.15f);
+                }
+
+                echo.Swings = swings;
+            }
+            else if (run.Age >= 0f)
+            {
+                AnimationClip drive = Clip("Drive");
+                echo.Poser.Pose(drive, run.Age % drive.length, 0.06f, dt);
+            }
+            else if (run.Waits && _brain.Phase != StagPhase.Scrape)
+            {
+                echo.Poser.Pose(Clip("Idle"), run.Shown % 2f, 0.2f, dt);
+            }
+            else
+            {
+                // Both scrape at once while one waits for the other; otherwise it comes to the end of its scrape as it sets off.
+                float scrapes = run.Waits ? _brain.PhaseTime * 1.2f / _brain.ScrapeFor : 1.2f + run.Age * 1.2f / _config.EchoDelay;
+                echo.Poser.Pose(Clip("Scrape"), Mathf.Clamp(scrapes, 0f, 1.2f), 0.14f, dt);
             }
         }
 

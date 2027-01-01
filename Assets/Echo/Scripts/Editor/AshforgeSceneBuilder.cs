@@ -129,12 +129,14 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), order, again: order == 1);
             }
 
-            CaveWay.WalkOn(WarFrontSceneBuilder.CreateExit(null, joinManager, hud, CaveWay.Leave(WayOut, 4.4f, 14f), Echo.Menus.SceneNames.LastSpan, null));
+            StageExit exit = WarFrontSceneBuilder.CreateExit(null, joinManager, hud, CaveWay.Leave(WayOut, 4.4f, 14f), Echo.Menus.SceneNames.LastSpan, null);
+            CaveWay.WalkOn(exit);
 
             Transform guards = new GameObject("Ashforge Guards").transform;
             BuildWorks(places, joinManager, guards);
             KilnPangolinBuilder.Build(joinManager, hud, WarFrontSceneBuilder.CreateCaption(hud.transform, "Kiln Court Message", 1f, -225f), Molten(), StreamMesh());
             CaveWay.Build(GameObject.Find(LandName).transform, "Forge Cave", WayOut, width: 4.4f, height: 4.2f, length: 14f, AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/AF_painted.mat"), Folder);
+            JourneyBuilder.Guard(exit);
 
             hud.AddComponent<SceneFadeIn>();
             AtmosphereBuilder.ApplyForge();

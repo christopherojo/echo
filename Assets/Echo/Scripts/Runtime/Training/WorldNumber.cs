@@ -38,6 +38,8 @@ namespace Echo.Training
             _numerals.ShowNumber(number, color);
         }
 
+        public void Hide() => _numerals?.Hide();
+
         void LateUpdate()
         {
             Camera view = Camera.main;

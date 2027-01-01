@@ -10,6 +10,7 @@ using Echo.Combat;
 using Echo.Greenwood;
 using Echo.Level;
 using Echo.Menus;
+using Echo.Mile;
 using Echo.Player;
 using Echo.Progression;
 using Echo.Session;
@@ -295,6 +296,15 @@ namespace Echo.Tests.PlayMode
             yield return ClearAll(SceneNames.BuriedPass, players, () => Without(
                 (The<GaleWagon>().IsThrough, "snow")),
                 new[] { nameof(GaleWagon) });
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TangledMile([Values(1, 2)] int players)
+        {
+            yield return ClearAll(SceneNames.TangledMile, players, () => Without(
+                (All<EchoLesson>().All(one => one.Way.IsOpen), "lesson"),
+                (The<SealGate>().IsOpen, "gate of the seals")),
+                new[] { nameof(EchoLesson), nameof(EchoLesson), nameof(EchoLesson), nameof(EchoLesson), nameof(SealGate) });
         }
 
         [UnityTest, Timeout(600000)]

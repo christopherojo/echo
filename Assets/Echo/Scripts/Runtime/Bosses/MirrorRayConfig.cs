@@ -29,11 +29,14 @@ namespace Echo.Bosses
         [Min(0f)] public float TurnSpeed = 115f;
 
         [Tooltip("It glides at least this long, whole and nearly spent.")]
-        [Min(0f)] public float GlideTime = 1.2f;
-        [Min(0f)] public float GlideTimeLate = 0.5f;
+        [Min(0f)] public float GlideTime = 1f;
+        [Min(0f)] public float GlideTimeLate = 0.4f;
 
         [Tooltip("After this long it attacks from wherever it is.")]
-        [Min(0f)] public float GlideMost = 3.2f;
+        [Min(0f)] public float GlideMost = 2.8f;
+
+        [Tooltip("How often it comes at once for somebody who begins to drink where it has room for a run at them (share). The run has its whole warning.")]
+        [Range(0f, 1f)] public float DrinkAnswer = 0.5f;
 
         [Header("Rake: one wing low past its target")]
         [Tooltip("From the banking to the strike.")]
@@ -41,6 +44,10 @@ namespace Echo.Bosses
 
         [Tooltip("The second of two.")]
         [Min(0f)] public float SecondTell = 0.95f;
+
+        [Tooltip("From its second part on so many of its rakes (share) are held back so much longer (s), the wing raised higher still.")]
+        [Range(0f, 1f)] public float RakeHeld = 0.25f;
+        [Min(0f)] public float RakeHold = 0.4f;
 
         [Tooltip("So long before a strike it stops aiming.")]
         [Min(0f)] public float AimLock = 0.28f;
@@ -69,6 +76,9 @@ namespace Echo.Bosses
 
         [Tooltip("Then both relays stay open this long.")]
         [Min(0f)] public float CrashOpen = 4f;
+
+        [Tooltip("Brought down by echoes against one player, a relay takes so much of its usual room: an opening costs no more than about a third of the charge.")]
+        [Range(0f, 1f)] public float StrainRoomAlone = 0.5f;
 
         [Header("Breach: down into the water and up under its target")]
         [Min(0f)] public float DiveTime = 0.55f;
@@ -141,12 +151,13 @@ namespace Echo.Bosses
         [Header("Tail: for whoever stays behind it")]
         [Min(0f)] public float LashTell = 0.5f;
         [Min(0.05f)] public float LashTime = 0.34f;
-        [Min(0f)] public float LashRest = 0.45f;
-        [Min(0f)] public float LashInner = 1.4f;
-        [Min(0f)] public float LashReach = 8.6f;
+        [Min(0f)] public float LashRest = 0.3f;
 
-        [Tooltip("To either side of straight behind (degrees).")]
-        [Range(0f, 170f)] public float LashAngle = 95f;
+        [Tooltip("It strikes whoever is so near to the middle of the tail as that is drawn, all along it (m): half a player and half the tail.")]
+        [Min(0f)] public float LashWide = 0.65f;
+
+        [Tooltip("To either side of straight behind (degrees). Its body turns with it.")]
+        [Range(0f, 170f)] public float LashAngle = 115f;
         [Min(0f)] public float LashHeight = 0.6f;
         [Min(0f)] public float LashDamage = 18f;
         [Min(0f)] public float LashKnockback = 11f;
@@ -154,10 +165,17 @@ namespace Echo.Bosses
         [Tooltip("With three or more who stand its tail also comes round once while it lies open: it draws back so long after it has come to rest (s).")]
         [Min(0f)] public float SweepAfter = 0.8f;
 
-        [Header("Slap: both wings on the water, once its relays have given all they could")]
+        [Tooltip("And swings this far to either side (degrees): its body lies still then, and its end has to get round to those at the relays.")]
+        [Range(0f, 170f)] public float SweepAngle = 150f;
+
+        [Header("Slap: both wings on the water, once its relays have given all they could, or for whoever lingers at its flanks")]
         [Tooltip("Its wings go up this long before.")]
         [Min(0f)] public float SlapTell = 0.55f;
-        [Min(0f)] public float SlapRest = 0.3f;
+        [Min(0f)] public float SlapRest = 0.2f;
+
+        [Tooltip("A straight wave runs out to its left and one to its right, as far as the ring of a skip: half as long as this to either side (m) of a line so far behind its middle (m). The relays lie there.")]
+        [Min(0f)] public float SlapHalf = 3f;
+        [Min(0f)] public float SlapBack = 1f;
 
         [Header("Several attacks in a row; how many is in BossChains (N351)")]
         [Tooltip("For a rake or a skip it wants this much room between itself and whom that is for: nearer, it slides back first (m).")]
@@ -172,7 +190,7 @@ namespace Echo.Bosses
         [Min(0f)] public float RowBreach = 0.2f;
         [Min(0f)] public float RowTail = 0.4f;
 
-        [Header("Rings of water")]
+        [Header("Waves: rings where its body comes down, straight fronts from its wings")]
         [Min(0.1f)] public float WaveSpeed = 7.5f;
         [Min(0f)] public float WaveHalfWidth = 0.3f;
 
@@ -189,11 +207,14 @@ namespace Echo.Bosses
         [Tooltip("... the water heaps up there for so long (s): with less, the wave comes before anyone is down from their jump over the wing ...")]
         [Min(0.01f)] public float DipRise = 0.45f;
 
-        [Tooltip("... and a wave runs out, this fast (m/s) ...")]
+        [Tooltip("... and one straight wave runs on along its flight, this fast (m/s) ...")]
         [Min(0.1f)] public float DipSpeed = 6.5f;
 
-        [Tooltip("... and this far (m).")]
+        [Tooltip("... this far (m) ...")]
         [Min(0f)] public float DipReach = 15f;
+
+        [Tooltip("... and this far to either side of where the wing dipped (m): as wide as the wing cuts.")]
+        [Min(0f)] public float DipHalf = 2.9f;
         [Min(0f)] public float WaveDamage = 12f;
         [Min(0f)] public float WaveKnockback = 8f;
 

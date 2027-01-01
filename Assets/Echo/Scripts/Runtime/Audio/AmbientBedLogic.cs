@@ -13,6 +13,7 @@ namespace Echo.Audio
         ForgeEmbers,
         MarshNight,
         Gorge,
+        PostRoad,
     }
 
     /// <summary>
@@ -136,6 +137,11 @@ namespace Echo.Audio
             if (EqualsIgnoreCase(key, SceneNames.LastSpan))
             {
                 return BiomeAmbienceKind.Gorge;
+            }
+
+            if (EqualsIgnoreCase(key, SceneNames.TangledMile))
+            {
+                return BiomeAmbienceKind.PostRoad;
             }
 
             if (EqualsIgnoreCase(key, SceneNames.Ashforge))

@@ -18,21 +18,17 @@ namespace Echo.Enemies
         /// <summary>Minimum horizontal clearance (m) from any living player for an on-call ambush spot.</summary>
         public const float MinAmbushClearance = 4.5f;
 
-        /// <summary>True when any living player is within <paramref name="arriveRange"/> of any guard's place.</summary>
-        public static bool ShouldArrive(IReadOnlyList<Vector3> livingPlayers, IReadOnlyList<Vector3> places, float arriveRange)
-        {
-            return ShouldArrive(livingPlayers, places, arriveRange, MaxVerticalArriveDelta);
-        }
-
         /// <summary>
         /// True when any living player is within <paramref name="arriveRange"/> and within
         /// <paramref name="maxVerticalDelta"/> vertically (if &gt; 0) of any guard's place.
         /// </summary>
+        /// <param name="comes">Only the first so many places count: nobody comes to the others.</param>
         public static bool ShouldArrive(
             IReadOnlyList<Vector3> livingPlayers,
             IReadOnlyList<Vector3> places,
             float arriveRange,
-            float maxVerticalDelta)
+            float maxVerticalDelta = MaxVerticalArriveDelta,
+            int comes = int.MaxValue)
         {
             if (livingPlayers == null || places == null || livingPlayers.Count == 0 || places.Count == 0)
             {
@@ -40,10 +36,11 @@ namespace Echo.Enemies
             }
 
             float limitSq = arriveRange * arriveRange;
+            int count = Mathf.Min(places.Count, comes);
             for (int p = 0; p < livingPlayers.Count; p++)
             {
                 Vector3 player = livingPlayers[p];
-                for (int i = 0; i < places.Count; i++)
+                for (int i = 0; i < count; i++)
                 {
                     Vector3 delta = player - places[i];
                     if (maxVerticalDelta > 0f && Mathf.Abs(delta.y) > maxVerticalDelta)

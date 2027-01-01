@@ -69,6 +69,7 @@ MonoBehaviour:
   - {x: 0.1263, y: 0.179}
   - {x: 0.3111, y: 0.1346}
   Size: 1.35
+  ClaspSize: 1.9
   Height: 1.75
   Leap: 1.5
   Aside: 2.8

@@ -58,6 +58,9 @@ namespace Echo.Bosses
         /// <summary>From one attack of a row straight on to the next it blends into its guard for this long (s): within the beat between them.</summary>
         const float RowFade = 0.14f;
 
+        // The splinters of the players' echoes circle it this far out (m).
+        const float SplintersOut = 1.7f;
+
         /// <summary>How fast the jolt of a stopped blow goes out of it again (shares a second).</summary>
         const float JoltFades = 4.5f;
 
@@ -83,6 +86,7 @@ namespace Echo.Bosses
         HitReel _reel;
         readonly SteadyCount _wayLeft = new SteadyCount();
         CapsuleCollider _bodyCollider;
+        BossStrain _strain;
 
         Vector3 _shieldScale;
         Vector3 _modelRestPos;
@@ -147,6 +151,7 @@ namespace Echo.Bosses
             }
 
             MeasureShield();
+            _strain = BossStrain.On(Bone(_animator.transform, "Body"), SplintersOut, () => _joinManager.Players.Count);
             _brain.FreeWay = FreeWay;
             _bar.Hide();
             Present();
@@ -182,6 +187,7 @@ namespace Echo.Bosses
             _guard = new ShieldGuard(_shield);
             _progress.Lost(_health.Fraction);
             _health.Restore();
+            _strain.Clear();
             _reel.Clear();
             _away = 0f;
             _wary = 0f;
@@ -197,6 +203,10 @@ namespace Echo.Bosses
             Present();
         }
 
+        public bool IsShieldedFrom(in HitInfo hit) =>
+            !_brain.IsOpenForDamage && !_brain.IsBare && !_brain.IsShieldAside && !_guard.IsBroken
+            && FacingGuard.Stops(_brain.Facing, new Vector2(hit.Direction.x, hit.Direction.z), _shield.Cover);
+
         public bool ReceiveHit(in HitInfo hit)
         {
             if (_brain.Phase == MachinePhase.Asleep || IsDown)
@@ -204,6 +214,8 @@ namespace Echo.Bosses
                 return false;
             }
 
+            // An echo leaves its splinters whatever it strikes, also in the middle of the shield.
+            _strain.Strike(hit);
             bool attacking = _brain.IsAttacking;
             var way = new Vector2(hit.Direction.x, hit.Direction.z);
             if (!_brain.IsOpenForDamage && !_brain.IsBare && !_brain.IsShieldAside)
@@ -239,6 +251,7 @@ namespace Echo.Bosses
                 SwordSounds.Hit(hit, transform.position);
                 SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
                 _brain.Defeat();
+                _strain.Clear();
                 _bar.Hide();
                 CameraShake.Add(0.9f);
                 Material debris = _debrisMaterial != null ? _debrisMaterial : ShardBurst.DefaultMaterial;
@@ -312,6 +325,12 @@ namespace Echo.Bosses
             _guard.Tick(dt);
             IReadOnlyList<PlayerController> players = _joinManager.Players;
             CollectTargets(players);
+            if (_strain.IsDue && _brain.StrainOpens())
+            {
+                _strain.Spend();
+                _bellSwing = 1f;
+                SoundPlayer.PlayCue(lib => lib.RearBell, volume: 0.95f, pitchJitter: 0f, cooldown: 0.04f, worldPos: _bellBone.position, duckAmbience: true);
+            }
 
             bool bashComing = _brain.TimeToBash > 0f;
             MachinePhase beforePhase = _brain.Phase;
@@ -340,11 +359,29 @@ namespace Echo.Bosses
                     _brain.Watch(i, player.IsCharging && !player.IsStunned && !player.IsDead);
                 }
 
-                if (player != null && player.TryGetComponent(out EchoCaster caster) && caster.Ghost != null && caster.Ghost.IsReplaying)
+                if (player != null && player.TryGetComponent(out EchoCaster caster) && NearestOf(caster.Ghosts) is EchoGhost ghost)
                 {
-                    _targets.Add(new BossTarget(CustomsMachineBrain.EchoIdOffset + i, caster.Ghost.transform.position, alive: true));
+                    _targets.Add(new BossTarget(CustomsMachineBrain.EchoIdOffset + i, ghost.transform.position, alive: true));
                 }
             }
+        }
+
+        /// <summary>Of one player's echoes that act now the one that is nearest to it; null if none does.</summary>
+        EchoGhost NearestOf(IReadOnlyList<EchoGhost> ghosts)
+        {
+            EchoGhost nearest = null;
+            float least = float.MaxValue;
+            for (int i = 0; ghosts != null && i < ghosts.Count; i++)
+            {
+                float away = (ghosts[i].transform.position - transform.position).sqrMagnitude;
+                if (ghosts[i].IsReplaying && away < least)
+                {
+                    least = away;
+                    nearest = ghosts[i];
+                }
+            }
+
+            return nearest;
         }
 
         void ApplyWorldPosition()
@@ -490,7 +527,6 @@ namespace Echo.Bosses
                 case MachinePhase.Spinning:
                     BossSounds.Do(lib => lib.MachineSpin, transform.position, 1f);
                     CameraShake.Add(0.32f);
-                    _dust?.Ring(transform.position + Vector3.up * 0.1f, _config.SpinRadius * 0.85f, 34, 0.55f);
                     break;
             }
         }
@@ -532,12 +568,12 @@ namespace Echo.Bosses
                 ShardBurst.Spawn(sparks, transform.position + Vector3.up * 0.35f, Vector3.up, Brass, Dust, 22, 6.2f, 0.22f);
             }
 
-            // Spin sparks swirl while whipping the shield 360°.
-            if (_brain.Phase == MachinePhase.Spinning && Random.value < Time.deltaTime * 40f)
+            // Dust flies up right behind the shield as it goes round.
+            for (int i = 0; i < 3 && _brain.Phase == MachinePhase.Spinning && dt > 0f; i++)
             {
-                float ang = _brain.SpinProgress * Mathf.PI * 2f;
-                Vector3 edge = transform.position + new Vector3(Mathf.Cos(ang), 0.12f, Mathf.Sin(ang)) * (_config.SpinRadius * 0.65f);
-                _dust?.Throw(edge, edge + Vector3.up * 0.35f, 0.36f, 0.42f);
+                Vector3 way = Quaternion.AngleAxis(CustomsMachineBrain.SpinAngle(_brain.SpinProgress) - Random.Range(0f, 40f), Vector3.up) * new Vector3(_brain.Facing.x, 0f, _brain.Facing.y);
+                Vector3 edge = transform.position + way * (_config.SpinRadius * Random.Range(0.5f, 0.95f)) + Vector3.up * 0.12f;
+                _dust?.Throw(edge, edge + way * 0.3f + Vector3.up * 0.4f, 0.36f, 0.42f);
             }
 
             // Shield bash impact & windup scuffing.

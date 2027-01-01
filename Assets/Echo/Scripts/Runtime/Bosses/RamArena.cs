@@ -7,7 +7,7 @@ namespace Echo.Bosses
 {
     /// <summary>
     /// The round court the Clockhorn Ram lies buried in. Against two players a few of its herd come down with it after each
-    /// avalanche; it runs them over like anybody else who is in its way.
+    /// avalanche, only one if its echo runs as well; it runs them over like anybody else who is in its way.
     /// </summary>
     public sealed class RamArena : BossGround
     {
@@ -83,7 +83,9 @@ namespace Echo.Bosses
             }
             else if (one.Kind == RamEventKind.Landed && Difficulty.Together(Party.Players.Count))
             {
-                _herd.Call(_first + _calls++, Party.Players, BossHerd.OneMore(Party.Players.Count));
+                bool echo = _ram.Brain.HasEcho; // never more than two bodies besides its own
+                _herd.Call(echo ? 1 : _first + _calls, Party.Players, echo ? 0 : BossHerd.OneMore(Party.Players.Count));
+                _calls++;
             }
         }
 

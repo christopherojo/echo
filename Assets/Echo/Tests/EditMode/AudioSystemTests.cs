@@ -105,6 +105,7 @@ namespace Echo.Tests.EditMode
             Assert.That(AmbienceState.BedForScene(SceneNames.Greenwood), Is.EqualTo(AmbienceBed.HighWind));
             Assert.That(AmbienceState.BedForScene(SceneNames.LastSpan), Is.EqualTo(AmbienceBed.HighWind));
             Assert.That(AmbienceState.BedForScene(SceneNames.MusterGround), Is.EqualTo(AmbienceBed.HighWind));
+            Assert.That(AmbienceState.BedForScene(SceneNames.TangledMile), Is.EqualTo(AmbienceBed.HighWind));
             Assert.That(AmbienceState.BedForScene(SceneNames.FenFerry), Is.EqualTo(AmbienceBed.UnderSalt));
 
             Assert.That(AmbienceState.GullsForScene(SceneNames.WarFront), Is.True);
@@ -195,6 +196,7 @@ namespace Echo.Tests.EditMode
             Assert.That(MusicState.TrackForScene(SceneNames.Awakening), Is.EqualTo(MusicTrack.Awakening));
             Assert.That(MusicState.TrackForScene(SceneNames.Highmarch), Is.EqualTo(MusicTrack.Snow));
             Assert.That(MusicState.TrackForScene(SceneNames.BuriedPass), Is.EqualTo(MusicTrack.Snow));
+            Assert.That(MusicState.TrackForScene(SceneNames.TangledMile), Is.EqualTo(MusicTrack.Snow));
             Assert.That(MusicState.TrackForScene(SceneNames.Ashforge), Is.EqualTo(MusicTrack.Fire));
             Assert.That(MusicState.TrackForScene(SceneNames.Greenwood), Is.EqualTo(MusicTrack.Grass));
             Assert.That(MusicState.TrackForScene(SceneNames.WarFront), Is.EqualTo(MusicTrack.Coast));
@@ -314,7 +316,7 @@ namespace Echo.Tests.EditMode
             var stereoBeds = new HashSet<string>
             {
                 "Harbour", "HighWind", "UnderSalt", "ReturnHarbour",
-                "AmbienceMeadowWind", "AmbienceCoastSurf", "AmbienceAlpineWind", "AmbienceForgeEmbers", "AmbienceMarshNight", "AmbienceFogWind", "AmbienceGorge",
+                "AmbienceMeadowWind", "AmbienceCoastSurf", "AmbienceAlpineWind", "AmbienceForgeEmbers", "AmbienceMarshNight", "AmbienceFogWind", "AmbienceGorge", "AmbienceMile",
             };
             var musicTracks = new HashSet<string>
             {
@@ -344,7 +346,7 @@ namespace Echo.Tests.EditMode
                         Assert.That(clip.length, Is.GreaterThanOrEqualTo(16f), $"{name} music loop must be at least 16 s long.");
                     }
                 }
-                else if (name.StartsWith("MusicTense"))
+                else if (name.StartsWith("MusicTense") || name.StartsWith("MusicMile"))
                 {
                     Assert.That(importer.forceToMono, Is.False, $"{name} must stay stereo.");
                     Assert.That(importer.defaultSampleSettings.loadType, Is.EqualTo(AudioClipLoadType.CompressedInMemory), $"{name} has to start on the beat, so it isn't streamed.");

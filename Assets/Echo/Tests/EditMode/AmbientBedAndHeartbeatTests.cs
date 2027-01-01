@@ -129,6 +129,7 @@ namespace Echo.Tests.EditMode
             Assert.That(AmbientBedLogic.ForScene(SceneNames.Fenlight), Is.EqualTo(BiomeAmbienceKind.MarshNight));
             Assert.That(AmbientBedLogic.ForScene(SceneNames.MusterGround), Is.EqualTo(BiomeAmbienceKind.AlpineWind));
             Assert.That(AmbientBedLogic.ForScene(SceneNames.FenFerry), Is.EqualTo(BiomeAmbienceKind.MarshNight));
+            Assert.That(AmbientBedLogic.ForScene(SceneNames.TangledMile), Is.EqualTo(BiomeAmbienceKind.PostRoad));
 
             // Case-insensitive and whitespace-tolerant.
             Assert.That(AmbientBedLogic.ForScene("  ashforge "), Is.EqualTo(BiomeAmbienceKind.ForgeEmbers));

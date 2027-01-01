@@ -489,6 +489,18 @@ namespace Echo.Player
             }
         }
 
+        /// <summary>Every echo they can carry; false if they had them all.</summary>
+        public bool FillEchoes()
+        {
+            if (IsDead || !TryGetComponent(out EchoCaster caster) || caster.Charges.Ready >= caster.Charges.Max)
+            {
+                return false;
+            }
+
+            caster.Charges.Fill();
+            return true;
+        }
+
         /// <summary>One flask was drunk.</summary>
         void FlaskHeals()
         {
@@ -505,14 +517,15 @@ namespace Echo.Player
         }
 
         /// <summary>
-        /// Where this player comes back when no partner is alive, and where they lie after a fall. Whoever lies at the last one is
-        /// brought along to this one, so that a partner who can't go back finds them here.
+        /// Where this player comes back when no partner is alive. Whoever lies somewhere after a fall is brought along to this one,
+        /// so that a partner who can't go back finds them here.
         /// </summary>
         public void SetRespawnPoint(Vector3 position)
         {
             _spawnPosition = position;
-            if (LiesAtCheckpoint)
+            if (IsDead && LiesAfterFall)
             {
+                LiesAtCheckpoint = true;
                 Teleport(position);
             }
         }
@@ -563,15 +576,18 @@ namespace Echo.Player
             GiveBack(rest);
         }
 
-        /// <summary>Fell off the land and waits at the checkpoint for a partner.</summary>
+        /// <summary>Fell off the land with no firm place near where that was, and waits at the checkpoint for a partner.</summary>
         public bool LiesAtCheckpoint { get; private set; }
+
+        /// <summary>Down because of a fall, not of a blow: the next checkpoint brings them along.</summary>
+        public bool LiesAfterFall { get; private set; }
 
         /// <summary>Down, and the partner is about to be shut in somewhere: they lie beside them now, or nobody could help them up.</summary>
         public void LieBesidePartner()
         {
             if (IsDead && HasLivingPartner())
             {
-                LiesAtCheckpoint = false;
+                LiesAtCheckpoint = LiesAfterFall = false;
                 Teleport(ChooseReturn(besidePartner: true));
             }
         }
@@ -644,6 +660,19 @@ namespace Echo.Player
                 return;
             }
 
+            // Their echo stands in for them.
+            if (!_life.IsProtected && TryGetComponent(out EchoCaster helper) && helper.TakesBlow(hit.Parryable, -blowDirection.normalized, out bool held))
+            {
+                if (held)
+                {
+                    ParriesLanded++;
+                    hit.Parried?.Invoke();
+                    _hitStopTimer = Mathf.Max(_hitStopTimer, _vitals.ParryHitStop);
+                }
+
+                return;
+            }
+
             // Testing cheat: invincibility or 0% damage taken ignores incoming hits cleanly.
             float damageScale = Cheats.EffectiveDamageTaken;
             if (damageScale <= 0f)
@@ -710,6 +739,35 @@ namespace Echo.Player
             {
                 Die();
             }
+        }
+
+        /// <summary>Their echo pushes them on in the air, where the stick points. Returns that way; zero if it points nowhere.</summary>
+        public Vector3 EchoPushes(float speed, float up, float time)
+        {
+            Vector2 way = StickWay();
+            _motor.Push(way * speed, up, time);
+            if (way != Vector2.zero)
+            {
+                FaceExactly(way);
+            }
+
+            return new Vector3(way.x, 0f, way.y);
+        }
+
+        /// <summary>Their echo takes their place, and they roll on, where the stick points now.</summary>
+        public void EchoRollsOn()
+        {
+            _motor.RollOn(StickWay());
+            CombatImpactVfx.SpawnDash(transform, PlayerIndex, new Vector3(_motor.RollDirection.x, 0f, _motor.RollDirection.y), Color);
+        }
+
+        /// <summary>Their echo holds its blade up now: they need not any more.</summary>
+        public void EchoTakesOver() => _parry.Cancel();
+
+        Vector2 StickWay()
+        {
+            Vector2 way = _input != null ? ToWorldDirection(_input.Move) : Vector2.zero;
+            return way.magnitude >= _config.RollInputDeadzone ? way.normalized : Vector2.zero;
         }
 
         void Update()
@@ -1291,13 +1349,14 @@ namespace Echo.Player
         }
 
         /// <summary>
-        /// Into the sea, off the edge, into the slag: the one rule for all of it. With a partner on their feet they lie down at the
-        /// last checkpoint until they are helped up, or at <paramref name="back"/> while a fight has shut the party in. With
+        /// Into the sea, off the edge, into the slag: the one rule for all of it. With a partner on their feet they lie down at
+        /// <paramref name="back"/>, near the edge they went over, until they are helped up (N423); only where nobody can stand there
+        /// it is the last checkpoint. With
         /// nobody to help them a big share of their health is gone and they stand at <paramref name="back"/> again; if that was
         /// the last of it they are dead as usual.
         /// </summary>
         /// <param name="back">Where they last stood safely.</param>
-        /// <param name="nearPartner">They always lie at <paramref name="back"/>: the partner can't come to the checkpoint from where they are.</param>
+        /// <param name="nearPartner">They lie at <paramref name="back"/> whatever is under it: the partner can't come to the checkpoint from where they are.</param>
         public void FallOff(Vector3 back, bool nearPartner = false)
         {
             if (IsDead)
@@ -1310,12 +1369,13 @@ namespace Echo.Player
             _lastFallTime = Time.time;
             float scale = Cheats.EffectiveDamageTaken;
             bool waits = scale > 0f && !Cheats.Lucky && HasLivingPartner();
-            bool toCheckpoint = waits ? !IsShutIn && !nearPartner : again;
+            bool toCheckpoint = waits ? !IsShutIn && !nearPartner && !TryFindFirmGround(back, out _) : again;
             PutDown(toCheckpoint ? _spawnPosition : back);
             float before = _life.Health.Current;
             bool missed = Cheats.Misses(_life.Health.Max * _vitals.FallShare * scale, before);
             HitResult result = scale <= 0f || missed || again && !waits ? HitResult.Ignored : _life.FallOff(waits, scale);
             LiesAtCheckpoint = waits && toCheckpoint;
+            LiesAfterFall = waits;
             Suffer(result, before);
         }
 
@@ -1576,7 +1636,7 @@ namespace Echo.Player
             _wipeRespawnPending = false;
             _reviver = null;
             _characterController.enabled = true;
-            LiesAtCheckpoint = false;
+            LiesAtCheckpoint = LiesAfterFall = false;
             _life.Respawn();
             _life.CountHelpsAnew();
             _life.Health.Restore();
@@ -1623,7 +1683,7 @@ namespace Echo.Player
             _wipeRespawnPending = false;
             _reviver = null;
             _characterController.enabled = true;
-            LiesAtCheckpoint = false;
+            LiesAtCheckpoint = LiesAfterFall = false;
             _life.Revive();
             if (reviverIndex >= 0)
             {
@@ -1693,7 +1753,7 @@ namespace Echo.Player
             Vector3 chosen = ChooseReturn(besidePartner: !forceCheckpoint);
             _wipeRespawnPending = false;
             _reviver = null;
-            LiesAtCheckpoint = false;
+            LiesAtCheckpoint = LiesAfterFall = false;
             transform.position = chosen + Vector3.up * 0.05f;
             TeleportCount++;
             _characterController.enabled = true;

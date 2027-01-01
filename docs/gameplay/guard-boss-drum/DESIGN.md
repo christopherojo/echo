@@ -13,7 +13,7 @@ A guard boss for Highmarch, whose road has no boss of its own yet. Drafted on th
 | 4 | The drum hangs **crosswise in front of her**, one skin on her left, one on her right. So there are two places to strike, on two sides: one for each player. | One drum on her back, or one standing in the middle. |
 | 5 | A blow on a skin **between** two beats is a wrong note. **On** the beat the drum throws the blade back (4 health). | No harm, only no use. |
 | 6 | A skin that was struck wrong hangs slack until the other one is struck too: the next note always has to come from the **other** side. Two players take turns; one runs round her, or leaves an echo at the other skin. | Any skin, any time: easier, and no reason for two. |
-| 7 | **The fight has no music.** Her drum is the music, and when she loses the beat it is quiet. | A piece in her tempo, made to follow her. |
+| 7 | **The fight has no music.** Her drum is the music, and when she loses the beat it is quiet. *(Since 1.5.0 a march of the stands follows the drum, and it still goes quiet when the beat is lost, D109.)* | A piece in her tempo, made to follow her. |
 | 8 | From the second stage on **her lost company marches through** as figures of snow, one step a beat. One blow breaks one of them. They use the Wayguard's figure. | Leave them out: she has five moves without them. |
 | 9 | Place in the journey, as a proposal: **on Highmarch's road, between the forecourt and the keep's inner door**, before the Buried Pass and its Ram. | Behind the watch rock as an optional side way. |
 | 10 | She leaves **no piece of the crown**: the seven are given out. *(Since 1.3.0 she keeps a clasp of it, D99.)* | A level, or an upgrade. |
